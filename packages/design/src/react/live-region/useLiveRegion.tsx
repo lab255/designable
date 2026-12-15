@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 /**
  * A polite, visually hidden status message that belongs to one control.
@@ -23,8 +23,8 @@ export function useLiveRegion(): [node: ReactNode, announce: (message: string, o
 
   return [
     <span key="live" role="status" className="able-visually-hidden">
-      {/* A fresh node each time, so saying the same thing twice is still heard twice. */}
-      <span key={message.id}>{message.text}</span>
+      {/* Fresh text each time, so saying the same thing twice is still heard twice. No element around it: one would keep its full width. */}
+      <Fragment key={message.id}>{message.text}</Fragment>
     </span>,
     announce,
   ];

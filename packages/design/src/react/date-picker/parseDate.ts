@@ -2,6 +2,7 @@ import {
   CalendarDate, createCalendar, DateFormatter, endOfMonth, getLocalTimeZone, GregorianCalendar,
   startOfWeek, Time, toCalendar, today, type DateValue,
 } from '@internationalized/date';
+import { enMessages, type MessageCatalogue, type Strings } from '../messages/catalogue';
 
 export interface ParseDateOptions {
   locale: string;
@@ -14,6 +15,8 @@ export interface ParseDateOptions {
   maxValue?: DateValue | null;
   /** Read a time of day as well: "Friday 14:30", "tomorrow 9am". */
   withTime?: boolean;
+  /** What "today", "next" and the rest are called. The English ones are understood as well. */
+  words?: Strings<'typedDate'>;
 }
 
 export type ParsedDate =
@@ -32,9 +35,29 @@ function plain(text: string, digits: string[]): string {
   return out
     .normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[‎‏؜.,]/g, ' ')
-    .replace(/(\d)(?:st|nd|rd|th)\b/g, '$1')
     .replace(/\s+/g, ' ').trim();
 }
+
+type Vocabulary = { [word in keyof MessageCatalogue['typedDate']]: string[] };
+
+function vocabularyOf(words: MessageCatalogue['typedDate']): Vocabulary {
+  return Object.fromEntries(Object.entries(words).map(([key, spellings]) => [key, spellings.split(',').map((one) => plain(one, [])).filter(Boolean)])) as Vocabulary;
+}
+
+/** The text without a word at its start or its end, or `undefined` when it has none of them there. */
+function without(text: string, words: string[]): string | undefined {
+  for (const word of words) {
+    if (text.startsWith(`${word} `)) return text.slice(word.length + 1);
+    if (text.endsWith(` ${word}`)) return text.slice(0, -word.length - 1);
+  }
+  return undefined;
+}
+
+/** A pattern for any of some words, the longest first. */
+const oneOf = (words: string[]) =>
+  (words.length === 0 ? '(?!)' : [...words].sort((a, b) => b.length - a.length).map((word) => word.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')).join('|'));
+
+const UNITS = ['day', 'week', 'month', 'year'] as const;
 
 interface Words {
   digits: string[];
@@ -43,6 +66,8 @@ interface Words {
   weekdays: [name: string, day: number][];
   /** "tomorrow", "in 3 days", "last month": what the locale says for each offset. */
   relative: Map<string, { [unit: string]: number }>;
+  /** What the locale writes between the parts of a date: the "de" of "3 de marzo". */
+  joining: string[];
   calendar: ReturnType<typeof createCalendar>;
 }
 
@@ -85,7 +110,9 @@ function wordsOf(locale: string): Words {
   const order = new DateFormatter(locale, { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(0))
     .map(({ type }) => (type === 'relatedYear' as string ? 'year' : type))
     .filter((type): type is Words['order'][number] => type === 'day' || type === 'month' || type === 'year');
-  const words = { digits, order, months, weekdays, relative, calendar };
+  const joining = new DateFormatter(locale, { dateStyle: 'long' }).formatToParts(new Date(0))
+    .flatMap(({ type, value }) => (type === 'literal' ? clean(value).split(/[^\p{L}]+/u).filter(Boolean) : []));
+  const words = { digits, order, months, weekdays, relative, joining, calendar };
   cache.set(locale, words);
   return words;
 }
@@ -99,13 +126,13 @@ function lookUp(word: string, names: [string, number][]): number | undefined {
   return found.size === 1 ? [...found][0] : undefined;
 }
 
-function takeTime(text: string): { rest: string; time?: Time; bad?: boolean } {
-  const match = /(?:^|\s)(?:at\s+)?(\d{1,2})(?::(\d{2})(?::(\d{2}))?)?\s*(am|pm|a m|p m)?$/.exec(text);
+function takeTime(text: string, { at, am, pm }: Vocabulary): { rest: string; time?: Time; bad?: boolean } {
+  const match = new RegExp(`(?:^|\\s)(?:(?:${oneOf(at)})\\s+)?(\\d{1,2})(?::(\\d{2})(?::(\\d{2}))?)?\\s*(${oneOf([...am, ...pm])})?$`, 'u').exec(text);
   if (!match || (match[2] === undefined && match[4] === undefined)) return { rest: text };
   let hour = Number(match[1]);
-  const half = match[4]?.[0];
+  const half = match[4];
   if (half && (hour < 1 || hour > 12)) return { rest: text, bad: true };
-  if (half) hour = (hour % 12) + (half === 'p' ? 12 : 0);
+  if (half) hour = (hour % 12) + (pm.includes(half) ? 12 : 0);
   const minute = Number(match[2] ?? 0);
   const second = Number(match[3] ?? 0);
   if (hour > 23 || minute > 59 || second > 59) return { rest: text, bad: true };
@@ -114,9 +141,10 @@ function takeTime(text: string): { rest: string; time?: Time; bad?: boolean } {
 
 /**
  * Reads a date the way people write one: "12/3", "3 Mar", "tomorrow",
- * "next fri", "in 2 weeks", "+3d", "2026-03-12". Names, number order,
- * numerals and calendar follow the locale, and English shorthands always
- * work.
+ * "next fri", "in 2 weeks", "+3d", "2026-03-12". Names of months and days,
+ * number order, numerals and calendar follow the locale. The other words are
+ * the `typedDate` messages: pass a translation as `words`. The English ones
+ * always work as well.
  *
  * Without a year, it takes this year's date, or the one inside `minValue`
  * and `maxValue` when only that fits. "Fri" is the next one from today;
@@ -125,30 +153,47 @@ function takeTime(text: string): { rest: string; time?: Time; bad?: boolean } {
  * It never guesses silently: show people the result before you use it.
  */
 export function parseDateText(text: string, options: ParseDateOptions): ParsedDate {
+  const result = options.words ? read(text, options, vocabularyOf({ ...enMessages.typedDate, ...options.words })) : UNREADABLE;
+  return result.kind === 'unreadable' ? read(text, options, ENGLISH) : result;
+}
+
+const ENGLISH = vocabularyOf(enMessages.typedDate);
+
+function read(text: string, options: ParseDateOptions, vocabulary: Vocabulary): ParsedDate {
   const { locale, minValue, maxValue, withTime } = options;
   const words = wordsOf(locale);
   const now = options.today ?? today(options.timeZone ?? getLocalTimeZone());
-  let input = plain(text, words.digits);
+  let input = plain(text, words.digits).replace(new RegExp(`(\\d)(?:${oneOf(vocabulary.ordinals)})(?!\\p{L})`, 'gu'), '$1');
   if (!input) return UNREADABLE;
 
   let time: Time | undefined;
   if (withTime) {
     // ISO joins the two with a T.
-    const taken = takeTime(input.replace(/^(\d{4}-\d{2}-\d{2})t/, '$1 '));
+    const taken = takeTime(input.replace(/^(\d{4}-\d{2}-\d{2})t/, '$1 '), vocabulary);
     if (taken.bad) return UNREADABLE;
     ({ rest: input, time } = taken);
-    if (!input) input = 'today';
   }
   const done = (date: CalendarDate): ParsedDate => ({ kind: 'date', date: toCalendar(date, gregorian), time });
 
   // Days counted from today ------------------------------------------------
-  const spoken = words.relative.get(input) ?? wordsOf('en').relative.get(input);
+  // A time alone is a time today.
+  if (!input || vocabulary.today.includes(input)) return done(now);
+  if (vocabulary.tomorrow.includes(input)) return done(now.add({ days: 1 }));
+  if (vocabulary.yesterday.includes(input)) return done(now.subtract({ days: 1 }));
+  const unitOf = (word: string) => UNITS.find((unit) => vocabulary[unit].includes(word));
+  const ahead = without(input, vocabulary.ahead);
+  const back = without(input, vocabulary.back);
+  const counted = /^([+-]?)\s*(\d{1,3})\s*(\D+)$/.exec(ahead ?? back ?? input);
+  const counts = counted && unitOf(counted[3]!);
+  if (counts) return done(now.add({ [`${counts}s`]: Number(counted[2]) * (back !== undefined || counted[1] === '-' ? -1 : 1) }));
+  // "next week", "this fri".
+  const which = (['next', 'last', 'this'] as const).find((word) => without(input, vocabulary[word]) !== undefined);
+  const named = which && without(input, vocabulary[which])!;
+  const span = named && unitOf(named);
+  if (span) return done(now.add({ [`${span}s`]: { next: 1, last: -1, this: 0 }[which] }));
+  // The locale has phrases of its own, such as "übermorgen".
+  const spoken = words.relative.get(input);
   if (spoken) return done(now.add(spoken));
-  const shorthand = /^([+-]?)\s*(\d{1,3})\s*(d|w|m|y|days?|weeks?|months?|years?)$/.exec(input);
-  if (shorthand) {
-    const unit = { d: 'days', w: 'weeks', m: 'months', y: 'years' }[shorthand[3]![0] as 'd'];
-    return done(now.add({ [unit]: Number(shorthand[2]) * (shorthand[1] === '-' ? -1 : 1) }));
-  }
 
   // Numbers alone ------------------------------------------------------------
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(input);
@@ -158,7 +203,7 @@ export function parseDateText(text: string, options: ParseDateOptions): ParsedDa
   const compact = /^(\d{6}|\d{8})$/.exec(input);
   let numbers: number[];
   let lengths: number[];
-  let names = input.split(/[^\p{L}]+/u).filter(Boolean);
+  const names = input.split(/[^\p{L}]+/u).filter(Boolean);
   if (compact) {
     let at = 0;
     const pieces = words.order.map((part) => {
@@ -198,10 +243,9 @@ export function parseDateText(text: string, options: ParseDateOptions): ParsedDa
 
   if (numbers.length === 0) {
     // "fri", "this fri", "next fri", "last fri".
-    const which = ['next', 'last', 'this'].find((word) => names[0] === word);
-    if (which) names = names.slice(1);
-    if (names.length !== 1) return UNREADABLE;
-    const weekday = dayOf(names[0]!);
+    const name = named ?? names[0]!;
+    if (!named && names.length !== 1) return UNREADABLE;
+    const weekday = dayOf(name);
     if (weekday !== undefined) {
       const away = (weekday - now.toDate('UTC').getUTCDay() + 7) % 7;
       if (which === 'last') return done(now.subtract({ days: 7 - away }));
@@ -209,21 +253,23 @@ export function parseDateText(text: string, options: ParseDateOptions): ParsedDa
       const week = startOfWeek(now, locale).add({ weeks: 1 });
       return done(week.add({ days: (weekday - week.toDate('UTC').getUTCDay() + 7) % 7 }));
     }
-    const month = which ? undefined : monthOf(names[0]!);
+    const month = which ? undefined : monthOf(name);
     return month === undefined ? UNREADABLE : done(new CalendarDate(words.calendar, likelyYear(month, 1), month, 1));
   }
 
-  const months = names.map(monthOf);
-  const named = months.find((month) => month !== undefined);
-  if (named !== undefined) {
+  // A joining word can look like the start of a month: the "de" of "3 de marzo".
+  const isJoining = (word: string) => vocabulary.joining.includes(word) || words.joining.includes(word);
+  const months = names.map((word) => (isJoining(word) ? undefined : monthOf(word)));
+  const spelled = months.find((month) => month !== undefined);
+  if (spelled !== undefined) {
     // Anything else spelled out has to be a weekday or a joining word, or we would be ignoring what they wrote.
-    if (!names.every((word, index) => months[index] !== undefined || dayOf(word) !== undefined || /^(of|de|del|the|den|le|el)$/.test(word))) return UNREADABLE;
-    if (numbers.length === 1 && (lengths[0] === 4 || numbers[0]! > 31)) return done(new CalendarDate(words.calendar, fullYear(numbers[0]!, lengths[0]!), named, 1));
+    if (!names.every((word, index) => months[index] !== undefined || dayOf(word) !== undefined || isJoining(word))) return UNREADABLE;
+    if (numbers.length === 1 && (lengths[0] === 4 || numbers[0]! > 31)) return done(new CalendarDate(words.calendar, fullYear(numbers[0]!, lengths[0]!), spelled, 1));
     if (numbers.length > 2) return UNREADABLE;
     const yearFirst = numbers.length === 2 && (lengths[0] === 4 || numbers[0]! > 31);
     const day = numbers[yearFirst ? 1 : 0]!;
-    const year = numbers.length === 2 ? fullYear(numbers[yearFirst ? 0 : 1]!, lengths[yearFirst ? 0 : 1]!) : likelyYear(named, day);
-    return check(words.calendar, year, named, day, done);
+    const year = numbers.length === 2 ? fullYear(numbers[yearFirst ? 0 : 1]!, lengths[yearFirst ? 0 : 1]!) : likelyYear(spelled, day);
+    return check(words.calendar, year, spelled, day, done);
   }
   // Letters between numbers are fine where the language writes them: 3月18日.
   if (names.some((word) => dayOf(word) === undefined && !/^[年月日년월일号]+$/u.test(word))) return UNREADABLE;

@@ -98,7 +98,8 @@ export interface DatePickerProps<T extends DateValue> extends Omit<AriaDatePicke
    * How a date is typed. `segments` (the default) gives each part its own
    * place, so there is no format to know. `text` is one free field that reads
    * what people write, "12/3", "3 Mar", "tomorrow", "next fri", and shows how
-   * it read it before using it.
+   * it read it before using it. "Tomorrow", "next" and the like are the
+   * `typedDate` messages, so a MessagesProvider can add your own language's.
    */
   entry?: 'segments' | 'text';
   /** Example shown in an empty `text` field. */

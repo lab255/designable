@@ -17,9 +17,11 @@ packages/design/            the published package
   src/marketing/            marketing + motion     → @able.online/design/marketing
   src/machine/              machine / HMI          → @able.online/design/machine
   .storybook/               every story renders under a kit from the toolbar
-apps/                       sample sites
+apps/                       sample sites; apps/tailwind is the adoption test bed (Tailwind v4 + Radix)
 native/                     Rust: kit goldens, Aluminium samples
 tools/shoot.mjs             screenshot stories with headless Chromium
+tools/scope-audit/          find components that depend on the page's reset or on Able's
+tools/release.mjs           put the built package on the `release` branch, for git installs
 ```
 
 ## Commands
@@ -36,8 +38,9 @@ cd packages/design
 node tools/shoot.mjs --static <dir> --out .cache/shots --globals "kits:all;scheme:dark" <story-id>...
 ```
 
-`tools/shoot.mjs` launches Chromium, which cannot start inside the macOS
-command sandbox; that one command needs to run unsandboxed. Look at your
+`tools/shoot.mjs`, `tools/scope-audit` and the browser tests in `apps/tailwind`
+(`bun run --filter @able.online/tailwind e2e`, after a build) launch Chromium, which cannot start
+inside the macOS command sandbox; those commands need to run unsandboxed. Look at your
 screenshots. A component is not done until you have seen it under all six
 kits (`kits:all`) in light and dark.
 
@@ -71,6 +74,14 @@ kits (`kits:all`) in light and dark.
    it, how it behaves. They become the docs page.
 8. Icons: add a path to `src/react/icon/icons.ts` (24 grid, stroke only) with
    a targeted edit; never rewrite that file, others are editing it too.
+
+## Changes other apps will see
+
+Add a line to [`CHANGELOG.md`](CHANGELOG.md) for anything a consumer can
+notice, marked **Breaking** if an existing page can look or compile differently.
+Keep [`docs/ADOPTION.md`](docs/ADOPTION.md) true: `apps/tailwind` tests what it
+promises. `tools/release.mjs` pushes only with `--push`. Publishing, to git or
+npm, needs the owner's yes.
 
 ## Working alongside other agents
 

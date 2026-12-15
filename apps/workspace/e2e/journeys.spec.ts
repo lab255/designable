@@ -178,6 +178,7 @@ test('a refused save keeps the work, and leaving asks first', async ({ page }) =
   await page.keyboard.type('DJ');
   await page.keyboard.press('Enter');
   await expect(page.getByText('Your changes are not saved')).toBeVisible();
+  await expect(page.locator('#save-problem'), 'focus is on what went wrong').toBeFocused();
   await expect(page.getByRole('textbox', { name: /Postcode/ })).toHaveValue('BS1 4DJ');
   await scan(page, 'refused save');
   await go(page, 'inbox');

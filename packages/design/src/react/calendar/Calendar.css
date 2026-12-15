@@ -143,15 +143,15 @@
   }
 
   .able-Calendar-cell[data-selected] .able-Calendar-day {
-    background-color: var(--able-color-accent);
-    color: var(--able-color-on-accent);
+    background-color: var(--able-color-accent-indicator);
+    color: var(--able-color-on-accent-indicator);
     font-weight: var(--able-text-headline-weight);
   }
-  .able-Calendar-cell[data-selected][data-hovered] .able-Calendar-day { background-color: var(--able-color-accent-hover); }
+  .able-Calendar-cell[data-selected][data-hovered] .able-Calendar-day { background-color: var(--able-color-accent-indicator-hover); }
 
   /* A range: a tinted band between two solid ends. */
   .able-RangeCalendar .able-Calendar-cell[data-selected] { background-color: var(--able-color-accent-subtle); }
-  /* High contrast outlines the band: along every day, closed only where a row or the range begins or ends. */
+  /* High contrast outlines the band: along every day, closed only where a row, the month or the range begins or ends. */
   .able-RangeCalendar .able-Calendar-cell[data-selected]::before {
     content: '';
     position: absolute;
@@ -162,8 +162,8 @@
     corner-shape: inherit;
     pointer-events: none;
   }
-  .able-RangeCalendar :is(.able-Calendar-cell[data-selection-start], td:first-child > .able-Calendar-cell[data-selected])::before { border-inline-start-width: var(--able-stroke-regular); }
-  .able-RangeCalendar :is(.able-Calendar-cell[data-selection-end], td:last-child > .able-Calendar-cell[data-selected])::before { border-inline-end-width: var(--able-stroke-regular); }
+  .able-RangeCalendar :is(.able-Calendar-cell[data-selection-start], :is(td:first-child, td:has(> [data-outside-month]) + td) > .able-Calendar-cell[data-selected])::before { border-inline-start-width: var(--able-stroke-regular); }
+  .able-RangeCalendar :is(.able-Calendar-cell[data-selection-end], :is(td:last-child, td:has(+ td > [data-outside-month])) > .able-Calendar-cell[data-selected])::before { border-inline-end-width: var(--able-stroke-regular); }
   .able-RangeCalendar .able-Calendar-cell[data-invalid]::before { border-color: var(--able-color-danger-edge); }
   .able-RangeCalendar .able-Calendar-cell[data-selected]:not([data-selection-start], [data-selection-end]) .able-Calendar-day {
     background-color: transparent;
@@ -171,12 +171,12 @@
     font-weight: var(--able-text-callout-weight);
   }
   .able-RangeCalendar .able-Calendar-cell[data-selected][data-hovered]:not([data-selection-start], [data-selection-end]) .able-Calendar-day { background-color: var(--able-color-fill-hover); }
-  :is(.able-Calendar-cell[data-selection-start], td:first-child > .able-Calendar-cell) {
+  :is(.able-Calendar-cell[data-selection-start], :is(td:first-child, td:has(> [data-outside-month]) + td) > .able-Calendar-cell) {
     border-start-start-radius: var(--able-radius-control);
     border-end-start-radius: var(--able-radius-control);
     corner-shape: var(--able-control-corner-shape);
   }
-  :is(.able-Calendar-cell[data-selection-end], td:last-child > .able-Calendar-cell) {
+  :is(.able-Calendar-cell[data-selection-end], :is(td:last-child, td:has(+ td > [data-outside-month])) > .able-Calendar-cell) {
     border-start-end-radius: var(--able-radius-control);
     border-end-end-radius: var(--able-radius-control);
     corner-shape: var(--able-control-corner-shape);
@@ -257,8 +257,8 @@
     corner-shape: round;
     background-color: currentColor;
   }
-  .able-Calendar-zoomCell[data-selected] { background-color: var(--able-color-accent); box-shadow: inset 0 0 0 var(--able-stroke-regular) var(--able-color-selected-edge); color: var(--able-color-on-accent); font-weight: var(--able-text-headline-weight); }
-  .able-Calendar-zoomCell[data-selected]:hover { background-color: var(--able-color-accent-hover); }
+  .able-Calendar-zoomCell[data-selected] { background-color: var(--able-color-accent-indicator); box-shadow: inset 0 0 0 var(--able-stroke-regular) var(--able-color-selected-edge); color: var(--able-color-on-accent-indicator); font-weight: var(--able-text-headline-weight); }
+  .able-Calendar-zoomCell[data-selected]:hover { background-color: var(--able-color-accent-indicator-hover); }
   .able-Calendar-zoomCell:disabled:not([data-selected]) { background-color: transparent; color: var(--able-color-tertiary-label); cursor: not-allowed; }
   .able-Calendar-zoomCell:focus-visible {
     z-index: 1;

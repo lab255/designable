@@ -5,6 +5,21 @@ import { resolve, sep, extname } from 'node:path';
 
 export const viewport = { width: 1280, height: 900 };
 
+// Executed in the iframe. Only explicit Storybook globals override requested dials.
+export async function previewStatus(requested) {
+  await document.fonts.ready;
+  const scope = document.querySelector('#storybook-root [data-able-kit]');
+  const story = window.__STORYBOOK_PREVIEW__.currentRender.story;
+  const kit = {};
+  for (const [key, value] of Object.entries(requested)) {
+    kit[key] = story.storyGlobals?.[key] ?? value;
+    if (scope?.getAttribute('data-able-' + key) !== kit[key])
+      throw Error('Missing or unexpected preview kit ' + key + ' (expected ' + kit[key] + ')');
+  }
+  const pinned = Object.keys(story.storyGlobals ?? {}).length ? story.storyGlobals : undefined;
+  return {kit, pinned, play: !!story.playFunction, status: window.auditStatus, addon: window.addon, error: window.auditError};
+}
+
 export async function withBook(directory, run) {
   const root = resolve(directory);
   const stories = Object.values(JSON.parse(await readFile(resolve(root, 'index.json'))).entries)
@@ -49,14 +64,7 @@ export async function withBook(directory, run) {
       if (!play) params.set('embed','true');
       await page.goto(`http://127.0.0.1:${server.address().port}/iframe.html?${params}`, { waitUntil:'domcontentloaded' });
       await page.waitForFunction(() => !!window.auditStatus);
-      return page.evaluate(async ([language,purpose,scheme]) => {
-        await document.fonts.ready;
-        const scope = document.querySelector('#storybook-root [data-able-kit]');
-        if (!scope || ['Language','Purpose','Scheme'].some((k,i) => scope.dataset['able'+k] !== [language,purpose,scheme][i]))
-          throw Error('Missing or unexpected preview kit');
-        return { play: !!window.__STORYBOOK_PREVIEW__.currentRender.story.playFunction,
-          status: window.auditStatus, addon: window.addon, error: window.auditError };
-      }, [language,purpose,scheme]);
+      return page.evaluate(previewStatus, {language,purpose,scheme});
     }
     await run({ stories, context, open });
   } finally { await browser?.close(); server.close(); }

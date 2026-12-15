@@ -155,13 +155,17 @@
     justify-items: end;
     touch-action: none;
   }
+  /* Keep the visually hidden range input inside the final handle despite its negative margin. */
+  .able-DataGrid .react-aria-ColumnResizer input {
+    inset-inline-start: 50%;
+  }
   .able-DataGrid .react-aria-ColumnResizer::after {
     content: '';
     block-size: 100%;
     border-inline-end: var(--able-stroke-regular) solid var(--able-color-strong-border);
   }
   .able-DataGrid .react-aria-ColumnResizer:is([data-resizing], [data-hovered])::after {
-    border-color: var(--able-color-accent);
+    border-color: var(--able-color-accent-indicator);
     block-size: 100%;
   }
   .able-DataGrid[data-virtual] .able-DataGrid-table [role='row'] {
@@ -233,6 +237,15 @@
   }
   .able-DataGrid-movers {
     justify-content: center;
+  }
+  /* The roving gridcell needs a 24px target separate from its two buttons. */
+  .able-DataGrid-measure > [data-grid-reorder] {
+    padding: 0;
+    inline-size: calc(24px + 2 * var(--able-hit-target) + var(--able-space-sm));
+  }
+  .able-DataGrid-table .able-DataGrid-movers {
+    justify-content: end;
+    padding-inline-end: var(--able-space-sm);
   }
   .able-DataGrid-movers .able-Button[data-icon-only],
   .able-DataGrid-expand.able-Button[data-icon-only] {
@@ -352,6 +365,10 @@
   .able-DataGrid :is([data-focus-visible], .able-DataGrid-scroll:focus-visible) {
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
     outline-offset: calc(-1 * var(--able-focus-width));
+  }
+  /* The bar has room for an outer ring. An inset ring disappears on a solid accent action. */
+  .able-DataGrid-bulk .able-Button[data-focus-visible] {
+    outline-offset: var(--able-focus-width);
   }
   .able-DataGrid :is(.react-aria-Row, .able-ListItem)[data-selected][data-focus-visible] {
     outline-offset: calc(-2 * var(--able-focus-width));

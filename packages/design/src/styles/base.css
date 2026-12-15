@@ -11,8 +11,8 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
-    accent-color: var(--able-color-accent);
-    caret-color: var(--able-color-accent);
+    accent-color: var(--able-color-accent-indicator);
+    caret-color: var(--able-color-accent-indicator);
     scrollbar-color: var(--able-color-strong-border) transparent;
   }
 
@@ -61,8 +61,8 @@
     font: var(--able-text-body);
     letter-spacing: var(--able-text-body-tracking);
     font-variant-numeric: var(--able-numeric);
-    accent-color: var(--able-color-accent);
-    caret-color: var(--able-color-accent);
+    accent-color: var(--able-color-accent-indicator);
+    caret-color: var(--able-color-accent-indicator);
   }
   /* A popover is a root of its own: the tokens attribute is on it. */
   :where(.able-Popover, .able-Tooltip, .able-ModalOverlay, .able-ToastRegion):where([data-able-tokens]) {
@@ -70,8 +70,8 @@
     font: var(--able-text-body);
     letter-spacing: var(--able-text-body-tracking);
     font-variant-numeric: var(--able-numeric);
-    accent-color: var(--able-color-accent);
-    caret-color: var(--able-color-accent);
+    accent-color: var(--able-color-accent-indicator);
+    caret-color: var(--able-color-accent-indicator);
     box-sizing: border-box;
   }
 

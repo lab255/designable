@@ -20,6 +20,7 @@
 import type { Oklch, Rgba } from './color';
 import {
   WHITE,
+  composite,
   contrastRatio,
   ensureContrast,
   formatHex,
@@ -479,7 +480,78 @@ function accentPair(seed0: Oklch, window: Rgba, ink: Rgba, dark: boolean): [Rgba
 /** Every colour one appearance needs, standard and high contrast. */
 interface Side {
   std: Record<ColorTokenName, Rgba>;
-  high: [ColorTokenName, Rgba][];
+  high: Record<ColorTokenName, Rgba>;
+  /** The status colours before `solveStates` turns them into text. */
+  fills: Record<StatusName, Rgba>;
+}
+
+export type StatusName = 'danger' | 'warning' | 'success' | 'info';
+
+/** The strength of the trough at high contrast in light appearance. */
+const HIGH_TROUGH = 0.2;
+
+/** `color` moved along its lightness until it reaches `min` on every background. */
+function readable(color: Rgba, backgrounds: readonly Rgba[], min: number): Rgba {
+  let out = color;
+  for (let pass = 0; pass < 4; pass += 1) {
+    let worst = Infinity;
+    let against = out;
+    for (const bg of backgrounds) {
+      const ratio = contrastRatio(out, bg);
+      if (ratio < worst) {
+        worst = ratio;
+        against = bg;
+      }
+    }
+    if (worst >= min) break;
+    out = ensureContrast(toOklch(out), against, min);
+  }
+  return out;
+}
+
+/** The fills of the kit's floating levels: a tinted kit's are lighter than any named background. */
+function raisedSurfaces(kit: CoreKit, p: Params, c: Record<ColorTokenName, Rgba>, dark: boolean): Rgba[] {
+  if (kit.elevation !== 'tinted') return [c.elevatedBackground];
+  const n: Ramp = { dark, hue: p.neutralHue, chroma: p.neutralChroma };
+  return (dark ? [0.08, 0.12, 0.16] : [0.0]).map((t) => rampAt(n, t));
+}
+
+/** Solve the text colours again for the states a person can put them in (Rust: `solve_states`). */
+function solveStates(c: Record<ColorTokenName, Rgba>, raised: readonly Rgba[], dark: boolean, high: boolean): void {
+  const aim = (high ? 7.0 : 4.5) + 0.1;
+  const states = (bgs: readonly Rgba[]): Rgba[] =>
+    bgs.flatMap((bg) => [bg, composite(c.fillHover, bg), composite(c.fillPressed, bg)]);
+  const window = c.windowBackground;
+  const surfaces = [window, c.controlBackground, c.elevatedBackground, c.groupBackground, c.sidebarBackground, ...raised];
+  const everywhere = states(surfaces);
+
+  if (high) {
+    // The fill gives way and the label stays, unless the fill would then
+    // fade into the window: there the label turns white.
+    let label = c.onAccent;
+    let accent = readable(c.accent, [label], aim);
+    if (contrastRatio(accent, window) < 3.0) {
+      label = WHITE;
+      accent = readable(c.accent, [label], aim);
+    }
+    c.accent = accent;
+    c.selectedBackground = accent;
+    c.onAccent = label;
+    c.selectedLabel = label;
+  }
+
+  const troughs = high && !dark ? surfaces.map((bg) => composite(withAlpha(c.label, HIGH_TROUGH), bg)) : [];
+  const secondary = readable(c.secondaryLabel, [...everywhere, ...troughs], aim);
+  const onTint = (hundredths: number): Rgba =>
+    readable(secondary, states(surfaces.map((bg) => composite(withAlpha(c.accent, hundredths / 100), bg))), aim);
+  let tint = dark ? 16 : 12;
+  while (tint > 6 && Math.abs(toOklch(onTint(tint)).l - toOklch(secondary).l) > 0.04) tint -= 1;
+  c.secondaryLabel = onTint(tint);
+
+  for (const token of ['accentText', 'link'] as const) c[token] = readable(c[token], everywhere, aim);
+  for (const token of ['danger', 'warning', 'success', 'info'] as const) {
+    c[token] = readable(c[token], [...everywhere, ...states([c[`${token}Background`]])], aim);
+  }
 }
 
 function side(kit: CoreKit, p: Params, dark: boolean): Side {
@@ -545,8 +617,8 @@ function side(kit: CoreKit, p: Params, dark: boolean): Side {
   set('elevatedBackground', elevated);
   set('groupBackground', group);
   set('sidebarBackground', sidebar);
-  const hover = dark ? 0.07 : 0.05;
-  const pressed = dark ? 0.14 : 0.1;
+  const hover = dark ? 0.06 : 0.05;
+  const pressed = dark ? 0.1 : 0.08;
   const disabled = dark ? 0.05 : 0.04;
   set('fillHover', rampInk(n, hover));
   set('fillPressed', rampInk(n, pressed));
@@ -590,7 +662,7 @@ function side(kit: CoreKit, p: Params, dark: boolean): Side {
   set('infoBackground', infoBg);
 
   // High contrast: stronger labels, strokes and fills.
-  const high: [ColorTokenName, Rgba][] = [
+  const strong: [ColorTokenName, Rgba][] = [
     // Past the ramp's end: black or white, keeping the tint.
     ['label', passing(withL(rampOklch(n, 1.0), dark ? 1.0 : 0.08), textBgs, 12.0)],
     ['secondaryLabel', passing(rampOklch(n, 0.85), labelBgs, 7.0)],
@@ -600,13 +672,30 @@ function side(kit: CoreKit, p: Params, dark: boolean): Side {
     ['groupBorder', rampInk(n, 0.35 + 0.15 * s)],
     ['border', rampInk(n, 0.45 + 0.15 * s)],
     ['strongBorder', passing(rampOklch(n, 0.75), [control, window], 4.5)],
-    ['fillHover', rampInk(n, hover * 2.0)],
-    ['fillPressed', rampInk(n, pressed * 2.0)],
     ['link', passing(accentSeed, labelBgs, 7.0)],
     ['accentText', passing(accentSeed, labelBgs, 7.0)],
     ['focusRing', passing(focusSeed, focusBgs, 4.5)],
   ];
-  return { std: c, high };
+  const high = { ...c };
+  for (const [token, color] of strong) high[token] = color;
+  const raised = raisedSurfaces(kit, p, c, dark);
+  const fills = { danger: c.danger, warning: c.warning, success: c.success, info: c.info };
+  solveStates(c, raised, dark, false);
+  solveStates(high, raised, dark, true);
+  return { std: c, high, fills };
+}
+
+/**
+ * The status colours as fills. Aluminium has one token for both uses and
+ * solves it as text; the web has `danger` and `danger-text`. Not part of the
+ * port: nothing in `buildTheme` reads it.
+ */
+export function statusFills(kit: CoreKit): Record<StatusName, ColorPair> {
+  const [p] = params(kit);
+  const light = side(kit, p, false).fills;
+  const dark = side(kit, p, true).fills;
+  const pair = (name: StatusName): ColorPair => ({ light: formatHex(light[name]), dark: formatHex(dark[name]) });
+  return { danger: pair('danger'), warning: pair('warning'), success: pair('success'), info: pair('info') };
 }
 
 function sameRgba(a: Rgba, b: Rgba): boolean {
@@ -625,14 +714,13 @@ function palette(
   }
   // Sparse: only the tokens that differ from the standard palette.
   const high: Partial<Record<ColorTokenName, ColorPair>> = {};
-  light.high.forEach(([token, l], i) => {
-    const entry = dark.high[i];
-    if (entry === undefined) return;
-    const d = entry[1];
+  for (const token of COLOR_TOKENS) {
+    const l = light.high[token];
+    const d = dark.high[token];
     if (!sameRgba(light.std[token], l) || !sameRgba(dark.std[token], d)) {
       high[token] = { light: formatHex(l), dark: formatHex(d) };
     }
-  });
+  }
   return [colors, high];
 }
 

@@ -20,8 +20,8 @@
     --able-_slide: 0 calc(100% * var(--able-expression));
     align-self: end;
     block-size: auto;
-    border-start-start-radius: var(--able-radius-xl);
-    border-start-end-radius: var(--able-radius-xl);
+    border-start-start-radius: var(--able-radius-dialog);
+    border-start-end-radius: var(--able-radius-dialog);
   }
   .able-Modal[data-edge='bottom']:not([data-dialog-size]) { inline-size: min(100%, 42rem); }
   .able-Sheet { padding-block-end: max(var(--able-space-xl), env(safe-area-inset-bottom)); }

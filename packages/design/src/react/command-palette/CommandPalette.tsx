@@ -23,6 +23,7 @@ import { Avatar } from '../avatar/Avatar';
 import { Badge } from '../badge/Badge';
 import { Button } from '../button/Button';
 import { useKitScope } from '../provider/DesignProvider';
+import { useOverlayContainer } from '../provider/OverlayContainer';
 import { cx } from '../shared';
 export interface Command {
   id: string;
@@ -208,6 +209,7 @@ export function CommandPalette({
       )}
       <ModalOverlay
         {...useKitScope()}
+        {...useOverlayContainer()}
         className="able-ModalOverlay"
         isDismissable
         isOpen={open}

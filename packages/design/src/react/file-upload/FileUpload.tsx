@@ -15,6 +15,8 @@ import { Button } from '../button/Button';
 import { FieldFrame, type FieldProps } from '../field/Field';
 import { Icon } from '../icon/Icon';
 import { useLiveRegion } from '../live-region/useLiveRegion';
+import type { MessageCatalogue, Strings } from '../messages/catalogue';
+import { useMessages } from '../messages/Messages';
 import { ProgressBar } from '../progress-bar/ProgressBar';
 import { cx } from '../shared';
 import type { UploadItem } from './useFileUpload';
@@ -43,6 +45,8 @@ export interface FileUploadProps extends Omit<FieldProps, 'errorMessage'> {
   isDisabled?: boolean;
   isInvalid?: boolean;
   errorMessage?: ReactNode;
+  /** Replaces the field's built-in words. */
+  strings?: Strings<'fileUpload'>;
   className?: string;
 }
 
@@ -55,9 +59,9 @@ const matches = (file: File, accept: string[]) =>
         : file.type === type);
 
 /** "JPG, PNG or PDF", from what `accept` lists. */
-function describeTypes(accept: string[]): string {
-  const names = accept.map((type) => (type.endsWith('/*') ? `any ${type.slice(0, -2)}` : type.replace(/^.*[./]/, '').replace('jpeg', 'jpg').toUpperCase()));
-  return new Intl.ListFormat('en', { type: 'disjunction' }).format([...new Set(names)]);
+function describeTypes(accept: string[], m: MessageCatalogue['fileUpload'], locale: string): string {
+  const names = accept.map((type) => (type.endsWith('/*') ? m.anyKind(type.slice(0, -2)) : type.replace(/^.*[./]/, '').replace('jpeg', 'jpg').toUpperCase()));
+  return new Intl.ListFormat(locale, { type: 'disjunction' }).format([...new Set(names)]);
 }
 
 /** "733 bytes", "890 kB", "2.4 MB". The short form of a byte has no plural, so bytes are spelled out. */
@@ -65,6 +69,8 @@ function formatSize(bytes: number, locale: string): string {
   const [value, unit] = bytes >= 1e6 ? [bytes / 1e6, 'megabyte'] : bytes >= 1e3 ? [bytes / 1e3, 'kilobyte'] : [bytes, 'byte'];
   return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: unit === 'byte' ? 'long' : 'short', maximumFractionDigits: unit === 'megabyte' ? 1 : 0 }).format(value);
 }
+
+const formatPercent = (percent: number, locale: string) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(percent / 100);
 
 /**
  * Add files with a button, by dropping them, or by pasting while the button
@@ -79,9 +85,9 @@ function formatSize(bytes: number, locale: string): string {
 export function FileUpload({
   label, description, errorMessage, necessityIndicator,
   files, onSelect, onRemove, onRetry, accept, maxSize, maxFiles = Infinity, camera,
-  buttonLabel = maxFiles === 1 ? 'Choose a file' : 'Choose files',
-  name, isRequired, isDisabled, isInvalid, className,
+  buttonLabel, name, isRequired, isDisabled, isInvalid, strings, className,
 }: FileUploadProps) {
+  const m = useMessages('fileUpload', strings);
   const { locale } = useLocale();
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -99,14 +105,14 @@ export function FileUpload({
     const problems: string[] = [];
     const good: File[] = [];
     for (const file of chosen) {
-      if (accept && !matches(file, accept)) problems.push(`${file.name} is not ${describeTypes(accept)}.`);
-      else if (maxSize && file.size > maxSize) problems.push(`${file.name} is ${formatSize(file.size, locale)}. The limit is ${formatSize(maxSize, locale)}.`);
-      else if (files.length + good.length >= maxFiles) problems.push(`${file.name} was not added. The limit is ${maxFiles} ${maxFiles === 1 ? 'file' : 'files'}.`);
+      if (accept && !matches(file, accept)) problems.push(m.wrongType(file.name, describeTypes(accept, m, locale)));
+      else if (maxSize && file.size > maxSize) problems.push(m.tooBig(file.name, formatSize(file.size, locale), formatSize(maxSize, locale)));
+      else if (files.length + good.length >= maxFiles) problems.push(m.tooMany(file.name, maxFiles, locale));
       else good.push(file);
     }
     setRefused(problems);
     if (good.length > 0) onSelect(good);
-    const said = [good.length > 0 && `Adding ${good.map((file) => file.name).join(', ')}`, ...problems].filter(Boolean).join('. ');
+    const said = [good.length > 0 && m.adding(good.map((file) => file.name)), ...problems].filter(Boolean).join(' ');
     if (said) announce(said);
   };
 
@@ -125,21 +131,23 @@ export function FileUpload({
   };
 
   // Say when a file finishes or fails: it can happen long after focus has moved on.
+  const words = useRef(m);
+  useEffect(() => { words.current = m; });
   const before = useRef(new Map(files.map((file) => [file.id, file.status])));
   useEffect(() => {
     const news = files.flatMap((file) => {
       const last = before.current.get(file.id);
       if (last === file.status) return [];
-      if (file.status === 'done' && last) return [`${file.name} uploaded`];
-      return file.status === 'error' ? [`${file.name} failed. ${file.error ?? ''}`] : [];
+      if (file.status === 'done' && last) return [words.current.finished(file.name)];
+      return file.status === 'error' ? [words.current.failed(file.name, file.error ?? words.current.unknownError)] : [];
     });
     before.current = new Map(files.map((file) => [file.id, file.status]));
-    if (news.length > 0) announce(news.join('. '));
+    if (news.length > 0) announce(news.join(' '));
   }, [files, announce]);
 
   // Take part in native form validation, like every other field.
   const isBusy = files.some((file) => file.status === 'queued' || file.status === 'uploading');
-  const missing = isDisabled ? '' : isBusy ? 'Wait for the files to finish uploading.' : isRequired && uploaded.length === 0 ? 'Add a file.' : '';
+  const missing = isDisabled ? '' : isBusy ? m.busy : isRequired && uploaded.length === 0 ? m.missing : '';
   const [isRefusedByForm, setRefusedByForm] = useState(false);
   useEffect(() => { hidden.current?.setCustomValidity(missing); }, [missing]);
   useEffect(() => {
@@ -164,7 +172,7 @@ export function FileUpload({
     const file = files[index]!;
     onRemove(file.id);
     setRefused([]);
-    announce(`${file.name} removed`);
+    announce(m.removed(file.name));
     // The button that was pressed is going: hand focus to its neighbour, or back to the start.
     const buttons = root.current?.querySelectorAll<HTMLElement>('.able-FileUpload-remove') ?? [];
     const neighbour = buttons[index + 1] ?? buttons[index - 1];
@@ -199,7 +207,7 @@ export function FileUpload({
           >
             <Icon name="upload" className="able-FileUpload-glyph" />
             {isFull ? (
-              <span className="able-FileUpload-hint">{maxFiles === 1 ? 'Remove the file to choose another.' : `${files.length} of ${maxFiles} files added.`}</span>
+              <span className="able-FileUpload-hint">{maxFiles === 1 ? m.removeFirst : m.full(files.length, maxFiles, locale)}</span>
             ) : (
               <>
                 <FileTrigger
@@ -213,10 +221,10 @@ export function FileUpload({
                     isDisabled={isDisabled}
                     aria-describedby={cx(description != null && !hasError && `${id}-description`, hasError && `${id}-error`) || undefined}
                   >
-                    {buttonLabel}
+                    {buttonLabel ?? (maxFiles === 1 ? m.chooseOne : m.chooseMany)}
                   </Button>
                 </FileTrigger>
-                <span className="able-FileUpload-hint" aria-hidden="true">{isDropTarget ? 'Drop to add' : maxFiles === 1 ? 'or drop it here' : 'or drop them here'}</span>
+                <span className="able-FileUpload-hint" aria-hidden="true">{isDropTarget ? m.drop : maxFiles === 1 ? m.dropOne : m.dropMany}</span>
               </>
             )}
           </div>
@@ -224,7 +232,7 @@ export function FileUpload({
         <input ref={hidden} type="text" hidden readOnly={false} name={name} value={uploaded.map((file) => file.id).join(',')} onChange={() => {}} disabled={isDisabled} />
 
         {files.length > 0 && (
-          <ul className="able-FileUpload-list" role="list" aria-label="Files">
+          <ul className="able-FileUpload-list" role="list" aria-label={m.list}>
             {files.map((file, index) => (
               <li key={file.id} className="able-FileUpload-file" data-status={file.status}>
                 <span className="able-FileUpload-thumb" aria-hidden="true">
@@ -233,18 +241,18 @@ export function FileUpload({
                 <div className="able-FileUpload-info">
                   <span className="able-FileUpload-name">{file.name}</span>
                   <span className="able-FileUpload-meta">
-                    {file.status === 'done' && <><Icon name="success" size="small" /> Uploaded, {formatSize(file.size, locale)}</>}
-                    {file.status === 'error' && <><Icon name="danger" size="small" /> {file.error}</>}
-                    {file.status === 'queued' && <>Waiting, {formatSize(file.size, locale)}</>}
-                    {file.status === 'uploading' && <>Uploading{file.progress != null && `, ${Math.round(file.progress)}%`} of {formatSize(file.size, locale)}</>}
+                    {file.status === 'done' && <><Icon name="success" size="small" /> {m.done(formatSize(file.size, locale))}</>}
+                    {file.status === 'error' && <><Icon name="danger" size="small" /> {file.error ?? m.unknownError}</>}
+                    {file.status === 'queued' && m.waiting(formatSize(file.size, locale))}
+                    {file.status === 'uploading' && m.uploading(formatSize(file.size, locale), file.progress == null ? undefined : formatPercent(file.progress, locale))}
                   </span>
                   {file.status === 'uploading' && (
-                    <ProgressBar aria-label={`Uploading ${file.name}`} value={file.progress} isIndeterminate={file.progress == null} showValue={false} />
+                    <ProgressBar aria-label={m.progress(file.name)} value={file.progress} isIndeterminate={file.progress == null} showValue={false} />
                   )}
                 </div>
                 <div className="able-FileUpload-actions">
                   {file.status === 'error' && onRetry && (
-                    <Button variant="ghost" iconOnly aria-label={`Try again: ${file.name}`} onPress={() => { onRetry(file.id); root.current?.querySelectorAll<HTMLElement>('.able-FileUpload-remove')[index]?.focus(); }}>
+                    <Button variant="ghost" iconOnly aria-label={m.retry(file.name)} onPress={() => { onRetry(file.id); root.current?.querySelectorAll<HTMLElement>('.able-FileUpload-remove')[index]?.focus(); }}>
                       <Icon name="retry" />
                     </Button>
                   )}
@@ -253,7 +261,7 @@ export function FileUpload({
                     iconOnly
                     isDisabled={isDisabled}
                     className="able-FileUpload-remove"
-                    aria-label={`${file.status === 'uploading' ? 'Cancel' : 'Remove'} ${file.name}`}
+                    aria-label={file.status === 'uploading' ? m.cancel(file.name) : m.remove(file.name)}
                     onPress={() => removeFile(index)}
                   >
                     <Icon name="close" />

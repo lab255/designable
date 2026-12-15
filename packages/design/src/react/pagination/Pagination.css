@@ -20,8 +20,8 @@
   .able-Pagination .able-Button[aria-current] {
     --able-_relief: var(--able-shadow-control-pressed);
     --able-_sheen: var(--able-control-sheen-pressed);
-    background-color: var(--able-color-fill-pressed);
-    border-color: color-mix(in srgb, var(--able-color-strong-border) calc(var(--able-structure) * 100%), transparent);
+    --able-_bg: var(--able-color-fill-pressed);
+    --able-_border: var(--able-color-accent-indicator);
   }
   .able-Pagination[data-disabled] .able-Pagination-summary { color: var(--able-color-tertiary-label); }
   .able-Pagination .able-Button[data-disabled] .able-Icon { opacity: var(--able-opacity-disabled); }
@@ -31,7 +31,7 @@
     .able-Pagination-summary { display: inline; padding-inline: var(--able-space-xs); text-align: center; }
   }
   @media (forced-colors: active) {
-    .able-Pagination .able-Button[aria-current] { border-color: Highlight; }
+    .able-Pagination .able-Button[aria-current]::after { border-color: Highlight; forced-color-adjust: none; background: ButtonFace; }
     .able-Pagination[data-disabled] .able-Pagination-summary { color: GrayText; }
   }
 }

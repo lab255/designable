@@ -12,6 +12,11 @@
     outline: none;
   }
   .able-ListBox[data-orientation='horizontal'] { flex-direction: row; }
+  /* With no option to focus, the list itself takes the ring. */
+  .able-ListBox[data-empty][data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(var(--able-focus-width) * -1);
+  }
 
   .able-ListBoxItem {
     /* The space around one line of text in a standard row. A second line adds its own height and nothing else. */
@@ -24,7 +29,7 @@
     /* Inset so an option's text sits exactly under the value in the field that opened the list. */
     padding-block: var(--able-_pad);
     padding-inline: calc(var(--able-control-padding-x) - var(--able-_inset));
-    border-radius: min(var(--able-radius-control), max(0px, calc(var(--able-radius-large) - var(--able-_inset) * var(--able-corner-nest))));
+    border-radius: min(var(--able-radius-control), max(0px, calc(var(--able-radius-popover) - (var(--able-_inset) + var(--able-stroke-hairline)) * var(--able-corner-nest))));
     color: var(--able-color-label);
     font: var(--able-text-body);
     letter-spacing: var(--able-text-body-tracking);
@@ -83,7 +88,7 @@
     border: var(--able-stroke-regular) solid var(--able-color-control-border);
     border-radius: min(var(--able-radius-small), calc(var(--able-_box) * 0.3));
     background-color: var(--able-color-control-background);
-    color: var(--able-color-on-accent);
+    color: var(--able-color-on-accent-indicator);
     transition:
       background-color var(--able-duration-short) var(--able-ease),
       border-color var(--able-duration-short) var(--able-ease);
@@ -100,7 +105,7 @@
     stroke-linejoin: var(--able-icon-join);
     opacity: 0;
   }
-  .able-ListBoxItem[data-selected] .able-ListBoxItem-box { border-color: transparent; background-color: var(--able-color-accent); }
+  .able-ListBoxItem[data-selected] .able-ListBoxItem-box { border-color: transparent; background-color: var(--able-color-accent-indicator); }
   .able-ListBoxItem[data-selected] .able-ListBoxItem-box > svg { opacity: 1; }
 
   /* Join the inset edges across the hairline gap, without changing row geometry.

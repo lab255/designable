@@ -27,7 +27,7 @@ relative_to_platform_body = false
 
 [stroke]
 width = 1.0
-contrast = 0.6
+contrast = 0.8
 
 [motion]
 speed = 2.0

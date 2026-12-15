@@ -14,7 +14,7 @@
   }
   .able-ProgressBar-fill {
     block-size: 100%;
-    background-color: var(--able-color-accent);
+    background-color: var(--able-color-accent-indicator);
     border-radius: inherit;
     transition: inline-size var(--able-duration-medium) var(--able-ease-out);
   }

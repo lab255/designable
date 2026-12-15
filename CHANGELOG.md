@@ -16,6 +16,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 - **Breaking:** a press gives less. `--able-press-scale` is `0.985` in friendly marketing and product kits, from `0.97`. See `press` below.
 - **Breaking:** relief shading stays off the label. `--able-control-sheen`, `--able-control-sheen-pressed` and `--able-piece-sheen` fade out within 28% of the control's height at either end, from 34 to 40%. Flat kits have no shading and are not affected.
 
+#### Corners
+
+Friendly kits only. Technical kits stay square.
+
+| | Token | Marketing | Product | Machine |
+| --- | --- | --- | --- | --- |
+| Menus, popovers, selects, combo boxes, date pickers | `--able-radius-popover` (new) | 24 → 18 px | 20 → 15 px | 28 → 20 px |
+| Dialogs, alert dialogs, sheets, the command palette | `--able-radius-dialog` (new) | 36 → 28 px | 30 → 24 px | 42 → 32 px |
+
+- **Breaking:** a menu's corner is the corner of its rows (`--able-radius-row`, new) plus the space around them, so the two curves run parallel. A dialog's is 2.4 times the control radius, 32 px at most, and always rounder than a menu's.
+- **Breaking:** pill kits get slightly rounder: menus 20 → 23 px, dialogs 30 → 32 px.
+- If you set `radius.large`, menus use it. If you set `radius.xl`, dialogs use it.
+- `--able-radius-large` and `--able-radius-xl` keep their values. Cards, media and toasts look the same.
+
 #### Colour, standard contrast
 
 Secondary, link, accent and status text is now solved to 4.5:1 on hovered and pressed surfaces and on surfaces nested in one another, not only on surfaces at rest. Secondary text and accent text are also solved on tinted rows. `tertiary-label`, and status text on an accent-tinted row, are not covered.
@@ -25,7 +39,7 @@ The values below are the friendly product kit's. Every kit moves in the same dir
 | Token | Light | Dark |
 | --- | --- | --- |
 | `--able-color-accent-text`, `--able-color-link` | `#2456E6` → `#2152E1` | `#5486FF` → `#79A3FF` |
-| `--able-color-on-accent-subtle` | `#1F4FDF` → `#1845D5` | `#78A2FF` → `#90B3FF` |
+| `--able-color-on-accent-subtle` | `#1F4FDF` → `#1846D4` | `#78A2FF` → `#90B3FF` |
 | `--able-color-secondary-label` | `#55585D` → `#54565B` | `#A5A8AD` → `#B1B4B9` |
 | `--able-color-danger-text` | `#CE2A2A` → `#C0151C` | `#FF7266` → `#FF8C7F` |
 | `--able-color-warning-text` | `#995F00` → `#895500` | `#E19000` → `#EF9D22` |
@@ -35,6 +49,7 @@ The values below are the friendly product kit's. Every kit moves in the same dir
 | `--able-color-fill-pressed` (strength) | 10% → 8% | 14% → 10% |
 | `--able-color-accent-subtle` (strength) | 12%, unchanged | 22% → 15% |
 
+- **Breaking:** with a bright accent in light, checkboxes, radios, switches, sliders, progress, selected dates and the marks on current links are darker than the accent, so they show at 3:1 on every surface, nested ones included. For `#00C2A8` in the friendly product kit, they go from `#00A28C` to `#008F7C`. Solid buttons keep the accent, and an accent that already passed, like the house blue, is unchanged everywhere.
 - **Breaking:** `--able-color-focus-ring` changes by a hair in dark (`#497CFF` → `#477BFF`).
 
 #### Colour, high contrast
@@ -42,12 +57,18 @@ The values below are the friendly product kit's. Every kit moves in the same dir
 These apply under `prefers-contrast: more`, and always in kits with `contrast: 'high'`, which the technical machine kit is by default.
 
 - **Breaking:** the same text is solved to 7:1 on the same surfaces.
-- **Breaking:** solid fills (`accent`, `danger`, `warning`, `success`, `info`, `selected-background`) meet 7:1 under their labels. The house accent is `#1948D7` in light, from `#2456E6`, and `#6D9AFF` in dark, from `#477BFF`. Chart colours and the focus ring follow.
+- **Breaking:** solid fills (`accent`, `danger`, `warning`, `success`, `info`, `selected-background`) meet 7:1 under their labels and 3:1 against every surface behind them. In light, a bright accent becomes a darker fill with a white label: `#FFD400` was `#AB8D00` under black and is now `#6A5600` under white. The house accent is `#1948D7` in light, from `#2456E6`, and `#6D9AFF` in dark, from `#477BFF`. Chart colours and the focus ring follow.
 - **Breaking:** hover and press washes are no longer doubled in strength, because they took contrast from the text on them.
 - **Breaking:** `--able-control-rim`, the edge of a filled control, is a solid colour at 3:1 or better on every surface, for any accent and relief. It was transparent in flat kits.
+- **Breaking:** outlined buttons and choice cards have a stronger edge, at 3:1 or better on every surface and on selected rows. It fell to 2.3:1 on a selected row.
 - **Breaking:** relief shading is off. Relief shadows stay.
 
-The web solves these colours again from Aluminium's palette, so **a native app and a web page built from the same kit can differ slightly** in text colours and, in high contrast, in solid fills. Aluminium's own output has not changed.
+#### Colour in Aluminium
+
+- **Breaking:** `buildTheme` and the Aluminium engine give the new text, accent and wash colours too, in both contrasts. Text, links, accent fills, their labels, and the hover and press washes are now the same to the last digit on the web and in a native app.
+- **Breaking:** Aluminium's `danger`, `warning`, `success` and `info` are now solved as text, and equal the web's `--able-color-danger-text` and its siblings. In the friendly product kit, `danger` is `#D63331` → `#C0151C` in light and `#FF7266` → `#FF8C7F` in dark.
+
+**The web's `--able-color-danger`, `-warning`, `-success` and `-info` differ from the Aluminium tokens of the same name, on purpose.** Aluminium has one token for each status, and it has to be readable as text. The web has two: the plain name is the fill, the `-text` name is the text. The text colour used as a fill is too dark in light and washed out in dark, so web fills keep the status colour itself. In the friendly product kit, the web's `danger` stays `#D63331` in light and `#FF7266` in dark.
 
 #### CSS and types
 
@@ -79,7 +100,9 @@ The web solves these colours again from Aluminium's palette, so **a native app a
 
 - `--able-press-inset`: how far a pressed control draws in on each side.
 - `--able-color-danger-hover`, `--able-color-danger-pressed`, `--able-color-inverse-hover` and `--able-color-inverse-pressed`: solid fills solved to keep their label readable.
+- `--able-color-accent-indicator`, with `--able-color-on-accent-indicator` and `-hover` and `-pressed`: the accent where it alone shows a state. Use it in place of `--able-color-accent` for a mark, a filled track or a selected tile of your own.
 - `--able-color-selected-edge` and `--able-color-danger-edge`: the edge of something selected, and of something invalid, such as a date range or row. Transparent in standard contrast, and 3:1 or better in high contrast.
+- `--able-color-outline-border`: the edge of an outlined button or choice card. It is `border` in standard contrast and `control-border` in high contrast.
 - `--able-color-hover-edge`: the edge of a borderless control while hovered or pressed. Transparent in standard contrast, and 3:1 or better in high contrast.
 
 #### Components
@@ -108,6 +131,7 @@ The web solves these colours again from Aluminium's palette, so **a native app a
 #### Using it inside an existing app
 
 - `scope="tokens"` on `DesignProvider`, `DesignContext` and `kitRootProps` sets custom properties and the colour scheme, and leaves the app's own elements alone. Layout components and links take the app's own type in this scope; other components look as they do in the full one. The default, `scope="kit"`, is unchanged.
+- `OverlayContainer` puts the menus, popovers, tooltips and dialogs opened inside it into an element you choose, so they work inside another library's dialog.
 - `scheme="inherit"` follows the CSS `color-scheme` already on the page, for apps that switch with a class.
 - `renderTokens(kit, { scheme: 'class', darkSelector: '.dark' })` writes plain light and dark values in place of `light-dark()`.
 - `kitColors(kit)` returns each colour token's light and dark values as hex and OKLCH. `hslChannels(hex)` returns the bare channels that `hsl(var(--name))` expects.
@@ -117,6 +141,10 @@ The web solves these colours again from Aluminium's palette, so **a native app a
 
 - `layers.css` holds the layer order alone, to import before other stylesheets.
 - `styles/core.css`, `styles/react.css`, `styles/marketing.css` and `styles/machine.css`: one stylesheet per family. `core.css` is always needed. `styles.css` is still all of them together.
+
+#### Installing
+
+- `tools/release.mjs` puts the built package on a `release` branch, so an app can install it from git at a pinned commit.
 
 ### Changed
 
@@ -131,10 +159,16 @@ The web solves these colours again from Aluminium's palette, so **a native app a
 
 - A utility class could not override the reset when Tailwind was loaded before Able: `px-4` on a plain button had no effect. Import `layers.css` first.
 - Popovers, menus, selects, combo boxes, date pickers and tooltips take their `z-index` from `--able-layer-overlay`. React Aria's own inline value, 100000, had put them above toasts, and the kit's level had no effect.
+- A tooltip inside a dialog closed as soon as the pointer moved onto it.
 - Text on hovered, pressed and selected controls could fall below 4.5:1.
 - Opening a tooltip added a gap to pages laid out with flex or grid.
 - Text fields ignored presses near their edges.
 - Changing the year in a calendar reset the month.
 - The bottom corners of a rounded `Table` showed a dark smudge.
+- **Breaking:** `Pagination` marks the current page with an accent edge in both languages.
+- **Breaking:** `Avatar` has an inset edge on selected rows and current pages so initials stay distinct from the surrounding tint.
+- **Breaking:** `DataGrid` groups reorder buttons at the trailing edge to leave a separate target for the cell. A hidden resize input no longer adds a pixel of horizontal scrolling. Bulk buttons show focus outside their fill.
 - A selected `List` row had only a faint tint in high contrast. It now has the same solid edge as `Table` and `DataGrid`.
+- The outline of a read-only `Checkbox` or `Radio` was below 3:1. It is now dashed and at full strength.
+- An empty `ListBox` showed no focus ring.
 - Live numbers in `Gauge` and `TankLevel` changed width as their digits changed.

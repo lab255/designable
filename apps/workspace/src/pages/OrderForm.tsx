@@ -5,6 +5,7 @@ import {
 } from '@able.online/design/react';
 import { PageHeader, Screen, useTitle } from '../ui/Screen';
 import { PanelSkeleton } from '../ui/bits';
+import { focusWhenDrawn } from '../app/focus';
 import { useUnsavedGuard } from '../app/Shell';
 import { navigate, useRoute } from '../app/router';
 import { add, all, byId, done, save, update, useData } from '../app/store';
@@ -116,7 +117,7 @@ function Fields({ order, focus, prefill }: { order: Order | undefined; focus: st
     } catch {
       setProblem('The server did not accept the change. Everything you entered is still here, so you can try again.');
       setBusy(false);
-      requestAnimationFrame(() => document.getElementById('save-problem')?.focus());
+      focusWhenDrawn(() => document.getElementById('save-problem'));
     }
   };
 

@@ -31,6 +31,7 @@ export function DateTextInput({ name, placeholder, isRequired, isDisabled, isRea
   const state = useContext(DatePickerStateContext)!;
   const { locale } = useLocale();
   const m = useMessages('datePicker');
+  const words = useMessages('typedDate');
   const label = useSlottedContext(LabelContext) as { id?: string } | null | undefined;
   const texts = useContext(TextContext) as { slots?: Record<string, { id?: string }> } | null;
   const input = useRef<HTMLInputElement>(null);
@@ -47,7 +48,7 @@ export function DateTextInput({ name, placeholder, isRequired, isDisabled, isRea
   } as Intl.DateTimeFormatOptions).format(('hour' in date ? toCalendarDateTime(date) : toCalendarDate(date)).toDate('UTC'));
 
   const read = (text: string) => {
-    const parsed = parseDateText(text, { locale, minValue, maxValue, withTime: hasTime, timeZone });
+    const parsed = parseDateText(text, { locale, minValue, maxValue, withTime: hasTime, timeZone, words });
     return { parsed, next: parsed.kind === 'date' ? compose(parsed.date, parsed.time) : null };
   };
 

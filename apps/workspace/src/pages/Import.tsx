@@ -3,6 +3,7 @@ import {
   Badge, Banner, Breadcrumb, Breadcrumbs, Button, ButtonLink, Checkbox, FileUpload, Heading, Icon, Link, ListBoxItem, ProgressBar, Radio, RadioGroup, Select,
   Text, TextField, Wizard, useFileUpload,
 } from '@able.online/design/react';
+import { focusWhenDrawn } from '../app/focus';
 import { PageHeader, Screen, useTitle } from '../ui/Screen';
 import { PanelSkeleton } from '../ui/bits';
 import { useDemo } from '../app/demo';
@@ -162,7 +163,7 @@ function ImportWizard({ welcome }: { welcome: boolean }) {
     add('imports', [{ id: `IMP-${323 + all('imports').length - 8}`, file: uploads.files[0]!.name, kind: kind === 'products' ? 'Products' : 'Customers', personId: ME, at: NOW, rows: body.length, imported: rows.length, skipped: skip.size, status: skip.size ? 'partial' : 'done' }]);
     setProgress(null);
     setFinished({ added: rows.length, skipped: skip.size });
-    requestAnimationFrame(() => document.getElementById('import-done')?.focus());
+    focusWhenDrawn(() => document.getElementById('import-done'));
   };
 
   if (finished) {

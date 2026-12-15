@@ -28,7 +28,7 @@
   }
   .able-Tag[data-selected] {
     background-color: var(--able-color-accent-subtle);
-    border-color: var(--able-color-accent);
+    border-color: var(--able-color-accent-indicator);
     color: var(--able-color-on-accent-subtle);
   }
   .able-Tag-mark { display: flex; inline-size: 1em; flex: none; }

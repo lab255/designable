@@ -10,7 +10,7 @@ export interface UploadItem {
   status: 'queued' | 'uploading' | 'done' | 'error';
   /** 0 to 100. Leave out while the total is unknown. */
   progress?: number;
-  /** Why it failed, and what to do: "The connection dropped. Try again." */
+  /** Why it failed, and what to do: "The connection dropped. Try again." Without one, `FileUpload` says that it did not upload. */
   error?: string;
   /** A picture to show beside the name. */
   previewUrl?: string;
@@ -67,7 +67,7 @@ export function useFileUpload({ upload, defaultFiles = [] }: UseFileUploadOption
       if (!controller.signal.aborted) patch(id, { status: 'done', progress: 100 });
     } catch (error) {
       if (!controller.signal.aborted) {
-        patch(id, { status: 'error', progress: undefined, error: error instanceof Error && error.message ? error.message : 'It did not upload. Try again.' });
+        patch(id, { status: 'error', progress: undefined, error: error instanceof Error && error.message ? error.message : undefined });
       }
     } finally {
       if (running.current.get(id) === controller) running.current.delete(id);

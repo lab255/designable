@@ -11,6 +11,27 @@ root). Builds go to `$TMPDIR`, never into either checkout.
 | `aluminium-sample/` | An Aluminium app themed by those kits: a machine panel and a settings form, switched live by the two dials. |
 | `kit-golden/` | Goldens that hold the TypeScript engine to Aluminium's `DesignKit` builder. |
 
+## Where the web and native colours differ
+
+Text, links, accent fills, their labels, and the hover and press washes are the
+same to the last digit from the same kit. `src/tokens/aluminium.test.ts` in the
+package holds them together.
+
+`danger`, `warning`, `success` and `info` differ on purpose:
+
+| | Aluminium | Web | Friendly product, light / dark |
+|---|---|---|---|
+| Text and glyphs | `danger` | `--able-color-danger-text` | `#C0151C` / `#FF8C7F` |
+| Fills: buttons, badges | none | `--able-color-danger` | `#D63331` / `#FF7266` |
+
+Aluminium has one token for each status, and solves it to be readable as text.
+Used as a fill, that colour is too dark in light and washed out in dark, so the
+web has a second token that keeps the status colour. The same test fails if
+either side moves. When comparing a native screen with a web one, compare
+Aluminium's `danger` with the web's `danger-text`.
+
+The focus ring can also differ slightly: the web solves it on tinted rows too.
+
 ## Regenerate the kits
 
 ```sh

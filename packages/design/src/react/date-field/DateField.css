@@ -49,8 +49,8 @@
 
   /* The part being edited is selected, the way text is. */
   .able-DateSegment[data-focused] {
-    background-color: var(--able-color-accent);
-    color: var(--able-color-on-accent);
+    background-color: var(--able-color-accent-indicator);
+    color: var(--able-color-on-accent-indicator);
     caret-color: transparent;
   }
   .able-DateSegment[data-focused][data-invalid] { background-color: var(--able-color-danger); color: var(--able-color-on-danger); }

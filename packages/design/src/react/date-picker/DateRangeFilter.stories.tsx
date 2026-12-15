@@ -121,15 +121,22 @@ export const KeyboardJourney: Story = {
       await expect(trigger).toHaveFocus();
     });
     trigger.focus();
+    const field = canvasElement.querySelector<HTMLElement>('.able-DateRangeFilter')!;
+    const { height } = field.getBoundingClientRect();
 
     // One press applies a ready-made range.
     await userEvent.keyboard('{Enter}');
     let list = await page.findByRole('radiogroup', { name: 'Ready-made ranges' });
     await expect(within(list).getByRole('radio', { name: 'Any time' })).toBeChecked();
-    await userEvent.click(within(list).getByRole('radio', { name: 'Last 7 days' }));
+    await waitFor(() => expect(within(list).getByRole('radio', { name: 'Any time' })).toHaveFocus());
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    await expect(within(list).getByRole('radio', { name: 'Last 7 days' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
     await closed();
     await expect(saved).toHaveTextContent('last-7-day');
-    await expect(trigger).toHaveAccessibleName(/Created Last 7 days/);
+    await expect(trigger).toHaveAccessibleName('Created Last 7 days');
+    // The days it means are said after the name, and shown in full at any width.
+    await expect(trigger).toHaveAccessibleDescription(/\d{4}$/);
 
     // A count of your own waits for Apply, and says what it will do.
     await userEvent.keyboard('{Enter}');
@@ -139,9 +146,11 @@ export const KeyboardJourney: Story = {
     await userEvent.tab();
     await waitFor(() => expect(page.getByText('Last 10 days. Moves forward each day.')).toBeVisible());
     await expect(saved).toHaveTextContent('last-7-day');
-    await userEvent.click(page.getByRole('button', { name: 'Apply' }));
+    page.getByRole('button', { name: 'Apply' }).focus();
+    await userEvent.keyboard('{Enter}');
     await closed();
     await expect(saved).toHaveTextContent('last-10-day');
+    await expect(field.getBoundingClientRect().height).toBe(height);
 
     // Changing a day makes it fixed.
     await userEvent.keyboard('{Enter}');
@@ -156,7 +165,8 @@ export const KeyboardJourney: Story = {
 
     // Cancel keeps what there was; Any time clears it.
     await userEvent.keyboard('{Enter}');
-    await userEvent.click(await page.findByRole('button', { name: 'Cancel' }));
+    (await page.findByRole('button', { name: 'Cancel' })).focus();
+    await userEvent.keyboard('{Enter}');
     await closed();
     await userEvent.keyboard('{Enter}');
     list = await page.findByRole('radiogroup', { name: 'Ready-made ranges' });

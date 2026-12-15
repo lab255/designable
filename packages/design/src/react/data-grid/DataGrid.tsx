@@ -314,6 +314,7 @@ function GridContent<T extends { id: string }>({
     labels.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
   }, [allColumns]);
+  const reorderWidth = labelWidths.reorder ?? selectionWidth * 2;
   const ids = selectedIds ?? selected;
   const opened = expandedIds ?? expanded;
 
@@ -652,8 +653,8 @@ function GridContent<T extends { id: string }>({
             id="reorder"
             aria-label={m.reorder}
             data-utility=""
-            minWidth={selectionWidth * 2}
-            width={selectionWidth * 2}
+            minWidth={reorderWidth}
+            width={reorderWidth}
           >
             {m.moveColumn}
           </Column>
@@ -702,6 +703,7 @@ function GridContent<T extends { id: string }>({
       )}
       <div ref={container} inert={loading}>
         <span className="able-DataGrid-measure" aria-hidden="true">
+          <span data-grid-measure="reorder" data-grid-reorder="" />
           {allColumns.map((c) => (
             <span data-grid-measure={c.id} key={c.id}>
               {c.label}

@@ -13,6 +13,7 @@ import { Icon } from '../icon/Icon';
 import type { Strings } from '../messages/catalogue';
 import { useMessages } from '../messages/Messages';
 import { useKitScope } from '../provider/DesignProvider';
+import { useOverlayContainer } from '../provider/OverlayContainer';
 import { cx } from '../shared';
 
 export { DialogTrigger } from 'react-aria-components';
@@ -62,7 +63,7 @@ export function DialogPanel({
   }, [anchor, edge]);
 
   return (
-    <ModalOverlay {...useKitScope()} dir={rest.dir} className="able-ModalOverlay" data-edge={edge}
+    <ModalOverlay {...useKitScope()} {...useOverlayContainer()} dir={rest.dir} className="able-ModalOverlay" data-edge={edge}
       isOpen={isOpen} defaultOpen={defaultOpen} onOpenChange={onOpenChange}
       isDismissable={!alert && isDismissable} restoreFocus={restoreFocus}>
       <Modal ref={measureOrigin} className="able-Modal" data-edge={edge} data-dialog-size={size ?? (edge ? undefined : 'medium')}>

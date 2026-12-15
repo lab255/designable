@@ -5,7 +5,7 @@
     overflow: auto;
     overscroll-behavior: contain;
     border: var(--able-stroke-hairline) solid var(--able-color-overlay-border);
-    border-radius: var(--able-radius-large);
+    border-radius: var(--able-radius-popover);
     background-color: var(--able-surface-overlay);
     color: var(--able-color-label);
     box-shadow: var(--able-shadow-overlay);

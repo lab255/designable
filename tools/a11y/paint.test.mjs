@@ -285,3 +285,211 @@ test('open calendar range caps need a continuation in the next or preceding week
   assert.ok((await outlines(calendar(first)))[0].problems.length);
   assert.ok((await outlines(calendar(last)))[0].problems.length);
 });
+
+async function fixture(html, check, options = {}) {
+  const page = await browser.newPage(options);
+  try {
+    await page.setContent(
+      '<div id="storybook-root"><main data-able-kit style="background:white">' + html + '</main></div>',
+    );
+    await page.addScriptTag({ path: fileURLToPath(new URL('probes.js', import.meta.url)) });
+    return await check(page);
+  } finally {
+    await page.close();
+  }
+}
+
+test('only pinned dials override the requested kit, and the rendered kit must match', async () => {
+  const { previewStatus } = await import('./browser.mjs');
+  await fixture('', async (page) => {
+    const requested = { language: 'friendly', purpose: 'product', scheme: 'dark' };
+    await page.evaluate(() => {
+      window.__STORYBOOK_PREVIEW__ = { currentRender: { story: { storyGlobals: { purpose: 'machine' } } } };
+      Object.assign(document.querySelector('main').dataset, {
+        ableLanguage: 'friendly',
+        ablePurpose: 'machine',
+        ableScheme: 'dark',
+      });
+    });
+    const read = () => page.evaluate(previewStatus, requested);
+    assert.deepEqual((await read()).kit, { ...requested, purpose: 'machine' });
+    await page.evaluate(() => (document.querySelector('main').dataset.ableScheme = 'light'));
+    await assert.rejects(read(), /unexpected preview kit scheme/);
+    await page.evaluate(() => document.querySelector('main').remove());
+    await assert.rejects(read(), /unexpected preview kit/);
+  });
+});
+
+test('containers and dividers do not supply an edge for nested controls or selected rows', async () => {
+  await fixture(
+    `<div role="grid" tabindex="0" class="able-DataGrid-table">
+    <div role="columnheader" tabindex="-1" aria-sort="none"><input type="checkbox"></div></div>
+    <div role="group" class="able-CommandPalette-preview" tabindex="0"><button>Open</button></div>
+    <nav tabindex="0" class="able-Sidebar"><a class="able-SidebarItem" href="#">Home</a>
+      <a class="able-SidebarItem" aria-current="page" href="#">Reports</a></nav>
+    <div role="grid" class="able-List" tabindex="0">
+      <div role="row" tabindex="-1" class="able-ListItem" style="border-top:1px solid #eee">A</div>
+      <div role="row" tabindex="-1" class="able-ListItem" aria-selected="true">B</div>
+    </div>`,
+    async (page) => {
+      const b = await page.evaluate(() => probes.inspect().boundaries);
+      assert.deepEqual(
+        b.map((v) => v.id),
+        ['input', 'button', 'able-SidebarItem', 'able-ListItem'],
+      );
+      assert.ok(b[0].essential && b[2].requiresEdge && !b[2].heavier && b[3].run.problems.length);
+      await page.evaluate(() => (document.querySelector('[aria-current]').style.fontWeight = '700'));
+      assert.ok(await page.evaluate(() => probes.inspect().boundaries[2].heavier));
+    },
+    { contrast: 'more' },
+  );
+});
+
+test('date evidence needs every segment exposed, populated and legible', async () => {
+  await fixture(
+    `<div class="able-Field"><div class="able-Field-label">Date</div>
+    <div class="able-Field-control">${[3, 15].map((n) => '<span class="able-DateSegment" role="spinbutton" aria-readonly="true" aria-valuenow="' + n + '">' + n + '</span>').join('/')}</div></div>`,
+    async (page) => {
+      const ink = () => page.evaluate(() => probes.inspect().boundaries[0].readonlyInk);
+      assert.equal(await ink(), 21);
+      await page.evaluate(() => (document.querySelector('span').style.color = 'white'));
+      assert.equal(await ink(), 1);
+      await page.evaluate(() => document.querySelector('span').removeAttribute('aria-valuenow'));
+      assert.equal(await ink(), 0);
+    },
+  );
+});
+
+test('only series glyphs use the graphical minimum, and weak marks still fail', async () => {
+  await fixture(
+    `<div class="able-ChartGrid-key" style="color:#888"><span aria-hidden="true">■</span>
+    <span aria-hidden="true">Sales</span><span aria-hidden="true" style="color:#eee">■</span></div>
+    <span>■</span>`,
+    async (page) => {
+      const text = await page.evaluate(() => probes.inspect().text);
+      assert.deepEqual(
+        text.map((t) => t.min),
+        [3, 4.5, 3, 4.5],
+      );
+      assert.deepEqual(
+        text.map((t) => t.ratio < t.min),
+        [false, true, true, false],
+      );
+    },
+  );
+});
+
+test('a separator with a centre button can still be visible, a full cover fails', async () => {
+  await fixture(
+    `<div tabindex="0" role="separator" style="width:30px;height:180px;outline:2px solid"></div>
+    <button style="position:absolute;left:8px;top:80px;height:36px;width:30px"></button>`,
+    async (page) => {
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => probes.focus(true).obscured), false);
+      await page.evaluate(() =>
+        Object.assign(document.querySelector('button').style, { top: '8px', height: '180px' }),
+      );
+      assert.equal(await page.evaluate(() => probes.focus(true).obscured), true);
+    },
+  );
+});
+
+test('parent zoom scales a generated fill and a partial decoration equally', async () => {
+  for (const [rule, ratio] of [
+    ['', 21],
+    ['button::after{right:50%}', 1],
+  ]) {
+    const data = await inspect(
+      'main{zoom:3}button{forced-color-adjust:none;color:ButtonFace;background:ButtonFace}button::after{background:ButtonText}' +
+        rule,
+      true,
+    );
+    assert.equal(data.boundaries[0].fill, ratio);
+  }
+});
+
+test('a date field and each input have independent target rectangles', async () => {
+  await fixture(
+    `<style>
+    main{--able-hit-target:48px}
+    .able-Field-control{width:160px;height:47px}
+    .able-DateSegment,input{display:inline-block;width:24px;height:24px;border:none;padding:0}
+  </style>
+  <div class="able-Field-control able-DatePicker-control">
+    <span class="able-DateSegment" role="spinbutton" tabindex="0">12</span>
+    <input class="able-DateTextInput-input" value="Today">
+  </div>
+  <div aria-hidden="true" style="clip-path:inset(50%)"><input type="date" tabindex="-1"></div>`,
+    async (page) => {
+      const read = () =>
+        page.evaluate(() => probes.inspect().targets.map((t) => [t.datePart, t.aa, t.kitOK]));
+      assert.deepEqual(await read(), [
+        [false, true, false],
+        [true, true, false],
+        [true, true, false],
+      ]);
+      await page.evaluate(() => {
+        document.querySelector('.able-Field-control').style.height = '48px';
+        document.querySelector('.able-DateSegment').style.width = '23px';
+        document.querySelector('input').style.height = '23px';
+        document.querySelector('[aria-hidden]').style.clipPath = 'none';
+      });
+      assert.deepEqual(await read(), [
+        [false, true, true],
+        [true, false, false],
+        [true, false, false],
+        [false, true, false],
+      ]);
+    },
+  );
+});
+
+test('only physically clipped status copy is excluded from collision and backing checks', async () => {
+  await fixture(
+    `<style>span{position:absolute;inset:20px auto auto 20px}
+    [role=status]{clip-path:inset(50%)}</style>
+    <span>Price</span><span role="status">Updated</span>`,
+    async (page) => {
+      const read = () => page.evaluate(() => probes.layout().overlap);
+      assert.deepEqual(await read(), []);
+      await page.evaluate(() => (document.querySelector('[role=status]').style.clipPath = 'none'));
+      assert.ok((await read()).length);
+    },
+  );
+  const html = '<span>Save</span><span class="able-visually-hidden">Sent</span>';
+  const css = '.able-visually-hidden{position:absolute;left:150px}';
+  assert.equal((await inspect(css, false, html)).boundaries[0].fill, 1);
+  assert.equal(
+    (await inspect(css + '.able-visually-hidden{clip-path:inset(50%)}', false, html)).boundaries[0].fill,
+    21,
+  );
+});
+
+test('a tooltip series glyph uses 3 but its numeric reading still uses 4.5', async () => {
+  await fixture(
+    `<div class="able-Chart-chip"><span aria-hidden="true">■</span><span>10</span></div>`,
+    async (page) =>
+      assert.deepEqual(await page.evaluate(() => probes.inspect().text.map((t) => t.min)), [3, 4.5]),
+  );
+});
+
+test('date spacing checks neighbouring circles and the actual edge of a larger target', async () => {
+  await fixture(`<style>
+    main { --able-hit-target:48px }
+    .able-Field-control { display:flex; gap:3px; height:48px }
+    .able-DateSegment { width:21px; height:24px }
+    button { width:48px; height:24px }
+  </style>
+  <div class="able-Field-control able-DateInput">
+    <span class="able-DateSegment" role="spinbutton">03</span>
+    <span class="able-DateSegment" role="spinbutton">12</span>
+    <button>Pick</button>
+  </div>`, async page => {
+    const read = () => page.evaluate(() => probes.inspect().targets.filter(t => t.datePart).map(t => t.spaced));
+    assert.deepEqual(await read(), [true, true]);
+    await page.evaluate(() => document.querySelector('button').style.marginLeft = '-2px');
+    assert.deepEqual(await read(), [true, false]);
+    await page.evaluate(() => document.querySelector('.able-Field-control').style.gap = '2px');
+    assert.deepEqual(await read(), [false, false]);
+  });
+});

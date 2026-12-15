@@ -14,7 +14,7 @@
 
   .able-ScrollProgress-fill {
     block-size: 100%;
-    background-color: var(--able-color-accent);
+    background-color: var(--able-color-accent-indicator);
     /* Rounded where the kit is: the leading end of the bar takes the toggle radius. */
     border-start-end-radius: var(--able-radius-toggle);
     border-end-end-radius: var(--able-radius-toggle);

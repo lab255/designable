@@ -2,8 +2,27 @@ export function openedOverlay(before, after) {
   return Object.keys(after).find((path) => after[path].overlay && !before[path]?.overlay);
 }
 
+// Refusal can insert a focused summary and individual messages in the same form.
+// Only count appended field messages whose measured contribution grew the field.
+// A replacement for an existing hint consumes no additional space.
+function refusal(before, after, target) {
+  const form = before[target]?.submitForm;
+  if (!form || !after[form] || !after[target]) return;
+  const added = Object.entries(after).filter(([p, b]) =>
+    !before[p] && b.validationForm === form && b.order < after[target].order);
+  const summary = added.find(([, b]) => b.name === 'able-ErrorSummary' && b.summaryFocus);
+  if (!summary) return;
+  const messages = added.filter(([, b]) => {
+    if (b.name !== 'able-Field-error' || !before[b.parent]) return false;
+    const growth = after[b.parent].h - before[b.parent].h;
+    return Math.abs(growth - b.h - b.errorGap) <= 0.5;
+  });
+  return { form, insertions: [summary, ...messages] };
+}
+
 // Compare layout, not the pixels of a press transform or movement within a slider.
 export function classify(before, after, action, target = '', documentHeight) {
+  const validation = action === 'click' && refusal(before, after, target);
   const load = action.startsWith('load');
   const out = [];
   if (!load && documentHeight && documentHeight[0] !== documentHeight[1] && openedOverlay(before, after)) {
@@ -96,6 +115,15 @@ export function classify(before, after, action, target = '', documentHeight) {
         continue;
     }
     const delta = ['x', 'y', 'w', 'h'].map((k) => Math.round((b[k] - a[k]) * 1000) / 1000);
+    if (validation && path.startsWith(validation.form + '/')) {
+      let push = 0, growth = 0;
+      for (const [added, error] of validation.insertions) {
+        if (added.startsWith(path + '/')) growth += error.h + error.errorGap;
+        else if (b.order > error.order) push += error.h + error.errorGap;
+      }
+      if (Math.abs(delta[1] - push) <= 0.5) delta[1] = 0;
+      if (Math.abs(delta[3] - growth) <= 0.5) delta[3] = 0;
+    }
     if (a.sticky && a.scrollY !== b.scrollY && before[a.sticky] && after[a.sticky]) {
       // Scroll-to-fragment can move a stuck navigation rail relative to the page.
       delta[1] -= after[a.sticky].y - before[a.sticky].y;

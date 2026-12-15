@@ -117,7 +117,7 @@
     block-size: var(--able-stroke-strong);
     border-radius: var(--able-radius-toggle);
     corner-shape: round;
-    background-color: var(--able-color-accent);
+    background-color: var(--able-color-accent-indicator);
   }
 
   .able-SiteHeader-actions { display: none; flex: none; align-items: center; gap: var(--able-space-control); }

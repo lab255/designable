@@ -56,7 +56,10 @@ export const Keyboard: Story = {
     await userEvent.keyboard('{ArrowDown}');
     const june = canvas.getByRole('row', { name: /June Park/ });
     await expect(june).toHaveFocus();
+    const avatar = june.querySelector('.able-Avatar')!;
+    const before = avatar.getBoundingClientRect();
     await userEvent.keyboard(' ');
     await expect(june).toHaveAttribute('aria-selected', 'true');
+    await expect(avatar.getBoundingClientRect().toJSON()).toEqual(before.toJSON());
   },
 };

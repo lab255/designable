@@ -23,10 +23,10 @@
   .able-FileUpload-glyph { translate: 0 0; transition: translate var(--able-duration-medium) var(--able-ease-emphasis); }
   .able-FileUpload-zone[data-drop-target] {
     border-style: solid;
-    border-color: var(--able-color-accent);
+    border-color: var(--able-color-accent-indicator);
     background-color: var(--able-color-accent-subtle);
     color: var(--able-color-on-accent-subtle);
-    outline: var(--able-stroke-regular) solid var(--able-color-accent);
+    outline: var(--able-stroke-regular) solid var(--able-color-accent-indicator);
   }
   .able-FileUpload-zone[data-drop-target] .able-FileUpload-glyph { translate: 0 calc(-4px * var(--able-expression)); }
   .able-FileUpload[data-invalid] > .able-FileUpload-zone {

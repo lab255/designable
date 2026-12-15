@@ -29,6 +29,18 @@ test('all twelve variants required',()=>{
   assert.deepEqual(gate(rows),[0,[]]);
   assert.deepEqual(gate(rows.slice(1)),[1,[{key:rows[0].key,issue:'runtime',n:1,previous:0}]]);
 });
+test('date fields need the kit target even when the segments meet 24px',()=>{
+  const field={id:'able-Field-control',kitOK:true,aa:true};
+  const part={id:'able-DateSegment',datePart:true,kitOK:false,aa:true};
+  const run=(...targets)=>gate([...rows,{...rows[0],targets,forced:{targets,focus:[]}}]);
+  assert.deepEqual(run(field,part),[0,[]]);
+  assert.deepEqual(run(field,{...part,aa:false,spaced:true}),[0,[]]);
+  assert.equal(run({...field,kitOK:false},part)[1][0].issue,'kit able-Field-control');
+  for(const id of ['able-DateSegment','able-Field-input'])
+    assert.equal(run(field,{...part,id,aa:false})[1][0].issue,'size '+id);
+  assert.equal(run(field,{...part,datePart:false})[0],1);
+});
+
 test('one increased count fails only the affected variant',()=>{
   const bad={...rows[8],narrow:{...layout,overflow:1}};
   assert.deepEqual(gate([...rows,bad]),[1,[{key:bad.key,issue:'narrow/overflow',n:1,previous:0}]]);
@@ -61,6 +73,10 @@ test('a readable label can identify a control with a decorative edge only at ord
     {...day,range:{...day.range,distinct:false}},{...day,range:{...day.range,marked:false}},
     {...day,range:{end:true,marked:true,contrast:2.999}}]) assert.equal(testEdges([bad])[0],1);
   assert.equal(testEdges([],[field,checked])[0],1);
+  const current={...b,essential:true,heavier:true};
+  assert.deepEqual(testEdges([current]),[0,[]]);
+  assert.equal(testEdges([{...current,ink:4.499}])[0],1);
+  assert.equal(testEdges([],[current])[0],1);
   assert.equal(testEdges([],[{...b,high:true,requiresEdge:true,border:null}])[0],1);
   assert.deepEqual(testEdges([],[{...b,high:true,ghostRest:true}]),[0,[]]);
   const [status,issues]=testEdges([

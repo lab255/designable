@@ -7,6 +7,16 @@
   const id = el => [...el.classList].find(c => c.startsWith('able-')) || el.getAttribute('role') || el.localName;
   const round = n => Math.round(n*1000)/1000;
   const disabled = el => !!el.closest(':disabled,[data-disabled],[aria-disabled=true]');
+  // A one-pixel live region or form proxy can have large descendant ranges.
+  // Require actual clipping. Names, roles and focus still go through axe and Tab.
+  function clippedAway(node,stop=null) {
+    for(let el=node;el && el!==stop;el=el.parentElement) {
+      const style=css(el);
+      if(style.clipPath==='inset(50%)' ||
+         style.clip==='rect(0px, 0px, 0px, 0px)' && /absolute|fixed/.test(style.position)) return true;
+    }
+    return false;
+  }
   function proxy(el) {
     if (el.matches('.able-PinInput-input')) return el.closest('.able-PinInput-control');
     if (el.matches('input[type=radio],input[type=checkbox],input[type=range]'))
@@ -50,10 +60,12 @@
          p.position!=='absolute'||(indicator ? pseudo!=='::before'||p.zIndex!=='auto' : !(Number(p.zIndex)<0))||+p.opacity===0||
          [p.transform,p.translate,p.rotate,p.scale,p.clipPath,p.maskImage,p.filter].some(v=>v!=='none')||
          p.backgroundClip!=='border-box'||p.mixBlendMode!=='normal') continue;
-      const px=key=>parseFloat(p[key]);
+      // Rects include CSS zoom from ancestors, computed lengths do not.
+      const zoom=body.currentCSSZoom||1;
+      const px=key=>zoom*parseFloat(p[key]);
       const extra=axis=>p.boxSizing==='border-box'?0:axis.reduce((n,k)=>n+px('padding'+k)+px('border'+k+'Width'),0);
-      const left=origin.left+parseFloat(host.borderLeftWidth)+px('left')+px('marginLeft');
-      const top=origin.top+parseFloat(host.borderTopWidth)+px('top')+px('marginTop');
+      const left=origin.left+zoom*parseFloat(host.borderLeftWidth)+px('left')+px('marginLeft');
+      const top=origin.top+zoom*parseFloat(host.borderTopWidth)+px('top')+px('marginTop');
       const right=left+px('width')+extra(['Left','Right']);
       const bottom=top+px('height')+extra(['Top','Bottom']);
       // Reject stripes, dots and partial decorations even on icon-only controls.
@@ -64,6 +76,7 @@
       let node,covered=true;
       while((node=walker.nextNode())) {
         if(!node.textContent.trim() || css(node.parentElement).visibility!=='visible') continue;
+        if(clippedAway(node.parentElement,el)) continue;
         const range=new Range();
         range.selectNodeContents(node);
         for(const r of range.getClientRects()) {
@@ -130,6 +143,12 @@
       const label=input.labels?.[0] ?? el.closest('.able-Field')?.querySelector('.able-Field-label');
       const values=[...el.querySelectorAll('.able-TagField-text')].filter(visible);
       if(input.value && visible(input)) values.push(input);
+      const segments=[...el.querySelectorAll('.able-DateSegment[role=spinbutton]')].filter(visible);
+      if(segments.length) {
+        if(!segments.every(n=>n.matches('[aria-readonly=true][aria-valuenow]:not([data-placeholder])') && n.textContent.trim()))
+          return {readonlyInk:0};
+        values.push(...segments);
+      }
       const readonlyInk=visible(label)&&label.textContent.trim()&&values.length ?
         Math.min(...[label,...values].map(n=>contrast(css(n).color,bg(n)))):0;
       return {readonlyInk};
@@ -146,8 +165,8 @@
         contrast:visible(day)?ratio(bg(day),bg(el.parentElement)):0,
         ink:visible(day)?contrast(css(day).color,bg(day)):0,distinct,both}};
     }
-    if(!el.matches('.able-ListBoxItem,.able-Tree-item,.able-MenuItem,.able-Table-row,.able-DataGrid-table [role=row]')) return {};
-    const mark=el.querySelector('.able-ListBoxItem-check,.able-ListBoxItem-box svg,.able-MenuItem-box svg,.able-MenuItem-mark svg,.able-Tree-line > span > svg,.able-Checkbox-button[data-selected] .able-Checkbox-mark');
+    if(!el.matches('.able-ListItem,.able-ListBoxItem,.able-Tree-item,.able-MenuItem,.able-Table-row,.able-DataGrid-table [role=row]')) return {};
+    const mark=el.querySelector('.able-ListItem-mark svg,.able-Table-mark svg,.able-ListBoxItem-check,.able-ListBoxItem-box svg,.able-MenuItem-box svg,.able-MenuItem-mark svg,.able-Tree-line > span > svg,.able-Checkbox-button[data-selected] .able-Checkbox-mark');
     const path=mark?.querySelector('path')??mark;
     if(!visible(mark)||!path||css(path).stroke==='none') return {};
     return {checkInk:contrast(css(path).stroke,bg(mark))};
@@ -155,15 +174,15 @@
   // Adjacent selected items share one perimeter. Walk DOM siblings only:
   // section boundaries and unselected neighbours always end a run.
   function selectionRun(first,seen) {
-    const type=['able-MenuItem','able-ListBoxItem','able-Tree-item','able-Calendar-cell']
+    const type=['able-ListItem','able-Table-row','react-aria-Row','able-MenuItem','able-ListBoxItem','able-Tree-item','able-Calendar-cell']
       .find(name=>first.classList.contains(name));
     const calendar=type==='able-Calendar-cell';
-    if(!type || !first.hasAttribute('data-selected') ||
+    if(!type || (type==='react-aria-Row'&&!first.closest('.able-DataGrid')) || !first.matches('[data-selected],[aria-selected=true]') ||
        (calendar && !first.closest('.able-RangeCalendar'))) return null;
     const horizontal=calendar || first.parentElement.matches('.able-ListBox[data-orientation=horizontal]');
     const selected=node=>{
       const item=calendar?node?.querySelector(':scope > .able-Calendar-cell'):node;
-      return item?.matches('.'+type+'[data-selected]') && visible(item) ? item:null;
+      return item?.matches('.'+type+':is([data-selected],[aria-selected=true])') && visible(item) ? item:null;
     };
     const box=el=>calendar?el.parentElement:el;
     const items=[];
@@ -222,7 +241,7 @@
     return {length:items.length,problems,ratio:minimum};
   }
   function inspect(forced=false) {
-    const targets=[], text=[], motion=[], boundaries=[];
+    const targets=[], text=[], motion=[], boundaries=[], geometry=[];
     if (!forced) for(const a of document.getAnimations()) {
       const target=a.effect?.target;
       if(!target?.closest?.('[data-able-kit]')) continue;
@@ -238,7 +257,10 @@
       // Programmatic return anchors and non-sortable column labels can have
       // a tabindex for keyboard navigation without offering a pointer action.
       const passive=el.matches(':is(h1,h2,h3,h4,h5,h6,[role=heading])[tabindex="-1"]:not([role=button],[onclick],[data-pressable]),[role=columnheader]:not([aria-sort],[data-pressable],[onclick])');
-      if (!passive && el.matches(interactive) && !el.closest('[inert],select[aria-hidden=true], [aria-hidden=true] select') && !el.matches('[role=status],[role=region],[role=tabpanel],[role=dialog],[role=alertdialog]')) {
+      const dateField=el.matches('.able-Field-control:is(.able-DateInput,.able-DatePicker-control)');
+      const hiddenDate=el.matches('input:is([type=date],[type=time],[type=datetime-local])[tabindex="-1"]') &&
+        el.closest('[aria-hidden=true]') && clippedAway(el);
+      if (!hiddenDate && !passive && (dateField || el.matches(interactive)) && !el.closest('[inert],select[aria-hidden=true], [aria-hidden=true] select') && !el.matches('[role=status],[role=region],[role=tabpanel],[role=dialog],[role=alertdialog]')) {
         const t=proxy(el);
         if (visible(t) && !seen.has(t)) {
           seen.add(t);
@@ -253,14 +275,20 @@
             }
           }
           const kit=parseFloat(css(t).getPropertyValue('--able-hit-target'));
-          targets.push({id:id(t), name:t.getAttribute('aria-label')||t.innerText?.slice(0,60), disabled:disabled(el),
+          const datePart=t.matches('.able-Field-control :is(.able-DateSegment,.able-DateTextInput-input)');
+          geometry.push({node:t,x:r.left+r.width/2,y:r.top+r.height/2,w,h});
+          targets.push({id:id(t),datePart, name:t.getAttribute('aria-label')||t.innerText?.slice(0,60), disabled:disabled(el),
             box:[round(r.width),round(r.height)], w:round(w),h:round(h),kit, aa:Math.min(w,h)>=24,
             embedded:t.matches('.able-Field-control :is(button,[role=button]),.able-TagField-control :is(.able-Tag,.able-Field-input)'),inlineLink:inlineLink(t), kitOK:Math.min(w,h)>=kit, ink:t.matches('.able-Slider-thumb') ? ratio(bg(t),bg(t.parentElement)) :
               contrast(css(t).color,bg(t))});
         }
       }
       if (!visible(el)) continue;
-      if (!joined.has(el) && (seen.has(el)||el.matches('.able-Segment-button[data-selected],.able-Field-control,.able-PinInput-cell,.able-Checkbox-box,.able-Radio-box,.able-Switch-track,.able-Slider-thumb'))) {
+      // Composite surfaces and column headings are not the controls they contain.
+      // Keep their focus, target, text and child controls in the audit.
+      const selected=el.matches('[data-selected],[aria-selected=true],[aria-current]:not([aria-current=false])');
+      const container=!selected && el.matches('.able-DataGrid-table[role=grid],.able-List[role=grid],.able-Sidebar:not(button,a,input,[role=button]),.able-CommandPalette-preview[role=group],[role=columnheader]');
+      if (!container && !joined.has(el) && (seen.has(el)||el.matches('.able-Segment-button[data-selected],.able-Field-control,.able-PinInput-cell,.able-Checkbox-box,.able-Radio-box,.able-Switch-track,.able-Slider-thumb'))) {
         const back=bg(el.parentElement), fill=bg(el);
         const paints=[s,...layers(el)];
         // A selection stroke may be painted above the content. Its border
@@ -287,8 +315,15 @@
         const run=high?selectionRun(el,joined):null;
         const embedded=el.matches('.able-Field-control :is(.able-Tag:not([data-selection-mode]),.able-Field-button,.able-Tag-remove)');
         const ghostRest=el.matches('.able-Button[data-variant=ghost]:not([data-hovered],[data-pressed],[data-selected])');
-        const requiresEdge=high && el.matches('.able-Button:is([data-variant=solid],[data-variant=soft],[data-variant=outline]),.able-Button[data-variant=ghost]:is([data-hovered],[data-pressed])');
-        boundaries.push({id:id(el),disabled:disabled(el),requiresEdge,border,fill:ratio(fill,back),high,outline,run,embedded,ghostRest,
+        const row=el.matches('.able-ListItem,.able-Table-row,.able-SidebarItem,.able-DataGrid-table [role=row]');
+        const restingRow=row&&!selected&&!el.matches('[data-hovered],[data-pressed],[data-invalid],[aria-expanded],[aria-checked=true]') &&
+          !rgb(s.backgroundColor)[3] && !layers(el).length && !shadow &&
+          !['Left','Right','Bottom'].some(side=>parseFloat(s['border'+side+'Width'])&&rgb(s['border'+side+'Color'])[3]);
+        const peers=el.matches('.able-SidebarItem[aria-current=page]') ?
+          [...el.parentElement.querySelectorAll(':scope > .able-SidebarItem:not([aria-current])')].filter(visible):[];
+        const heavier=peers.length>0 && peers.every(n=>Number(s.fontWeight)>Number(css(n).fontWeight));
+        const requiresEdge=high && (row&&selected || el.matches('.able-Button:is([data-variant=solid],[data-variant=soft],[data-variant=outline]),.able-Button[data-variant=ghost]:is([data-hovered],[data-pressed])'));
+        if(!restingRow) boundaries.push({id:id(el),disabled:disabled(el),requiresEdge,heavier,border,fill:ratio(fill,back),high,outline,run,embedded,ghostRest,
           ...edgeLabel(el),...selectionEvidence(el),
           inset:shadow && rgb(shadow)[3] ? contrast(shadow,back) : null});
       }
@@ -297,8 +332,10 @@
       if (directText(el)||el.matches('input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),textarea') && (el.value||placeholder)) {
         const color=placeholder ? css(el,'::placeholder').color : s.color;
         const size=parseFloat(s.fontSize);
-        text.push({id:id(el),disabled:disabled(el),sample:(placeholder?el.placeholder:el.value||el.textContent)?.trim().slice(0,50),
-          color, ratio:contrast(color,bg(el)), min:size>=24 || (size>=18.667 && +s.fontWeight>=700) ? 3 : 4.5});
+        const seriesMark=el.matches('.able-Chart-point > span,:is(.able-Chart,.able-ChartGrid-key,.able-Chart-chip) span[aria-hidden=true]') &&
+          /^[●■▲◆✚✳]$/u.test(el.textContent.trim());
+        text.push({id:seriesMark?'series-mark':id(el),disabled:disabled(el),sample:(placeholder?el.placeholder:el.value||el.textContent)?.trim().slice(0,50),
+          color, ratio:contrast(color,bg(el)), min:seriesMark || size>=24 || (size>=18.667 && +s.fontWeight>=700) ? 3 : 4.5});
       }
       for (const style of [s,css(el,'::before'),css(el,'::after')]) {
         if (style!==s && style.content==='none') continue;
@@ -312,6 +349,20 @@
         }
       }
     }
+    // WCAG 2.5.8 spacing. A 24px circle around a small date segment must
+    // clear both neighbouring targets and circles around other small targets.
+    // The enclosing field represents the same input, not a competing action.
+    targets.forEach((target,i)=>{
+      const {node,x,y}=geometry[i];
+      if(target.aa||!target.datePart||!node.matches('.able-DateSegment')) return;
+      const field=node.closest('.able-Field-control');
+      target.spaced=geometry.every((other,j)=>{
+        if(j===i||targets[j].disabled||other.node===field) return true;
+        const dx=Math.abs(other.x-x),dy=Math.abs(other.y-y);
+        if(!targets[j].aa && Math.hypot(dx,dy)<24) return false;
+        return Math.hypot(Math.max(0,dx-other.w/2),Math.max(0,dy-other.h/2))>=12;
+      });
+    });
     return {targets,text,boundaries,motion};
   }
   function layout() {
@@ -345,7 +396,13 @@
       scrollports.set(el,port);
       return port;
     }
-    for (const el of all().filter(el=>visible(el)&&!el.closest('[inert],[aria-hidden=true]'))) {
+    const clipped=new WeakMap();
+    function concealed(el) {
+      if(!el) return false;
+      if(!clipped.has(el)) clipped.set(el,clippedAway(el,el.parentElement)||concealed(el.parentElement));
+      return clipped.get(el);
+    }
+    for (const el of all().filter(el=>visible(el)&&!el.closest('[inert],[aria-hidden=true]')&&!concealed(el))) {
       const s=css(el);
       if ((/hidden|clip/.test(s.overflowX) && el.scrollWidth>el.clientWidth+1 ||
            /hidden|clip/.test(s.overflowY) && el.scrollHeight>el.clientHeight+1) && el.textContent.trim() && el.clientWidth)
@@ -418,7 +475,9 @@
     }
     const ring=nodes.find(n=>visible(n)&&!['none','hidden'].includes(css(n).outlineStyle)&&parseFloat(css(n).outlineWidth)>0 && !n.matches('input[type=checkbox],input[type=radio],input[type=range]'));
     const box=(ring||t).getBoundingClientRect();
-    const hits=[.15,.5,.85].map(x=>document.elementFromPoint(box.left+x*box.width,box.top+box.height/2));
+    // A separator can have a central resize button. Sample both ends too.
+    const hits=[.5,.15,.85].flatMap(y=>[.15,.5,.85].map(x=>
+      document.elementFromPoint(box.left+x*box.width,box.top+y*box.height)));
     const result={id:id(t),name:t.getAttribute('aria-label')||t.innerText?.slice(0,60),ring:ring?id(ring):null,obscured:!hits.some(n=>n && ((ring||t).contains(n)||n.contains(t)||n===el))};
     result.stickyCover=stickyCover(el);
     if(ring) {

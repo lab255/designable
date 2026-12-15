@@ -16,6 +16,10 @@
     /* Composite once, even when the surrounding row is selected. */
     background: linear-gradient(var(--able-color-accent-subtle), var(--able-color-accent-subtle)), var(--able-color-group-background);
   }
+  /* A selected surface can have exactly the same tint as the monogram. */
+  :where([data-selected], [aria-current='page'], [aria-selected='true']) .able-Avatar {
+    box-shadow: inset 0 0 0 var(--able-stroke-regular) var(--able-color-accent-indicator);
+  }
   .able-Avatar[data-size='small'] { inline-size: max(2em, var(--able-control-height-small)); font-size: var(--able-text-caption-size); }
   .able-Avatar[data-size='large'] { inline-size: var(--able-control-height-large); font-size: var(--able-text-body-size); }
   .able-Avatar img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }

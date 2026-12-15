@@ -54,8 +54,8 @@
     padding-block-end: var(--able-space-xs);
   }
   .able-Stepper [aria-current] .able-Stepper-index {
-    background: var(--able-color-accent);
-    color: var(--able-color-on-accent);
+    background: var(--able-color-accent-indicator);
+    color: var(--able-color-on-accent-indicator);
     border-color: transparent;
   }
   .able-Stepper [data-error] {

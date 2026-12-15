@@ -3,6 +3,15 @@
   "version": "0.1.0",
   "description": "A parameterised design system for the web and Aluminium: one kit, square or rounded, marketing or machine.",
   "license": "MIT",
+  "homepage": "https://github.com/lab255/designable#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lab255/designable.git",
+    "directory": "packages/design"
+  },
+  "bugs": "https://github.com/lab255/designable/issues",
+  "keywords": ["design-system", "react", "react-aria", "design-tokens", "components", "accessibility", "hmi"],
+  "publishConfig": { "access": "public" },
   "type": "module",
   "sideEffects": ["**/*.css"],
   "files": ["dist"],

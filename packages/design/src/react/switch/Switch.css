@@ -136,10 +136,10 @@
     /* Filled, the well takes the shade of a filled control held down: the grey one would dim the colour. */
     background-image: var(--able-control-sheen-pressed);
     color: var(--able-color-thumb);
-    background-color: var(--able-color-accent);
+    background-color: var(--able-color-accent-indicator);
     box-shadow: inset 0 0 0 var(--able-stroke-regular) transparent, var(--able-shadow-inset);
   }
-  .able-Switch-button[data-selected][data-hovered] .able-Switch-track { background-color: var(--able-color-accent-hover); }
+  .able-Switch-button[data-selected][data-hovered] .able-Switch-track { background-color: var(--able-color-accent-indicator-hover); }
   .able-Switch[data-selected] .able-Switch-thumb {
     translate: calc(var(--able-_track-w) - var(--able-_thumb) - var(--able-_inset) * 2) 0;
     box-shadow: var(--able-shadow-thumb);

@@ -67,7 +67,7 @@
   /* The plan to choose: an accent edge, and more lift where the kit has depth. */
   .able-Pricing-plan[data-featured] {
     z-index: 1;
-    outline: var(--able-stroke-strong) solid var(--able-color-accent);
+    outline: var(--able-stroke-strong) solid var(--able-color-accent-indicator);
     outline-offset: calc(var(--able-stroke-hairline) * -1);
     box-shadow: var(--able-shadow-overlay);
   }

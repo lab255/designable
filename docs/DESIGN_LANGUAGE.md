@@ -38,7 +38,7 @@ Four parameters sit beside the dials and work with any of the six kits:
 
 | Parameter | Values | What it does |
 | --- | --- | --- |
-| `radius` | a number of px, `'pill'`, or `{ base, style }` | The corner radius of a control; the whole radius scale follows it. Maps to Aluminium's `radius`. |
+| `radius` | a number of px, `'pill'`, `{ base, style }`, or named steps such as `{ control: 6, xl: 12 }` | The corner radius of a control; the whole radius scale follows it, except steps set by name. Maps to Aluminium's `radius`; named steps are web only. |
 | `corners` | `'round'` · `'squircle'` · a superellipse exponent | Corner geometry. A squircle is a true superellipse drawn with CSS `corner-shape`; radii grow by about 1.6× so it keeps the optical roundness of the arc it replaces. Browsers without `corner-shape` draw the arc at the original radius. Web only. |
 | `relief` | `'inset'` · `'flat'` · `'pop'` | How controls sit on the surface: recessed wells, no depth, or raised with a highlight, shade and contact shadow. Defaults to `flat` in every kit. Web only. |
 | `press` | `'none'` · `'subtle'` · `'firm'` | How much a control gives when pressed. `subtle` moves each edge in by about a pixel whatever the control's size; `firm` is a visible squeeze. Defaults to `subtle` in friendly kits and `none` in technical ones. Web only. |
@@ -46,6 +46,8 @@ Four parameters sit beside the dials and work with any of the six kits:
 ```ts
 createKit({ language: 'friendly', purpose: 'product', radius: 14, corners: 'squircle', relief: 'pop' });
 ```
+
+An app that has to match existing measurements can also set `controlHeight: { small, regular, large }` (px), `motion: { short, medium, long }` (ms), and `layerBase` or `layers` (`z-index`). Heights and durations set this way are final: density and speed do not scale them.
 
 Tokens: `--able-corner-shape`; `--able-relief` (`-1`, `0`, `1`); `--able-shadow-control` and `--able-shadow-control-pressed` (a control at rest and held); `--able-shadow-inset` (wells: fields, tracks, troughs); `--able-shadow-thumb`; `--able-control-sheen` and `--able-control-sheen-pressed` (a `background-image` layered over a filled control). Every one is a complete value that composes in a list, and is empty in a flat kit.
 
@@ -85,23 +87,45 @@ Rules for components:
 All custom properties are prefixed `--able-`. Components read these and only
 these. Names in the colour group are Aluminium's `ColorToken`s in kebab case.
 
+A kit is applied to a **scope**, a root element. `scope="kit"`, the default, also styles plain elements inside it. `scope="tokens"` sets custom properties and the colour scheme only, for use inside an existing app, so a component must bring its own type, colour and box model and never lean on the reset. `tools/scope-audit` checks this.
+
 ### Colour — `--able-color-*`
 
 | Group | Tokens |
 |---|---|
 | Text | `label` `secondary-label` `tertiary-label` `placeholder` `link` |
-| Accent | `accent` `on-accent` `accent-text` `focus-ring` |
+| Accent | `accent` `on-accent` `accent-text` `focus-ring`, and on the web `accent-indicator` `on-accent-indicator` `accent-indicator-hover` `accent-indicator-pressed` |
 | Selection | `selected-background` `selected-label` |
 | Surfaces | `window-background` `control-background` `elevated-background` `group-background` `sidebar-background` `scrim` |
 | Lines | `separator` `border` `strong-border` `group-border` |
 | Fills | `fill-hover` `fill-pressed` `fill-disabled` |
 | Status | `danger` `warning` `success` `info` and `*-background` for each |
-| Web-derived | `accent-hover` `accent-pressed` `accent-subtle` `on-accent-subtle` `on-fill-hover` `on-fill-pressed` `fill-track` `fill-track-hover` `track-border` `thumb` `raised-border` `control-border` (the 3:1 boundary of an input; use it for fields, checkboxes, radios and tracks) `disabled-border` `overlay-border` (popover, menu, tooltip, dialog edge: strong in flat kits) `skeleton` `control-raised` `on-danger` `on-success` `on-warning` `on-info` `danger-text` `success-text` `warning-text` `info-text` `inverse-background` `inverse-label` |
+| Web-derived | `accent-hover` `accent-pressed` `accent-subtle` `on-accent-subtle` `danger-hover` `danger-pressed` `inverse-hover` `inverse-pressed` `fill-track` `fill-track-hover` `track-border` `thumb` `raised-border` `control-border` (the 3:1 boundary of an input; use it for fields, checkboxes, radios and tracks) `disabled-border` `overlay-border` (popover, menu, tooltip, dialog edge: strong in flat kits) `skeleton` `control-raised` `on-danger` `on-success` `on-warning` `on-info` `danger-text` `success-text` `warning-text` `info-text` `inverse-background` `inverse-label` |
+| Edges | `selected-edge` `danger-edge` `hover-edge`: transparent in standard contrast, 3:1 or better in high contrast. They outline something selected, invalid or hovered whose fill is too faint to show it. `--able-control-rim` is the same for a filled control. `outline-border` is the edge of an outlined button or choice card: `border` in standard contrast, `control-border` in high |
+| Deprecated | `on-fill-hover` `on-fill-pressed`. Use the `-hover` or `-pressed` token of the fill |
 | Charts | `chart-1` … `chart-6`: categorical series. `chart-1` is the accent; each is solved to 3:1 on every surface (4.5:1 in high contrast). Always pair with a shape, pattern or direct label |
 
 `accent` is a **fill** (3:1 against the window). `accent-text` is the accent
 **as text** (4.5:1). Never use `accent` for text or `accent-text` for a fill.
+
+Where the accent alone shows a state (a ticked box, a switch that is on, the
+filled part of a slider or progress bar, the ends of a date range, the mark on
+the current link), use `accent-indicator`, with `on-accent-indicator` for the
+tick or text on it and `accent-indicator-hover` and `-pressed` under the
+pointer. `accent` is 3:1 on the window, and a solid button is also known by its
+label, so a bright accent may be fainter than that on a sidebar inside a panel.
+`accent-indicator` is 3:1 on every surface, nested ones and selected rows
+included. It is the accent itself whenever that already passes. A test fails if
+a stylesheet that is not on its short list uses `accent` directly.
+
 The same split holds for status: `danger` fills, `danger-text` reads.
+
+Aluminium has only the second: its `danger` is the web's `danger-text`, and the
+same for `warning`, `success` and `info`. The web's fills differ on purpose,
+because a colour solved to be read as text is too dark as a fill in light and
+washed out in dark. Text, links, accent fills, their labels, and the hover and
+press washes are identical on both sides. `aluminium.test.ts` holds both the
+match and the difference.
 
 Every colour is emitted as `light-dark(<light>, <dark>)`; the scheme is chosen
 with `color-scheme` on the scope. High-contrast overrides are emitted under
@@ -125,6 +149,13 @@ The gutter, section spacing and display type sizes are fluid in `cqi`: they foll
 Radii: `none` `small` `medium` `large` `xl` `full` `group`, plus `control`
 (what a button or field uses: `medium`, or `full` in a pill kit) and `toggle`
 (switch tracks, chips, badges: fully round, or square in a sharp kit).
+
+Overlays have their own, so their corners follow what is inside them:
+`popover` is the corner of a menu's rows (`row`, friendly kits only) plus the
+padding and border around them, so the two curves run parallel. `dialog` is 2.4
+times the control radius, 32 px at most, and always rounder than `popover`; it is
+shared by dialogs, sheets and the command palette. Setting `radius.large` or
+`radius.xl` on the kit replaces `popover` or `dialog`.
 Strokes: `hairline` `regular` `strong`.
 
 ### Type
@@ -155,6 +186,13 @@ Language details: `--able-label-case` (`uppercase` | `none`),
 · `--able-hit-target` (minimum interactive extent: 24 fine, 44 coarse, 48
 machine) · `--able-focus-width` `--able-focus-offset`.
 
+`data-able-density` on an element, or `DensityRegion`, steps control and row
+heights, spacing and body text for that region: `regular` is the kit's own
+density, `compact` and `comfortable` one step either side. Compact never takes a
+control below 24 px, and kits for touch or gloves keep control and row heights.
+Read the tokens where they are used; a value computed at the root does not follow
+a region.
+
 ### Elevation
 
 `--able-shadow-{raised,overlay,dialog,drag}`, the small control shadows
@@ -173,6 +211,8 @@ kits, a crisp decelerate in technical ones) · `--able-expression` (`0` still,
 it) · `--able-motion-distance` (how far a reveal travels).
 
 ### Layers — `--able-layer-*`
+
+These are `z-index` levels, not cascade layers.
 
 `sticky` (10), `header` (20), `progress` (30), `overlay` (1000: popovers, menus, tooltips, dialogs and sheets, which stack by document order so a menu opened from a dialog sits above it), `toast` (1100). Never write a literal `z-index` above 3; use a layer.
 
@@ -193,7 +233,11 @@ Under reduced motion every duration is `0.01ms` and `--able-expression` is `0`.
   `[data-focus-visible]` `[data-disabled]` `[data-selected]` `[data-invalid]`.
   Never `:hover` (it sticks on touch) and never `:focus` (use focus-visible).
 - All rules live in `@layer able.components` so an app's own CSS wins without
-  specificity fights.
+  specificity fights. `styles/layers.css` fixes the order, Tailwind's layers
+  included: `properties, theme, base, able.reset, able.tokens, able.base,
+  able.components, able.patterns, able.utilities, components, utilities`.
+- Overlays read `useOverlayContainer()`, so `OverlayContainer` can place them
+  inside another library's dialog.
 - Logical properties only (`padding-inline`, `inset-block-start`, …).
 - Transitions list properties explicitly and use the motion tokens.
 - Focus: `outline: var(--able-focus-width) solid var(--able-color-focus-ring);

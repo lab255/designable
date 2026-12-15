@@ -154,7 +154,7 @@
 
   .able-Button[data-variant='outline'] {
     --able-_bg: var(--able-color-control-background);
-    --able-_border: var(--able-color-border);
+    --able-_border: var(--able-color-outline-border);
     --able-_fg: var(--able-color-label);
   }
   .able-Button[data-variant='outline'][data-tone='accent'] { --able-_fg: var(--able-color-accent-text); }

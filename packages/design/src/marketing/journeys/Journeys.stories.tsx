@@ -82,7 +82,8 @@ export const MobileMenuByKeyboard: Story = {
     // Escape closes, and focus goes back to where it came from.
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(body.queryByRole('dialog')).not.toBeInTheDocument());
-    await expect(toggle).toHaveFocus();
+    // It returns in the frame after the dialog has gone.
+    await waitFor(() => expect(toggle).toHaveFocus());
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   },
 };

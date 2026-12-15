@@ -83,22 +83,8 @@ async function run({ stories = [], context, open }) {
           });
         const load = async (play = true) => {
           if (language) {
-            const status = await open(page, id, language, purpose, o.dark ? 'dark' : 'light', play).catch(
-              async (error) => {
-                // Some operator stories pin the globals at story level.
-                if (!String(error).includes('unexpected preview kit')) throw error;
-                const actual = await page.evaluate(() => ({
-                  kit: document.querySelector('#storybook-root [data-able-kit]')?.dataset,
-                  pinned: window.__STORYBOOK_PREVIEW__.currentRender.story.storyGlobals,
-                  play: !!window.__STORYBOOK_PREVIEW__.currentRender.story.playFunction,
-                  status: window.auditStatus,
-                  error: window.auditError,
-                }));
-                if (!actual.kit || !Object.keys(actual.pinned || {}).length) throw error;
-                result.pinned = actual.pinned;
-                return actual;
-              },
-            );
+            const status = await open(page, id, language, purpose, o.dark ? 'dark' : 'light', play);
+            if (status.pinned) result.pinned = status.pinned;
             result.play = !!status.play;
             result.addon = status.addon;
             if (status.error || (status.status !== 'success' && !status.addon?.length))

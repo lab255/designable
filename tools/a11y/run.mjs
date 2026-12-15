@@ -146,7 +146,9 @@ function findings(r) {
     for(const v of r.addon) flag('addon/'+v.id,'',v.targets.length);
     for(const v of r.violations) flag('axe/'+v.id,'',v.nodes.length);
     for(const t of r.targets) if(!t.disabled && !t.kitOK) {
-      if(t.inlineLink||t.embedded&&t.aa) r.review.push({rule:t.inlineLink?'inline':'embedded',...t});
+      if(t.datePart&&t.spaced) r.review.push({rule:'date-spacing',...t});
+      else if(t.inlineLink||(t.datePart||t.embedded)&&t.aa)
+        r.review.push({rule:t.inlineLink?'inline':t.datePart?'date-part':'embedded',...t});
       else flag(t.aa?'kit':'size',t.id);
     }
     for(const t of r.text) if(!t.disabled && t.ratio<t.min) flag('text',t.id);
@@ -172,7 +174,7 @@ function findings(r) {
         }
         if(!b.requiresEdge && !(b.border||b.inset||b.fill>1)) continue;
         const readable=b.label==='text' ? b.ink>=4.5 : b.label==='icon' && b.ink>=3;
-        if(readable && (standard&&b.checkInk>=3 || (standard||b.ghostRest||b.embedded)&&!b.essential))
+        if(readable && (standard&&(b.checkInk>=3||b.heavier) || (standard||b.ghostRest||b.embedded)&&!b.essential))
           r.review.push({rule,...b});
         else flag(b.high?'high/edge':b.essential?'essential/edge':rule,b.id);
       }

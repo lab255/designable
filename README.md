@@ -39,6 +39,18 @@ The colour and metric engine is a line-for-line port of Aluminium's
 `DesignKit` builder, checked against goldens generated from the Rust crate, so
 a kit resolves to the same colours and sizes on both sides.
 
+## Install
+
+```sh
+npm i "git+https://github.com/lab255/designable.git#<commit>"
+```
+
+Use a commit from the `release` branch, which holds the built package; it is
+not on npm yet. It needs React 19. To add it to an app that already has its own
+styles, Tailwind or another component library, read
+[`docs/ADOPTION.md`](docs/ADOPTION.md). Changes are in the
+[`CHANGELOG`](CHANGELOG.md).
+
 ## Entry points
 
 | Import | Contents |
@@ -49,6 +61,8 @@ a kit resolves to the same colours and sizes on both sides.
 | `@able.online/design/machine` | Machine and equipment (HMI) components. |
 | `@able.online/design/aluminium` | `toAluminiumKit`, `toAluminiumToml`, `fromAluminiumKit`. |
 | `@able.online/design/styles.css` | Component styles, with the house kit as fallback tokens. |
+| `@able.online/design/styles/*.css` | The same, one file per family: `core`, `react`, `marketing`, `machine`. |
+| `@able.online/design/layers.css` | The cascade layer order alone, to import before Tailwind. |
 | `@able.online/design/themes/<language>-<purpose>.css` | A static kit on `:root`. |
 
 In Next.js, theme the whole page from the root layout:
@@ -70,5 +84,8 @@ bun run build
 
 - [`docs/DESIGN_LANGUAGE.md`](docs/DESIGN_LANGUAGE.md): principles and the token contract.
 - [`AGENTS.md`](AGENTS.md): repository layout and the rules components follow.
+- [`docs/ADOPTION.md`](docs/ADOPTION.md): using it inside an existing app.
 - `apps/site` (Next.js) and `apps/console` (Vite) are sample consumers.
+  `apps/tailwind` is an existing Tailwind and Radix app adopting the system,
+  with browser tests.
 - `native/` holds the Rust golden checks and an Aluminium sample app.

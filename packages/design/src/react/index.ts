@@ -3,6 +3,7 @@
 export * from './messages/catalogue';
 export * from './messages/Messages';
 export { DensityRegion, DesignContext, DesignProvider, KitStyle, useKit, useKitScope, useScheme, useTokens } from './provider/DesignProvider';
+export { OverlayContainer, type OverlayContainerProps } from './provider/OverlayContainer';
 export type { DensityRegionProps, DesignContextProps, DesignProviderProps, KitStyleProps } from './provider/DesignProvider';
 
 /** Wrap the app in this so every link and menu item navigates with your router (`navigate`, `useHref`). */

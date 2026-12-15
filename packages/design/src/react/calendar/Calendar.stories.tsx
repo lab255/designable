@@ -103,6 +103,22 @@ export const States: Story = {
       <RangeCalendar aria-label="Booked stay" isDisabled defaultValue={{ start: parseDate('2026-03-11'), end: parseDate('2026-03-24') }} />
     </Stack>
   ),
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    // Switched off, a calendar still tells a screen reader what is chosen.
+    const chosen = (name: RegExp) => within(within(canvasElement).getByRole('application', { name })).getAllByRole('gridcell', { selected: true });
+    const [day, ...others] = chosen(/^Delivery day/);
+    await expect(others).toHaveLength(0);
+    await expect(within(day!).getByRole('button')).toHaveAccessibleName(/18.* selected$/);
+    const stay = chosen(/^Booked stay/);
+    await expect(stay).toHaveLength(14);
+    for (const one of stay) await expect(within(one).getByRole('button')).toHaveAccessibleName(/ selected$/);
+  },
+};
+
+/** One of each arrow, whichever views have been open. A leftover would sit under the real one as an extra tab stop. */
+const oneOfEach = async (canvasElement: HTMLElement) => {
+  for (const arrow of ['previous', 'next']) await expect(canvasElement.querySelectorAll(`.able-Calendar-${arrow}`)).toHaveLength(1);
 };
 
 /** A phone, or a desktop page at 400%: the columns narrow, nothing scrolls sideways and no target drops under 24px. */
@@ -171,6 +187,7 @@ export const YearKeepsMonth: Story = {
     await expect(canvas.getByRole('button', { name: 'Jul, choose a month' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: '2019, choose a year' })).toBeVisible();
     await waitFor(() => expect(canvas.getByRole('button', { name: /\b4 July 2019/ })).toHaveFocus());
+    await oneOfEach(canvasElement);
     await expect(calendar.getBoundingClientRect().height).toBe(height);
   },
 };
@@ -198,7 +215,16 @@ export const KeyboardZoom: Story = {
     canvas.getByRole('button', { name: 'Aug, choose a month' }).focus();
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(canvas.getByRole('button', { name: 'Aug 1983' })).toHaveFocus());
+    await oneOfEach(canvasElement);
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(canvas.getByRole('button', { name: /\b4 August 1983/ })).toHaveFocus());
+    await oneOfEach(canvasElement);
+    // Four stops before the days, and then out of the calendar.
+    for (const name of ['Next', '1983, choose a year', 'Aug, choose a month', 'Previous']) {
+      await userEvent.tab({ shift: true });
+      await expect(canvasElement.ownerDocument.activeElement).toHaveAccessibleName(name);
+    }
+    await userEvent.tab({ shift: true });
+    await expect(canvasElement.querySelector('.able-Calendar')).not.toContainElement(canvasElement.ownerDocument.activeElement as HTMLElement);
   },
 };

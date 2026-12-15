@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  createContext, useContext, useEffect, useMemo, useRef, useState,
+  createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState,
   type KeyboardEvent, type ReactNode, type RefObject,
 } from 'react';
 import {
@@ -189,18 +189,19 @@ export function CalendarHeader({ offset = 0, className }: CalendarHeaderProps) {
   const order = new DateFormatter(locale, { year: 'numeric', month: 'long' }).formatToParts(new Date(0)).map((part) => part.type);
 
   return (
+    // Each arrow is a different button in each view. The keys must differ between the two arrows as well: they are siblings.
     <div className={cx('able-Calendar-header', className)}>
       {isFirst && (view === 'days'
-        ? <Button key="days" slot="previous" variant="ghost" iconOnly className="able-Calendar-previous"><Icon name="chevron-left" data-flip="" /></Button>
-        : <Button key="zoomed" slot={null} variant="ghost" iconOnly className="able-Calendar-previous" aria-label={view === 'months' ? m.previousYear : m.previousYears(YEARS, locale)} isDisabled={!canStep(-1)} onPress={() => step(-1)}><Icon name="chevron-left" data-flip="" /></Button>)}
+        ? <Button key="previous-days" slot="previous" variant="ghost" iconOnly className="able-Calendar-previous"><Icon name="chevron-left" data-flip="" /></Button>
+        : <Button key="previous-zoomed" slot={null} variant="ghost" iconOnly className="able-Calendar-previous" aria-label={view === 'months' ? m.previousYear : m.previousYears(YEARS, locale)} isDisabled={!canStep(-1)} onPress={() => step(-1)}><Icon name="chevron-left" data-flip="" /></Button>)}
       <div className="able-Calendar-title" data-view={view}>
         {view === 'years'
           ? <span className="able-Calendar-span">{pageTitle(view, date, locale, state.timeZone)}</span>
           : order.indexOf('year') < order.indexOf('month') ? [year, month] : [month, year]}
       </div>
       {isLast && (view === 'days'
-        ? <Button key="days" slot="next" variant="ghost" iconOnly className="able-Calendar-next"><Icon name="chevron-right" data-flip="" /></Button>
-        : <Button key="zoomed" slot={null} variant="ghost" iconOnly className="able-Calendar-next" aria-label={view === 'months' ? m.nextYear : m.nextYears(YEARS, locale)} isDisabled={!canStep(1)} onPress={() => step(1)}><Icon name="chevron-right" data-flip="" /></Button>)}
+        ? <Button key="next-days" slot="next" variant="ghost" iconOnly className="able-Calendar-next"><Icon name="chevron-right" data-flip="" /></Button>
+        : <Button key="next-zoomed" slot={null} variant="ghost" iconOnly className="able-Calendar-next" aria-label={view === 'months' ? m.nextYear : m.nextYears(YEARS, locale)} isDisabled={!canStep(1)} onPress={() => step(1)}><Icon name="chevron-right" data-flip="" /></Button>)}
     </div>
   );
 }
@@ -225,22 +226,45 @@ export interface CalendarGridProps {
 
 /** The days of one month. Always six weeks tall, so paging never changes the calendar's height. */
 export function CalendarGrid({ offset = 0, className }: CalendarGridProps) {
-  const state = useCalendarParts();
   return (
     <div className={cx('able-Calendar-frame', className)}>
       <AriaCalendarGrid offset={{ months: offset }} weekdayStyle="short" className="able-Calendar-grid">
         <CalendarGridHeader>{(day) => <CalendarHeaderCell className="able-Calendar-weekday">{day}</CalendarHeaderCell>}</CalendarGridHeader>
         <CalendarGridBody>
-          {(date) => (
-            <CalendarCell date={date} className="able-Calendar-cell">
-              {({ formattedDate, isDisabled, isSelected, isOutsideMonth }) => (
-                <span className="able-Calendar-day" data-held={(isDisabled && !isSelected && !isOutsideMonth && heldAs(state.value, date)) || undefined}>{formattedDate}</span>
-              )}
-            </CalendarCell>
-          )}
+          {(date) => <DayCell date={date} offset={offset} />}
         </CalendarGridBody>
       </AriaCalendarGrid>
     </div>
+  );
+}
+
+/**
+ * React Aria does not call a disabled day selected, to the eye or to a screen
+ * reader, so a calendar that is switched off would hide its own value. This
+ * says it in the day's name and on its grid cell as well as showing it.
+ */
+function DayCell({ date, offset }: { date: CalendarDate; offset: number }) {
+  const state = useCalendarParts();
+  const m = useMessages('calendar');
+  const cell = useRef<HTMLTableCellElement>(null);
+  const isShown = isSameMonth(date, state.visibleRange.start.add({ months: offset }));
+  const held = isShown && state.isCellDisabled(date) ? heldAs(state.value, date) : null;
+  // The grid cell takes no props of ours. React Aria leaves this attribute off a disabled day, so nothing overwrites it.
+  useLayoutEffect(() => {
+    const element = cell.current;
+    if (!held || !element) return;
+    element.setAttribute('aria-selected', 'true');
+    return () => element.removeAttribute('aria-selected');
+  }, [held]);
+  return (
+    <CalendarCell
+      ref={cell}
+      date={date}
+      className="able-Calendar-cell"
+      render={held ? (props) => <div {...props} aria-label={m.selected(props['aria-label'] ?? '')} /> : undefined}
+    >
+      {({ formattedDate }) => <span className="able-Calendar-day" data-held={held ?? undefined}>{formattedDate}</span>}
+    </CalendarCell>
   );
 }
 
@@ -266,11 +290,7 @@ function touches(value: unknown, first: CalendarDate, last: CalendarDate): boole
   return date.compare(first) >= 0 && date.compare(last) <= 0;
 }
 
-/**
- * React Aria does not call a disabled day selected, so a calendar that is
- * switched off would hide its own value. Where a day sits in that value:
- * an end (or the only day), or between the ends.
- */
+/** Where a day sits in the calendar's value: an end (or the only day), or between the ends. */
 function heldAs(value: unknown, date: CalendarDate): 'end' | 'middle' | null {
   if (!touches(value, date, date)) return null;
   if (typeof value !== 'object' || value === null || !('start' in value)) return 'end';

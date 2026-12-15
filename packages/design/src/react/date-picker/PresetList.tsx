@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { cx } from '../shared';
 import { ToggleButton, ToggleButtonGroup } from '../toggle-button/ToggleButton';
 
@@ -17,11 +17,16 @@ export interface PresetListProps {
   /** The one that matches the value now, if any. */
   current?: string | number | null;
   onAction: (id: string | number) => void;
+  /** Take focus when it appears, on the current item or else the first. */
+  autoFocus?: boolean;
   className?: string;
 }
 
 /** Ready-made answers beside a calendar. One tab stop; arrow keys move, Enter applies. */
-export function PresetList({ items, current, onAction, className, ...label }: PresetListProps) {
+export function PresetList({ items, current, onAction, autoFocus, className, ...label }: PresetListProps) {
+  const start = items.find(({ id }) => id === current) ?? items.find(({ isDisabled }) => !isDisabled);
+  // Only when it opens: choosing another later must not call focus back.
+  const [first] = useState(start?.id);
   return (
     <ToggleButtonGroup
       {...label}
@@ -32,7 +37,7 @@ export function PresetList({ items, current, onAction, className, ...label }: Pr
       selectedKeys={current == null ? [] : [current]}
     >
       {items.map(({ id, label: text, isDisabled }) => (
-        <ToggleButton key={id} id={id} isDisabled={isDisabled} onPress={() => onAction(id)}>{text}</ToggleButton>
+        <ToggleButton key={id} id={id} autoFocus={autoFocus && id === first} isDisabled={isDisabled} onPress={() => onAction(id)}>{text}</ToggleButton>
       ))}
     </ToggleButtonGroup>
   );

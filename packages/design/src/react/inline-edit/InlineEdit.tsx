@@ -11,6 +11,8 @@ import { Button } from '../button/Button';
 import { FieldError } from '../field/Field';
 import { Icon } from '../icon/Icon';
 import { useLiveRegion } from '../live-region/useLiveRegion';
+import type { Strings } from '../messages/catalogue';
+import { useMessages } from '../messages/Messages';
 import { cx } from '../shared';
 
 export interface InlineEditProps {
@@ -33,6 +35,8 @@ export interface InlineEditProps {
   look?: 'body' | 'title';
   isRequired?: boolean;
   isDisabled?: boolean;
+  /** Replaces the control's built-in words. */
+  strings?: Strings<'inlineEdit'>;
   className?: string;
 }
 
@@ -45,8 +49,10 @@ export interface InlineEditProps {
  * are saved together, use a Form.
  */
 export function InlineEdit({
-  label, showLabel, value, onSave, validate, placeholder = 'Add text', look = 'body', isRequired, isDisabled, className,
+  label, showLabel, value, onSave, validate, placeholder: emptyText, look = 'body', isRequired, isDisabled, strings, className,
 }: InlineEditProps) {
+  const m = useMessages('inlineEdit', strings);
+  const placeholder = emptyText ?? m.placeholder;
   const [draft, setDraft] = useState<string | null>(null);
   const [problem, setProblem] = useState<ReactNode>(null);
   const [isSaving, setSaving] = useState(false);
@@ -77,8 +83,8 @@ export function InlineEdit({
   const save = async (returnFocus: boolean) => {
     if (draft === null || isSaving) return;
     const next = draft.trim();
-    if (next === value) return close('No change', returnFocus);
-    const wrong = isRequired && !next ? `Enter a ${label.toLowerCase()}.` : validate?.(next);
+    if (next === value) return close(m.unchanged, returnFocus);
+    const wrong = isRequired && !next ? m.required(label) : validate?.(next);
     if (wrong) {
       setProblem(wrong);
       return;
@@ -87,14 +93,14 @@ export function InlineEdit({
       const saving = onSave(next);
       if (saving) {
         setSaving(true);
-        announce('Saving', { delay: 500 });
+        announce(m.saving, { delay: 500 });
         await saving;
       }
       setSaving(false);
-      close(`${label} saved`, returnFocus);
+      close(m.saved(label), returnFocus);
     } catch (error) {
       setSaving(false);
-      setProblem(error instanceof Error && error.message ? error.message : 'It was not saved. Try again.');
+      setProblem(error instanceof Error && error.message ? error.message : m.failed);
       input.current?.focus();
     }
   };
@@ -123,7 +129,7 @@ export function InlineEdit({
           className="able-InlineEdit-field"
           onKeyDown={(event) => {
             if (event.key === 'Enter') { event.preventDefault(); void save(true); }
-            else if (event.key === 'Escape' && !isSaving) { event.preventDefault(); close('Change discarded', true); }
+            else if (event.key === 'Escape' && !isSaving) { event.preventDefault(); close(m.discarded, true); }
             else event.continuePropagation();
           }}
         >
@@ -131,8 +137,8 @@ export function InlineEdit({
             <AriaInput ref={input} className="able-Field-input able-InlineEdit-input" placeholder={placeholder} enterKeyHint="done" onFocus={(event) => event.currentTarget.select()} />
           </AriaGroup>
           <div className="able-InlineEdit-actions">
-            <Button size="small" iconOnly variant="soft" aria-label="Save" isPending={isSaving} onPress={() => void save(true)}><Icon name="check" /></Button>
-            <Button size="small" iconOnly variant="ghost" aria-label="Cancel" isDisabled={isSaving} onPress={() => close('Change discarded', true)}><Icon name="close" /></Button>
+            <Button size="small" iconOnly variant="soft" aria-label={m.save} isPending={isSaving} onPress={() => void save(true)}><Icon name="check" /></Button>
+            <Button size="small" iconOnly variant="ghost" aria-label={m.cancel} isDisabled={isSaving} onPress={() => close(m.discarded, true)}><Icon name="close" /></Button>
           </div>
           <FieldError className="able-InlineEdit-error">{problem}</FieldError>
         </AriaTextField>
@@ -144,7 +150,7 @@ export function InlineEdit({
           isDisabled={isDisabled}
           onPress={() => setDraft(value)}
         >
-          <span id={`${id}-verb`} hidden>{`Edit ${label}:`}</span>
+          <span id={`${id}-verb`} hidden>{m.edit(label)}</span>
           <span id={`${id}-text`} className="able-InlineEdit-text" data-placeholder={value ? undefined : ''}>{value || placeholder}</span>
           <Icon name="edit" className="able-InlineEdit-pencil" />
         </AriaButton>

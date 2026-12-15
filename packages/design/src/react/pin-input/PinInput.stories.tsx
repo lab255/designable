@@ -84,3 +84,15 @@ export const EnterACode: Story = {
     await expect(field).toBeValid();
   },
 };
+
+/** Another language: the one message it writes itself. */
+export const Translated: Story = {
+  args: { label: 'Code aus Ihrer E-Mail', strings: { incomplete: (length) => `Geben Sie alle ${length} Ziffern ein.` } },
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const field = within(canvasElement).getByRole('textbox', { name: /Code aus Ihrer E-Mail/ });
+    await userEvent.type(field, '408');
+    await userEvent.tab();
+    await expect(field).toHaveAccessibleDescription('Geben Sie alle 6 Ziffern ein.');
+  },
+};

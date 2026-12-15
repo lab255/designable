@@ -69,6 +69,12 @@
           chartPoints: el.matches('.able-Chart')
             ? el.querySelectorAll('.able-Chart-point').length
             : undefined,
+          submitForm: el.type === 'submit' && el.form ? keys.get(el.form) : undefined,
+          validationForm: el.matches('.able-ErrorSummary,.able-Field-error') ?
+            keys.get(el.closest('form')) : undefined,
+          summaryFocus: el.matches('.able-ErrorSummary:focus') || undefined,
+          errorGap: el.matches('.able-ErrorSummary,.able-Field-error') ?
+            parseFloat(getComputedStyle(el.parentElement).rowGap) || 0 : undefined,
           gridSelection: el.matches('.able-DataGrid .able-Checkbox-button, .able-DataGrid [data-grid-selection]'),
           tagInput: el.matches('.able-TagField-input'),
           pills: el.matches('.able-TagField-control') ? pillLines(el) : undefined,

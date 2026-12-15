@@ -44,8 +44,8 @@
   }
 
   /* Tokens alone: the same reset, for what the system draws and nothing else.
-     That is every element with a class of its own, and the bare tags its
-     components render inside them. Elements that only hold an app's content
+     That is every element with a class of its own, and what its components
+     render inside them with no class or with React Aria's default one. Elements that only hold an app's content
      (layout, cards, overlays) do not pass the reset on to it. */
   :where([data-able-tokens]) :where(
     [class^='able-'], [class*=' able-'],
@@ -53,7 +53,7 @@
       .able-Stack, .able-Inline, .able-Grid, .able-Container, .able-Surface, .able-Form, .able-Parallax, .able-Tilt, .able-Scene, .able-Scene-stage,
       [class*='able-Reveal'], [class*='able-Section'], [class*='able-Sticky'], [class*='able-AppShell'], [class*='able-SplitPane'],
       .able-ModalOverlay, .able-Modal, .able-Dialog, .able-Popover
-    ) :where(:not([class]), [class=''])
+    ) :where(:not([class]), [class=''], [class^='react-aria-'])
   ) {
     box-sizing: border-box;
 

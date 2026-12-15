@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Banner, Button, Form, Heading, Link, PasswordField, Text, TextField } from '@able.online/design/react';
+import { focusWhenDrawn } from '../app/focus';
 import { navigate, useQueryParam } from '../app/router';
 import { useDemo } from '../app/demo';
 import { useTitle } from '../ui/Screen';
@@ -33,7 +34,7 @@ export function SignInPage() {
             if (way === 'link') { setSent(true); return; }
             if (password.length < 8 || demo === 'save-fails') {
               setWrong(true);
-              requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[name=password]')?.focus());
+              focusWhenDrawn(() => document.querySelector<HTMLInputElement>('[name=password]'));
               return;
             }
             navigate('/');

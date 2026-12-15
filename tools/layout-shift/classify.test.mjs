@@ -196,3 +196,54 @@ test('choosing from a searched list may bring its other options back, but not mo
   const same = { ...before, ...field(2), ...item('b', 3, 54) };
   assert.deepEqual(classify(before, same, 'click', target).map((v) => v.kind), ['target']);
 });
+
+test('only the measured insertion on refused submission may move the same form', () => {
+  const target = '/form/button';
+  const before = {
+    '/form': { ...box(0, 0), h: 80 },
+    '/form/field': box(1, 0),
+    [target]: { ...box(2, 40), submitForm: '/form' },
+  };
+  const after = {
+    '/form': { ...box(0, 0), h: 160 },
+    '/form/summary': {
+      ...box(1, 0),
+      name: 'able-ErrorSummary',
+      validationForm: '/form',
+      summaryFocus: true,
+      errorGap: 20,
+    },
+    '/form/field': { ...box(2, 60), h: 60 },
+    '/form/field/error': {
+      ...box(3, 100),
+      h: 16,
+      name: 'able-Field-error',
+      parent: '/form/field',
+      validationForm: '/form',
+      errorGap: 4,
+    },
+    [target]: box(4, 120),
+  };
+  const check = (flags, patch, action = 'click') =>
+    classify(
+      before,
+      {
+        ...after,
+        '/form/summary': { ...after['/form/summary'], ...flags },
+        [target]: { ...after[target], ...patch },
+      },
+      action,
+      target,
+    );
+  assert.deepEqual(check(), []);
+  for (const flags of [
+    { summaryFocus: false },
+    { validationForm: '/other' },
+    { name: 'able-Banner' },
+    { errorGap: 22 },
+  ])
+    assert.ok(check(flags).length);
+  for (const patch of [{ x: 2 }, { y: 121 }, { w: 180 }, { h: 45 }]) assert.ok(check({}, patch).length);
+  assert.ok(check({}, {}, 'press').length);
+  assert.ok(classify({ ...before, [target]: box(2, 40) }, after, 'click', target).length);
+});

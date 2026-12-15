@@ -225,15 +225,15 @@
         "colors": {
           "accent": {
             "dark": "#547AFB",
-            "highDark": "#547AFB",
-            "highLight": "#3A5AD8",
+            "highDark": "#7498FF",
+            "highLight": "#2E4BC8",
             "light": "#3A5AD8"
           },
           "accentText": {
-            "dark": "#5D84FF",
-            "highDark": "#8CACFF",
-            "highLight": "#2840BD",
-            "light": "#3A5AD8"
+            "dark": "#80A1FF",
+            "highDark": "#B6CCFF",
+            "highLight": "#2033B1",
+            "light": "#3654D2"
           },
           "border": {
             "dark": "#F8F8F833",
@@ -248,10 +248,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D63331",
-            "light": "#D63331"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000D",
+            "light": "#C0141C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -272,16 +272,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#4062E1",
@@ -302,10 +302,10 @@
             "light": "#1B1B1B24"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1375C6",
-            "light": "#1375C6"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467D",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -320,10 +320,10 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#5D84FF",
-            "highDark": "#8CACFF",
-            "highLight": "#2840BD",
-            "light": "#3A5AD8"
+            "dark": "#80A1FF",
+            "highDark": "#B6CCFF",
+            "highLight": "#2033B1",
+            "light": "#3654D2"
           },
           "onAccent": {
             "dark": "#0D0D0D",
@@ -344,15 +344,15 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#A5AAB0",
-            "highDark": "#CDD0D4",
-            "highLight": "#35373A",
+            "dark": "#B1B6BC",
+            "highDark": "#D9DCE1",
+            "highLight": "#2F3033",
             "light": "#52565B"
           },
           "selectedBackground": {
             "dark": "#547AFB",
-            "highDark": "#547AFB",
-            "highLight": "#3A5AD8",
+            "highDark": "#7498FF",
+            "highLight": "#2E4BC8",
             "light": "#3A5AD8"
           },
           "selectedLabel": {
@@ -380,10 +380,10 @@
             "light": "#7E848A"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00843C",
-            "light": "#00843C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005022",
+            "light": "#006F32"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -398,10 +398,10 @@
             "light": "#656B72"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A16500",
-            "light": "#A16500"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#623C00",
+            "light": "#885500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -487,12 +487,16 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -835,15 +839,15 @@
         "colors": {
           "accent": {
             "dark": "#1F9E8F",
-            "highDark": "#1F9E8F",
-            "highLight": "#1F9E8F",
+            "highDark": "#37AE9E",
+            "highLight": "#006359",
             "light": "#1F9E8F"
           },
           "accentText": {
-            "dark": "#1F9E8F",
-            "highDark": "#4FC0AE",
-            "highLight": "#005850",
-            "light": "#00776B"
+            "dark": "#41B6A6",
+            "highDark": "#70DFCC",
+            "highLight": "#004D46",
+            "light": "#006C61"
           },
           "border": {
             "dark": "#F8F8F83F",
@@ -858,10 +862,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D5312F",
-            "light": "#D5312F"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8D000C",
+            "light": "#BF121B"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -882,16 +886,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#1F9E8F",
@@ -912,10 +916,10 @@
             "light": "#1B1B1B2D"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1173C4",
-            "light": "#1173C4"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00457D",
+            "light": "#0061AB"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -930,15 +934,15 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#1F9E8F",
-            "highDark": "#4FC0AE",
-            "highLight": "#005850",
-            "light": "#00776B"
+            "dark": "#41B6A6",
+            "highDark": "#70DFCC",
+            "highLight": "#004D46",
+            "light": "#006C61"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -954,21 +958,21 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#B2B3B5",
-            "highDark": "#CFD0D1",
-            "highLight": "#363738",
+            "dark": "#B7B8BA",
+            "highDark": "#DCDDDE",
+            "highLight": "#2F2F30",
             "light": "#4D4E50"
           },
           "selectedBackground": {
             "dark": "#1F9E8F",
-            "highDark": "#1F9E8F",
-            "highLight": "#1F9E8F",
+            "highDark": "#37AE9E",
+            "highLight": "#006359",
             "light": "#1F9E8F"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -990,10 +994,10 @@
             "light": "#818385"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00833B",
-            "light": "#00833B"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#004F21",
+            "light": "#006F31"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -1008,10 +1012,10 @@
             "light": "#68696B"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#9F6400",
-            "light": "#9F6400"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#623B00",
+            "light": "#875400"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -1065,12 +1069,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -1407,15 +1417,15 @@
         "colors": {
           "accent": {
             "dark": "#E8590C",
-            "highDark": "#E8590C",
-            "highLight": "#E8590C",
+            "highDark": "#FF7234",
+            "highLight": "#9B3700",
             "light": "#E8590C"
           },
           "accentText": {
-            "dark": "#ED5E15",
-            "highDark": "#FF9063",
-            "highLight": "#8E3100",
-            "light": "#BB4400"
+            "dark": "#FF804B",
+            "highDark": "#FFBDA2",
+            "highLight": "#7C2A00",
+            "light": "#AA3D00"
           },
           "border": {
             "dark": "#F8F8F82B",
@@ -1430,10 +1440,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D63331",
-            "light": "#D63331"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000D",
+            "light": "#C0151D"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -1454,16 +1464,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#E8590C",
@@ -1484,10 +1494,10 @@
             "light": "#1B1B1B1E"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1475C6",
-            "light": "#1475C6"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -1502,15 +1512,15 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#ED5E15",
-            "highDark": "#FF9063",
-            "highLight": "#8E3100",
-            "light": "#BB4400"
+            "dark": "#FF804B",
+            "highDark": "#FFBDA2",
+            "highLight": "#7C2A00",
+            "light": "#AA3D00"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -1526,21 +1536,21 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#ABA29C",
-            "highDark": "#D4CFCB",
-            "highLight": "#3A3633",
-            "light": "#615954"
+            "dark": "#B7ADA6",
+            "highDark": "#E1DCD7",
+            "highLight": "#34302E",
+            "light": "#5E5752"
           },
           "selectedBackground": {
             "dark": "#E8590C",
-            "highDark": "#E8590C",
-            "highLight": "#E8590C",
+            "highDark": "#FF7234",
+            "highLight": "#9B3700",
             "light": "#E8590C"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -1562,10 +1572,10 @@
             "light": "#8B817B"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00843C",
-            "light": "#00843C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005022",
+            "light": "#007032"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -1580,10 +1590,10 @@
             "light": "#746964"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A16500",
-            "light": "#A16500"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#895500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -1669,12 +1679,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -2017,14 +2033,14 @@
         "colors": {
           "accent": {
             "dark": "#DD5043",
-            "highDark": "#DD5043",
-            "highLight": "#B3261E",
+            "highDark": "#FF6F5F",
+            "highLight": "#AC1E18",
             "light": "#B3261E"
           },
           "accentText": {
-            "dark": "#EA5D4E",
-            "highDark": "#FF8E7E",
-            "highLight": "#9E0507",
+            "dark": "#FF8D7D",
+            "highDark": "#FFCAC1",
+            "highLight": "#8C0003",
             "light": "#B3261E"
           },
           "border": {
@@ -2040,10 +2056,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D4302E",
-            "light": "#D4302E"
+            "dark": "#FF8D80",
+            "highDark": "#FFCAC2",
+            "highLight": "#8B000B",
+            "light": "#BD0F19"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -2064,16 +2080,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#C63A2E",
@@ -2094,10 +2110,10 @@
             "light": "#1B1B1B33"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1173C4",
-            "light": "#1173C4"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00447B",
+            "light": "#0060A9"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -2112,9 +2128,9 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#EA5D4E",
-            "highDark": "#FF8E7E",
-            "highLight": "#9E0507",
+            "dark": "#FF8D7D",
+            "highDark": "#FFCAC1",
+            "highLight": "#8C0003",
             "light": "#B3261E"
           },
           "onAccent": {
@@ -2137,14 +2153,14 @@
           },
           "secondaryLabel": {
             "dark": "#BDBBB5",
-            "highDark": "#D2D0CC",
-            "highLight": "#393734",
+            "highDark": "#E5E3DD",
+            "highLight": "#302E2C",
             "light": "#4A4742"
           },
           "selectedBackground": {
             "dark": "#DD5043",
-            "highDark": "#DD5043",
-            "highLight": "#B3261E",
+            "highDark": "#FF6F5F",
+            "highLight": "#AC1E18",
             "light": "#B3261E"
           },
           "selectedLabel": {
@@ -2172,10 +2188,10 @@
             "light": "#86837B"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00823B",
-            "light": "#00823B"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#004E21",
+            "light": "#006D31"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -2190,10 +2206,10 @@
             "light": "#6C6861"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#9E6300",
-            "light": "#9E6300"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#603A00",
+            "light": "#865300"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -2247,12 +2263,16 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -2592,15 +2612,15 @@
         "colors": {
           "accent": {
             "dark": "#2388E6",
-            "highDark": "#2388E6",
-            "highLight": "#0078D4",
+            "highDark": "#40A0FF",
+            "highLight": "#0059A1",
             "light": "#0078D4"
           },
           "accentText": {
-            "dark": "#278FEC",
-            "highDark": "#6BB3FF",
-            "highLight": "#005093",
-            "light": "#006CC2"
+            "dark": "#54A9FF",
+            "highDark": "#A6D1FF",
+            "highLight": "#004581",
+            "light": "#0061B0"
           },
           "border": {
             "dark": "#F8F8F833",
@@ -2615,10 +2635,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D63331",
-            "light": "#D63331"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000D",
+            "light": "#C0141C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -2639,16 +2659,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#0078D4",
@@ -2669,10 +2689,10 @@
             "light": "#1B1B1B24"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1475C6",
-            "light": "#1475C6"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -2687,10 +2707,10 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#278FEC",
-            "highDark": "#6BB3FF",
-            "highLight": "#005093",
-            "light": "#006CC2"
+            "dark": "#54A9FF",
+            "highDark": "#A6D1FF",
+            "highLight": "#004581",
+            "light": "#0061B0"
           },
           "onAccent": {
             "dark": "#0D0D0D",
@@ -2711,15 +2731,15 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#A7A7A7",
-            "highDark": "#D0D0D0",
-            "highLight": "#373737",
+            "dark": "#B4B3B3",
+            "highDark": "#DCDCDB",
+            "highLight": "#303030",
             "light": "#575757"
           },
           "selectedBackground": {
             "dark": "#2388E6",
-            "highDark": "#2388E6",
-            "highLight": "#0078D4",
+            "highDark": "#40A0FF",
+            "highLight": "#0059A1",
             "light": "#0078D4"
           },
           "selectedLabel": {
@@ -2747,10 +2767,10 @@
             "light": "#838383"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00843C",
-            "light": "#00843C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005022",
+            "light": "#006F32"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -2765,10 +2785,10 @@
             "light": "#6A6A6A"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A16500",
-            "light": "#A16500"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#885500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -2854,12 +2874,16 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -3202,15 +3226,15 @@
         "colors": {
           "accent": {
             "dark": "#2282FA",
-            "highDark": "#2282FA",
-            "highLight": "#0070E6",
+            "highDark": "#579DFF",
+            "highLight": "#0055B3",
             "light": "#0070E6"
           },
           "accentText": {
-            "dark": "#2E8BFF",
-            "highDark": "#78B1FF",
-            "highLight": "#004DA2",
-            "light": "#0067D6"
+            "dark": "#65A7FF",
+            "highDark": "#ACCFFF",
+            "highLight": "#00428E",
+            "light": "#005DC3"
           },
           "border": {
             "dark": "#F8F8F833",
@@ -3225,10 +3249,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D63331",
-            "light": "#D63331"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000D",
+            "light": "#C0141C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -3249,16 +3273,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#0070E6",
@@ -3279,10 +3303,10 @@
             "light": "#1B1B1B24"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1475C6",
-            "light": "#1475C6"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -3297,10 +3321,10 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#2E8BFF",
-            "highDark": "#78B1FF",
-            "highLight": "#004DA2",
-            "light": "#0067D6"
+            "dark": "#65A7FF",
+            "highDark": "#ACCFFF",
+            "highLight": "#00428E",
+            "light": "#005DC3"
           },
           "onAccent": {
             "dark": "#0D0D0D",
@@ -3321,15 +3345,15 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#A7A7A7",
-            "highDark": "#D0D0D0",
-            "highLight": "#373737",
+            "dark": "#B3B3B2",
+            "highDark": "#DDDDDC",
+            "highLight": "#303030",
             "light": "#575757"
           },
           "selectedBackground": {
             "dark": "#2282FA",
-            "highDark": "#2282FA",
-            "highLight": "#0070E6",
+            "highDark": "#579DFF",
+            "highLight": "#0055B3",
             "light": "#0070E6"
           },
           "selectedLabel": {
@@ -3357,10 +3381,10 @@
             "light": "#838383"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00843C",
-            "light": "#00843C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005022",
+            "light": "#006F32"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -3375,10 +3399,10 @@
             "light": "#6A6A6A"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A16500",
-            "light": "#A16500"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#885500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -3464,12 +3488,16 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -3835,10 +3863,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D63331",
-            "light": "#D63331"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000D",
+            "light": "#C0141C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -3859,16 +3887,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "system:Accent",
@@ -3889,10 +3917,10 @@
             "light": "#1B1B1B24"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1475C6",
-            "light": "#1475C6"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -3931,9 +3959,9 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#A7A7A7",
-            "highDark": "#D0D0D0",
-            "highLight": "#373737",
+            "dark": "#B3B2B2",
+            "highDark": "#DDDDDC",
+            "highLight": "#303030",
             "light": "#575757"
           },
           "selectedBackground": {
@@ -3967,10 +3995,10 @@
             "light": "#838383"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00843C",
-            "light": "#00843C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005022",
+            "light": "#006F32"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -3985,10 +4013,10 @@
             "light": "#6A6A6A"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A16500",
-            "light": "#A16500"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#885500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -4075,9 +4103,11 @@
           "secondaryLabel",
           "tertiaryLabel",
           "separator",
-          "fillHover",
-          "fillPressed",
+          "danger",
+          "warning",
+          "success",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "groupBorder"
@@ -4501,14 +4531,14 @@
           "accent": {
             "dark": "#FFF4C2",
             "highDark": "#FFF4C2",
-            "highLight": "#9D9264",
+            "highLight": "#62582B",
             "light": "#9D9264"
           },
           "accentText": {
             "dark": "#FFF4C2",
             "highDark": "#FFF4C2",
-            "highLight": "#5C5124",
-            "light": "#776D40"
+            "highLight": "#514619",
+            "light": "#6D6337"
           },
           "border": {
             "dark": "#F8F8F833",
@@ -4523,10 +4553,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D73431",
-            "light": "#D73431"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000C",
+            "light": "#C0151C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -4547,16 +4577,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#FFF4C2",
@@ -4577,10 +4607,10 @@
             "light": "#1B1B1B24"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1777C8",
-            "light": "#1777C8"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -4597,13 +4627,13 @@
           "link": {
             "dark": "#FFF4C2",
             "highDark": "#FFF4C2",
-            "highLight": "#5C5124",
-            "light": "#776D40"
+            "highLight": "#514619",
+            "light": "#6D6337"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -4619,21 +4649,21 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#959595",
-            "highDark": "#D0D0D0",
-            "highLight": "#373737",
-            "light": "#686868"
+            "dark": "#B2B3B1",
+            "highDark": "#DDDCDC",
+            "highLight": "#333332",
+            "light": "#5C5C5C"
           },
           "selectedBackground": {
             "dark": "#FFF4C2",
             "highDark": "#FFF4C2",
-            "highLight": "#9D9264",
+            "highLight": "#62582B",
             "light": "#9D9264"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -4655,10 +4685,10 @@
             "light": "#838383"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00863D",
-            "light": "#00863D"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005222",
+            "light": "#007133"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -4673,10 +4703,10 @@
             "light": "#6D6D6D"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A36700",
-            "light": "#A36700"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#895500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -4762,12 +4792,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -5110,13 +5146,13 @@
         "colors": {
           "accent": {
             "dark": "#81849F",
-            "highDark": "#81849F",
+            "highDark": "#979BB6",
             "highLight": "#363850",
             "light": "#363850"
           },
           "accentText": {
-            "dark": "#858AA5",
-            "highDark": "#A7ACC9",
+            "dark": "#A5ABC7",
+            "highDark": "#CED4F2",
             "highLight": "#0A0A1E",
             "light": "#0A0A1E"
           },
@@ -5133,10 +5169,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D3302E",
-            "light": "#D3302E"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8A000B",
+            "light": "#BC0F19"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -5157,16 +5193,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#666B85",
@@ -5187,10 +5223,10 @@
             "light": "#1B1B1B24"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1072C3",
-            "light": "#1072C3"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00437A",
+            "light": "#0060A8"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -5205,8 +5241,8 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#858AA5",
-            "highDark": "#A7ACC9",
+            "dark": "#A5ABC7",
+            "highDark": "#CED4F2",
             "highLight": "#0A0A1E",
             "light": "#0A0A1E"
           },
@@ -5229,14 +5265,14 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#C0B3DA",
-            "highDark": "#D4CBE8",
-            "highLight": "#3A3249",
+            "dark": "#C6B9E0",
+            "highDark": "#E7DDFB",
+            "highLight": "#312A40",
             "light": "#4C4061"
           },
           "selectedBackground": {
             "dark": "#81849F",
-            "highDark": "#81849F",
+            "highDark": "#979BB6",
             "highLight": "#363850",
             "light": "#363850"
           },
@@ -5265,10 +5301,10 @@
             "light": "#8A78AC"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00823A",
-            "light": "#00823A"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#004D20",
+            "light": "#006D30"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -5283,10 +5319,10 @@
             "light": "#725F91"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#9E6300",
-            "light": "#9E6300"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#5F3A00",
+            "light": "#855300"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -5340,12 +5376,16 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -5691,14 +5731,14 @@
           "accent": {
             "dark": "#FFD400",
             "highDark": "#FFD400",
-            "highLight": "#AB8D00",
+            "highLight": "#6A5600",
             "light": "#AB8D00"
           },
           "accentText": {
             "dark": "#FFD400",
             "highDark": "#FFD400",
-            "highLight": "#5F4E00",
-            "light": "#7F6900"
+            "highLight": "#534300",
+            "light": "#735E00"
           },
           "border": {
             "dark": "#F8F8F833",
@@ -5713,10 +5753,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D63331",
-            "light": "#D63331"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000D",
+            "light": "#C0141C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -5737,16 +5777,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#FFD400",
@@ -5767,10 +5807,10 @@
             "light": "#1B1B1B24"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1475C6",
-            "light": "#1475C6"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -5787,13 +5827,13 @@
           "link": {
             "dark": "#FFD400",
             "highDark": "#FFD400",
-            "highLight": "#5F4E00",
-            "light": "#7F6900"
+            "highLight": "#534300",
+            "light": "#735E00"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -5809,21 +5849,21 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#A7A7A7",
-            "highDark": "#D0D0D0",
-            "highLight": "#373737",
+            "dark": "#B2B2B1",
+            "highDark": "#DCDCDB",
+            "highLight": "#303030",
             "light": "#575757"
           },
           "selectedBackground": {
             "dark": "#FFD400",
             "highDark": "#FFD400",
-            "highLight": "#AB8D00",
+            "highLight": "#6A5600",
             "light": "#AB8D00"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -5845,10 +5885,10 @@
             "light": "#838383"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00843C",
-            "light": "#00843C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005022",
+            "light": "#006F32"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -5863,10 +5903,10 @@
             "light": "#6A6A6A"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A16500",
-            "light": "#A16500"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#885500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -5952,12 +5992,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -6301,14 +6347,14 @@
           "accent": {
             "dark": "#FFFFFF",
             "highDark": "#FFFFFF",
-            "highLight": "#908F8F",
+            "highLight": "#585858",
             "light": "#908F8F"
           },
           "accentText": {
             "dark": "#FFFFFF",
             "highDark": "#FFFFFF",
-            "highLight": "#504F4F",
-            "light": "#6B6B6A"
+            "highLight": "#454445",
+            "light": "#616060"
           },
           "border": {
             "dark": "#F8F8F833",
@@ -6323,10 +6369,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D63331",
-            "light": "#D63331"
+            "dark": "#FF8E81",
+            "highDark": "#FFCBC3",
+            "highLight": "#8F000D",
+            "light": "#C0151D"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -6347,16 +6393,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#FFFFFF",
@@ -6377,10 +6423,10 @@
             "light": "#1B1B1B24"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1374C5",
-            "light": "#1374C5"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AD"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -6397,13 +6443,13 @@
           "link": {
             "dark": "#FFFFFF",
             "highDark": "#FFFFFF",
-            "highLight": "#504F4F",
-            "light": "#6B6B6A"
+            "highLight": "#454445",
+            "light": "#616060"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -6419,21 +6465,21 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#9CABAC",
-            "highDark": "#C9D2D2",
-            "highLight": "#313939",
+            "dark": "#AFC0C1",
+            "highDark": "#E0EAE9",
+            "highLight": "#2B3233",
             "light": "#4D5A5B"
           },
           "selectedBackground": {
             "dark": "#FFFFFF",
             "highDark": "#FFFFFF",
-            "highLight": "#908F8F",
+            "highLight": "#585858",
             "light": "#908F8F"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -6455,10 +6501,10 @@
             "light": "#768788"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00843C",
-            "light": "#00843C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005022",
+            "light": "#007032"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -6473,10 +6519,10 @@
             "light": "#5E6E6F"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A16500",
-            "light": "#A16500"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#895500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -6530,12 +6576,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -6878,13 +6930,13 @@
         "colors": {
           "accent": {
             "dark": "#868686",
-            "highDark": "#868686",
+            "highDark": "#9D9D9C",
             "highLight": "#3A3A3A",
             "light": "#3A3A3A"
           },
           "accentText": {
-            "dark": "#8C8C8C",
-            "highDark": "#AFAFAF",
+            "dark": "#A5A5A4",
+            "highDark": "#CDCDCC",
             "highLight": "#000000",
             "light": "#000000"
           },
@@ -6901,10 +6953,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D63331",
-            "light": "#D63331"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000D",
+            "light": "#C0141C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -6925,16 +6977,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#6D6D6D",
@@ -6955,10 +7007,10 @@
             "light": "#1B1B1B24"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1475C6",
-            "light": "#1475C6"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -6973,8 +7025,8 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#8C8C8C",
-            "highDark": "#AFAFAF",
+            "dark": "#A5A5A4",
+            "highDark": "#CDCDCC",
             "highLight": "#000000",
             "light": "#000000"
           },
@@ -6997,14 +7049,14 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#A7A7A7",
-            "highDark": "#D0D0D0",
-            "highLight": "#373737",
-            "light": "#575757"
+            "dark": "#B3B2B2",
+            "highDark": "#DCDCDC",
+            "highLight": "#303030",
+            "light": "#535353"
           },
           "selectedBackground": {
             "dark": "#868686",
-            "highDark": "#868686",
+            "highDark": "#9D9D9C",
             "highLight": "#3A3A3A",
             "light": "#3A3A3A"
           },
@@ -7033,10 +7085,10 @@
             "light": "#838383"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00843C",
-            "light": "#00843C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005022",
+            "light": "#006F32"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -7051,10 +7103,10 @@
             "light": "#6A6A6A"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A16500",
-            "light": "#A16500"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#885500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -7108,12 +7160,16 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -7457,14 +7513,14 @@
           "accent": {
             "dark": "#00FF00",
             "highDark": "#00FF00",
-            "highLight": "#00A800",
+            "highLight": "#006700",
             "light": "#00A800"
           },
           "accentText": {
             "dark": "#00FF00",
             "highDark": "#00FF00",
-            "highLight": "#005F00",
-            "light": "#007E00"
+            "highLight": "#005200",
+            "light": "#007200"
           },
           "border": {
             "dark": "#F8F8F833",
@@ -7479,10 +7535,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D73431",
-            "light": "#D73431"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000C",
+            "light": "#C0151C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -7503,16 +7559,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#00FF00",
@@ -7533,10 +7589,10 @@
             "light": "#1B1B1B24"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1576C7",
-            "light": "#1576C7"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -7553,13 +7609,13 @@
           "link": {
             "dark": "#00FF00",
             "highDark": "#00FF00",
-            "highLight": "#005F00",
-            "light": "#007E00"
+            "highLight": "#005200",
+            "light": "#007200"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -7575,21 +7631,21 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#8DA68D",
-            "highDark": "#C6D5C6",
-            "highLight": "#2F3B2F",
-            "light": "#506750"
+            "dark": "#9DB69B",
+            "highDark": "#D2E2D2",
+            "highLight": "#293529",
+            "light": "#495F49"
           },
           "selectedBackground": {
             "dark": "#00FF00",
             "highDark": "#00FF00",
-            "highLight": "#00A800",
+            "highLight": "#006700",
             "light": "#00A800"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -7611,10 +7667,10 @@
             "light": "#718C71"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00853C",
-            "light": "#00853C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005222",
+            "light": "#007132"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -7629,10 +7685,10 @@
             "light": "#597259"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A26600",
-            "light": "#A26600"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#895500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -7718,12 +7774,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -8066,15 +8128,15 @@
         "colors": {
           "accent": {
             "dark": "#FF00FF",
-            "highDark": "#FF00FF",
-            "highLight": "#FB00FC",
+            "highDark": "#FF4BFD",
+            "highLight": "#9E009F",
             "light": "#FB00FC"
           },
           "accentText": {
-            "dark": "#FF00FF",
-            "highDark": "#FF79FB",
-            "highLight": "#8E008F",
-            "light": "#BC00BD"
+            "dark": "#FF5FFD",
+            "highDark": "#FFB0FB",
+            "highLight": "#7C007D",
+            "light": "#AB00AC"
           },
           "border": {
             "dark": "#F8F8F833",
@@ -8089,10 +8151,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7073",
-            "highDark": "#FF7073",
-            "highLight": "#D7263D",
-            "light": "#D7263D"
+            "dark": "#FF8A89",
+            "highDark": "#FFC8C5",
+            "highLight": "#8D001E",
+            "light": "#C1002D"
           },
           "dangerBackground": {
             "dark": "#472020",
@@ -8113,16 +8175,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#00E5FF",
@@ -8143,10 +8205,10 @@
             "light": "#1B1B1B24"
           },
           "info": {
-            "dark": "#5CB0D7",
-            "highDark": "#5CB0D7",
-            "highLight": "#1F7A9F",
-            "light": "#1F7A9F"
+            "dark": "#66B9E1",
+            "highDark": "#A5E1FF",
+            "highLight": "#004964",
+            "light": "#00678B"
           },
           "infoBackground": {
             "dark": "#003346",
@@ -8161,15 +8223,15 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#FF00FF",
-            "highDark": "#FF79FB",
-            "highLight": "#8E008F",
-            "light": "#BC00BD"
+            "dark": "#FF5FFD",
+            "highDark": "#FFB0FB",
+            "highLight": "#7C007D",
+            "light": "#AB00AC"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -8185,21 +8247,21 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#B9AAB7",
-            "highDark": "#D6CDD5",
-            "highLight": "#3C343B",
+            "dark": "#BAAAB7",
+            "highDark": "#E2D9E1",
+            "highLight": "#352D34",
             "light": "#594C57"
           },
           "selectedBackground": {
             "dark": "#FF00FF",
-            "highDark": "#FF00FF",
-            "highLight": "#FB00FC",
+            "highDark": "#FF4BFD",
+            "highLight": "#9E009F",
             "light": "#FB00FC"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -8221,10 +8283,10 @@
             "light": "#8E7D8C"
           },
           "success": {
-            "dark": "#49BAAB",
-            "highDark": "#49BAAB",
-            "highLight": "#008073",
-            "light": "#008073"
+            "dark": "#52C2B2",
+            "highDark": "#7FEDDC",
+            "highLight": "#004D45",
+            "light": "#006C61"
           },
           "successBackground": {
             "dark": "#003630",
@@ -8240,9 +8302,9 @@
           },
           "warning": {
             "dark": "#F4A300",
-            "highDark": "#F4A300",
-            "highLight": "#9C6600",
-            "light": "#9C6600"
+            "highDark": "#FFCF90",
+            "highLight": "#5F3D00",
+            "light": "#855600"
           },
           "warningBackground": {
             "dark": "#402804",
@@ -8328,12 +8390,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -8665,15 +8733,15 @@
         "colors": {
           "accent": {
             "dark": "#FF3B30",
-            "highDark": "#FF3B30",
-            "highLight": "#FF3B30",
+            "highDark": "#FF6F5F",
+            "highLight": "#B40005",
             "light": "#FF3B30"
           },
           "accentText": {
-            "dark": "#FF483A",
-            "highDark": "#FF8F7F",
-            "highLight": "#A00003",
-            "light": "#D40007"
+            "dark": "#FF7D6C",
+            "highDark": "#FFBBAF",
+            "highLight": "#8C0002",
+            "light": "#C10006"
           },
           "border": {
             "dark": "#F8F8F847",
@@ -8688,10 +8756,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D4302E",
-            "light": "#D4302E"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8C000C",
+            "light": "#BE0F19"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -8712,16 +8780,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#FF3B30",
@@ -8742,10 +8810,10 @@
             "light": "#1B1B1B33"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1173C4",
-            "light": "#1173C4"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00447B",
+            "light": "#0060A9"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -8760,15 +8828,15 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#FF483A",
-            "highDark": "#FF8F7F",
-            "highLight": "#A00003",
-            "light": "#D40007"
+            "dark": "#FF7D6C",
+            "highDark": "#FFBBAF",
+            "highLight": "#8C0002",
+            "light": "#C10006"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -8785,20 +8853,20 @@
           },
           "secondaryLabel": {
             "dark": "#9FC6AB",
-            "highDark": "#BCD8C4",
-            "highLight": "#253D2E",
+            "highDark": "#C8E5D0",
+            "highLight": "#1C3425",
             "light": "#2D513A"
           },
           "selectedBackground": {
             "dark": "#FF3B30",
-            "highDark": "#FF3B30",
-            "highLight": "#FF3B30",
+            "highDark": "#FF6F5F",
+            "highLight": "#B40005",
             "light": "#FF3B30"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -8820,10 +8888,10 @@
             "light": "#5B926E"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00823B",
-            "light": "#00823B"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#004E21",
+            "light": "#006E31"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -8838,10 +8906,10 @@
             "light": "#3E7352"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#9E6300",
-            "light": "#9E6300"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#603A00",
+            "light": "#865300"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -8927,12 +8995,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -9329,14 +9403,14 @@
           "accent": {
             "dark": "#34C759",
             "highDark": "#34C759",
-            "highLight": "#00A940",
+            "highLight": "#006624",
             "light": "#00A940"
           },
           "accentText": {
             "dark": "#34C759",
-            "highDark": "#36C85A",
-            "highLight": "#005F21",
-            "light": "#007F2F"
+            "highDark": "#5CE777",
+            "highLight": "#00531C",
+            "light": "#00732A"
           },
           "border": {
             "dark": "#F8F8F81F",
@@ -9351,10 +9425,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D73431",
-            "light": "#D73431"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000C",
+            "light": "#C0151C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -9375,16 +9449,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#34C759",
@@ -9405,10 +9479,10 @@
             "light": "#1B1B1B14"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1777C8",
-            "light": "#1777C8"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -9424,14 +9498,14 @@
           },
           "link": {
             "dark": "#34C759",
-            "highDark": "#36C85A",
-            "highLight": "#005F21",
-            "light": "#007F2F"
+            "highDark": "#5CE777",
+            "highLight": "#00531C",
+            "light": "#00732A"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -9447,21 +9521,21 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#959595",
-            "highDark": "#D0D0D0",
-            "highLight": "#373737",
-            "light": "#686868"
+            "dark": "#B0B1AF",
+            "highDark": "#DCDCDC",
+            "highLight": "#333332",
+            "light": "#5B5A5B"
           },
           "selectedBackground": {
             "dark": "#34C759",
             "highDark": "#34C759",
-            "highLight": "#00A940",
+            "highLight": "#006624",
             "light": "#00A940"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -9483,10 +9557,10 @@
             "light": "#838383"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00863D",
-            "light": "#00863D"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005222",
+            "light": "#007133"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -9501,10 +9575,10 @@
             "light": "#6D6D6D"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A36700",
-            "light": "#A36700"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#895500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -9590,12 +9664,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -9986,15 +10066,15 @@
         "colors": {
           "accent": {
             "dark": "#7073F5",
-            "highDark": "#7073F5",
-            "highLight": "#5856D6",
+            "highDark": "#8A93FF",
+            "highLight": "#4B45C4",
             "light": "#5856D6"
           },
           "accentText": {
-            "dark": "#7A7EFF",
-            "highDark": "#9FA8FF",
-            "highLight": "#443BBA",
-            "light": "#5856D6"
+            "dark": "#949DFF",
+            "highDark": "#C2CAFF",
+            "highLight": "#3B2DAD",
+            "light": "#524ECE"
           },
           "border": {
             "dark": "#F8F8F833",
@@ -10009,10 +10089,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D63331",
-            "light": "#D63331"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000D",
+            "light": "#C0141C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -10033,16 +10113,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#5D5DDD",
@@ -10063,10 +10143,10 @@
             "light": "#1B1B1B24"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1475C6",
-            "light": "#1475C6"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -10081,10 +10161,10 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#7A7EFF",
-            "highDark": "#9FA8FF",
-            "highLight": "#443BBA",
-            "light": "#5856D6"
+            "dark": "#949DFF",
+            "highDark": "#C2CAFF",
+            "highLight": "#3B2DAD",
+            "light": "#524ECE"
           },
           "onAccent": {
             "dark": "#0D0D0D",
@@ -10105,15 +10185,15 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#A7A7A7",
-            "highDark": "#D0D0D0",
-            "highLight": "#373737",
-            "light": "#575757"
+            "dark": "#B3B3B2",
+            "highDark": "#DCDCDB",
+            "highLight": "#303030",
+            "light": "#575656"
           },
           "selectedBackground": {
             "dark": "#7073F5",
-            "highDark": "#7073F5",
-            "highLight": "#5856D6",
+            "highDark": "#8A93FF",
+            "highLight": "#4B45C4",
             "light": "#5856D6"
           },
           "selectedLabel": {
@@ -10141,10 +10221,10 @@
             "light": "#838383"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00843C",
-            "light": "#00843C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005022",
+            "light": "#006F32"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -10159,10 +10239,10 @@
             "light": "#6A6A6A"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A16500",
-            "light": "#A16500"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#885500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -10248,12 +10328,16 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -10590,14 +10674,14 @@
           "accent": {
             "dark": "#FF9500",
             "highDark": "#FF9500",
-            "highLight": "#D37A00",
+            "highLight": "#834A00",
             "light": "#D37A00"
           },
           "accentText": {
             "dark": "#FF9500",
-            "highDark": "#FF9500",
-            "highLight": "#784200",
-            "light": "#9E5A00"
+            "highDark": "#FFC087",
+            "highLight": "#683900",
+            "light": "#8F5100"
           },
           "border": {
             "dark": "#F8F8F81F",
@@ -10612,10 +10696,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D63331",
-            "light": "#D63331"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000D",
+            "light": "#C0141C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -10636,16 +10720,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#FF9500",
@@ -10666,10 +10750,10 @@
             "light": "#1B1B1B14"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1475C6",
-            "light": "#1475C6"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -10685,14 +10769,14 @@
           },
           "link": {
             "dark": "#FF9500",
-            "highDark": "#FF9500",
-            "highLight": "#784200",
-            "light": "#9E5A00"
+            "highDark": "#FFC087",
+            "highLight": "#683900",
+            "light": "#8F5100"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -10708,21 +10792,21 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#A7A7A7",
-            "highDark": "#D0D0D0",
-            "highLight": "#373737",
+            "dark": "#B3B3B2",
+            "highDark": "#DDDDDC",
+            "highLight": "#303030",
             "light": "#575757"
           },
           "selectedBackground": {
             "dark": "#FF9500",
             "highDark": "#FF9500",
-            "highLight": "#D37A00",
+            "highLight": "#834A00",
             "light": "#D37A00"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -10744,10 +10828,10 @@
             "light": "#838383"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00843C",
-            "light": "#00843C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005022",
+            "light": "#006F32"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -10762,10 +10846,10 @@
             "light": "#6A6A6A"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A16500",
-            "light": "#A16500"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#885500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -10851,12 +10935,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -11183,14 +11273,14 @@
           "accent": {
             "dark": "#00C7BE",
             "highDark": "#00C7BE",
-            "highLight": "#00A19A",
+            "highLight": "#00635F",
             "light": "#00A19A"
           },
           "accentText": {
             "dark": "#00C7BE",
-            "highDark": "#00C7BE",
-            "highLight": "#005955",
-            "light": "#007873"
+            "highDark": "#42E2D9",
+            "highLight": "#004D4A",
+            "light": "#006C68"
           },
           "border": {
             "dark": "#F8F8F839",
@@ -11205,10 +11295,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D63331",
-            "light": "#D63331"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000D",
+            "light": "#C0141C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -11229,16 +11319,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#00C7BE",
@@ -11259,10 +11349,10 @@
             "light": "#1B1B1B28"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1475C6",
-            "light": "#1475C6"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -11278,14 +11368,14 @@
           },
           "link": {
             "dark": "#00C7BE",
-            "highDark": "#00C7BE",
-            "highLight": "#005955",
-            "light": "#007873"
+            "highDark": "#42E2D9",
+            "highLight": "#004D4A",
+            "light": "#006C68"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -11301,21 +11391,21 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#A7A7A7",
-            "highDark": "#D0D0D0",
-            "highLight": "#373737",
+            "dark": "#B2B2B2",
+            "highDark": "#DCDCDB",
+            "highLight": "#303030",
             "light": "#575757"
           },
           "selectedBackground": {
             "dark": "#00C7BE",
             "highDark": "#00C7BE",
-            "highLight": "#00A19A",
+            "highLight": "#00635F",
             "light": "#00A19A"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -11337,10 +11427,10 @@
             "light": "#838383"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00843C",
-            "light": "#00843C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005022",
+            "light": "#006F32"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -11355,10 +11445,10 @@
             "light": "#6A6A6A"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A16500",
-            "light": "#A16500"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#885500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -11412,12 +11502,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -11755,15 +11851,15 @@
         "colors": {
           "accent": {
             "dark": "#8F61FB",
-            "highDark": "#8F61FB",
-            "highLight": "#8757F1",
+            "highDark": "#A68AFF",
+            "highLight": "#6A32CD",
             "light": "#8757F1"
           },
           "accentText": {
-            "dark": "#9872FF",
-            "highDark": "#B4A0FF",
-            "highLight": "#6227C3",
-            "light": "#7D4AE3"
+            "dark": "#AB94FF",
+            "highDark": "#CEC4FF",
+            "highLight": "#5814B6",
+            "light": "#733DD7"
           },
           "border": {
             "dark": "#F8F8F830",
@@ -11778,10 +11874,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D73431",
-            "light": "#D73431"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000C",
+            "light": "#C0151C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -11802,16 +11898,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#8B5CF6",
@@ -11832,10 +11928,10 @@
             "light": "#1B1B1B22"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1475C6",
-            "light": "#1475C6"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -11850,10 +11946,10 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#9872FF",
-            "highDark": "#B4A0FF",
-            "highLight": "#6227C3",
-            "light": "#7D4AE3"
+            "dark": "#AB94FF",
+            "highDark": "#CEC4FF",
+            "highLight": "#5814B6",
+            "light": "#733DD7"
           },
           "onAccent": {
             "dark": "#0D0D0D",
@@ -11874,15 +11970,15 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#AD9EA2",
-            "highDark": "#D6CDCF",
-            "highLight": "#3C3537",
-            "light": "#65585B"
+            "dark": "#BAABAF",
+            "highDark": "#E1D7DA",
+            "highLight": "#362F31",
+            "light": "#625558"
           },
           "selectedBackground": {
             "dark": "#8F61FB",
-            "highDark": "#8F61FB",
-            "highLight": "#8757F1",
+            "highDark": "#A68AFF",
+            "highLight": "#6A32CD",
             "light": "#8757F1"
           },
           "selectedLabel": {
@@ -11910,10 +12006,10 @@
             "light": "#8F7E82"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00843C",
-            "light": "#00843C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005022",
+            "light": "#007032"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -11928,10 +12024,10 @@
             "light": "#77676B"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A16500",
-            "light": "#A16500"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#895500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -12017,12 +12113,16 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -12365,15 +12465,15 @@
         "colors": {
           "accent": {
             "dark": "#EC4899",
-            "highDark": "#EC4899",
-            "highLight": "#EC4899",
+            "highDark": "#FF64AD",
+            "highLight": "#AC0067",
             "light": "#EC4899"
           },
           "accentText": {
-            "dark": "#EF4B9C",
-            "highDark": "#FF86BA",
-            "highLight": "#99005B",
-            "light": "#C51B79"
+            "dark": "#FF73B3",
+            "highDark": "#FFB7D2",
+            "highLight": "#86004F",
+            "light": "#B8006F"
           },
           "border": {
             "dark": "#F8F8F833",
@@ -12390,8 +12490,8 @@
           "danger": {
             "dark": "#FFE0E0",
             "highDark": "#FFE0E0",
-            "highLight": "#856A6B",
-            "light": "#856A6B"
+            "highLight": "#553D3E",
+            "light": "#73585A"
           },
           "dangerBackground": {
             "dark": "#3D2727",
@@ -12412,16 +12512,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#FFFF00",
@@ -12442,8 +12542,8 @@
             "light": "#1B1B1B24"
           },
           "info": {
-            "dark": "#76A2FF",
-            "highDark": "#76A2FF",
+            "dark": "#88AFFF",
+            "highDark": "#C6DAFF",
             "highLight": "#000080",
             "light": "#000080"
           },
@@ -12460,15 +12560,15 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#EF4B9C",
-            "highDark": "#FF86BA",
-            "highLight": "#99005B",
-            "light": "#C51B79"
+            "dark": "#FF73B3",
+            "highDark": "#FFB7D2",
+            "highLight": "#86004F",
+            "light": "#B8006F"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -12485,20 +12585,20 @@
           },
           "secondaryLabel": {
             "dark": "#BDB4BA",
-            "highDark": "#D4CED2",
-            "highLight": "#3A3539",
+            "highDark": "#E0D9DE",
+            "highLight": "#322D31",
             "light": "#50484D"
           },
           "selectedBackground": {
             "dark": "#EC4899",
-            "highDark": "#EC4899",
-            "highLight": "#EC4899",
+            "highDark": "#FF64AD",
+            "highLight": "#AC0067",
             "light": "#EC4899"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -12522,8 +12622,8 @@
           "success": {
             "dark": "#00FF88",
             "highDark": "#00FF88",
-            "highLight": "#008243",
-            "light": "#008243"
+            "highLight": "#004E26",
+            "light": "#006E38"
           },
           "successBackground": {
             "dark": "#12361F",
@@ -12538,8 +12638,8 @@
             "light": "#71666D"
           },
           "warning": {
-            "dark": "#B7A27E",
-            "highDark": "#B7A27E",
+            "dark": "#C1AC87",
+            "highDark": "#EBD5AF",
             "highLight": "#332200",
             "light": "#332200"
           },
@@ -12627,12 +12727,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -12977,15 +13083,15 @@
         "colors": {
           "accent": {
             "dark": "#EE2F52",
-            "highDark": "#EE2F52",
-            "highLight": "#E11D48",
+            "highDark": "#FF6C79",
+            "highLight": "#B20033",
             "light": "#E11D48"
           },
           "accentText": {
-            "dark": "#FF4360",
-            "highDark": "#FF8D92",
-            "highLight": "#A60030",
-            "light": "#D90B42"
+            "dark": "#FF7D86",
+            "highDark": "#FFBCBC",
+            "highLight": "#920029",
+            "light": "#C7003A"
           },
           "border": {
             "dark": "#F8F8F847",
@@ -13000,10 +13106,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D73431",
-            "light": "#D73431"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000C",
+            "light": "#C0151C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -13024,16 +13130,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#E11D48",
@@ -13054,10 +13160,10 @@
             "light": "#1B1B1B33"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1777C8",
-            "light": "#1777C8"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -13072,10 +13178,10 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#FF4360",
-            "highDark": "#FF8D92",
-            "highLight": "#A60030",
-            "light": "#D90B42"
+            "dark": "#FF7D86",
+            "highDark": "#FFBCBC",
+            "highLight": "#920029",
+            "light": "#C7003A"
           },
           "onAccent": {
             "dark": "#0D0D0D",
@@ -13096,15 +13202,15 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#959595",
-            "highDark": "#D0D0D0",
-            "highLight": "#373737",
-            "light": "#686868"
+            "dark": "#AFB0AE",
+            "highDark": "#DDDDDC",
+            "highLight": "#333332",
+            "light": "#595859"
           },
           "selectedBackground": {
             "dark": "#EE2F52",
-            "highDark": "#EE2F52",
-            "highLight": "#E11D48",
+            "highDark": "#FF6C79",
+            "highLight": "#B20033",
             "light": "#E11D48"
           },
           "selectedLabel": {
@@ -13132,10 +13238,10 @@
             "light": "#838383"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00863D",
-            "light": "#00863D"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005222",
+            "light": "#007133"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -13150,10 +13256,10 @@
             "light": "#6D6D6D"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A36700",
-            "light": "#A36700"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#895500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -13239,12 +13345,16 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -13592,15 +13702,15 @@
         "colors": {
           "accent": {
             "dark": "#EA580C",
-            "highDark": "#EA580C",
-            "highLight": "#EA580C",
+            "highDark": "#FF7237",
+            "highLight": "#9C3600",
             "light": "#EA580C"
           },
           "accentText": {
-            "dark": "#EF5C17",
-            "highDark": "#FF9064",
-            "highLight": "#913200",
-            "light": "#BE4500"
+            "dark": "#FF804F",
+            "highDark": "#FFBDA3",
+            "highLight": "#7E2B00",
+            "light": "#AC3E00"
           },
           "border": {
             "dark": "#F8F8F844",
@@ -13615,10 +13725,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D73431",
-            "light": "#D73431"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000C",
+            "light": "#C0151C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -13639,16 +13749,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#EA580C",
@@ -13669,10 +13779,10 @@
             "light": "#1B1B1B30"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1676C7",
-            "light": "#1676C7"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -13687,15 +13797,15 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#EF5C17",
-            "highDark": "#FF9064",
-            "highLight": "#913200",
-            "light": "#BE4500"
+            "dark": "#FF804F",
+            "highDark": "#FFBDA3",
+            "highLight": "#7E2B00",
+            "light": "#AC3E00"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -13711,21 +13821,21 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#9C9795",
-            "highDark": "#D2CFCE",
-            "highLight": "#393636",
-            "light": "#686462"
+            "dark": "#B4AEAC",
+            "highDark": "#DFDCDA",
+            "highLight": "#343132",
+            "light": "#5C5858"
           },
           "selectedBackground": {
             "dark": "#EA580C",
-            "highDark": "#EA580C",
-            "highLight": "#EA580C",
+            "highDark": "#FF7237",
+            "highLight": "#9C3600",
             "light": "#EA580C"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -13747,10 +13857,10 @@
             "light": "#878280"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00863D",
-            "light": "#00863D"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005222",
+            "light": "#007133"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -13765,10 +13875,10 @@
             "light": "#716B6B"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A26700",
-            "light": "#A26700"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#623D00",
+            "light": "#885600"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -13822,12 +13932,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -14172,15 +14288,15 @@
         "colors": {
           "accent": {
             "dark": "#CA8A04",
-            "highDark": "#CA8A04",
-            "highLight": "#C48500",
+            "highDark": "#D09015",
+            "highLight": "#785000",
             "light": "#C48500"
           },
           "accentText": {
-            "dark": "#CA8A04",
-            "highDark": "#E3A233",
-            "highLight": "#6F4900",
-            "light": "#926300"
+            "dark": "#E3A132",
+            "highDark": "#FFCF88",
+            "highLight": "#613F00",
+            "light": "#855900"
           },
           "border": {
             "dark": "#F8F8F840",
@@ -14195,10 +14311,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D73431",
-            "light": "#D73431"
+            "dark": "#FF8E81",
+            "highDark": "#FFCAC3",
+            "highLight": "#8F000C",
+            "light": "#C0151C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -14219,16 +14335,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#CA8A04",
@@ -14249,10 +14365,10 @@
             "light": "#1B1B1B2D"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1676C7",
-            "light": "#1676C7"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -14267,15 +14383,15 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#CA8A04",
-            "highDark": "#E3A233",
-            "highLight": "#6F4900",
-            "light": "#926300"
+            "dark": "#E3A132",
+            "highDark": "#FFCF88",
+            "highLight": "#613F00",
+            "light": "#855900"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -14291,21 +14407,21 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#A19A93",
-            "highDark": "#D3CFCB",
-            "highLight": "#3A3633",
-            "light": "#67615A"
+            "dark": "#C0B8B0",
+            "highDark": "#E6E2DC",
+            "highLight": "#35312F",
+            "light": "#5F5A53"
           },
           "selectedBackground": {
             "dark": "#CA8A04",
-            "highDark": "#CA8A04",
-            "highLight": "#C48500",
+            "highDark": "#D09015",
+            "highLight": "#785000",
             "light": "#C48500"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -14327,10 +14443,10 @@
             "light": "#89827B"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00853C",
-            "light": "#00853C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005122",
+            "light": "#007132"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -14345,10 +14461,10 @@
             "light": "#736B64"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A26600",
-            "light": "#A26600"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#895500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -14402,12 +14518,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -14752,15 +14874,15 @@
         "colors": {
           "accent": {
             "dark": "#65A30D",
-            "highDark": "#65A30D",
-            "highLight": "#64A108",
+            "highDark": "#6FAD21",
+            "highLight": "#3B6200",
             "light": "#64A108"
           },
           "accentText": {
-            "dark": "#65A30D",
-            "highDark": "#7FC03B",
-            "highLight": "#355A00",
-            "light": "#487800"
+            "dark": "#76B62D",
+            "highDark": "#9CDF5C",
+            "highLight": "#2E4E00",
+            "light": "#416D00"
           },
           "border": {
             "dark": "#F8F8F83C",
@@ -14775,10 +14897,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D73431",
-            "light": "#D73431"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000C",
+            "light": "#C0151C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -14799,16 +14921,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#65A30D",
@@ -14829,10 +14951,10 @@
             "light": "#1B1B1B2B"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1076C6",
-            "light": "#1076C6"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467C",
+            "light": "#0063AB"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -14847,15 +14969,15 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#65A30D",
-            "highDark": "#7FC03B",
-            "highLight": "#355A00",
-            "light": "#487800"
+            "dark": "#76B62D",
+            "highDark": "#9CDF5C",
+            "highLight": "#2E4E00",
+            "light": "#416D00"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -14871,21 +14993,21 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#A29F92",
-            "highDark": "#D1D0C8",
-            "highLight": "#383731",
-            "light": "#615F53"
+            "dark": "#B5B1A3",
+            "highDark": "#DEDDD4",
+            "highLight": "#32312C",
+            "light": "#5C5B4F"
           },
           "selectedBackground": {
             "dark": "#65A30D",
-            "highDark": "#65A30D",
-            "highLight": "#64A108",
+            "highDark": "#6FAD21",
+            "highLight": "#3B6200",
             "light": "#64A108"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -14907,10 +15029,10 @@
             "light": "#868476"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00853C",
-            "light": "#00853C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005122",
+            "light": "#007132"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -14925,10 +15047,10 @@
             "light": "#6E6C5F"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A26600",
-            "light": "#A26600"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#895500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -15014,12 +15136,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -15364,15 +15492,15 @@
         "colors": {
           "accent": {
             "dark": "#189D70",
-            "highDark": "#189D70",
-            "highLight": "#059669",
+            "highDark": "#36B081",
+            "highLight": "#006546",
             "light": "#059669"
           },
           "accentText": {
-            "dark": "#1E9F71",
-            "highDark": "#4DC292",
-            "highLight": "#005C3F",
-            "light": "#007B56"
+            "dark": "#42B989",
+            "highDark": "#6FE1AF",
+            "highLight": "#005037",
+            "light": "#006F4E"
           },
           "border": {
             "dark": "#F8F8F839",
@@ -15387,10 +15515,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D73431",
-            "light": "#D73431"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000C",
+            "light": "#C0151C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -15411,16 +15539,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#059669",
@@ -15441,10 +15569,10 @@
             "light": "#1B1B1B28"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1475C6",
-            "light": "#1475C6"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -15459,15 +15587,15 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#1E9F71",
-            "highDark": "#4DC292",
-            "highLight": "#005C3F",
-            "light": "#007B56"
+            "dark": "#42B989",
+            "highDark": "#6FE1AF",
+            "highLight": "#005037",
+            "light": "#006F4E"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -15483,21 +15611,21 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#9DA696",
-            "highDark": "#CCD2C9",
-            "highLight": "#343931",
-            "light": "#575F51"
+            "dark": "#A9B4A2",
+            "highDark": "#D8DFD5",
+            "highLight": "#2E322B",
+            "light": "#545B4E"
           },
           "selectedBackground": {
             "dark": "#189D70",
-            "highDark": "#189D70",
-            "highLight": "#059669",
+            "highDark": "#36B081",
+            "highLight": "#006546",
             "light": "#059669"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -15519,10 +15647,10 @@
             "light": "#7D8776"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00843C",
-            "light": "#00843C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005122",
+            "light": "#007032"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -15537,10 +15665,10 @@
             "light": "#666E5E"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A16600",
-            "light": "#A16600"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#623D00",
+            "light": "#885600"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -15594,12 +15722,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -15944,15 +16078,15 @@
         "colors": {
           "accent": {
             "dark": "#1494B6",
-            "highDark": "#1494B6",
-            "highLight": "#0891B2",
+            "highDark": "#36A9CB",
+            "highLight": "#006078",
             "light": "#0891B2"
           },
           "accentText": {
-            "dark": "#1A98B9",
-            "highDark": "#4CBBDE",
-            "highLight": "#00576D",
-            "light": "#007590"
+            "dark": "#4BBBDD",
+            "highDark": "#91E3FF",
+            "highLight": "#004B5F",
+            "light": "#006A82"
           },
           "border": {
             "dark": "#F8F8F835",
@@ -15967,10 +16101,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D63331",
-            "light": "#D63331"
+            "dark": "#FF8E81",
+            "highDark": "#FFCBC3",
+            "highLight": "#8F000D",
+            "light": "#C0151D"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -15991,16 +16125,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#0891B2",
@@ -16021,10 +16155,10 @@
             "light": "#1B1B1B25"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1475C6",
-            "light": "#1475C6"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -16039,15 +16173,15 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#1A98B9",
-            "highDark": "#4CBBDE",
-            "highLight": "#00576D",
-            "light": "#007590"
+            "dark": "#4BBBDD",
+            "highDark": "#91E3FF",
+            "highLight": "#004B5F",
+            "light": "#006A82"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -16063,21 +16197,21 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#95ACA1",
-            "highDark": "#C6D4CD",
-            "highLight": "#2F3A35",
-            "light": "#4A5F55"
+            "dark": "#A7BFB3",
+            "highDark": "#D8E7E0",
+            "highLight": "#29332E",
+            "light": "#485D53"
           },
           "selectedBackground": {
             "dark": "#1494B6",
-            "highDark": "#1494B6",
-            "highLight": "#0891B2",
+            "highDark": "#36A9CB",
+            "highLight": "#006078",
             "light": "#0891B2"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -16099,10 +16233,10 @@
             "light": "#708A7E"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00843C",
-            "light": "#00843C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005022",
+            "light": "#007032"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -16117,10 +16251,10 @@
             "light": "#577066"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A16500",
-            "light": "#A16500"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#895500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -16174,12 +16308,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -16518,15 +16658,15 @@
         "colors": {
           "accent": {
             "dark": "#3F7DFF",
-            "highDark": "#3F7DFF",
-            "highLight": "#2563EB",
+            "highDark": "#689BFF",
+            "highLight": "#0F4BD2",
             "light": "#2563EB"
           },
           "accentText": {
-            "dark": "#4C87FF",
-            "highDark": "#83AEFF",
-            "highLight": "#0440C7",
-            "light": "#2360E8"
+            "dark": "#73A3FF",
+            "highDark": "#AFCCFF",
+            "highLight": "#0036B3",
+            "light": "#1854DC"
           },
           "border": {
             "dark": "#F8F8F831",
@@ -16541,10 +16681,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D63331",
-            "light": "#D63331"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8F000D",
+            "light": "#C0141C"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -16565,16 +16705,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#2563EB",
@@ -16595,10 +16735,10 @@
             "light": "#1B1B1B22"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1475C6",
-            "light": "#1475C6"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00467E",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -16613,10 +16753,10 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#4C87FF",
-            "highDark": "#83AEFF",
-            "highLight": "#0440C7",
-            "light": "#2360E8"
+            "dark": "#73A3FF",
+            "highDark": "#AFCCFF",
+            "highLight": "#0036B3",
+            "light": "#1854DC"
           },
           "onAccent": {
             "dark": "#0D0D0D",
@@ -16637,15 +16777,15 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#91B1B1",
-            "highDark": "#C1D5D5",
-            "highLight": "#2A3B3B",
+            "dark": "#9BBCBB",
+            "highDark": "#CDE2E1",
+            "highLight": "#233334",
             "light": "#3E5C5D"
           },
           "selectedBackground": {
             "dark": "#3F7DFF",
-            "highDark": "#3F7DFF",
-            "highLight": "#2563EB",
+            "highDark": "#689BFF",
+            "highLight": "#0F4BD2",
             "light": "#2563EB"
           },
           "selectedLabel": {
@@ -16673,10 +16813,10 @@
             "light": "#658B8C"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00843C",
-            "light": "#00843C"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#005022",
+            "light": "#007032"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -16691,10 +16831,10 @@
             "light": "#4C7174"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A16500",
-            "light": "#A16500"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#633C00",
+            "light": "#895500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -16780,12 +16920,16 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -17124,15 +17268,15 @@
         "colors": {
           "accent": {
             "dark": "#905EFF",
-            "highDark": "#905EFF",
-            "highLight": "#7C3AED",
+            "highDark": "#A68AFF",
+            "highLight": "#6F24DB",
             "light": "#7C3AED"
           },
           "accentText": {
-            "dark": "#9973FF",
-            "highDark": "#B5A1FF",
-            "highLight": "#6611D1",
-            "light": "#7C3AED"
+            "dark": "#AC94FF",
+            "highDark": "#CFC4FF",
+            "highLight": "#5A00BC",
+            "light": "#7631E5"
           },
           "border": {
             "dark": "#F8F8F82D",
@@ -17147,10 +17291,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D63330",
-            "light": "#D63330"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8E000C",
+            "light": "#BF141B"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -17171,16 +17315,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#8243F5",
@@ -17201,10 +17345,10 @@
             "light": "#1B1B1B20"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1374C5",
-            "light": "#1374C5"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00457D",
+            "light": "#0062AC"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -17219,10 +17363,10 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#9973FF",
-            "highDark": "#B5A1FF",
-            "highLight": "#6611D1",
-            "light": "#7C3AED"
+            "dark": "#AC94FF",
+            "highDark": "#CFC4FF",
+            "highLight": "#5A00BC",
+            "light": "#7631E5"
           },
           "onAccent": {
             "dark": "#0D0D0D",
@@ -17243,15 +17387,15 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#94B2C2",
-            "highDark": "#C0D3DE",
-            "highLight": "#2A3A42",
+            "dark": "#9AB9C9",
+            "highDark": "#CBDFEA",
+            "highLight": "#23323A",
             "light": "#3C5765"
           },
           "selectedBackground": {
             "dark": "#905EFF",
-            "highDark": "#905EFF",
-            "highLight": "#7C3AED",
+            "highDark": "#A68AFF",
+            "highLight": "#6F24DB",
             "light": "#7C3AED"
           },
           "selectedLabel": {
@@ -17279,10 +17423,10 @@
             "light": "#65899C"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00833B",
-            "light": "#00833B"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#004F21",
+            "light": "#006F31"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -17297,10 +17441,10 @@
             "light": "#4C6F81"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#A06500",
-            "light": "#A06500"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#623C00",
+            "light": "#875500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -17354,12 +17498,16 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -17698,15 +17846,15 @@
         "colors": {
           "accent": {
             "dark": "#CA34DD",
-            "highDark": "#CA34DD",
-            "highLight": "#C026D3",
+            "highDark": "#ED5FFF",
+            "highLight": "#9A00AA",
             "light": "#C026D3"
           },
           "accentText": {
-            "dark": "#DC48EE",
-            "highDark": "#F184FF",
-            "highLight": "#8A009A",
-            "light": "#B511C8"
+            "dark": "#F282FF",
+            "highDark": "#F9C6FF",
+            "highLight": "#790087",
+            "light": "#A600B9"
           },
           "border": {
             "dark": "#F8F8F82A",
@@ -17721,10 +17869,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D5312F",
-            "light": "#D5312F"
+            "dark": "#FF8E81",
+            "highDark": "#FFCBC3",
+            "highLight": "#8E000C",
+            "light": "#BF131B"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -17745,16 +17893,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#C026D3",
@@ -17775,10 +17923,10 @@
             "light": "#1B1B1B1D"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1173C4",
-            "light": "#1173C4"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00457D",
+            "light": "#0062AB"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -17793,10 +17941,10 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#DC48EE",
-            "highDark": "#F184FF",
-            "highLight": "#8A009A",
-            "light": "#B511C8"
+            "dark": "#F282FF",
+            "highDark": "#F9C6FF",
+            "highLight": "#790087",
+            "light": "#A600B9"
           },
           "onAccent": {
             "dark": "#0D0D0D",
@@ -17817,15 +17965,15 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#A2B1CD",
-            "highDark": "#C7D0E3",
-            "highLight": "#303746",
+            "dark": "#ABBAD6",
+            "highDark": "#DAE4F7",
+            "highLight": "#292F3E",
             "light": "#445069"
           },
           "selectedBackground": {
             "dark": "#CA34DD",
-            "highDark": "#CA34DD",
-            "highLight": "#C026D3",
+            "highDark": "#ED5FFF",
+            "highLight": "#9A00AA",
             "light": "#C026D3"
           },
           "selectedLabel": {
@@ -17853,10 +18001,10 @@
             "light": "#7283A5"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00833B",
-            "light": "#00833B"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#004F21",
+            "light": "#006F31"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -17871,10 +18019,10 @@
             "light": "#5A6A8B"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#9F6400",
-            "light": "#9F6400"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#623B00",
+            "light": "#875500"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -17928,12 +18076,16 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -18272,15 +18424,15 @@
         "colors": {
           "accent": {
             "dark": "#7F8695",
-            "highDark": "#7F8695",
-            "highLight": "#6B7280",
+            "highDark": "#959DAC",
+            "highLight": "#525866",
             "light": "#6B7280"
           },
           "accentText": {
-            "dark": "#838C9A",
-            "highDark": "#A6AEBD",
-            "highLight": "#484E5C",
-            "light": "#636978"
+            "dark": "#9BA4B2",
+            "highDark": "#C3CBDB",
+            "highLight": "#3E4351",
+            "light": "#5A5F6E"
           },
           "border": {
             "dark": "#F8F8F826",
@@ -18295,10 +18447,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D4312F",
-            "light": "#D4312F"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8D000C",
+            "light": "#BE131B"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -18319,16 +18471,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#6B7280",
@@ -18349,10 +18501,10 @@
             "light": "#1B1B1B1A"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1173C4",
-            "light": "#1173C4"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00457C",
+            "light": "#0061AB"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -18367,10 +18519,10 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#838C9A",
-            "highDark": "#A6AEBD",
-            "highLight": "#484E5C",
-            "light": "#636978"
+            "dark": "#9BA4B2",
+            "highDark": "#C3CBDB",
+            "highLight": "#3E4351",
+            "light": "#5A5F6E"
           },
           "onAccent": {
             "dark": "#0D0D0D",
@@ -18391,15 +18543,15 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#B7AED0",
-            "highDark": "#D2CCE3",
-            "highLight": "#393446",
+            "dark": "#BAB1D3",
+            "highDark": "#DDD6EE",
+            "highLight": "#312D3E",
             "light": "#504865"
           },
           "selectedBackground": {
             "dark": "#7F8695",
-            "highDark": "#7F8695",
-            "highLight": "#6B7280",
+            "highDark": "#959DAC",
+            "highLight": "#525866",
             "light": "#6B7280"
           },
           "selectedLabel": {
@@ -18427,10 +18579,10 @@
             "light": "#877CA5"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00823B",
-            "light": "#00823B"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#004F21",
+            "light": "#006E31"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -18445,10 +18597,10 @@
             "light": "#6F638B"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#9F6400",
-            "light": "#9F6400"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#623B00",
+            "light": "#875400"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -18534,12 +18686,16 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -18879,14 +19035,14 @@
           "accent": {
             "dark": "#F9A8D4",
             "highDark": "#F9A8D4",
-            "highLight": "#C276A1",
+            "highLight": "#86406A",
             "light": "#C276A1"
           },
           "accentText": {
             "dark": "#F9A8D4",
-            "highDark": "#F9A8D4",
-            "highLight": "#7A355E",
-            "light": "#99507A"
+            "highDark": "#FFB3DC",
+            "highLight": "#6D2A53",
+            "light": "#8E4670"
           },
           "border": {
             "dark": "#F8F8F822",
@@ -18901,10 +19057,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D4302E",
-            "light": "#D4302E"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8B000B",
+            "light": "#BD0F19"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -18925,16 +19081,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#F9A8D4",
@@ -18955,10 +19111,10 @@
             "light": "#1B1B1B17"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1173C4",
-            "light": "#1173C4"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00447B",
+            "light": "#0060A9"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -18974,14 +19130,14 @@
           },
           "link": {
             "dark": "#F9A8D4",
-            "highDark": "#F9A8D4",
-            "highLight": "#7A355E",
-            "light": "#99507A"
+            "highDark": "#FFB3DC",
+            "highLight": "#6D2A53",
+            "light": "#8E4670"
           },
           "onAccent": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "placeholder": {
@@ -18997,21 +19153,21 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#CBACC7",
-            "highDark": "#DEC8DB",
-            "highLight": "#423140",
+            "dark": "#D8B8D3",
+            "highDark": "#EBD4E7",
+            "highLight": "#3A2938",
             "light": "#5A4058"
           },
           "selectedBackground": {
             "dark": "#F9A8D4",
             "highDark": "#F9A8D4",
-            "highLight": "#C276A1",
+            "highLight": "#86406A",
             "light": "#C276A1"
           },
           "selectedLabel": {
             "dark": "#0D0D0D",
             "highDark": "#0D0D0D",
-            "highLight": "#1B1B1B",
+            "highLight": "#FFFFFF",
             "light": "#1B1B1B"
           },
           "separator": {
@@ -19033,10 +19189,10 @@
             "light": "#9C7497"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00823B",
-            "light": "#00823B"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#004E21",
+            "light": "#006D31"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -19051,10 +19207,10 @@
             "light": "#835C7E"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#9E6300",
-            "light": "#9E6300"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#603A00",
+            "light": "#865300"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -19108,12 +19264,18 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
+          "onAccent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
+          "selectedLabel",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",
@@ -19452,13 +19614,13 @@
         "colors": {
           "accent": {
             "dark": "#5E82D9",
-            "highDark": "#5E82D9",
+            "highDark": "#759AF3",
             "highLight": "#1E3A8A",
             "light": "#1E3A8A"
           },
           "accentText": {
-            "dark": "#6388DF",
-            "highDark": "#86ACFF",
+            "dark": "#85ABFF",
+            "highDark": "#C0D5FF",
             "highLight": "#1E3A8A",
             "light": "#1E3A8A"
           },
@@ -19475,10 +19637,10 @@
             "light": "#FFFFFF"
           },
           "danger": {
-            "dark": "#FF7266",
-            "highDark": "#FF7266",
-            "highLight": "#D3302E",
-            "light": "#D3302E"
+            "dark": "#FF8C7F",
+            "highDark": "#FFC9C1",
+            "highLight": "#8A000B",
+            "light": "#BC0F19"
           },
           "dangerBackground": {
             "dark": "#47211D",
@@ -19499,16 +19661,16 @@
             "light": "#1B1B1B0A"
           },
           "fillHover": {
-            "dark": "#F8F8F812",
-            "highDark": "#F8F8F824",
-            "highLight": "#1B1B1B1A",
+            "dark": "#F8F8F80F",
+            "highDark": "#F8F8F80F",
+            "highLight": "#1B1B1B0D",
             "light": "#1B1B1B0D"
           },
           "fillPressed": {
-            "dark": "#F8F8F824",
-            "highDark": "#F8F8F847",
-            "highLight": "#1B1B1B33",
-            "light": "#1B1B1B1A"
+            "dark": "#F8F8F81A",
+            "highDark": "#F8F8F81A",
+            "highLight": "#1B1B1B14",
+            "light": "#1B1B1B14"
           },
           "focusRing": {
             "dark": "#4769BD",
@@ -19529,10 +19691,10 @@
             "light": "#1B1B1B14"
           },
           "info": {
-            "dark": "#52A9FE",
-            "highDark": "#52A9FE",
-            "highLight": "#1072C3",
-            "light": "#1072C3"
+            "dark": "#69B4FF",
+            "highDark": "#BADBFF",
+            "highLight": "#00437A",
+            "light": "#005FA8"
           },
           "infoBackground": {
             "dark": "#142F4B",
@@ -19547,8 +19709,8 @@
             "light": "#1B1B1B"
           },
           "link": {
-            "dark": "#6388DF",
-            "highDark": "#86ACFF",
+            "dark": "#85ABFF",
+            "highDark": "#C0D5FF",
             "highLight": "#1E3A8A",
             "light": "#1E3A8A"
           },
@@ -19571,14 +19733,14 @@
             "light": "#00000059"
           },
           "secondaryLabel": {
-            "dark": "#DAADB7",
-            "highDark": "#E8C6CD",
-            "highLight": "#492F35",
+            "dark": "#DEB1BB",
+            "highDark": "#FAD8DF",
+            "highLight": "#40262C",
             "light": "#603B45"
           },
           "selectedBackground": {
             "dark": "#5E82D9",
-            "highDark": "#5E82D9",
+            "highDark": "#759AF3",
             "highLight": "#1E3A8A",
             "light": "#1E3A8A"
           },
@@ -19607,10 +19769,10 @@
             "light": "#AB707F"
           },
           "success": {
-            "dark": "#53BE70",
-            "highDark": "#53BE70",
-            "highLight": "#00823A",
-            "light": "#00823A"
+            "dark": "#5CC678",
+            "highDark": "#87F2A0",
+            "highLight": "#004D20",
+            "light": "#006C2F"
           },
           "successBackground": {
             "dark": "#14361D",
@@ -19625,10 +19787,10 @@
             "light": "#8F5866"
           },
           "warning": {
-            "dark": "#E19000",
-            "highDark": "#E19000",
-            "highLight": "#9E6300",
-            "light": "#9E6300"
+            "dark": "#EF9D22",
+            "highDark": "#FFD099",
+            "highLight": "#5F3900",
+            "light": "#855200"
           },
           "warningBackground": {
             "dark": "#412805",
@@ -19682,12 +19844,16 @@
           "label",
           "secondaryLabel",
           "tertiaryLabel",
+          "accent",
           "separator",
-          "fillHover",
-          "fillPressed",
           "focusRing",
+          "danger",
+          "warning",
+          "success",
           "link",
+          "selectedBackground",
           "placeholder",
+          "info",
           "border",
           "strongBorder",
           "accentText",

@@ -21,7 +21,11 @@ Under WCAG 1.4.11, a boundary needs 3∶1 contrast if it is necessary to identif
 
 Editable fields, checkboxes, radios, switches, sliders and states conveyed only by an edge still need 3∶1. A contrasting fill or inset stroke can define the boundary. In standard contrast, a field that exposes read-only semantics and shows both label and value at 4.5∶1 qualifies for review. In high contrast, including technical machine, require a 3∶1 edge even for read-only fields and solid and soft buttons. Ghost buttons need the edge on hover and press. At rest their label can identify them. Inside a field, check a tag or trailing action by its own visible text or icon and retain a 24 px target for actions.
 
-**Our interpretation of 1.4.11 for selections.** In standard contrast a row tint is supporting when a visible check or checked box conveys selection at 3∶1 and the label passes. A calendar range uses two solid endpoints at 3∶1 against the surface wherever visible. Each selected day exposes selection to assistive technology. Interior numerals must reach 4.5∶1 and, when an endpoint is outside the displayed months, differ from ordinary days in their own ink. The gate sends the supporting band to review. Verify the range also makes sense without colour. In high contrast, require a 3∶1 outline against both the tint and surface around each contiguous run. Inspect both sides, the two ends and continuity across line breaks.
+The complete date or time field must meet the kit target, including 48 px in a machine kit. Check each interactive segment and free-text date input against 24 × 24 CSS px independently of the outer field. A narrower segment can meet the spacing exception in 2.5.8 when a 24 px diameter circle centred on it clears every other target and each other undersized target’s circle. Visually clipped form proxies do not provide a hit area.
+
+Grid and list frames, column headings and separators between resting rows are structural. Check the controls inside them separately. For a read-only date, measure every populated segment as part of the value. Chart series symbols such as squares use the graphical threshold of 3∶1. Their text labels still need text contrast.
+
+**Our interpretation of 1.4.11 for selections.** In standard contrast a row tint is supporting when a visible check or checked box conveys selection at 3∶1 and the label passes. A current sidebar link with a readable label visibly heavier than its peers goes to review in standard contrast. Check whether readers can distinguish it without the tint. A calendar range uses two solid endpoints at 3∶1 against the surface wherever visible. Each selected day exposes selection to assistive technology. Interior numerals must reach 4.5∶1 and, when an endpoint is outside the displayed months, differ from ordinary days in their own ink. The gate sends the supporting band to review. Verify the range also makes sense without colour. In high contrast, require a 3∶1 outline against both the tint and surface around each contiguous run. Inspect both sides, the two ends and continuity across line breaks.
 
 Verify selected and focused states independently, including the focus gap over a solid fill. Disabled labels are measured separately. Although inactive controls are exempt under 1.4.3, we require at least 3∶1 for a selected disabled date.
 
@@ -139,6 +143,8 @@ Use the [ARIA Authoring Practices patterns](https://www.w3.org/WAI/ARIA/apg/patt
 
 ## Review evidence and limits
 
+On a refused submit, the layout check allows a newly focused ErrorSummary and new field errors to push later controls down by the measured height of the messages and gaps. It still checks for horizontal movement and extra displacement.
+
 The [audit instructions](../tools/a11y/README.md) describe the reports, matrix and comparison rules. The baseline records outstanding review items. It does not waive a criterion.
 
 In Chromium with friendly product light, independent keyboard walks and accessibility snapshots showed the following.
@@ -155,21 +161,40 @@ These observations concern DOM state, browser accessibility trees and live-regio
 
 ## Outstanding review items
 
-The initial baseline combines 515 Storybook entries across six kits in both schemes. During parallel development the latest measurement for each case replaced earlier results. Run all 6,180 cases again on a single release build. No axe violation or horizontal page overflow at 320 CSS px was reported in the combined measurements. Incomplete axe checks, local clipping and interactive states still require review.
+The checked-in baseline covers an earlier set of 515 stories. **The gate remains open.** On 16 December 2026 the full run covered 7,944 requests across 662 stories. The first probe corrections reduced new or increased counts from 2,546 to 1,003. All four stories with pinned globals ran in their declared machine kits with both schemes. Axe left 34,010 contrast nodes incomplete. Pixel checks on individual fixtures cannot resolve every incomplete node.
 
-**The baseline predates the current probes, so the full gate does not pass yet.** The probes now check control edges, selected states and high contrast more strictly. A full run on 16 December 2026 covered 7,944 cases and reported 2,546 new or increased counts. They fall into three kinds:
+After further probe and component changes, follow-up runs covered 1,104 cases including every story flagged in the full run. They left **408 counts in 256 cases across 36 stories**. A count is an increase for a story, kit, scheme and rule. One issue can produce several counts. These results combine targeted reruns on successive builds. Repeat the full matrix on a single release build before making a release claim. The baseline was left unchanged.
 
-- Containers measured as controls: grid tables, column headers and list frames. Coloured squares in chart keys are measured as text. The probes need correcting.
-- Stories that fix their own kit, which the harness reports as runtime errors. The harness needs to accept them.
-- Product issues to fix or review: focus stops hidden behind other content in Calendar, no focus ring on an empty ListBox, weak edges on read-only checkboxes and radios in high contrast, a covered target in a scrolled DataGrid header, clipped values in DateRangeFilter at 320 px, and overlapping labels in shared-axis charts and the DatePicker zone story.
+### Decisions and verified fixes
 
-The pixel contrast gate passes separately, with no enabled label below 4.5∶1. Do not refresh the baseline until these are settled.
+- In `components-commandpalette--preview` the search field is the dialog’s only text field. The design uses the insertion caret as its focus indicator. The outline probe still reports 24 counts in normal and forced colours. These are included above. Confirm caret visibility with the user’s colour settings.
+- Small DateField and DatePicker parts in `components-datefield--sizes` and `components-datepicker--sizes` intentionally measure 21.25–23.03 px across. All 24 undersized parts met the spacing exception in 2.5.8. The complete fields met their kit targets.
+- Follow-up checks cleared the empty ListBox focus ring, read-only checkbox and radio outlines, Calendar tab order and range ends, DateRangeFilter clipping, the DatePicker zone overlap, the DataGrid move target and the SiteHeader keyboard journey. The SplitPane separator remained visible above and below its centre button. Squircle’s generated fill was measured at the page’s CSS zoom.
+
+### Remaining findings by component
+
+| Component and example | Finding or verification needed |
+| --- | --- |
+| Charts · `components-charts--shared-axes` | Circle and square marks on plotted points collide at close values. In technical product light two centres were only 6.8 px apart. Also check the tooltip against nearby copy at 320 px in `components-charts--compare`. |
+| HelpTip · `components-helptip--open` | The pinned state has a weak high-contrast edge. Machine targets measure 48 × 24 px. This meets 24 px but misses the kit height. Examples include `components-checkbox--group-tip`, `components-radiogroup--descriptions-as-tips`, `components-switch--control-position` and `components-textfield--help-tip`. |
+| RadioGroup · `components-radiogroup--descriptions-as-tips` | Axe flagged a 16.3 px target with 21.4 px clear space in technical product. Check the expanded pointer area and neighbouring labels. |
+| Menu · `components-menu--open-submenu` | The submenu trigger has a weak high-contrast state boundary. |
+| SegmentedControl · `components-segmentedcontrol--uneven-labels` | Check clipping, adjacent label overlap under text spacing and forced-colour ink on the selected segment. |
+| Tag · `components-tag--removable` | Low-contrast edges in increased contrast. Verify the visible tag separately from its remove button. |
+| ToggleButton · `components-togglebutton--vertical-group` | The selected button needs a distinct state cue in standard contrast. Also check `foundations-shape-and-relief--relief-and-corners`. |
+| Shape and relief · `foundations-shape-and-relief--relief-and-corners` | Check selected button edges and possible coverage of the focused radio and slider thumb. |
+| EventLog · `machine-eventlog--default` | Machine rows measured 34 px high against the 48 px kit target. |
+| Mixer · `machine-screens--mixer-detail` | Inspect text collisions at doubled root size, including `machine-screens--technical-mixer` and `machine-screens-localisation--german-mixer`. |
+| Dispatch and Detail · `journeys-dispatch--find-anything` and `patterns-detail--default` | Intermittent hit tests flagged a field or button in friendly marketing dark. Check the focused element during transitions. |
+| Settings · `patterns-settings-form--default` | Check whether the daily dispatch switch remains visible on focus in technical machine, including forced colours. |
+
+### Earlier baseline and manual review
 
 | Signal | Reason to keep reviewing |
 | --- | --- |
 | Target size | Date and time segments, inline links, footnotes and stepper groups can measure under 24 px. Check actual clickable areas, centre spacing and applicable exceptions on each page. The narrow calendar passed its 24 px assertion but fell below the larger machine target. Check compact grid cells and segmented inputs against the kit too. |
-| Focus coverage | Hit tests flagged the booking form with problems in friendly machine and the open date range in some forced colour variants. Check scrolling, portal position and the actual focused item at each stop. Three sampled points cannot establish total obstruction. |
+| Focus coverage | Hit tests flagged the booking form with problems in friendly machine and the open date range in some forced colour variants. Check scrolling, portal position and the actual focused item at each stop. Nine sampled points cannot establish total obstruction. |
 | Control contrast | Many low-contrast edges surround already named buttons and machine keys or mark separators and selected tints. Determine whether the edge is essential to identify the control or state. Inspect idle PIN fields and selected surfaces in particular. Check the offset gap or inner contrasting ring on solid accent fills. |
-| Text contrast | The chart and overview warnings concern series symbols rendered as text. Verify essential marks against adjacent colours at 3∶1 and accompanying labels at text thresholds. Confirm the same information is available without colour. |
+| Text contrast | Series symbols use the graphical contrast threshold. Verify essential marks against adjacent colours at 3∶1 and accompanying labels at text thresholds. Confirm the same information is available without colour. |
 | Pending button announcement (upstream) | React Aria's Button announces a change to `isPending` by adding `<div role="img" aria-labelledby="{button id}">` to its live region for seven seconds. If the button unmounts first the node is left without a name and axe reports `role-img-alt`. It is visually hidden and removes itself. Storybook's axe run excludes `[data-live-announcer]`; exclude it in page-level runs too, and remove the exclusion when React Aria names the node directly. |
-| Clipping and collisions | Check virtual DataGrid rows after scrolling and in forced colours, where the rendered count can change. Check truncated tags, calendar days with doubled text, comparison amounts, sticky headers over code, logos, counters, pattern examples and the type specimen. Inspect transient status text in upload, edit, password and tag journeys. Range intersections can include visually hidden live regions. Confirm visible content and controls remain available. |
+| Clipping and collisions | Check virtual DataGrid rows after scrolling and in forced colours, where the rendered count can change. Check truncated tags, calendar days with doubled text, comparison amounts, sticky headers over code, logos, counters, pattern examples and the type specimen. Inspect transient status text in upload, edit, password and tag journeys. The overlap check excludes fully clipped live messages. Confirm visible content and controls remain available. |

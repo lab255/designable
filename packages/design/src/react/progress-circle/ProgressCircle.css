@@ -4,7 +4,7 @@
     flex: none;
     inline-size: var(--able-control-height-regular);
     aspect-ratio: 1;
-    color: var(--able-color-accent);
+    color: var(--able-color-accent-indicator);
     stroke-width: 3;
     stroke-linecap: var(--able-icon-cap);
     stroke-linejoin: var(--able-icon-join);

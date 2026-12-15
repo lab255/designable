@@ -11,6 +11,8 @@ async function checkSelectionColumn(canvas: HTMLElement) {
   await document.fonts.ready;
   await waitFor(() => {
     for (const table of canvas.querySelectorAll('.able-DataGrid-table')) {
+      const scroll = table.closest('.able-DataGrid-scroll')!;
+      expect(scroll.scrollWidth).toBeLessThanOrEqual(Math.max(scroll.clientWidth, Math.ceil(table.getBoundingClientRect().width)));
       const centre = (node: Element) => {
         const box = node.getBoundingClientRect();
         return box.x + box.width / 2;
@@ -143,6 +145,7 @@ function Queue({ paged = false, selected = false }: { paged?: boolean; selected?
       style={{ inlineSize: 'min(60rem,100%)' }}
       bulkActions={(selected, clear) => (
         <Button
+          variant="solid"
           onPress={() => {
             setRows(rows.map((row) => (selected.has(row.id) ? { ...row, status: 'In transit' } : row)));
             clear();
@@ -209,6 +212,16 @@ export const MoveWithoutDragging: StoryObj = {
     await waitFor(() =>
       expect(canvasElement.querySelector('[role=row][data-key]')).toHaveAttribute('data-key', '4217'),
     );
+    const move = c.getByRole('button', { name: 'Move #4218' });
+    // GridList returns focus to the moved row. Table restores its menu trigger.
+    await waitFor(() => expect(c.queryByRole('region') ? move : c.getByRole('row', { name: /4218/ })).toHaveFocus());
+    const cell = move.closest('[role=gridcell]');
+    if (cell?.closest('table')) {
+      const drag = cell.querySelector('button')!.getBoundingClientRect();
+      const bounds = cell.getBoundingClientRect();
+      const rtl = getComputedStyle(cell).direction === 'rtl';
+      await expect(rtl ? bounds.right - drag.right : drag.left - bounds.left).toBeGreaterThanOrEqual(24);
+    }
   },
 };
 export const ColumnFilter: StoryObj = {

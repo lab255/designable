@@ -60,7 +60,7 @@
     outline-offset: calc(-1 * var(--able-focus-width));
   }
   .able-Tree .react-aria-DropIndicator[data-drop-target] {
-    border-block-start: var(--able-stroke-strong) solid var(--able-color-accent);
+    border-block-start: var(--able-stroke-strong) solid var(--able-color-accent-indicator);
   }
   @media (forced-colors: active) {
     .able-Tree-item[data-selected]::after {

@@ -2,6 +2,7 @@
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { I18nProvider } from '../inputs';
 import { Stack } from '../layout/Layout';
 import { FileUpload } from './FileUpload';
 import { useFileUpload, type UploadItem } from './useFileUpload';
@@ -43,6 +44,37 @@ export const States: Story = {
       <FileUpload {...args} label="One file, added" description={undefined} maxFiles={1} files={files.slice(0, 1)} />
     </Stack>
   ),
+};
+
+/** Another language: sizes, percentages and lists follow the locale, words come from `strings` or a MessagesProvider. */
+export const Translated: Story = {
+  render: (args) => (
+    <I18nProvider locale="de-DE">
+      <div lang="de">
+        <FileUpload
+          {...args}
+          label="Fotos des Schadens"
+          description="JPG oder PNG, je höchstens 10 MB."
+          files={files.map((file) => ({ ...file, error: undefined }))}
+          strings={{
+            chooseMany: 'Dateien auswählen', dropMany: 'oder hierher ziehen', list: 'Dateien',
+            done: (size) => `Hochgeladen, ${size}`, waiting: (size) => `Wartet, ${size}`,
+            uploading: (size, percent) => `Wird hochgeladen, ${percent ? `${percent} von ` : ''}${size}`, progress: (name) => `${name} wird hochgeladen`,
+            wrongType: (name, types) => `${name} ist nicht ${types}.`, unknownError: 'Nicht hochgeladen. Versuchen Sie es noch einmal.',
+            retry: (name) => `Noch einmal: ${name}`, cancel: (name) => `${name} abbrechen`, remove: (name) => `${name} entfernen`,
+          }}
+        />
+      </div>
+    </I18nProvider>
+  ),
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('Hochgeladen, 2,4 MB')).toBeVisible();
+    await expect(canvas.getByText(/^Nicht hochgeladen\./)).toBeVisible();
+    await userEvent.upload(canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!, new File(['x'], 'handbuch.pdf', { type: 'application/pdf' }), { applyAccept: false });
+    await expect((await canvas.findAllByText('handbuch.pdf ist nicht JPG oder PNG.'))[0]).toBeVisible();
+  },
 };
 
 let attempts = 0;

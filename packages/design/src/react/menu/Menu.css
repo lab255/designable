@@ -23,7 +23,7 @@
     gap: var(--able-space-sm);
     min-block-size: max(var(--able-row-height), var(--able-hit-target));
     padding: var(--able-space-xs) calc(var(--able-control-padding-x) - var(--able-space-xs));
-    border-radius: min(var(--able-radius-control), max(0px, var(--able-radius-large) - var(--able-space-xs) * var(--able-corner-nest)));
+    border-radius: min(var(--able-radius-control), max(0px, var(--able-radius-popover) - (var(--able-space-xs) + var(--able-stroke-hairline)) * var(--able-corner-nest)));
     cursor: default;
     font: var(--able-text-body);
     transition: background-color var(--able-duration-short) var(--able-ease);
@@ -45,8 +45,8 @@
     border-radius: min(var(--able-radius-small), 30%);
   }
   .able-MenuItem[data-selected] .able-MenuItem-box {
-    background-color: var(--able-color-accent);
-    color: var(--able-color-on-accent);
+    background-color: var(--able-color-accent-indicator);
+    color: var(--able-color-on-accent-indicator);
     border-color: transparent;
   }
   /* An inset stroke that leaves the keyboard outline and the row's box alone.

@@ -75,7 +75,10 @@ progress; the page stays usable).
 
 ## Density and reach
 
-`purpose` sets the default; a region may override with `data-able-density`.
+`purpose` sets the default. A region may step it with `DensityRegion` or
+`data-able-density`: `regular` is the kit's own density, and `compact` and
+`comfortable` are one step either side. Use `DensityRegion` when the region opens
+menus or dialogs, so they follow. The tiers below are where each suits.
 
 | Tier | Row | Where |
 | --- | --- | --- |

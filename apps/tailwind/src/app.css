@@ -1,0 +1,35 @@
+/* The order of the cascade first, then Tailwind, then Able. */
+@import '@able.online/design/layers.css';
+@import 'tailwindcss';
+@import '@able.online/design/styles/core.css';
+@import '@able.online/design/styles/react.css';
+
+/* Able's tokens as Tailwind's theme. `inline` writes `var(--able-…)` into each
+   utility, so `bg-surface` follows the kit, scheme and density where it is used. */
+@theme inline {
+  --color-ink: var(--able-color-label);
+  --color-muted: var(--able-color-secondary-label);
+  --color-page: var(--able-color-window-background);
+  --color-surface: var(--able-color-group-background);
+  --color-line: var(--able-color-separator);
+  --color-accent: var(--able-color-accent);
+  --color-on-accent: var(--able-color-on-accent);
+  --color-accent-text: var(--able-color-accent-text);
+  --radius-card: var(--able-radius-group);
+  --radius-control: var(--able-radius-control);
+  --font-sans: var(--able-font-sans);
+  --ease-standard: var(--able-ease);
+}
+
+/* The scheme is a class on <html>. Able follows `color-scheme`, and Tailwind's
+   `dark:` follows the same class. */
+@custom-variant dark (&:where(.dark, .dark *));
+:root { color-scheme: light; }
+:root.dark { color-scheme: dark; }
+
+/* A colour variable the app had before: the bare channels `hsl(var(--primary))` wants. */
+:root { --primary: 225 79.51% 52.16%; }
+
+/* The app's own overlays sit at 40 and 50. */
+.app-overlay { z-index: 40; }
+.app-panel { z-index: 50; }

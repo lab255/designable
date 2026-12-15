@@ -6,6 +6,7 @@ import {
   TEXT_ROLES,
   type ColorTokenName,
   type ResolvedTheme,
+  statusFills,
 } from '../engine/build';
 import {
   composite,
@@ -144,6 +145,21 @@ function fillState(fill: Rgba, label: Rgba, state: keyof typeof FILL_STEP, min: 
   return atEnd && contrastRatio(label, parseHex(towards)) >= min ? towards : shift(fill, away * FILL_STEP[state]);
 }
 
+/**
+ * `fillState` for a fill that has to be found by its colour alone. If moving
+ * away from the label would lose it in the page, it moves towards the label,
+ * as far as the label allows, and stays put if that is nowhere.
+ */
+function indicatorState(fill: Rgba, label: Rgba, state: keyof typeof FILL_STEP, min: number, backgrounds: Rgba[]): string {
+  const away = fillState(fill, label, state, min);
+  const towards = luminance(label) > luminance(fill) ? 1 : -1;
+  const holds = (hex: string) => contrastRatio(label, parseHex(hex)) >= min && backgrounds.every((bg) => contrastRatio(parseHex(hex), bg) >= 3);
+  const steps = [0.09, 0.07, 0.045, 0.03, 0.02, 0.01].filter((step) => step <= FILL_STEP[state]);
+  return [away, ...steps.map((step) => shift(fill, towards * step))].find(holds) ?? formatHex(fill);
+}
+
+type StatusFills = ReturnType<typeof statusFills>;
+
 /** The trough of a track, as a percentage of the label colour. */
 const TRACK = { standard: { light: 14, dark: 20 }, high: { light: 20, dark: 26 } } as const;
 
@@ -152,7 +168,7 @@ const TRACK = { standard: { light: 14, dark: 20 }, high: { light: 20, dark: 26 }
  * few it solves again. Natively a pressed row is drawn by the platform; here
  * it is a wash over the surface, and text has to read on that too.
  */
-function derive(p: Palette, appearance: Appearance, high: boolean, theme: ResolvedTheme): Record<string, string> {
+function derive(p: Palette, appearance: Appearance, high: boolean, theme: ResolvedTheme, fills: StatusFills): Record<string, string> {
   const c = (token: ColorTokenName) => parseHex(p[token]);
   const window = c('windowBackground');
   const over = (token: ColorTokenName) => composite(c(token), window);
@@ -188,16 +204,23 @@ function derive(p: Palette, appearance: Appearance, high: boolean, theme: Resolv
   // moves far: a pale accent on a dark page would otherwise wash it out.
   // High contrast also counts the trough of a segmented control, whose
   // unselected labels are secondary text (in a dark scheme they are not).
-  const troughs = high && appearance === 'light' ? nested.map((bg) => composite(withAlpha(c('label'), TRACK.high.light / 100), bg)) : [];
-  const secondary = readable(c('secondaryLabel'), [...everywhere, ...troughs], aim);
+  // The engine solves that text for the strongest tint it stays close on, so
+  // the tint is the strongest one it reads on. Solving it again here would
+  // start from the solved colour and drift from Aluminium's.
+  const secondaryLabel = c('secondaryLabel');
   const onTint = (alpha: number) => states(nested.map((bg) => composite(withAlpha(accent, alpha), bg)));
   let subtleAlpha = appearance === 'light' ? 0.12 : 0.16;
-  const secondaryOn = () => readable(secondary, onTint(subtleAlpha), aim);
-  while (subtleAlpha > 0.06 && Math.abs(toOklch(secondaryOn()).l - toOklch(secondary).l) > 0.04) subtleAlpha = round(subtleAlpha - 0.01, 2);
+  while (subtleAlpha > 0.06 && onTint(subtleAlpha).some((bg) => contrastRatio(secondaryLabel, bg) < aim)) subtleAlpha = round(subtleAlpha - 0.01, 2);
   const tints = nested.map((bg) => composite(withAlpha(accent, subtleAlpha), bg));
-  const secondaryLabel = secondaryOn();
   // The focus ring is opaque: a translucent ring loses its contrast on a tint.
   const focusRing = readable(accent, [...nested, ...tints], (high ? 4.5 : 3) + 0.15);
+  // The accent where it alone shows a state: a ticked box, a switch, how far a
+  // slider or a bar has come. A solid button is found by its label, and keeps
+  // the accent as given; these have to be found by the fill, so it is 3:1 on
+  // every surface and on a selected row. An accent that already is stays as it is.
+  const found = [...nested, ...tints];
+  const indicator = found.every((bg) => contrastRatio(accent, bg) >= 3) ? accent : readable(accent, found, 3.05);
+  const onIndicator = contrastRatio(onAccent, indicator) >= textMin ? onAccent : parseHex(onFill(indicator));
   const inverse = c('label');
 
   const out: Record<string, string> = {
@@ -210,6 +233,10 @@ function derive(p: Palette, appearance: Appearance, high: boolean, theme: Resolv
     'selected-background': formatHex(solid(c('selectedBackground'), c('selectedLabel'))),
     'accent-hover': fillState(accent, onAccent, 'hover', textMin),
     'accent-pressed': fillState(accent, onAccent, 'pressed', textMin),
+    'accent-indicator': formatHex(indicator),
+    'on-accent-indicator': formatHex(onIndicator),
+    'accent-indicator-hover': indicatorState(indicator, onIndicator, 'hover', textMin, found),
+    'accent-indicator-pressed': indicatorState(indicator, onIndicator, 'pressed', textMin, found),
     'accent-subtle': formatHex(withAlpha(accent, subtleAlpha)),
     'on-accent-subtle': formatHex(readable(accentText, states(tints), aim)),
     'focus-ring': formatHex(focusRing),
@@ -224,8 +251,17 @@ function derive(p: Palette, appearance: Appearance, high: boolean, theme: Resolv
   };
 
   for (const status of ['danger', 'warning', 'success', 'info'] as const) {
-    const label = parseHex(onFill(composite(c(status), window)));
-    const fill = solid(c(status), label);
+    // Aluminium's token is solved as text. A fill starts from the status colour
+    // itself: solved as text, a red button goes pale pink on a dark panel.
+    const seed = parseHex(fills[status][appearance]);
+    let label = parseHex(onFill(seed));
+    let fill = solid(seed, label);
+    // As the engine does for the accent: where giving the label its contrast
+    // would lose the fill in the page, the other label does both.
+    if (high && nested.some((bg) => contrastRatio(fill, bg) < 3)) {
+      label = parseHex(appearance === 'light' ? '#FFFFFF' : '#0B0D12');
+      fill = solid(seed, label);
+    }
     const tint = composite(c(`${status}Background`), window);
     out[status] = formatHex(fill);
     out[`on-${status}`] = formatHex(label);
@@ -274,13 +310,13 @@ function hash(text: string): string {
 /** Shading drawn over the fill of a control, a well and a movable piece. */
 const SHEENS = ['control-sheen', 'control-sheen-pressed', 'piece-sheen', 'well-sheen'] as const;
 
-function colorVars(theme: ResolvedTheme, high: boolean): Record<string, string> {
+function colorVars(theme: ResolvedTheme, high: boolean, fills: StatusFills): Record<string, string> {
   const light = resolveColors(theme, 'light', high);
   const dark = resolveColors(theme, 'dark', high);
   const vars: Record<string, string> = {};
   for (const token of COLOR_TOKENS) vars[`--able-color-${kebab(token)}`] = pair(light[token], dark[token]);
-  const dl = derive(light, 'light', high, theme);
-  const dd = derive(dark, 'dark', high, theme);
+  const dl = derive(light, 'light', high, theme, fills);
+  const dd = derive(dark, 'dark', high, theme, fills);
   for (const name of Object.keys(dl)) vars[`--able-color-${name}`] = pair(dl[name]!, dd[name]!);
   // High contrast: a filled control, or one with nothing but a wash under the
   // pointer, is outlined, whatever its colour. The boundary of an input is
@@ -291,6 +327,8 @@ function colorVars(theme: ResolvedTheme, high: boolean): Record<string, string> 
     vars['--able-control-rim'] = vars['--able-color-control-border']!;
     for (const name of SHEENS) vars[`--able-${name}`] = 'none';
   }
+  // An outlined control has only its edge, and may sit on a selected row.
+  vars['--able-color-outline-border'] = high ? vars['--able-color-control-border']! : 'var(--able-color-border)';
   vars['--able-color-hover-edge'] = high ? vars['--able-color-control-border']! : 'transparent';
   return vars;
 }
@@ -388,7 +426,8 @@ function build(kit: AbleKit): TokenSet {
   const v: Record<string, string> = {};
 
   // Colour ------------------------------------------------------------
-  Object.assign(v, colorVars(theme, always));
+  const fills = statusFills(kit);
+  Object.assign(v, colorVars(theme, always, fills));
   // Deprecated: a wash of the label's own colour moves the fill towards the
   // label. Use `accent-hover`, `danger-hover` or `inverse-hover` and their `-pressed`.
   v['--able-color-on-fill-hover'] = 'color-mix(in srgb, currentColor 14%, transparent)';
@@ -444,6 +483,23 @@ function build(kit: AbleKit): TokenSet {
   v['--able-radius-full'] = '999rem';
   v['--able-radius-group'] = rem(Math.min(step('group', metrics.radiusGroup), 24));
   v['--able-radius-control'] = kit.radius.style === 'pill' ? '999rem' : rem(r.medium);
+  // Floating panels. A menu or popover is concentric with its rows: the row's
+  // corner, plus the inset and the border between the two. The inset is a
+  // density token, so the sum is left to the panel, which knows its region.
+  // Dialogs follow the control too, always rounder than a menu. A square kit
+  // keeps its own steps, and a step set by hand wins.
+  const square = r.medium < 3;
+  const inset = metrics.spacing.xs + metrics.stroke.hairline;
+  /** A row's corner can be no rounder than half its height, and no panel is rounder than 28px. */
+  const row = Math.max(0, Math.min(r.medium, metrics.controlHeight.regular / 2, 28 - inset));
+  const menuFollows = radii.large === undefined && !square;
+  if (menuFollows) v['--able-radius-row'] = rem(row);
+  v['--able-radius-popover'] = menuFollows
+    ? 'calc(var(--able-radius-row) + (var(--able-space-xs) + var(--able-stroke-hairline)) * var(--able-corner-nest))'
+    : v['--able-radius-large']!;
+  v['--able-radius-dialog'] = radii.xl !== undefined || square
+    ? v['--able-radius-xl']!
+    : rem(Math.min(Math.max(Math.round(row * 1.2) * 2, row + inset + 2), 32));
   // Switch tracks, chips and badges: fully round, unless the kit is square.
   v['--able-radius-toggle'] = r.medium < 3 ? rem(r.medium) : '999rem';
   // Corner geometry. A superellipse of the same radius is visibly squarer
@@ -636,7 +692,7 @@ function build(kit: AbleKit): TokenSet {
   // High contrast: only what differs.
   const highContrastVars: Record<string, string> = {};
   if (kit.contrast === 'system') {
-    const high = colorVars(theme, true);
+    const high = colorVars(theme, true, fills);
     for (const [name, value] of Object.entries(high)) if (v[name] !== value) highContrastVars[name] = value;
   }
 
@@ -652,9 +708,9 @@ function build(kit: AbleKit): TokenSet {
     const grow = exponent > 1 ? 1 + (pull(1) / pull(exponent) - 1) * 0.75 : 1;
     squircleVars['--able-corner-nest'] = String(round(pull(1) / pull(exponent), 3));
     if (kit.radius.style !== 'pill') squircleVars['--able-control-corner-shape'] = squircleVars['--able-corner-shape']!;
-    for (const name of ['small', 'medium', 'large', 'xl', 'group', 'control', 'toggle']) {
-      const value = v[`--able-radius-${name}`]!;
-      if (value.endsWith('rem') && value !== '999rem') squircleVars[`--able-radius-${name}`] = rem(parseFloat(value) * 16 * grow);
+    for (const name of ['small', 'medium', 'large', 'xl', 'group', 'control', 'toggle', 'row', 'popover', 'dialog']) {
+      const value = v[`--able-radius-${name}`];
+      if (value?.endsWith('rem') && value !== '999rem') squircleVars[`--able-radius-${name}`] = rem(parseFloat(value) * 16 * grow);
     }
   }
 

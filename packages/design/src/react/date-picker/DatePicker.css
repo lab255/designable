@@ -60,13 +60,25 @@
   .able-PresetList > .able-Button {
     justify-content: start;
     padding-inline: var(--able-space-sm) var(--able-space-lg);
-    border-radius: max(0px, calc(var(--able-radius-large) - var(--able-space-sm) * var(--able-corner-nest)));
+    border-radius: max(0px, calc(var(--able-radius-popover) - (var(--able-space-sm) + var(--able-stroke-hairline)) * var(--able-corner-nest)));
     font-weight: var(--able-text-body-weight);
   }
 
   /* One free text field. The reading sits at its end, so nothing outside the field moves as it appears. */
-  .able-DateTextInput { display: flex; flex: 1; align-items: center; gap: var(--able-space-sm); min-inline-size: 0; }
-  .able-DateTextInput-input { flex: 1 1 4rem; font-variant-numeric: tabular-nums; }
+  .able-DateTextInput { display: flex; flex: 1; align-self: stretch; align-items: center; gap: var(--able-space-sm); min-inline-size: 0; }
+  /* Like an input straight in the box, it reaches over the edges to the kit's target. The text stays where it was. */
+  .able-DateTextInput-input {
+    flex: 1 1 4rem;
+    align-self: stretch;
+    min-block-size: 0;
+    margin-block: calc((var(--able-_reach) + var(--able-stroke-regular)) * -1);
+    margin-inline-start: calc((var(--able-_pad-x) + var(--able-stroke-regular)) * -1);
+    padding-inline-start: var(--able-_pad-x);
+    border: solid transparent;
+    border-width: calc(var(--able-_reach) + var(--able-stroke-regular)) 0 calc(var(--able-_reach) + var(--able-stroke-regular)) var(--able-stroke-regular);
+    background-clip: padding-box;
+    font-variant-numeric: tabular-nums;
+  }
   .able-DateTextInput-meaning {
     flex: 0 1 auto;
     overflow: hidden;
@@ -104,13 +116,16 @@
   .able-DatePicker-times > .able-DatePicker-zonePicker { flex-basis: 100%; }
   .able-DatePicker-times { contain: inline-size; }
 
-  /* The filter's field: what was asked for, then the days it means. */
-  /* One line. When the days do not fit beside the name they drop out whole; half a date says nothing. */
-  .able-DateRangeFilter-value { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: var(--able-space-sm); min-inline-size: 0; white-space: nowrap; }
-  .able-DateRangeFilter-value:has(> .able-DateRangeFilter-days) { block-size: 1lh; overflow: hidden; }
-  .able-DateRangeFilter-name { flex: none; max-inline-size: 100%; white-space: normal; }
-  .able-DateRangeFilter-days { flex: none; color: var(--able-color-secondary-label); font-variant-numeric: tabular-nums; }
-  .able-DateRangeFilter-trigger[data-disabled] .able-DateRangeFilter-value > span { color: var(--able-color-tertiary-label); }
+  /* The filter's field: what was asked for. The days it means are on a line below, which keeps its room while there are none. */
+  .able-DateRangeFilter-value { flex: 1; min-inline-size: 0; }
+  .able-DateRangeFilter-trigger[data-disabled] .able-DateRangeFilter-value { color: var(--able-color-tertiary-label); }
+  .able-DateRangeFilter-days {
+    min-block-size: 1lh;
+    font: var(--able-text-footnote);
+    letter-spacing: var(--able-text-footnote-tracking);
+    font-variant-numeric: tabular-nums;
+    color: var(--able-color-secondary-label);
+  }
 
   .able-DateRangeFilter-row { display: flex; flex-wrap: wrap; align-self: stretch; gap: var(--able-space-control); contain: inline-size; }
   .able-DateRangeFilter-row > .able-Field { flex: 1 1 9rem; min-inline-size: 0; }

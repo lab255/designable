@@ -33,7 +33,7 @@
     inset-block: 0;
     inset-inline-start: calc((var(--able-stroke-strong) + var(--able-stroke-hairline)) / -2);
     inline-size: var(--able-stroke-strong);
-    background-color: var(--able-color-accent);
+    background-color: var(--able-color-accent-indicator);
     scale: 1 0;
     transition: scale var(--able-duration-short) var(--able-ease);
   }

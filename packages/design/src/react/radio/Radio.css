@@ -10,8 +10,9 @@
   }
 
   .able-Radio-dot {
-    inline-size: calc(var(--able-_box) * 0.4);
-    block-size: calc(var(--able-_box) * 0.4);
+    /* Even, like the box: centred on whole pixels, so it stays round. */
+    inline-size: round(calc(var(--able-_box) * 0.4), 2px);
+    block-size: round(calc(var(--able-_box) * 0.4), 2px);
     border-radius: var(--able-radius-full);
     corner-shape: round;
     background-color: currentColor;

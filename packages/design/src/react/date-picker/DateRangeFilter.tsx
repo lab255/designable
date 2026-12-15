@@ -77,7 +77,8 @@ const VALID = {
  * Narrows a page or a report to a run of days. Unlike a DateRangePicker,
  * which returns two dates, it remembers what was asked for: "Last 7 days"
  * is still the last 7 days when the saved view is opened next month, and
- * two fixed dates stay fixed. `resolveRange` turns either into days.
+ * two fixed dates stay fixed. `resolveRange` turns either into days. The
+ * line under the field says which days that is today.
  *
  * A ready-made range applies at once. Anything built by hand (a count of
  * days, typed dates, days on the calendar) is stated in words first and
@@ -98,8 +99,10 @@ export function DateRangeFilter({
     if (value === undefined) setOwn(next);
     onChange?.(next);
   };
-  const days = selection && isRelativeRange(selection) ? formatRange(resolveRange(selection, { locale, timeZone }), locale) : null;
-  const help = [description != null && !isInvalid && `${id}-description`, isInvalid && errorMessage != null && `${id}-error`].filter(Boolean).join(' ');
+  // Under the field, where there is room for it at any width: the days a name means, or how many days two dates make.
+  const range = selection && resolveRange(selection, { locale, timeZone });
+  const days = range && (isRelativeRange(selection!) ? formatRange(range, locale) : m.length(range.end.compare(range.start) + 1, locale));
+  const help = [days && `${id}-days`, description != null && !isInvalid && `${id}-description`, isInvalid && errorMessage != null && `${id}-error`].filter(Boolean).join(' ');
 
   return (
     <Provider
@@ -119,10 +122,7 @@ export function DateRangeFilter({
               aria-describedby={help || undefined}
             >
               <span className="able-Field-adornment"><Icon name="calendar" /></span>
-              <span id={`${id}-value`} className="able-DateRangeFilter-value">
-                <span className="able-DateRangeFilter-name">{selection ? describeRange(selection, locale, names) : emptyLabel}</span>
-                {days && <>{' '}<span className="able-DateRangeFilter-days">{days}</span></>}
-              </span>
+              <span id={`${id}-value`} className="able-DateRangeFilter-value">{selection ? describeRange(selection, locale, names) : emptyLabel}</span>
               <span className="able-Field-indicator" aria-hidden="true"><Icon name="chevron-down" /></span>
             </AriaButton>
             <Popover offset={6} placement="bottom start" className="able-DatePicker-popover">
@@ -131,6 +131,8 @@ export function DateRangeFilter({
               </AriaDialog>
             </Popover>
           </DialogTrigger>
+          {/* Always there, so choosing a range never moves what is below. */}
+          <span id={`${id}-days`} className="able-DateRangeFilter-days">{days}</span>
         </FieldFrame>
         {label == null && <span id={`${id}-name`} hidden>{ariaLabel ?? m.label}</span>}
         {name && <input type="hidden" name={name} disabled={isDisabled} value={selection ? stringifyRange(selection) : ''} />}
@@ -196,6 +198,7 @@ function Panel({ m, presets = PRESETS, direction = 'last', timeZone, minValue, m
     <div className="able-DatePicker-panel">
       <PresetList
         aria-label={m.presets}
+        autoFocus
         items={[{ id: 'any', label: emptyLabel }, ...choices]}
         current={key}
         onAction={(id) => apply(choices.find((choice) => choice.id === id)?.value ?? null)}

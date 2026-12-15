@@ -58,9 +58,10 @@ function audit({ mode, preflight }) {
   for (const el of new Set(stage.flatMap((s) => [s, ...s.querySelectorAll('*')]))) {
     const owner = el.closest('[class*="able-"]');
     if (!owner || el.namespaceURI !== 'http://www.w3.org/1999/xhtml') continue;
-    // An element with no class of ours is judged only where it is a bare tag the component itself renders.
-    if (!ours(el) && el.className) continue;
-    measured.push([el, ours(el) ? name(el) : `${name(owner)} > ${el.localName}`]);
+    // An element with no class of ours is judged only where the component itself
+    // renders it: as a bare tag, or with the class React Aria gives by default.
+    if (!ours(el) && el.className && !el.className.startsWith('react-aria-')) continue;
+    measured.push([el, ours(el) ? name(el) : `${name(owner)} > ${el.className.split(' ')[0] || el.localName}`]);
   }
   // A pseudo-element's box model matters only if it changes its size, so there the size itself is compared.
   const sized = PROPS.length;

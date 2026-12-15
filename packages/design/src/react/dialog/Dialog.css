@@ -17,7 +17,7 @@
     overscroll-behavior: contain;
     background-color: var(--able-surface-dialog);
     border: var(--able-stroke-hairline) solid var(--able-color-overlay-border);
-    border-radius: var(--able-radius-xl);
+    border-radius: var(--able-radius-dialog);
     box-shadow: var(--able-shadow-dialog);
   }
   /* The command palette also uses the modal surface, with its own layout. */
@@ -35,7 +35,7 @@
   .able-Modal[data-dialog-size='medium'] { inline-size: 28rem; }
   .able-Modal[data-dialog-size='large'] { inline-size: 44rem; }
   .able-Modal[data-dialog-size='fit'] { inline-size: fit-content; }
-  .able-Modal[data-dialog-size]:not([data-edge]) { border-radius: min(var(--able-radius-xl), calc(2 * var(--able-_inset))); }
+  .able-Modal[data-dialog-size]:not([data-edge]) { border-radius: min(var(--able-radius-dialog), calc(2 * var(--able-_inset))); }
 
   .able-Dialog {
     --able-_gap: min(var(--able-space-md), var(--able-_inset));

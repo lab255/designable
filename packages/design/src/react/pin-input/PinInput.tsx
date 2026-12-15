@@ -5,9 +5,12 @@ import {
   Group as AriaGroup,
   Input as AriaInput,
   TextField as AriaTextField,
+  useLocale,
   type TextFieldProps as AriaTextFieldProps,
 } from 'react-aria-components';
 import { FieldFrame, type FieldProps } from '../field/Field';
+import type { Strings } from '../messages/catalogue';
+import { useMessages } from '../messages/Messages';
 import { rx, type Size } from '../shared';
 
 export interface PinInputProps extends Omit<AriaTextFieldProps, 'children' | 'type' | 'maxLength' | 'minLength' | 'pattern' | 'inputMode'>, FieldProps {
@@ -23,6 +26,8 @@ export interface PinInputProps extends Omit<AriaTextFieldProps, 'children' | 'ty
    * to leave the page: keep a button for that.
    */
   onComplete?: (code: string) => void;
+  /** Replaces the field's built-in words. */
+  strings?: Strings<'pinInput'>;
 }
 
 /**
@@ -35,9 +40,11 @@ export interface PinInputProps extends Omit<AriaTextFieldProps, 'children' | 'ty
  */
 export function PinInput({
   label, description, errorMessage, necessityIndicator,
-  length = 6, characters = 'digits', size = 'regular', isMasked, onComplete,
+  length = 6, characters = 'digits', size = 'regular', isMasked, onComplete, strings,
   className, value, defaultValue, onChange, validate, autoComplete = 'one-time-code', ...rest
 }: PinInputProps) {
+  const m = useMessages('pinInput', strings);
+  const { locale } = useLocale();
   const groups = Array.isArray(length) ? length : [length];
   const total = groups.reduce((sum, count) => sum + count, 0);
   const [typed, setTyped] = useState(defaultValue ?? '');
@@ -96,7 +103,7 @@ export function PinInput({
       autoCorrect="off"
       spellCheck="false"
       validate={(text) => (text && text.length < total
-        ? `Enter all ${total} ${characters === 'digits' ? 'digits' : 'characters'}.`
+        ? m.incomplete(total, characters, locale)
         : validate?.(text))}
       onChange={(text) => {
         const next = clean(text);

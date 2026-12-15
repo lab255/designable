@@ -1,10 +1,12 @@
 'use client';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { getLocalTimeZone, isWeekend, parseDate, parseDateTime, parseZonedDateTime, today } from '@internationalized/date';
+import { DateFormatter, getLocalTimeZone, isWeekend, parseDate, parseDateTime, parseZonedDateTime, today, type CalendarDate } from '@internationalized/date';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { Button } from '../button/Button';
 import { I18nProvider } from '../inputs';
 import { Stack } from '../layout/Layout';
+import { MessagesProvider } from '../messages/Messages';
 import { DatePicker, DateRangePicker, rangePresets } from './DatePicker';
 
 const meta = {
@@ -175,8 +177,10 @@ export const PresetByKeyboard: Story = {
 const renewals = () => (
   <I18nProvider locale="en-GB">
     <form data-testid="form" onSubmit={(event) => { event.preventDefault(); event.currentTarget.dataset.sent = String(new FormData(event.currentTarget).get('renewal')); }}>
-      <DatePicker name="renewal" label="Renewal date" entry="text" isRequired description="Any way you like to write it." minValue={parseDate('2026-01-01')} maxValue={parseDate('2028-12-31')} isDateUnavailable={(date) => isWeekend(date, 'en-GB')} errorMessage="Renewals run from Monday to Friday, until 2028." />
-      <button type="submit">Save</button>
+      <Stack gap="control">
+        <DatePicker name="renewal" label="Renewal date" entry="text" isRequired description="Any way you like to write it." minValue={parseDate('2026-01-01')} maxValue={parseDate('2028-12-31')} isDateUnavailable={(date) => isWeekend(date, 'en-GB')} errorMessage="Renewals run from Monday to Friday, until 2028." />
+        <div><Button type="submit">Save</Button></div>
+      </Stack>
     </form>
   </I18nProvider>
 );
@@ -252,8 +256,41 @@ export const ChangeZone: Story = {
     await userEvent.keyboard('{ArrowDown}{Enter}');
     await waitFor(() => expect(zone).toHaveTextContent('New York time, GMT-4'));
     await expect(zone.getBoundingClientRect().height).toBe(height);
-    await userEvent.click(page.getByRole('button', { name: 'Done' }));
+    page.getByRole('button', { name: 'Done' }).focus();
+    await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(button).toHaveFocus());
     await expect(canvas.getByRole('group', { name: 'Launch' })).toHaveTextContent(/18\/03\/2026.*13:30/);
+  },
+};
+
+const deutsch = {
+  datePicker: { unreadable: (text: string, example: string) => `„${text}“ ist kein Datum, das wir lesen können. Versuchen Sie ${example}, morgen oder nächsten Freitag.` },
+  typedDate: { today: 'heute', tomorrow: 'morgen', yesterday: 'gestern', next: 'nächster, nächsten, nächste, nächstes', last: 'letzter, letzten, letzte, letztes', this: 'dieser, diesen, diese, dieses', back: 'vor', day: 'Tag, Tage, Tagen, T', week: 'Woche, Wochen, W', month: 'Monat, Monate, Monaten, M', year: 'Jahr, Jahre, Jahren, J', joining: 'der, den', ordinals: '', at: 'um' },
+};
+
+/** Journey: the words people type come from the messages, the names of days and months from the locale. */
+export const FreeTextTranslated: Story = {
+  tags: ['!autodocs'],
+  render: () => (
+    <I18nProvider locale="de-DE">
+      <MessagesProvider messages={deutsch}>
+        <div lang="de"><DatePicker label="Wartungstermin" entry="text" placeholder="nächsten Freitag" description="Schreiben Sie ihn, wie Sie möchten." /></div>
+      </MessagesProvider>
+    </I18nProvider>
+  ),
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('textbox', { name: /Wartungstermin/ });
+    const read = (date: CalendarDate) => new DateFormatter('de-DE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date.toDate('UTC'));
+    const now = today(getLocalTimeZone());
+    for (const [text, date] of [['morgen', now.add({ days: 1 })], ['vor 2 Wochen', now.subtract({ weeks: 2 })], ['+3T', now.add({ days: 3 })]] as const) {
+      await userEvent.clear(input);
+      await userEvent.type(input, `${text}{Enter}`);
+      await expect(input).toHaveValue(read(date));
+    }
+    await userEvent.clear(input);
+    await userEvent.type(input, 'bald{Enter}');
+    await expect(await canvas.findByText(/„bald“ ist kein Datum/)).toBeVisible();
   },
 };

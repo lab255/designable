@@ -6,7 +6,7 @@
      */
     --able-_thumb: round(max(var(--able-text-body-line), calc(var(--able-hit-target) * 2 / 3)), 2px);
     --able-_rail: max(var(--able-space-xs), calc(var(--able-hit-target) / 8));
-    --able-_fill: var(--able-color-accent);
+    --able-_fill: var(--able-color-accent-indicator);
     /* What a label beside the slider centres on: the track row. */
     --able-_height: max(var(--able-_thumb), var(--able-hit-target));
     display: grid;
@@ -109,7 +109,7 @@
   /* Held: the thumb swells toward the finger, as far as the kit allows movement at all. */
   .able-Slider-thumb[data-dragging] {
     scale: calc(1 + 0.12 * var(--able-expression));
-    border-color: var(--able-color-accent);
+    border-color: var(--able-color-accent-indicator);
   }
   .able-Slider-thumb[data-focus-visible] {
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);

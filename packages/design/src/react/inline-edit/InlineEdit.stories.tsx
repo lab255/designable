@@ -85,3 +85,33 @@ export const RenameByKeyboard: Story = {
     await expect(canvas.getByRole('status')).toHaveTextContent('Project name saved');
   },
 };
+
+/** Another language: every word the control adds comes from `strings` or a MessagesProvider. */
+export const Translated: Story = {
+  render: () => (
+    <div lang="de">
+      <Stateful
+        label="Projektname"
+        value="Linie 4 Nordfeld"
+        isRequired
+        onSave={() => {}}
+        strings={{ edit: (label) => `${label} bearbeiten:`, save: 'Speichern', cancel: 'Abbrechen', saved: (label) => `${label} gespeichert`, required: (label) => `${label} fehlt.` }}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    await userEvent.tab();
+    await expect(canvas.getByRole('button')).toHaveAccessibleName('Projektname bearbeiten: Linie 4 Nordfeld');
+    await userEvent.keyboard('{Enter}');
+    const field = await canvas.findByRole('textbox', { name: 'Projektname' });
+    await waitFor(() => expect(field).toHaveFocus());
+    await expect(canvas.getByRole('button', { name: 'Speichern' })).toBeVisible();
+    await userEvent.clear(field);
+    await userEvent.keyboard('{Enter}');
+    await expect(field).toHaveAccessibleDescription('Projektname fehlt.');
+    await userEvent.keyboard('Linie 5 Nordfeld{Enter}');
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Projektname gespeichert'));
+  },
+};

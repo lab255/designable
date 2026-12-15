@@ -47,7 +47,7 @@ export const Colour: Story = {
       <Stack gap="lg">
         <Heading level={2} role="title2">Web-derived</Heading>
         <Grid minColumnWidth="9rem" gap="lg">
-          {['accent-hover', 'accent-pressed', 'accent-subtle', 'on-accent-subtle', 'inverse-background', 'inverse-label',
+          {['accent-hover', 'accent-pressed', 'accent-indicator', 'accent-subtle', 'on-accent-subtle', 'inverse-background', 'inverse-label',
             'danger-text', 'warning-text', 'success-text', 'info-text'].map((name) => <Swatch key={name} name={name} />)}
         </Grid>
       </Stack>

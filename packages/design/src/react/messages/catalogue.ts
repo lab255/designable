@@ -373,11 +373,61 @@ export const enMessages = {
     title: (count: number, locale: string) =>
       'Fix ' + count.toLocaleString(locale) + (new Intl.PluralRules(locale).select(count) === 'one' ? ' problem' : ' problems') + ' to continue',
   }),
+  ...defineMessages('fileUpload', {
+    chooseOne: 'Choose a file',
+    chooseMany: 'Choose files',
+    dropOne: 'or drop it here',
+    dropMany: 'or drop them here',
+    drop: 'Drop to add',
+    /** The rule when any kind of "image", "video" or "audio" will do. */
+    anyKind: (kind: string) => 'any ' + kind,
+    wrongType: (name: string, types: string) => name + ' is not ' + types + '.',
+    tooBig: (name: string, size: string, limit: string) => name + ' is ' + size + '. The limit is ' + limit + '.',
+    tooMany: (name: string, limit: number, locale: string) =>
+      name + ' was not added. The limit is ' + limit.toLocaleString(locale) +
+      (new Intl.PluralRules(locale).select(limit) === 'one' ? ' file.' : ' files.'),
+    adding: (names: string[]) => 'Adding ' + names.join(', ') + '.',
+    removeFirst: 'Remove the file to choose another.',
+    full: (count: number, limit: number, locale: string) =>
+      count.toLocaleString(locale) + ' of ' + limit.toLocaleString(locale) + ' files added.',
+    list: 'Files',
+    done: (size: string) => 'Uploaded, ' + size,
+    waiting: (size: string) => 'Waiting, ' + size,
+    uploading: (size: string, percent?: string) => 'Uploading' + (percent ? ', ' + percent : '') + ' of ' + size,
+    progress: (name: string) => 'Uploading ' + name,
+    unknownError: 'It did not upload. Try again.',
+    finished: (name: string) => name + ' uploaded.',
+    failed: (name: string, reason: string) => name + ' failed. ' + reason,
+    removed: (name: string) => name + ' removed.',
+    retry: (name: string) => 'Try again: ' + name,
+    cancel: (name: string) => 'Cancel ' + name,
+    remove: (name: string) => 'Remove ' + name,
+    busy: 'Wait for the files to finish uploading.',
+    missing: 'Add a file.',
+  }),
+  ...defineMessages('inlineEdit', {
+    placeholder: 'Add text',
+    edit: (label: string) => 'Edit ' + label + ':',
+    save: 'Save',
+    cancel: 'Cancel',
+    required: (label: string) => 'Enter ' + (/^[aeiou]/i.test(label) ? 'an ' : 'a ') + label.toLowerCase() + '.',
+    saving: 'Saving',
+    saved: (label: string) => label + ' saved',
+    unchanged: 'No change',
+    discarded: 'Change discarded',
+    failed: 'It was not saved. Try again.',
+  }),
+  ...defineMessages('pinInput', {
+    incomplete: (length: number, characters: 'digits' | 'alphanumeric', locale: string) =>
+      'Enter all ' + length.toLocaleString(locale) + (characters === 'digits' ? ' digits.' : ' characters.'),
+  }),
   ...defineMessages('listBox', { empty: 'Nothing to choose from' }),
   ...defineMessages('calendar', {
     chooseMonth: (month: string) => month + ', choose a month',
     chooseYear: (year: string) => year + ', choose a year',
     showDays: (month: string) => month + ', show its days',
+    /** A chosen day that can no longer be changed. Other chosen days are named by React Aria. */
+    selected: (date: string) => date + ' selected',
     previousYear: 'Previous year',
     nextYear: 'Next year',
     previousYears: (count: number, locale: string) => 'Previous ' + count.toLocaleString(locale) + ' years',
@@ -413,6 +463,37 @@ export const enMessages = {
     sameTime: 'The same time where you are',
     localTime: (time: string, day: string) => time + ' on ' + day + ' where you are',
   }),
+  /**
+   * What people can type for a date. Each entry is every spelling accepted,
+   * separated by commas; case, accents and full stops do not matter. The
+   * words may stand before or after what they belong to. Names of months and
+   * weekdays are not here: they come from the locale.
+   */
+  ...defineMessages('typedDate', {
+    today: 'today',
+    tomorrow: 'tomorrow',
+    yesterday: 'yesterday',
+    /** "this Friday", "this week" */
+    this: 'this',
+    next: 'next',
+    last: 'last',
+    /** "in 3 days" */
+    ahead: 'in',
+    /** "3 days ago" */
+    back: 'ago',
+    day: 'day, days, d',
+    week: 'week, weeks, w',
+    month: 'month, months, m',
+    year: 'year, years, y',
+    /** Between the parts of a date: "the 3rd of March" */
+    joining: 'the, of',
+    /** Endings of a day's number: "3rd" */
+    ordinals: 'st, nd, rd, th',
+    /** Before a time: "Friday at 9:00" */
+    at: 'at',
+    am: 'am, a.m.',
+    pm: 'pm, p.m.',
+  }),
   ...defineMessages('dateRangeFilter', {
     label: 'Dates',
     anyTime: 'Any time',
@@ -425,6 +506,8 @@ export const enMessages = {
     from: 'From',
     to: 'To',
     days: 'Days',
+    length: (days: number, locale: string) =>
+      days.toLocaleString(locale) + (new Intl.PluralRules(locale).select(days) === 'one' ? ' day' : ' days'),
     inZone: (dates: string, city: string) => dates + ', ' + city + ' time',
     inUtc: (dates: string) => dates + ', UTC',
     backwards: 'The last day is before the first',
