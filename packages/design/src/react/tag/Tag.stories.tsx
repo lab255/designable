@@ -40,6 +40,6 @@ export const Keyboard: Story = {
     await expect(row).toHaveFocus();
     await userEvent.keyboard('{Backspace}');
     await waitFor(() => expect(row).not.toBeInTheDocument());
-    await expect(canvas.getByRole('row', { name: /Kai/ })).toHaveFocus();
+    await waitFor(() => expect(canvas.getByRole('row', { name: /Kai/ })).toHaveFocus());
   },
 };

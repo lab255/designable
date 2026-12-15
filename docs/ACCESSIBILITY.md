@@ -163,9 +163,9 @@ These observations concern DOM state, browser accessibility trees and live-regio
 
 ## Outstanding review items
 
-The full run on 16 December 2026 covered 7,992 cases across 666 stories before the latest fixes. A fresh build and targeted rerun of 47 affected stories covered all 564 kit and scheme combinations, including 204 plays. After rechecking 72 cases for HelpTip geometry, the combined report had **zero new or increased findings**. The 320 px chart screenshots showed the tooltip clear of the heading in all twelve combinations.
+The full run on 16 December 2026 covered 8,016 cases: 668 stories in six kits, light and dark, on a single build. It reported **one new finding**, a MenuButton story that checked focus one frame before it returned to the button. The story now waits for it, and focus returned in all 480 open and close cycles tried with real keys and clicks. The accepted measurements below are the only other allowances made since the first baseline.
 
-The targeted run still has 784 measurements for review and 4,164 nodes where axe could not determine contrast. These need human review. The targeted result does not establish a full matrix pass or screen-reader compatibility.
+The run leaves 7,031 measurements for review and 34,050 nodes where axe could not determine contrast. The pixel contrast gate covers representative controls, not those nodes. Passing the gate does not establish WCAG conformance or screen-reader compatibility.
 
 ### Baseline decisions
 

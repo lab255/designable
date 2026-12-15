@@ -87,7 +87,7 @@ export const Keyboard: Story = {
     await page.findByRole('menu');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(page.queryByRole('menu')).toBeNull());
-    await expect(button).toHaveFocus();
+    await waitFor(() => expect(button).toHaveFocus());
     await expect(args.onAction).toHaveBeenCalledTimes(1);
   },
 };
