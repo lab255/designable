@@ -17,13 +17,15 @@ const probes = fileURLToPath(new URL('probes.js',import.meta.url));
 const baseline = new URL('baseline.json',import.meta.url);
 const known = JSON.parse(readFileSync(baseline));
 const current={}, totals={}, regressions=[];
+const blockingIssue=issue=>issue==='runtime'||issue==='story'||issue.endsWith('/aria-hidden-focus')||
+  issue.startsWith('high/edge ')||issue.startsWith('essential/edge ');
 // Store one vector per story and rule. Each slot corresponds to a single kit/scheme.
 function record(job,issues) {
   const [id,...variant]=job;
   const index=variants.findIndex(v=>v.join('/')===variant.join('/'));
   for(const [issue,n] of Object.entries(issues)) {
     const key=id+' '+issue;
-    const blocking = issue === 'runtime' || issue === 'story';
+    const blocking = blockingIssue(issue);
     if (!blocking) (current[key] ??= Array(variants.length).fill(0))[index] = n;
     const previous = known[key]?.[index] ?? 0;
     if (blocking || n > previous) regressions.push({ key: job.join('/'), issue, n, previous });
@@ -77,13 +79,26 @@ async function scan(page,open,[id,...variant]) {
   const data=await page.evaluate(async()=>{
     const result=await window.axe.run({include:['#storybook-root','[data-able-kit]']},{
       runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']},
-      resultTypes:['violations']
+      resultTypes:['violations','incomplete']
     });
     const violations=result.violations.map(({id,impact,helpUrl,nodes})=>({id,impact,helpUrl,
       nodes:nodes.map(({target,failureSummary})=>({target,failureSummary}))}));
-    return {violations,opening:window.probes.openingFocus(),portal:!!document.querySelector('.able-Popover,.able-Modal,.able-Toast,.able-Sheet'),incomplete:result.incomplete.map(v=>v.id),...window.probes.inspect(),normal:window.probes.layout()};
+    const contrastReview=result.incomplete.filter(v=>v.id.includes('contrast')).map(({id,helpUrl,nodes})=>({
+      id,helpUrl,nodes:nodes.map(({target,failureSummary,any,all,none})=>({
+        target,failureSummary,reasons:[...any,...all,...none].map(check=>check.message)
+      }))
+    }));
+    return {violations,contrastReview,opening:window.probes.openingFocus(),portal:!!document.querySelector('.able-Popover,.able-Modal,.able-Toast,.able-Sheet'),incomplete:result.incomplete.map(v=>v.id),...window.probes.inspect(),normal:window.probes.layout()};
   });
-  await page.emulateMedia({forcedColors:'active'});
+  await page.emulateMedia({contrast:'more'});
+  data.highEdges=await page.evaluate(async()=>{
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    for(const a of document.getAnimations()) if(a instanceof CSSTransition &&
+      a.effect.getComputedTiming().endTime<=500) a.finish();
+    return window.probes.inspect(true).boundaries;
+  });
+  await page.emulateMedia({contrast:'no-preference',forcedColors:'active'});
   data.forced=await page.evaluate(async()=>{
     await new Promise(requestAnimationFrame);
     await new Promise(requestAnimationFrame);
@@ -99,6 +114,12 @@ async function scan(page,open,[id,...variant]) {
   })) {
     const tag=await page.addStyleTag({content});
     data[key]=await layout(page);
+    if(key==='double') {
+      data.double.focusCover=await page.evaluate(()=>probes.stickyCover(document.activeElement));
+      data.double.hashCover=await page.evaluate(()=>probes.hashCover());
+      if(data.double.sticky) data.double.tabCovers=(await tab(page,null))
+        .map(stop=>stop.stickyCover).filter(Boolean);
+    }
     await tag.evaluate(el=>el.remove());
   }
   data.focus=await tab(page,data.opening);
@@ -113,6 +134,7 @@ async function scan(page,open,[id,...variant]) {
 
 function findings(r) {
   const counts={};
+  r.review=[];
   function flag(rule,part='',n=1) {
     const key=rule+(part?' '+part:'');
     counts[key]=(counts[key]||0)+n;
@@ -123,9 +145,40 @@ function findings(r) {
     if(r.error || (r.status!=='success' && !r.addon.length)) flag('story');
     for(const v of r.addon) flag('addon/'+v.id,'',v.targets.length);
     for(const v of r.violations) flag('axe/'+v.id,'',v.nodes.length);
-    for(const t of r.targets) if(!t.disabled && !t.kitOK) flag(t.aa?'kit':'size',t.id);
+    for(const t of r.targets) if(!t.disabled && !t.kitOK) {
+      if(t.inlineLink||t.embedded&&t.aa) r.review.push({rule:t.inlineLink?'inline':'embedded',...t});
+      else flag(t.aa?'kit':'size',t.id);
+    }
     for(const t of r.text) if(!t.disabled && t.ratio<t.min) flag('text',t.id);
-    for(const b of r.boundaries) if(!b.disabled && (b.border||b.inset||b.fill>1) && Math.max(b.border,b.inset,b.fill)<3) flag('edge',b.id);
+    for(const [rule,edges] of [['edge',r.boundaries],['high/edge',r.highEdges??[]]]) {
+      for(const b of edges) {
+        if(b.run) {
+          if(b.run.problems.length) flag('high/edge',b.id);
+          continue;
+        }
+        const standard=rule==='edge'&&!b.high;
+        if(b.range) {
+          const {marked,end,contrast,ink,both,distinct}=b.range;
+          if(!marked || (end ? contrast<3 : ink<4.5 || !(both||distinct)))
+            flag('essential/edge',b.id);
+          else if(!end) r.review.push({rule,...b});
+          continue;
+        }
+        if(b.disabled || Math.max(b.border,b.inset,b.fill,b.outline??0)>=3) continue;
+        if(b.readonlyInk!==undefined) {
+          if(standard && b.readonlyInk>=4.5) r.review.push({rule,...b});
+          else flag(standard?'essential/edge':'high/edge',b.id);
+          continue;
+        }
+        if(!b.requiresEdge && !(b.border||b.inset||b.fill>1)) continue;
+        const readable=b.label==='text' ? b.ink>=4.5 : b.label==='icon' && b.ink>=3;
+        if(readable && (standard&&b.checkInk>=3 || (standard||b.ghostRest||b.embedded)&&!b.essential))
+          r.review.push({rule,...b});
+        else flag(b.high?'high/edge':b.essential?'essential/edge':rule,b.id);
+      }
+    }
+    for(const kind of ['focusCover','hashCover']) if(r.double[kind]) flag('double/'+kind,r.double[kind]);
+    for(const cover of r.double.tabCovers??[]) flag('double/tabCover',cover);
     for(const m of r.motion) flag('motion',m.id);
     for(const key of ['normal','narrow','spacing','double']) {
       if(r[key].overflow) flag(key+'/overflow');
@@ -144,9 +197,12 @@ function findings(r) {
   return counts;
 }
 let completed=0, plays=0;
+const review=[], measurements=[];
 function save(key,r) {
   if(r.play) plays++;
+  if(r.contrastReview?.length) review.push({key,rules:r.contrastReview});
   const issues=findings(r);
+  if(r.review.length) measurements.push({key,review:r.review});
   record(key.split('/'),issues);
   appendFileSync(report,JSON.stringify({...r,key,issues})+'\n');
   completed++;
@@ -200,13 +256,18 @@ if (opt.update && !totals.runtime) {
   const entries = Object.keys(current).sort().map(key =>
     '  ' + JSON.stringify(key) + ': ' + JSON.stringify(current[key]));
   writeFileSync(baseline, '{\n' + entries.join(',\n') + '\n}\n');
-  const failures = regressions.filter(r => r.issue === 'story');
+  const failures = regressions.filter(r => blockingIssue(r.issue));
   regressions.length = 0;
   regressions.push(...failures);
 }
 const summary=[`${completed} cases, ${plays} with play, ${regressions.length} new or increased findings`,
+  'Review only: '+measurements.reduce((n,r)=>n+r.review.length,0)+' measurements. See review.json',
+  'Axe contrast incomplete (manual review): '+review.length+' cases, '+
+    review.reduce((sum,row)=>sum+row.rules.reduce((n,rule)=>n+rule.nodes.length,0),0)+' nodes. See contrast-review.json',
   ...Object.keys(totals).sort().map(k=>k+' '+totals[k]),
   ...regressions.slice(0,10).map(r=>r.key+' '+r.issue+' ×'+r.n)].join('\n');
+writeFileSync(join(opt.out,'review.json'),JSON.stringify(measurements,null,2));
+writeFileSync(join(opt.out,'contrast-review.json'),JSON.stringify(review,null,2));
 writeFileSync(join(opt.out,'summary.txt'),summary+'\n');
 writeFileSync(join(opt.out,'regressions.json'),JSON.stringify(regressions,null,2));
 console.log(summary);

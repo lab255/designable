@@ -4,11 +4,13 @@
     display: grid;
     flex: 1;
     min-inline-size: 0;
-    min-block-size: calc(1lh * var(--able-_min));
+    /* The text area fills the box to its edges; the space around the text is its own. */
+    margin: calc(var(--able-_pad-y) * -1) calc(var(--able-_pad-x) * -1);
+    min-block-size: calc(1lh * var(--able-_min) + var(--able-_pad-y) * 2);
     font: var(--able-text-body);
     letter-spacing: var(--able-text-body-tracking);
   }
-  .able-TextArea-sizer[data-capped] { max-block-size: calc(1lh * var(--able-_max)); }
+  .able-TextArea-sizer[data-capped] { max-block-size: calc(1lh * var(--able-_max) + var(--able-_pad-y) * 2); }
   .able-Field[data-size='small'] .able-TextArea-sizer { font: var(--able-text-footnote); }
   .able-TextArea-sizer::after {
     /* The trailing space keeps a final empty line from collapsing. */
@@ -21,10 +23,11 @@
   .able-TextArea-input {
     grid-area: 1 / 1;
     min-inline-size: 0;
+    padding: var(--able-_pad-y) var(--able-_pad-x);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  .able-Field .able-TextArea-input { font: inherit; resize: none; overflow: hidden; }
+  .able-Field .able-TextArea-input { padding: var(--able-_pad-y) var(--able-_pad-x); font: inherit; resize: none; overflow: hidden; }
   .able-TextArea-sizer[data-capped] .able-TextArea-input { overflow: auto; overscroll-behavior: contain; }
 
   /* The count shares the last line with the help or error, at the far edge. */

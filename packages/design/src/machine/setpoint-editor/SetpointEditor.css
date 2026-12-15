@@ -10,8 +10,20 @@
   .able-SetpointEditor-step input { font: var(--able-text-title1); text-align: center; padding-inline: var(--able-space-xs); }
   .able-SetpointEditor-step input[aria-invalid='true'] { border-color: var(--able-color-danger); }
   .able-SetpointEditor-actions { grid-template-columns: repeat(2, 1fr); }
-  .able-SetpointEditor-actions[data-keypad] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .able-SetpointEditor-actions[data-keypad] .able-MachineKey { padding-inline: var(--able-space-xs); }
-  .able-SetpointEditor-actions[data-keypad] [data-variant='solid'] { grid-column: span 2; }
+  .able-SetpointEditor-actions[data-keypad] {
+    container-type: inline-size;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .able-SetpointEditor-actions[data-keypad] .able-MachineKey {
+    grid-column: span 2;
+    padding-inline: var(--able-space-xs);
+  }
+  .able-SetpointEditor-actions[data-keypad] [data-variant='solid'] { grid-column: span 4; }
+  @container (width < 18rem) {
+    .able-SetpointEditor-actions[data-keypad] .able-MachineKey { grid-column: span 3; }
+  }
+  @container (width < 14.5rem) {
+    .able-SetpointEditor-actions[data-keypad] .able-MachineKey { grid-column: 1 / -1; }
+  }
   @media (forced-colors: active) { .able-SetpointEditor-step input[aria-invalid='true'] { border-style: dashed; } }
 }

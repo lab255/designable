@@ -1,10 +1,15 @@
 'use client';
 
-import { createContext, useContext, useMemo, type CSSProperties, type ElementType, type ReactNode } from 'react';
-import { buildTokens, defaultKit, kitRootProps, type AbleKit, type Scheme, type TokenSet } from '../../tokens/index';
+import { createContext, useContext, useMemo, type ComponentPropsWithRef, type CSSProperties, type ElementType, type ReactNode } from 'react';
+import { buildTokens, defaultKit, kitRootProps, type AbleKit, type Density, type KitRootOptions, type Scheme, type Scope, type TokenSet } from '../../tokens/index';
+
+import { MessagesProvider } from '../messages/Messages';
+import type { Messages } from '../messages/catalogue';
 
 const TokenContext = createContext<TokenSet | null>(null);
-const SchemeContext = createContext<Scheme | null>(null);
+/** How the kit was applied, so a portalled overlay can be put under it the same way. */
+const RootContext = createContext<Pick<KitRootOptions, 'scheme' | 'scope'>>({});
+const DensityContext = createContext<Density | undefined>(undefined);
 
 export interface KitStyleProps {
   /** The kit whose tokens to emit. */
@@ -28,14 +33,29 @@ export function KitStyle({ kit }: KitStyleProps) {
 export interface DesignProviderProps {
   /** The kit to apply. Defaults to the house kit. */
   kit?: AbleKit;
-  /** `auto` follows the user's system setting. Defaults to the kit's own scheme. */
-  scheme?: Scheme;
+  /**
+   * `auto` follows the user's system setting; `inherit` follows the CSS
+   * `color-scheme` already on the page, for an app that switches with a class.
+   * Defaults to the kit's own scheme.
+   */
+  scheme?: Scheme | 'inherit';
+  /**
+   * `kit` styles everything inside: element reset, base type, selection and
+   * focus. `tokens` sets custom properties and the colour scheme and leaves
+   * the app's own elements alone. Defaults to the scope of the provider
+   * around this one, or `kit`.
+   */
+  scope?: Scope;
+  /** The density of this subtree, relative to the kit. */
+  density?: Density;
   /** Paint the kit's window background behind the content. */
   paint?: boolean;
   /** The element to render. Defaults to `div`. */
   as?: ElementType;
   className?: string;
   style?: CSSProperties;
+  /** Partial translations inherited by components and overlays. */
+  messages?: Messages;
   children?: ReactNode;
 }
 
@@ -46,24 +66,34 @@ export interface DesignProviderProps {
 export function DesignProvider({
   kit = defaultKit,
   scheme: schemeProp,
+  scope: scopeProp,
+  density,
   paint = false,
   as: Tag = 'div',
   className,
   style,
+  messages,
   children,
 }: DesignProviderProps) {
   const tokens = useMemo(() => buildTokens(kit), [kit]);
   const scheme = schemeProp ?? kit.web.scheme;
+  // A provider inside a tokens-only app stays tokens-only unless it says otherwise.
+  const parent = useContext(RootContext);
+  const scope = scopeProp ?? parent.scope;
+  const root = useMemo(() => ({ scheme, scope }), [scheme, scope]);
   return (
     <TokenContext.Provider value={tokens}>
-      <SchemeContext.Provider value={scheme}>
-      <style href={`able-kit-${tokens.id}`} precedence="able-kit">
-        {tokens.css}
-      </style>
-      <Tag {...kitRootProps(kit, { scheme, paint })} className={className} style={style}>
-        {children}
-      </Tag>
-      </SchemeContext.Provider>
+      <RootContext.Provider value={root}>
+        {/* A nested kit starts again at its own density, as its tokens do. */}
+        <DensityContext.Provider value={density}>
+          <style href={`able-kit-${tokens.id}`} precedence="able-kit">
+            {tokens.css}
+          </style>
+          <Tag {...kitRootProps(kit, { ...root, density, paint })} className={className} style={style}>
+            <MessagesProvider messages={messages}>{children}</MessagesProvider>
+          </Tag>
+        </DensityContext.Provider>
+      </RootContext.Provider>
     </TokenContext.Provider>
   );
 }
@@ -72,7 +102,13 @@ export interface DesignContextProps {
   /** The kit already applied to an ancestor element. */
   kit: AbleKit;
   /** The scheme applied with it. Defaults to the kit's own scheme. */
-  scheme?: Scheme;
+  scheme?: Scheme | 'inherit';
+  /** The scope applied with it. Defaults to `kit`. */
+  scope?: Scope;
+  /** The density applied with it, if any. */
+  density?: Density;
+  /** Partial translations inherited by components and overlays. */
+  messages?: Messages;
   children?: ReactNode;
 }
 
@@ -82,17 +118,46 @@ export interface DesignContextProps {
  * Next.js layout, a server-rendered document): components and portalled
  * overlays then read the same kit and scheme as the page.
  */
-export function DesignContext({ kit, scheme, children }: DesignContextProps) {
+export function DesignContext({ kit, scheme: schemeProp, scope, density, messages, children }: DesignContextProps) {
   const tokens = useMemo(() => buildTokens(kit), [kit]);
+  const scheme = schemeProp ?? kit.web.scheme;
+  const root = useMemo(() => ({ scheme, scope }), [scheme, scope]);
   return (
     <TokenContext.Provider value={tokens}>
-      <SchemeContext.Provider value={scheme ?? kit.web.scheme}>
-        <style href={`able-kit-${tokens.id}`} precedence="able-kit">
-          {tokens.css}
-        </style>
-        {children}
-      </SchemeContext.Provider>
+      <RootContext.Provider value={root}>
+        <DensityContext.Provider value={density}>
+          <style href={`able-kit-${tokens.id}`} precedence="able-kit">
+            {tokens.css}
+          </style>
+          <MessagesProvider messages={messages}>{children}</MessagesProvider>
+        </DensityContext.Provider>
+      </RootContext.Provider>
     </TokenContext.Provider>
+  );
+}
+
+export interface DensityRegionProps extends ComponentPropsWithRef<'div'> {
+  /** `compact` is a step tighter than the kit, `comfortable` a step roomier, `regular` the kit's own. */
+  density: Density;
+  /** The element to render. Defaults to `div`. */
+  as?: ElementType;
+}
+
+/**
+ * Sets the density of one region: a compact inspector beside a roomy page.
+ * Row and control heights, spacing and body text follow; targets stay at
+ * least 24 px, and a kit for fingers or gloves keeps its heights.
+ *
+ * The plain attribute `data-able-density` does the same for anything inside
+ * the element. Use this component when the region opens menus, popovers or
+ * dialogs: those render at the end of the page, and only this carries the
+ * density to them.
+ */
+export function DensityRegion({ density, as: Tag = 'div', ...rest }: DensityRegionProps) {
+  return (
+    <DensityContext.Provider value={density}>
+      <Tag {...rest} data-able-density={density} />
+    </DensityContext.Provider>
   );
 }
 
@@ -110,9 +175,9 @@ export function useKit(): AbleKit {
   return useTokens().kit;
 }
 
-/** The scheme of the nearest provider, or the kit's own default. */
-export function useScheme(): Scheme {
-  const scheme = useContext(SchemeContext);
+/** The scheme of the nearest provider, or the kit's own default. `inherit` means the page decides. */
+export function useScheme(): Scheme | 'inherit' {
+  const { scheme } = useContext(RootContext);
   const kit = useKit();
   return scheme ?? kit.web.scheme;
 }
@@ -125,5 +190,7 @@ export function useScheme(): Scheme {
 export function useKitScope(options: { paint?: boolean } = {}): ReturnType<typeof kitRootProps> {
   const kit = useKit();
   const scheme = useScheme();
-  return useMemo(() => kitRootProps(kit, { scheme, paint: options.paint }), [kit, scheme, options.paint]);
+  const { scope } = useContext(RootContext);
+  const density = useContext(DensityContext);
+  return useMemo(() => kitRootProps(kit, { scheme, scope, density, paint: options.paint }), [kit, scheme, scope, density, options.paint]);
 }

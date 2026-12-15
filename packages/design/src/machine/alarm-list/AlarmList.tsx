@@ -1,15 +1,18 @@
 'use client';
 
+import { useMessages } from '../../react/messages/Messages';
+import type { MessageCatalogue, Strings } from '../../react/messages/catalogue';
 import { useRef, useState } from 'react';
-import { Button } from 'react-aria-components';
+import { Button, useLocale } from 'react-aria-components';
 import { Icon } from '../../react/icon/Icon';
 import { cx } from '../../react/shared';
 import type { AlarmActions, Alarm } from '../alarm-banner/AlarmBanner';
 import { AlarmControls } from '../alarm-banner/AlarmControls';
 import { PriorityMark } from '../Signals';
-import { title, type PanelProps } from '../shared';
+import type { PanelProps } from '../shared';
 
 export interface AlarmListProps extends PanelProps, AlarmActions {
+  strings?: Strings<'machineAlarm'>;
   /** Most recent first. The service owns time order across dates and shifts. */
   alarms: readonly Alarm[];
   /** The last return to normal, if known. */
@@ -18,8 +21,8 @@ export interface AlarmListProps extends PanelProps, AlarmActions {
 
 const priorities = ['high', 'medium', 'low'] as const;
 
-function AlarmRow({ alarm, open, toggle, actions }: {
-  alarm: Alarm; open: boolean; toggle: () => void; actions: AlarmActions;
+function AlarmRow({ messages: m, alarm, open, toggle, actions }: {
+  messages: MessageCatalogue['machineAlarm']; alarm: Alarm; open: boolean; toggle: () => void; actions: AlarmActions;
 }) {
   const key = useRef<HTMLButtonElement>(null);
   const { source, time, message, priority, acknowledged, shelvedUntil } = alarm;
@@ -36,18 +39,18 @@ function AlarmRow({ alarm, open, toggle, actions }: {
         }
       }}>
       <div role={active ? 'alert' : 'status'} aria-atomic="true" className="able-AlarmList-reading">
-        <span className="able-AlarmList-priority"><PriorityMark priority={priority} filled={active} /> {title(priority)}</span>
+        <span className="able-AlarmList-priority"><PriorityMark priority={priority} filled={active} /> {m[priority]}</span>
         <span className="able-AlarmList-time">{time}</span>
         <span className="able-AlarmList-tag">{source}</span>
         <strong>{message}</strong>
-        <span className="able-MachineNote">{shelvedUntil ? 'Shelved until ' + shelvedUntil :
-          acknowledged ? 'Acknowledged' : 'Unacknowledged'}</span>
+        <span className="able-MachineNote">{shelvedUntil ? m.shelvedUntil(shelvedUntil) :
+          acknowledged ? m.acknowledged : m.unacknowledged}</span>
       </div>
       {canAct && <Button ref={key} className="able-MachineKey" data-variant="quiet" aria-expanded={open}
-        aria-label={'Actions for ' + source + ' ' + message} onPress={toggle}>
+        aria-label={m.actions(source, message)} onPress={toggle}>
         <Icon name={open ? 'chevron-up' : 'chevron-down'} />
       </Button>}
-      {canAct && open && <AlarmControls alarm={alarm} {...actions} />}
+      {canAct && open && <AlarmControls messages={m} alarm={alarm} {...actions} />}
     </li>
   );
 }
@@ -55,33 +58,35 @@ function AlarmRow({ alarm, open, toggle, actions }: {
 /** Scan by priority or arrival order. Open a row with Enter for acknowledgement or timed shelving.
  * Escape returns to that row. New events never move focus to another occurrence. */
 export function AlarmList({ alarms, clearSince, className, onAcknowledge, onShelve, onUnshelve,
-  shelfMinutes, isDisabled, ...rest }: AlarmListProps) {
+  shelfMinutes, isDisabled, strings, ...rest }: AlarmListProps) {
+  const m = useMessages('machineAlarm', strings);
+  const { locale } = useLocale();
   const [selected, setSelected] = useState<string>();
   const [byPriority, setByPriority] = useState(true);
   const actions = { onAcknowledge, onShelve, onUnshelve, shelfMinutes, isDisabled };
   const rows = byPriority ? [...alarms].sort((a, b) => priorities.indexOf(a.priority) - priorities.indexOf(b.priority)) : alarms;
   return (
-    <div role="group" aria-label="Alarms" {...rest} className={cx('able-AlarmList able-MachinePanel', className)}>
+    <div role="group" aria-label={m.alarms} {...rest} className={cx('able-AlarmList able-MachinePanel', className)}>
       {alarms.length ? <>
         <div className="able-MachineRow">
           <div className="able-MachineRow">
             {priorities.map(priority => {
               const count = alarms.filter(row => row.priority === priority && !row.shelvedUntil).length;
               return <span key={priority} className="able-AlarmList-count able-MachineSignal" data-priority={priority}
-                data-empty={!count || undefined}>{title(priority)} <strong>{count}</strong></span>;
+                data-empty={!count || undefined}>{m[priority]} <strong>{count.toLocaleString(locale, { useGrouping: false })}</strong></span>;
             })}
           </div>
-          {isDisabled && <span className="able-MachineNote"><Icon name="lock" /> View only</span>}
+          {isDisabled && <span className="able-MachineNote"><Icon name="lock" /> {m.viewOnly}</span>}
           <Button className="able-MachineKey" data-variant="quiet" onPress={() => setByPriority(!byPriority)}>
-            Sort by {byPriority ? 'time' : 'priority'} <Icon name="chevron-expand" />
+            {byPriority ? m.sortTime : m.sortPriority} <Icon name="chevron-expand" />
           </Button>
         </div>
         <ol role="list">
-          {rows.map(alarm => <AlarmRow key={alarm.id} alarm={alarm} actions={actions} open={selected === alarm.id}
+          {rows.map(alarm => <AlarmRow messages={m} key={alarm.id} alarm={alarm} actions={actions} open={selected === alarm.id}
             toggle={() => setSelected(selected === alarm.id ? undefined : alarm.id)} />)}
         </ol>
       </> : <div role="status" className="able-AlarmList-empty">
-        <Icon name="success" size="large" /> No active alarms{clearSince && ' since ' + clearSince}
+        <Icon name="success" size="large" /> {m.clear(clearSince)}
       </div>}
     </div>
   );

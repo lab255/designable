@@ -1,3 +1,6 @@
+'use client';
+import { useMessages } from '../messages/Messages';
+import type { Strings } from '../messages/catalogue';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { EmptyState, type EmptyStateProps } from '../empty-state/EmptyState';
 import { Badge, type BadgeProps } from '../badge/Badge';
@@ -30,27 +33,31 @@ export function PermissionState({ className, ...rest }: PermissionStateProps) {
   );
 }
 export interface StaleBadgeProps extends BadgeProps {
+  strings?: Strings<'pageState'>;
   age: string;
 }
 /** Pass a relative age such as "8 minutes ago". */
-export function StaleBadge({ age, className, ...rest }: StaleBadgeProps) {
+export function StaleBadge({ age, className, strings, ...rest }: StaleBadgeProps) {
+  const m = useMessages('pageState', strings);
   return (
     <Badge {...rest} className={cx('able-StaleBadge', className)}>
       <Icon name="clock" />
-      Updated {age}
+      {m.updated(age)}
     </Badge>
   );
 }
 export interface OfflineNoticeProps extends ComponentPropsWithRef<'div'> {
+  strings?: Strings<'pageState'>;
   age: string;
   action?: ReactNode;
 }
 /** Keep the last known data visible with its age and an optional retry action. */
-export function OfflineNotice({ age, action, children, className, ...rest }: OfflineNoticeProps) {
+export function OfflineNotice({ age, action, children, className, strings, ...rest }: OfflineNoticeProps) {
+  const m = useMessages('pageState', strings);
   return (
     <Inline role="status" {...rest} className={cx('able-OfflineNotice', className)}>
-      <strong>Offline</strong>
-      <StaleBadge age={age} />
+      <strong>{m.offline}</strong>
+      <StaleBadge strings={strings} age={age} />
       {children}
       {action}
     </Inline>

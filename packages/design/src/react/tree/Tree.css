@@ -25,8 +25,35 @@
     background: var(--able-color-fill-pressed);
   }
   .able-Tree-item[data-selected] {
+    position: relative;
     background: var(--able-color-accent-subtle);
     color: var(--able-color-on-accent-subtle);
+  }
+  .able-Tree-item[data-selected]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border: var(--able-stroke-regular) solid var(--able-color-selected-edge);
+    border-radius: inherit;
+    corner-shape: var(--able-control-corner-shape);
+  }
+  .able-Tree-item[data-selected] + .able-Tree-item[data-selected] {
+    border-start-start-radius: var(--able-radius-none);
+    border-start-end-radius: var(--able-radius-none);
+  }
+  .able-Tree-item[data-selected]:has(+ .able-Tree-item[data-selected]) {
+    border-end-start-radius: var(--able-radius-none);
+    border-end-end-radius: var(--able-radius-none);
+  }
+  .able-Tree-item[data-selected] + .able-Tree-item[data-selected]::after {
+    border-block-start: none;
+  }
+  .able-Tree-item[data-selected]:has(+ .able-Tree-item[data-selected])::after {
+    border-block-end: none;
+  }
+  .able-Tree-item[data-selected][data-focus-visible] {
+    outline-offset: calc(-2 * var(--able-focus-width));
   }
   .able-Tree :is([data-focus-visible], [data-drop-target]) {
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
@@ -36,6 +63,9 @@
     border-block-start: var(--able-stroke-strong) solid var(--able-color-accent);
   }
   @media (forced-colors: active) {
+    .able-Tree-item[data-selected]::after {
+      border-color: Highlight;
+    }
     .able-Tree [data-focus-visible] {
       outline-color: Highlight;
     }

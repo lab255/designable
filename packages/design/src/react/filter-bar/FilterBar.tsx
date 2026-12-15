@@ -1,4 +1,7 @@
 'use client';
+import { useMessages } from '../messages/Messages';
+import type { Strings } from '../messages/catalogue';
+import { useLocale } from 'react-aria-components';
 import { useRef, type ComponentPropsWithRef } from 'react';
 import { Button } from '../button/Button';
 import { Icon } from '../icon/Icon';
@@ -8,6 +11,7 @@ import { Popover } from '../popover/Popover';
 import { cx } from '../shared';
 export type FilterValues = Record<string, string>;
 export interface FilterBarProps extends Omit<ComponentPropsWithRef<'div'>, 'onChange'> {
+  strings?: Strings<'filterBar'>;
   filters: readonly { label: string; options: readonly string[] }[];
   value: FilterValues;
   onChange: (value: FilterValues) => void;
@@ -23,8 +27,11 @@ export function FilterBar({
   onSave,
   children,
   className,
+  strings,
   ...rest
 }: FilterBarProps) {
+  const m = useMessages('filterBar', strings);
+  const { locale } = useLocale();
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const entries = Object.entries(value);
   const saved = views?.find(
@@ -35,7 +42,7 @@ export function FilterBar({
     onChange(label ? Object.fromEntries(entries.filter(([key]) => key !== label)) : {});
   }
   return (
-    <Inline role="group" aria-label="Filters" {...rest} className={cx('able-FilterBar', className)}>
+    <Inline role="group" aria-label={m.filters} {...rest} className={cx('able-FilterBar', className)}>
       {children}
       {filters.map(({ label, options }) => (
         <MenuTrigger key={label}>
@@ -66,15 +73,12 @@ export function FilterBar({
       ))}
       {views?.length ? (
         <MenuTrigger>
-          <Button
-            aria-label={saved ? 'Saved views, ' + saved.name : 'Saved views'}
-            iconStart={<Icon name="bookmark" />}
-          >
-            {saved?.name ?? 'Saved views'}
+          <Button aria-label={saved ? m.activeView(saved.name) : m.saved} iconStart={<Icon name="bookmark" />}>
+            {saved?.name ?? m.saved}
           </Button>
           <Popover>
             <Menu
-              aria-label="Saved views"
+              aria-label={m.saved}
               onAction={(key) => onChange(views.find((view) => view.name === key)!.value)}
             >
               {views.map((view) => (
@@ -86,7 +90,7 @@ export function FilterBar({
           </Popover>
         </MenuTrigger>
       ) : null}
-      {onSave && <Button onPress={() => onSave(value)}>Save view</Button>}
+      {onSave && <Button onPress={() => onSave(value)}>{m.save}</Button>}
       <Inline className="able-FilterBar-applied">
         {entries.map(([key, v]) => (
           <Button
@@ -94,7 +98,7 @@ export function FilterBar({
             className="able-FilterBar-token"
             size="small"
             variant="soft"
-            aria-label={'Remove ' + key + ': ' + v}
+            aria-label={m.remove(key, v)}
             iconEnd={<Icon name="close" />}
             onPress={() => remove(key)}
           >
@@ -103,10 +107,10 @@ export function FilterBar({
         ))}
         {!!entries.length && (
           <Button variant="ghost" onPress={() => remove()}>
-            Clear all
+            {m.clear}
           </Button>
         )}
-        <span role="status">{entries.length ? entries.length + ' applied' : 'No filters'}</span>
+        <span role="status">{m.applied(entries.length, locale)}</span>
       </Inline>
     </Inline>
   );

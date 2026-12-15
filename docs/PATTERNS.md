@@ -114,9 +114,12 @@ not the default. Irreversible or physical → type-to-confirm on the web,
 are listed, not hidden.
 
 **Errors**: validate on blur and on submit, never while typing the first
-time. On submit failure, focus moves to an error summary that links to each
-field; each field carries its own message (`aria-describedby`). Messages say
-what is wrong and how to fix it, and never blame.
+time. A refused submit always shows two things: a message on each invalid
+field (`aria-describedby`) and an error summary above the fields that links to
+each one. `Form` does both by default. Focus follows the count: with one
+problem it goes to that field, which reads its own message; with two or more it
+goes to the summary. The summary is never also an alert, so nothing is read
+twice. Messages say what is wrong and how to fix it, and never blame.
 
 ## Data views
 

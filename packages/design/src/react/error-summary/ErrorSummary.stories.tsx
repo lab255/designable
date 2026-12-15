@@ -42,7 +42,7 @@ function Booking() {
   );
 }
 
-/** Journey: a failed submit lands on the summary, and each link lands in its field, whatever the control. */
+/** Journey: a failed submit lands on the summary, and each link lands in its field, whatever the control. With one problem left, it lands in that field. */
 export const FromSummaryToField: Story = {
   tags: ['!autodocs'],
   render: () => <Booking />,
@@ -73,7 +73,9 @@ export const FromSummaryToField: Story = {
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(canvas.getByRole('textbox', { name: /Email/ })).toHaveFocus());
     await userEvent.keyboard('ada@example.com{Enter}');
-    await waitFor(() => expect(canvas.getByRole('group', { name: 'Fix 1 problem to continue' })).toHaveFocus());
+    // One problem left: the summary still says so, but focus goes straight to the field.
+    await expect(await canvas.findByRole('group', { name: 'Fix 1 problem to continue' })).toBeVisible();
+    await waitFor(() => expect(canvas.getAllByRole('spinbutton')[0]).toHaveFocus());
     await expect(onSubmit).not.toHaveBeenCalled();
   },
 };

@@ -4,13 +4,34 @@ import { DesignProvider } from '../src/react/index';
 import '../src/styles/index.css';
 import './preview.css';
 
+// On the review board many stories sit in one scrolling page. A story that
+// focuses something (a play function, autofocus, a dialog opening) would make
+// the browser scroll the board to that tile. Focus still moves; the board
+// does not.
+if (typeof window !== 'undefined' && window.parent !== window && new URLSearchParams(location.search).has('board')) {
+  const focus = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function (options) { focus.call(this, { ...options, preventScroll: true }); };
+  const svgFocus = SVGElement.prototype.focus;
+  SVGElement.prototype.focus = function (options) { svgFocus.call(this, { ...options, preventScroll: true }); };
+  const into = Element.prototype.scrollIntoView;
+  // scrollIntoView also walks up into the board: keep it inside this frame.
+  Element.prototype.scrollIntoView = function (arg) {
+    const top = window.parent.document.scrollingElement?.scrollTop;
+    const boxes = [...window.parent.document.querySelectorAll('*')].filter((el) => el.scrollHeight > el.clientHeight).map((el) => [el, el.scrollTop] as const);
+    into.call(this, arg as ScrollIntoViewOptions);
+    for (const [el, y] of boxes) el.scrollTop = y;
+    if (top != null && window.parent.document.scrollingElement) window.parent.document.scrollingElement.scrollTop = top;
+  };
+}
+
 /**
  * Every story renders inside a kit chosen from the toolbar: the two dials,
  * the scheme and the accent. "All six" lays the story out under every
  * combination at once, which is how parameterisation is reviewed.
  */
 const withKit: Decorator = (Story, context) => {
-  const { language, purpose, scheme, accent, kits, corners, relief, radius } = context.globals as {
+  const { language, purpose, scheme, accent, kits, corners, relief, radius, press } = context.globals as {
+    press: 'kit' | 'none' | 'subtle' | 'firm';
     corners: 'round' | 'squircle';
     relief: 'kit' | 'inset' | 'flat' | 'pop';
     radius: string;
@@ -24,6 +45,7 @@ const withKit: Decorator = (Story, context) => {
   const shape = {
     ...(corners === 'squircle' ? { corners } : {}),
     ...(relief && relief !== 'kit' ? { relief } : {}),
+    ...(press && press !== 'kit' ? { press } : {}),
     ...(String(radius ?? 'kit') !== 'kit' && String(radius) !== '' ? { radius: String(radius) === 'pill' ? ('pill' as const) : Number(radius) } : {}),
   };
   const pick = (l: Language, p: Purpose) => createKit({ language: l, purpose: p, ...(accent ? { accent } : {}), ...shape });
@@ -143,6 +165,20 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    press: {
+      description: 'How much a control gives when pressed',
+      toolbar: {
+        title: 'Press',
+        icon: 'button',
+        items: [
+          { value: 'kit', title: 'Press: kit' },
+          { value: 'none', title: 'Press: none' },
+          { value: 'subtle', title: 'Press: subtle' },
+          { value: 'firm', title: 'Press: firm' },
+        ],
+        dynamicTitle: true,
+      },
+    },
     relief: {
       description: 'How controls sit on the surface',
       toolbar: {
@@ -170,7 +206,7 @@ const preview: Preview = {
       },
     },
   },
-  initialGlobals: { language: 'friendly', purpose: 'product', scheme: 'light', accent: '', kits: 'one', radius: 'kit', corners: 'round', relief: 'kit' },
+  initialGlobals: { language: 'friendly', purpose: 'product', scheme: 'light', accent: '', kits: 'one', radius: 'kit', corners: 'round', relief: 'kit', press: 'kit' },
   parameters: {
     layout: 'centered',
     controls: { expanded: true, sort: 'requiredFirst' },

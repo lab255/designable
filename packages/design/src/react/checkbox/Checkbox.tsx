@@ -8,7 +8,7 @@ import {
   type CheckboxFieldProps as AriaCheckboxFieldProps,
   type CheckboxGroupProps as AriaCheckboxGroupProps,
 } from 'react-aria-components';
-import { FieldDescription, FieldError, FieldLabel, necessityOf, type FieldProps } from '../field/Field';
+import { ChoiceHead, FieldError, FieldHelp, FieldLabelRow, necessityOf, type FieldProps } from '../field/Field';
 import { rx } from '../shared';
 
 export interface CheckboxProps extends Omit<AriaCheckboxFieldProps, 'children'> {
@@ -18,6 +18,19 @@ export interface CheckboxProps extends Omit<AriaCheckboxFieldProps, 'children'> 
   description?: ReactNode;
   /** Shown when the checkbox is invalid, for example a required consent left unticked. */
   errorMessage?: FieldProps['errorMessage'];
+  /**
+   * `start` puts the box before the label. `end` puts the label and its help
+   * first and the box at the row's far edge, centred on them, and makes the
+   * whole row the target: for a column of settings, or beside Switches in a
+   * `SettingList`.
+   */
+  controlPosition?: 'start' | 'end';
+  /**
+   * `tip` moves the description into a HelpTip after the label, so options
+   * with and without help are one height. It is still announced with the
+   * checkbox. An error message always shows inline.
+   */
+  descriptionDisplay?: FieldProps['descriptionDisplay'];
 }
 
 /**
@@ -28,19 +41,39 @@ export interface CheckboxProps extends Omit<AriaCheckboxFieldProps, 'children'> 
  * `isIndeterminate` shows a dash: some, but not all, of what the checkbox
  * stands for is selected.
  */
-export function Checkbox({ children, description, errorMessage, className, ...rest }: CheckboxProps) {
+export function Checkbox({
+  children,
+  description,
+  errorMessage,
+  controlPosition = 'start',
+  descriptionDisplay = 'inline',
+  className,
+  ...rest
+}: CheckboxProps) {
+  // A tip follows the label; with no label there is nothing for it to follow.
+  const display = description != null && children != null ? descriptionDisplay : 'inline';
+  const button = (
+    <AriaCheckboxButton className="able-Checkbox-button">
+      <span className="able-Checkbox-box">
+        <svg className="able-Checkbox-mark" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+          <path className="able-Checkbox-check" d="M3.5 8.5l3 3 6-6.5" pathLength={1} />
+          <path className="able-Checkbox-dash" d="M4 8h8" pathLength={1} />
+        </svg>
+      </span>
+      {children != null && <span className="able-Checkbox-label">{children}</span>}
+    </AriaCheckboxButton>
+  );
   return (
-    <AriaCheckboxField {...rest} className={rx('able-Checkbox', className)}>
-      <AriaCheckboxButton className="able-Checkbox-button">
-        <span className="able-Checkbox-box">
-          <svg className="able-Checkbox-mark" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-            <path className="able-Checkbox-check" d="M3.5 8.5l3 3 6-6.5" pathLength={1} />
-            <path className="able-Checkbox-dash" d="M4 8h8" pathLength={1} />
-          </svg>
-        </span>
-        {children != null && <span className="able-Checkbox-label">{children}</span>}
-      </AriaCheckboxButton>
-      {description != null && <FieldDescription className="able-Checkbox-description">{description}</FieldDescription>}
+    <AriaCheckboxField
+      {...rest}
+      className={rx('able-Checkbox', className)}
+      data-control-position={controlPosition}
+      data-description-display={display}
+    >
+      <ChoiceHead position={controlPosition} tip={display === 'tip' ? description : undefined} label={children} part="able-Checkbox">
+        {button}
+      </ChoiceHead>
+      {description != null && <FieldHelp display={display} className="able-Checkbox-description">{description}</FieldHelp>}
       <FieldError className="able-Checkbox-error">{errorMessage}</FieldError>
     </AriaCheckboxField>
   );
@@ -65,17 +98,23 @@ export function CheckboxGroup({
   description,
   errorMessage,
   necessityIndicator,
+  descriptionDisplay = 'inline',
   orientation = 'vertical',
   variant = 'plain',
   className,
   children,
   ...rest
 }: CheckboxGroupProps) {
+  const display = label != null ? descriptionDisplay : 'inline';
   return (
     <AriaCheckboxGroup {...rest} className={rx('able-Field able-ChoiceGroup', className)} data-orientation={orientation} data-variant={variant}>
-      {label != null && <FieldLabel necessity={necessityOf(necessityIndicator, rest.isRequired)}>{label}</FieldLabel>}
+      {label != null && (
+        <FieldLabelRow necessity={necessityOf(necessityIndicator, rest.isRequired)} tip={display === 'tip' ? description : undefined}>
+          {label}
+        </FieldLabelRow>
+      )}
       <div className="able-ChoiceGroup-items">{children}</div>
-      {description != null && <FieldDescription>{description}</FieldDescription>}
+      {description != null && <FieldHelp display={display}>{description}</FieldHelp>}
       <FieldError>{errorMessage}</FieldError>
     </AriaCheckboxGroup>
   );

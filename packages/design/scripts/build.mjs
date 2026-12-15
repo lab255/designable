@@ -2,7 +2,7 @@
 import { build } from 'esbuild';
 import { bundle } from 'lightningcss';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -52,12 +52,22 @@ execFileSync(
   { stdio: 'inherit', cwd: root },
 );
 
-// CSS: the component stylesheet, with the house kit's tokens as the fallback
-// so components render correctly even with no provider on the page.
-const { code } = bundle({ filename: resolve(root, 'src/styles/index.css'), minify: false });
+// CSS. One file per family and one that is their sum. `core` carries the house
+// kit's tokens as the fallback, so components render even with no provider.
 const { kitCss, kits, defaultKit } = await import(pathToFileURL(resolve(out, 'index.js')).href);
+// The layer order opens every file, word for word. The bundler would otherwise
+// split the statement up and leave out the layers the file does not use.
+const order = /^@layer [^;{]+;$/m.exec(readFileSync(resolve(root, 'src/styles/layers.css'), 'utf8'))[0];
+const css = (name) => {
+  const code = bundle({ filename: resolve(root, `src/styles/${name}.css`), minify: false }).code.toString();
+  return `${order}\n\n${code.replace(/^@layer [^;{]+;\n+/gm, '')}`;
+};
 const fallback = `@layer able.tokens {\n${kitCss(defaultKit, { selector: ':where(:root)' })}\n}\n`;
-writeFileSync(resolve(out, 'styles.css'), `${code}\n${fallback}`);
+mkdirSync(resolve(out, 'styles'));
+writeFileSync(resolve(out, 'layers.css'), readFileSync(resolve(root, 'src/styles/layers.css')));
+writeFileSync(resolve(out, 'styles/core.css'), `${css('core')}\n${fallback}`);
+for (const family of ['react', 'marketing', 'machine']) writeFileSync(resolve(out, `styles/${family}.css`), css(family));
+writeFileSync(resolve(out, 'styles.css'), `${css('index')}\n${fallback}`);
 
 // One static theme file per dial combination, for apps that never change kit at runtime.
 for (const [name, kit] of Object.entries(kits)) {

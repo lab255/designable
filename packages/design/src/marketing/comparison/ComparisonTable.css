@@ -62,6 +62,10 @@
   .able-Comparison-table .able-Comparison-title { font-weight: var(--able-text-headline-weight); }
   .able-Comparison-group > tr > * { border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator); }
   .able-Comparison-feature { padding-block: var(--able-space-md); padding-inline-end: var(--able-space-lg); text-wrap: pretty; overflow-wrap: break-word; }
+  /* A long compound breaks where its language allows, with a hyphen. Shorter words, and browsers that cannot tell them apart, are left whole. */
+  @supports (hyphenate-limit-chars: 14) {
+    .able-Comparison-feature { hyphens: auto; hyphenate-limit-chars: 14 5 5; }
+  }
   .able-Comparison-description {
     display: block;
     font: var(--able-text-footnote);

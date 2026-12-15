@@ -1,0 +1,9 @@
+/* @able.online/design — the cascade order, weakest first. Load it before any
+   other stylesheet: the first mention of a layer fixes its place.
+
+   `theme`, `base`, `components` and `utilities` are Tailwind's (and
+   `properties`, its fallbacks for old browsers). Able sits above a page reset,
+   which would otherwise strip its borders and padding, and below utilities, so
+   a class on an Able component wins. An app without Tailwind loses nothing:
+   the names stay empty. A layer declared later, and unlayered CSS, beat all of these. */
+@layer properties, theme, base, able.reset, able.tokens, able.base, able.components, able.patterns, able.utilities, components, utilities;

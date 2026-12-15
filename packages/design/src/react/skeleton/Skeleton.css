@@ -5,6 +5,8 @@
     block-size: var(--able-text-body-size);
     border-radius: var(--able-radius-small);
     background-color: var(--able-color-skeleton);
+  }
+  .able-Skeleton[data-animation='pulse'] {
     animation: able-breathe calc(4 * var(--able-duration-long)) var(--able-ease) infinite alternate;
   }
   .able-Skeleton[data-variant='avatar'] {
@@ -14,9 +16,73 @@
     border-radius: var(--able-radius-toggle);
     corner-shape: round;
   }
-  .able-Skeleton[data-variant='block'] { block-size: var(--able-space-5xl); border-radius: var(--able-radius-group); }
-  @keyframes able-breathe { to { opacity: .54; } }
+  .able-Skeleton[data-variant='block'] {
+    block-size: var(--able-space-5xl);
+    border-radius: var(--able-radius-group);
+  }
+  @keyframes able-breathe {
+    to {
+      opacity: 0.54;
+    }
+  }
+  .able-Skeleton[data-animation='wave'] {
+    background-image: linear-gradient(
+      105deg,
+      transparent 36%,
+      var(--able-color-group-background) 50%,
+      transparent 64%
+    );
+    background-size: 250% 100%;
+    animation: able-wave calc(5 * var(--able-duration-long)) var(--able-ease) infinite;
+  }
+  @keyframes able-wave {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0 0;
+    }
+  }
+  .able-Skeleton[data-animation='stagger'] {
+    animation: able-resolve calc(5 * var(--able-duration-long)) var(--able-ease) infinite both;
+    animation-delay: calc(var(--able-_line, 0) * var(--able-duration-short) / 2);
+  }
+  .able-Skeleton:nth-child(6n + 2) {
+    --able-_line: 1;
+  }
+  .able-Skeleton:nth-child(6n + 3) {
+    --able-_line: 2;
+  }
+  .able-Skeleton:nth-child(6n + 4) {
+    --able-_line: 3;
+  }
+  .able-Skeleton:nth-child(6n + 5) {
+    --able-_line: 4;
+  }
+  .able-Skeleton:nth-child(6n) {
+    --able-_line: 5;
+  }
+  @keyframes able-resolve {
+    0%,
+    85%,
+    100% {
+      opacity: 0.38;
+    }
+    20%,
+    55% {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce), (forced-colors: active) {
+    .able-Skeleton[data-animation] {
+      animation: none;
+      background-image: none;
+    }
+  }
   @media (forced-colors: active) {
-    .able-Skeleton { background-color: GrayText; animation: none; }
+    .able-Skeleton {
+      background-color: GrayText;
+      animation: none;
+    }
   }
 }

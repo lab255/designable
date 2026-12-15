@@ -1,5 +1,6 @@
 import { Icon } from '../react/icon/Icon';
-import type { AlarmPriority } from './shared';
+import type { MessageCatalogue } from '../react/messages/catalogue';
+import type { AlarmPriority, measure } from './shared';
 
 const symbols = {
   high: ['M8 2h8l6 6v8l-6 6H8l-6-6V8z', 'M7 12l5-5 5 5M7 17l5-5 5 5'],
@@ -19,17 +20,20 @@ export function PriorityMark({ priority, filled }: { priority: AlarmPriority; fi
   );
 }
 
-export function Issue({ issue }: { issue: string }) {
+export function Issue({ issue, messages }: {
+  issue: ReturnType<typeof measure>['issue'] | 'invalidScale' | 'invalidCapacity';
+  messages: MessageCatalogue['machineValue'];
+}) {
   if (!issue) return null;
   return (
     <span className="able-MachineIssue">
-      {issue === 'Stale' ? <Icon name="clock" /> :
+      {issue === 'stale' ? <Icon name="clock" /> :
         <svg className="able-Icon" viewBox="0 0 24 24" aria-hidden="true" fill="none">
-          <path d={issue === 'Above limit' ? 'M4 4h16M12 21V8m-5 5 5-5 5 5'
-            : issue === 'Below limit' ? 'M4 20h16M12 3v13m-5-5 5 5 5-5'
+          <path d={issue === 'aboveLimit' ? 'M4 4h16M12 21V8m-5 5 5-5 5 5'
+            : issue === 'belowLimit' ? 'M4 20h16M12 3v13m-5-5 5 5 5-5'
             : 'M12 22a10 10 0 1 0 0-20 10 10 0 1 0 0 20zM5 19 19 5'} />
         </svg>}
-      {issue}
+      {messages[issue]}
     </span>
   );
 }

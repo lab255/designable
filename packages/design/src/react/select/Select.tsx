@@ -36,6 +36,7 @@ export function Select<T extends object, M extends 'single' | 'multiple' = 'sing
   description,
   errorMessage,
   necessityIndicator,
+  descriptionDisplay,
   size = 'regular',
   items,
   children,
@@ -44,7 +45,7 @@ export function Select<T extends object, M extends 'single' | 'multiple' = 'sing
 }: SelectProps<T, M>) {
   return (
     <AriaSelect {...rest} className={rx('able-Field able-Select', className)} data-size={size}>
-      <FieldFrame label={label} description={description} errorMessage={errorMessage} necessityIndicator={necessityIndicator} isRequired={rest.isRequired}>
+      <FieldFrame label={label} description={description} errorMessage={errorMessage} necessityIndicator={necessityIndicator} descriptionDisplay={descriptionDisplay} isRequired={rest.isRequired}>
         <AriaButton className="able-Field-control able-Select-trigger">
           <AriaSelectValue className="able-Select-value" />
           <span className="able-Field-indicator" aria-hidden="true"><Icon name="chevron-expand" /></span>

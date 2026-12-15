@@ -1,3 +1,4 @@
+import { densityFactor } from '../engine/build';
 import { defineKit, type CoreKit, type KitInput } from '../engine/kit';
 
 /** Square and technical, or rounded and user-friendly. */
@@ -58,10 +59,74 @@ export interface WebKit {
    *   control goes deeper.
    */
   relief: Relief;
+  /**
+   * How much a control gives under the pointer.
+   * - `none`: colour alone answers a press.
+   * - `subtle`: the control shrinks by about a pixel a side. The default for
+   *   friendly kits.
+   * - `firm`: a clearly visible squeeze, for playful or touch-first products.
+   */
+  press: Press;
+  /** Radii set by hand, in px, where the scale that follows the control radius does not suit. */
+  radii?: Partial<RadiusSteps>;
+  /** Control heights set by hand, in px. They are final: density does not scale them. */
+  controlHeights?: Partial<ControlHeights>;
+  /** Durations set by hand, in ms. They are final: `motion.speed` does not scale them. */
+  durations?: Partial<Durations>;
+  /** Stacking levels: see `KitOptions.layerBase` and `KitOptions.layers`. */
+  layers?: Partial<Layers>;
 }
+
+/** The radius steps of a kit, in px, and what each one rounds. */
+export interface RadiusSteps {
+  /** Small parts inside a control: a checkbox, a tag's close button. */
+  small: number;
+  /** Blocks the size of a control. Follows the control radius unless set. */
+  medium: number;
+  /** Menus, popovers and lists that float. */
+  large: number;
+  /** Dialogs and sheets. */
+  xl: number;
+  /** Cards, tables and grouped lists. */
+  group: number;
+}
+
+/** The three control heights, in px. */
+export interface ControlHeights {
+  small: number;
+  regular: number;
+  large: number;
+}
+
+/** The three durations, in ms. */
+export interface Durations {
+  /** State changes and exits. */
+  short: number;
+  /** Entrances. */
+  medium: number;
+  /** Page reveals. */
+  long: number;
+}
+
+/** The `z-index` of each level that stacks. */
+export interface Layers {
+  /** Sticky table heads and section headers. */
+  sticky: number;
+  /** The site header. */
+  header: number;
+  /** A scroll progress bar. */
+  progress: number;
+  /** Popovers, menus, tooltips and dialogs: one level, stacked by document order. */
+  overlay: number;
+  toast: number;
+}
+
+/** Where each level sits when a kit says nothing. */
+export const DEFAULT_LAYERS: Layers = { sticky: 10, header: 20, progress: 30, overlay: 1000, toast: 1100 };
 
 export type Corners = 'round' | 'squircle' | number;
 export type Relief = 'inset' | 'flat' | 'pop';
+export type Press = 'none' | 'subtle' | 'firm';
 
 /**
  * A kit: Aluminium's `DesignKit` parameters plus the web's. One of these
@@ -73,17 +138,44 @@ export interface AbleKit extends CoreKit {
   web: WebKit;
 }
 
-export interface KitOptions extends Omit<KitInput, 'radius'> {
+export interface KitOptions extends Omit<KitInput, 'radius' | 'controlHeight' | 'motion'> {
   /**
    * The corner radius of a control, in px: the rest of the scale follows it.
-   * `0` is square, `'pill'` rounds controls fully. Pass an object to set
-   * Aluminium's `{ base, style }` directly.
+   * `0` is square, `'pill'` rounds controls fully.
+   *
+   * Pass an object to name the steps that should not follow it:
+   * `{ control: 6, large: 8, xl: 12 }` is 6 px controls, 8 px menus and 12 px
+   * dialogs. Steps you leave out still follow the control. Aluminium's
+   * `{ base, style }` is accepted too; native apps read only those.
    */
-  radius?: number | 'pill' | KitInput['radius'];
+  radius?: number | 'pill' | (NonNullable<KitInput['radius']> & Partial<RadiusSteps> & { control?: number });
+  /**
+   * The height of a regular control in px, before density; small and large
+   * follow it. Pass an object to set final heights yourself, such as
+   * `{ small: 28, regular: 36 }`: density does not scale those.
+   */
+  controlHeight?: number | Partial<ControlHeights>;
+  /**
+   * `speed` scales every duration and `easing` is the standard curve.
+   * `short`, `medium` and `long` set a duration in ms outright, whatever the speed.
+   */
+  motion?: KitInput['motion'] & Partial<Durations>;
+  /**
+   * Adds this to every stacking level, to lift the whole system above an
+   * app's own ladder. Defaults to `0`.
+   */
+  layerBase?: number;
+  /**
+   * Sets stacking levels outright, whatever `layerBase` is, to place them
+   * inside an app's own ladder: `{ overlay: 50, toast: 60 }`.
+   */
+  layers?: Partial<Layers>;
   /** Shorthand for `web.corners`. */
   corners?: Corners;
   /** Shorthand for `web.relief`. */
   relief?: Relief;
+  /** Shorthand for `web.press`. */
+  press?: Press;
   /** Square and technical, or rounded and friendly. Defaults to `friendly`. */
   language?: Language;
   /** Marketing site, product interface, or machine panel. Defaults to `product`. */
@@ -188,6 +280,12 @@ const PURPOSE: Record<Purpose, Record<Language, Preset>> = {
   },
 };
 
+/** The entries of `values` that are usable numbers of at least `min`, or nothing at all. */
+function steps<K extends string>(values: Partial<Record<K, number>>, min = 0): Partial<Record<K, number>> | undefined {
+  const entries = Object.entries(values).filter((entry): entry is [K, number] => Number.isFinite(entry[1]) && (entry[1] as number) >= min);
+  return entries.length > 0 ? (Object.fromEntries(entries) as Partial<Record<K, number>>) : undefined;
+}
+
 function title(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
@@ -198,13 +296,17 @@ function title(word: string): string {
  * `createKit({ language: 'technical', purpose: 'machine' })` is complete.
  */
 export function createKit(options: KitOptions = {}): AbleKit {
-  const { language = 'friendly', purpose = 'product', web: webOverride, radius, corners, relief, ...overrides } = options;
+  const { language = 'friendly', purpose = 'product', web: webOverride, radius, corners, relief, press, controlHeight, motion, layerBase = 0, layers, ...overrides } = options;
   const lang = LANGUAGE[language];
   const purp = PURPOSE[purpose][language];
+  const { control, small, medium, large, xl, group, ...coreRadius } = typeof radius === 'object' ? radius : {};
   const radiusOverride: KitInput['radius'] =
     radius === 'pill' ? { style: 'pill' }
     : typeof radius === 'number' ? { base: Math.max(0, radius), style: radius <= 3 ? 'sharp' : 'rounded' }
-    : radius;
+    : control != null ? { base: Math.max(0, control), style: control > 0 ? 'rounded' : 'sharp', ...coreRadius }
+    : coreRadius;
+  const { short, medium: mid, long, ...coreMotion } = motion ?? {};
+  const heights = steps<keyof ControlHeights>({ ...webOverride?.controlHeights, ...(typeof controlHeight === 'object' ? controlHeight : {}) }, 1);
 
   const core = defineKit({
     name: overrides.name ?? `${title(language)} ${title(purpose)}`,
@@ -214,14 +316,18 @@ export function createKit(options: KitOptions = {}): AbleKit {
     radius: { ...lang.radius, ...purp.radius, ...radiusOverride },
     density: overrides.density ?? purp.density ?? 'regular',
     typeScale: { ...lang.typeScale, ...purp.typeScale, ...overrides.typeScale },
-    controlHeight: overrides.controlHeight ?? purp.controlHeight,
+    controlHeight: typeof controlHeight === 'number' ? controlHeight : purp.controlHeight,
     fitHitTarget: overrides.fitHitTarget ?? false,
     elevation: overrides.elevation ?? purp.elevation ?? lang.elevation,
     stroke: { ...lang.stroke, ...purp.stroke, ...overrides.stroke },
-    motion: { ...lang.motion, ...purp.motion, ...overrides.motion },
+    motion: { ...lang.motion, ...purp.motion, ...coreMotion },
     focusRing: { ...lang.focusRing, ...purp.focusRing, ...overrides.focusRing },
     contrast: overrides.contrast ?? purp.contrast ?? 'system',
   });
+
+  // A height set by hand is after density, and Aluminium's is before it: divide,
+  // so a native app built from this kit has controls of the same height.
+  if (heights?.regular) core.controlHeight = heights.regular / densityFactor(core);
 
   const web: WebKit = {
     fonts: { sans: SANS, mono: MONO, display: DISPLAY, ...webOverride?.fonts },
@@ -232,9 +338,21 @@ export function createKit(options: KitOptions = {}): AbleKit {
     emphasis: webOverride?.emphasis ?? lang.web.emphasis ?? 'spring',
     scheme: webOverride?.scheme ?? purp.web.scheme ?? 'auto',
     corners: corners ?? webOverride?.corners ?? 'round',
-    // By default depth follows elevation: a kit with shadows raises its controls.
-    relief: relief ?? webOverride?.relief ?? (core.elevation === 'shadow' ? 'pop' : 'flat'),
+    // Flat is the default everywhere. Depth is a choice: prefer `pop`, and
+    // keep `inset` for the few places that should read as cut into a panel.
+    relief: relief ?? webOverride?.relief ?? 'flat',
+    press: press ?? webOverride?.press ?? (language === 'friendly' ? 'subtle' : 'none'),
   };
+  // Parameters most kits leave alone: present only when set, so they cost a
+  // kit nothing and its identity does not change.
+  const radii = steps<keyof RadiusSteps>({ ...webOverride?.radii, ...steps({ small, medium, large, xl, group }) });
+  const durations = steps<keyof Durations>({ ...webOverride?.durations, ...steps({ short, medium: mid, long }) });
+  const lifted = layerBase ? Object.fromEntries(Object.entries(DEFAULT_LAYERS).map(([name, z]) => [name, z + layerBase])) : {};
+  const levels = steps<keyof Layers>({ ...lifted, ...webOverride?.layers, ...layers }, -Infinity);
+  if (radii) web.radii = radii;
+  if (heights) web.controlHeights = heights;
+  if (durations) web.durations = durations;
+  if (levels) web.layers = levels;
 
   return { ...core, language, purpose, web };
 }

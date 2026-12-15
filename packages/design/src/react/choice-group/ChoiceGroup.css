@@ -1,11 +1,16 @@
 @layer able.components {
   /* What Checkbox and Radio share: a box sized from the type, a label beside it, help beneath. */
-  :is(.able-Checkbox, .able-Radio) {
+  /* The geometry, known to the group as well so it can space its options from it. */
+  :is(.able-Checkbox, .able-Radio, .able-ChoiceGroup) {
     /* A little under the line height; where the kit is made for reach it grows with the target, not the text. */
     --able-_box: round(max(calc(var(--able-text-body-line) - var(--able-space-xxs)), calc(var(--able-hit-target) * 0.6)), 2px);
     --able-_row: max(var(--able-text-body-line), var(--able-_box));
-    --able-_gap: var(--able-space-sm);
+    /* Padding that brings a row up to the hit target, and the label's offset to centre on a box taller than its line. */
     --able-_pad: max(0px, calc((var(--able-hit-target) - var(--able-_row)) / 2));
+    --able-_lift: calc((var(--able-_row) - var(--able-text-body-line)) / 2);
+  }
+  :is(.able-Checkbox, .able-Radio) {
+    --able-_gap: var(--able-space-sm);
     --able-_overlay: transparent;
     --able-_shade: var(--able-well-sheen);
     position: relative;
@@ -62,25 +67,101 @@
 
   :is(.able-Checkbox-label, .able-Radio-label) {
     min-inline-size: 0;
-    padding-block: calc((var(--able-_row) - var(--able-text-body-line)) / 2);
+    padding-block: var(--able-_lift);
     font: var(--able-text-body);
     letter-spacing: var(--able-text-body-tracking);
   }
-  /* Help and errors line up with the label, not the box. */
+  /*
+   * Help and errors line up with the label, not the box. They end as far from the next option as a
+   * lone label does (its offset included), so every pair of options in a group is the same distance
+   * apart whether or not they have help.
+   */
   :is(.able-Checkbox, .able-Radio) > :is(.able-Field-description, .able-Field-error) {
     margin-block-start: calc(var(--able-space-xxs) - var(--able-_pad));
     padding-inline-start: calc(var(--able-_box) + var(--able-_gap));
-    padding-block-end: var(--able-_pad);
+    padding-block-end: calc(var(--able-_pad) + var(--able-_lift));
   }
-  .able-Checkbox[data-invalid]:has(> .able-Field-error) > .able-Field-description { display: none; }
+  /* With the box at the end the help stays and the error joins it: swapping them would move the box. */
+  .able-Checkbox[data-invalid]:not([data-control-position='end']):has(> .able-Field-error) > .able-Field-description { display: none; }
+
+  /* A tip follows the label on its first line, outside the pressable label. */
+  :is(.able-Checkbox-head, .able-Radio-head) { display: flex; align-items: flex-start; max-inline-size: 100%; }
+  :is(.able-Checkbox-tip, .able-Radio-tip) {
+    font: var(--able-text-body);
+    margin-block-start: calc(var(--able-_pad) + (var(--able-_row) - 1.25em) / 2);
+    margin-inline-start: max(var(--able-space-xs), calc((var(--able-hit-target) - 1.25em) / 2));
+  }
+
+  /* Control at the end ------------------------------------------------- */
+
+  /*
+   * Title and help at the start, the box at the far edge centred on both, and the whole row the
+   * target: for a column of settings. A grid of four columns (label, its tip, a flexible gap, the
+   * control). The pressable label spans the title and help rows as a subgrid so its box can centre on
+   * both; the help sits over it and lets presses through. Errors go below, outside the centring.
+   * Switch uses the same grid (Switch.css).
+   */
+  :is(.able-Checkbox, .able-Radio)[data-control-position='end'] {
+    display: grid;
+    grid-template-columns: minmax(auto, max-content) auto minmax(var(--able-space-md), 1fr) var(--able-_end-col, auto);
+    align-content: start;
+    /* The label's own offset moves out to the row, so help ends as far from the edge as a lone label does. */
+    padding-block: calc(var(--able-_pad) + var(--able-_lift));
+  }
+  :is(.able-Checkbox, .able-Radio)[data-control-position='end'] > :is(.able-Checkbox-button, .able-Radio-button) {
+    position: static;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-row: 1 / span 2;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+    gap: 0;
+    align-self: stretch;
+    min-block-size: 0;
+    max-inline-size: none;
+    padding-block: 0;
+  }
+  :is(.able-Checkbox, .able-Radio)[data-control-position='end'] > :is(.able-Checkbox-button, .able-Radio-button)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  :is(.able-Checkbox, .able-Radio)[data-control-position='end'] :is(.able-Checkbox-label, .able-Radio-label) { grid-area: 1 / 1; padding-block: 0; }
+  /* The box only claims a line of height, so a lone label is centred on it and help never waits for it. */
+  :is(.able-Checkbox, .able-Radio)[data-control-position='end'] :is(.able-Checkbox-box, .able-Radio-box) {
+    grid-column: 4;
+    grid-row: 1 / -1;
+    align-self: center;
+    justify-self: center;
+    margin-block: calc((var(--able-text-body-line) - var(--able-_box)) / 2);
+  }
+  :is(.able-Checkbox, .able-Radio)[data-control-position='end'] > :is(.able-Checkbox-tip, .able-Radio-tip) {
+    grid-area: 1 / 2;
+    align-self: start;
+    margin-block: calc((1lh - 1.25em) / 2);
+  }
+  :is(.able-Checkbox, .able-Radio)[data-control-position='end'] > :is(.able-Field-description, .able-Field-error) {
+    grid-column: 1 / 4;
+    margin-block-start: var(--able-space-xxs);
+    padding: 0;
+  }
+  :is(.able-Checkbox, .able-Radio)[data-control-position='end'] > .able-Field-description { grid-row: 2; pointer-events: none; }
+  /* Above the row's target, so pressing an error does not toggle the box. */
+  :is(.able-Checkbox, .able-Radio)[data-control-position='end'] > .able-Field-error { position: relative; grid-row: 3; }
+  /* On a card the card's padding is the row's; the pressable label claims no height of its own. */
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)[data-control-position='end'] > :is(.able-Checkbox-button, .able-Radio-button) { min-block-size: 0; }
 
   /* States shared by both ---------------------------------------------- */
 
   :is(.able-Checkbox-button, .able-Radio-button)[data-hovered] { --able-_overlay: var(--able-color-fill-hover); }
   :is(.able-Checkbox-button, .able-Radio-button)[data-pressed] { --able-_overlay: var(--able-color-fill-pressed); }
-  /* The press is a third of a button's travel in absolute terms: the box is small, so the ratio is larger. */
+  /*
+   * The press is measured in pixels, like a button's. The box is about half a
+   * button's height, so it gives half as far: each edge comes in by half the
+   * kit's press distance. `tan(atan2(a, b))` is a ÷ b as a plain number.
+   */
   :is(.able-Checkbox-button, .able-Radio-button)[data-pressed] :is(.able-Checkbox-box, .able-Radio-box) {
-    scale: calc(1 - (1 - var(--able-press-scale)) * 3);
+    scale: calc(1 - tan(atan2(var(--able-press-inset), var(--able-_box))));
     transition-duration: 0s, 0s, var(--able-duration-short);
   }
 
@@ -147,17 +228,32 @@
   /* Beside its options (a form's label column), the group label centres on the first option. */
   .able-ChoiceGroup { --able-_height: max(var(--able-hit-target), var(--able-text-body-line)); }
 
+  /*
+   * Rhythm. Every option ends where its text ends (help included, see above), so the gap between
+   * any two options is the same. Once any option has help showing, that gap steps up so help reads
+   * as belonging to its own label (`xxs` away) and options read as separate: at least `md` from one
+   * option's last line to the next label, counting the padding a reach kit already puts there.
+   */
+  .able-ChoiceGroup { --able-_step: var(--able-space-xs); }
+  .able-ChoiceGroup:has(> .able-ChoiceGroup-items > * > .able-Field-description:not(.able-visually-hidden)) {
+    --able-_step: max(var(--able-space-xs), calc(var(--able-space-md) - 2 * (var(--able-_pad) + var(--able-_lift))));
+  }
+
   .able-ChoiceGroup-items {
     display: flex;
     flex-direction: column;
-    gap: var(--able-space-xs);
+    gap: var(--able-_step);
     min-inline-size: 0;
   }
   /* The group's own help stands a little apart, so it is not read as belonging to the last option. */
   .able-ChoiceGroup > .able-ChoiceGroup-items ~ :is(.able-Field-description, .able-Field-error) { margin-block-start: var(--able-space-xs); }
+  /* At least as far from the last option as the options are from each other. */
+  .able-ChoiceGroup[data-variant='plain'] > .able-ChoiceGroup-items ~ :is(.able-Field-description, .able-Field-error) {
+    margin-block-start: max(var(--able-space-xs), calc(var(--able-_step) + var(--able-_pad) + var(--able-_lift) - var(--able-space-related)));
+  }
   .able-ChoiceGroup[data-orientation='horizontal'] .able-ChoiceGroup-items {
     flex-flow: row wrap;
-    gap: var(--able-space-xs) var(--able-space-xl);
+    gap: var(--able-_step) var(--able-space-xl);
   }
 
   /* Cards: each option is a bordered row and the whole row is the target. */
@@ -167,42 +263,67 @@
   .able-ChoiceGroup[data-variant='card'][data-orientation='horizontal'] :is(.able-Checkbox, .able-Radio) { flex: 1 1 0; }
   .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio) {
     --able-_pad: 0px;
-    padding: var(--able-space-md) var(--able-space-lg);
-    border: var(--able-stroke-regular) solid var(--able-color-border);
-    border-radius: min(var(--able-radius-control), var(--able-radius-large));
-    background-color: var(--able-color-control-background);
+    /* The card's edge, fill, selected ring and shadow: states set these, the layer below draws them. */
+    --able-_edge: var(--able-color-border);
+    --able-_fill: var(--able-color-control-background);
+    --able-_ring: 0 0 0 0 transparent;
     /* A raised piece in a kit with relief; the box inside it is the well. */
-    box-shadow: var(--able-shadow-piece);
+    --able-_cast: var(--able-shadow-piece);
+    isolation: isolate;
+    padding: var(--able-space-md) var(--able-space-lg);
+    /* Keeps the card's size; the visible edge belongs to the layer. */
+    border: var(--able-stroke-regular) solid transparent;
+    border-radius: min(var(--able-radius-control), var(--able-radius-large));
     outline: 0 solid transparent;
+  }
+  /*
+   * The card is painted on a layer behind its content. A press draws that
+   * layer in by the kit's press distance on every side; the card's box, its
+   * text and the pointer target stay where they are.
+   */
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: calc(var(--able-stroke-regular) * -1);
+    box-sizing: border-box;
+    border: var(--able-stroke-regular) solid var(--able-_edge);
+    border-radius: inherit;
+    background-color: var(--able-_fill);
+    box-shadow: var(--able-_ring), var(--able-_cast);
+    pointer-events: none;
     transition:
       border-color var(--able-duration-short) var(--able-ease),
       box-shadow var(--able-duration-short) var(--able-ease),
-      background-color var(--able-duration-short) var(--able-ease);
+      background-color var(--able-duration-short) var(--able-ease),
+      inset var(--able-duration-short) var(--able-ease-emphasis);
+  }
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio):has([data-pressed]):not([data-disabled], :has([data-readonly]))::before {
+    inset: calc(var(--able-press-inset) - var(--able-stroke-regular));
   }
   .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox-button, .able-Radio-button) {
     position: static;
     min-block-size: var(--able-_row);
     align-self: stretch;
   }
+  /* The whole card is the target. */
   .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox-button, .able-Radio-button)::after {
     content: '';
     position: absolute;
     inset: calc(var(--able-stroke-regular) * -1);
-    border-radius: min(var(--able-radius-control), var(--able-radius-large));
-    transition: box-shadow var(--able-duration-short) var(--able-ease);
   }
   .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox-label, .able-Radio-label) { font-weight: var(--able-control-weight); }
   .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio) > .able-Field-description { margin-block-start: var(--able-space-xxs); }
 
-  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio):has([data-hovered]) { border-color: var(--able-color-strong-border); }
-  /* Selected: the border doubles inward, drawn by the target overlay so the card's own shadow is left alone. */
-  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)[data-selected] { border-color: var(--able-color-accent); }
-  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox-button, .able-Radio-button)[data-selected]::after {
-    box-shadow: inset 0 0 0 calc(var(--able-stroke-regular) * 2) var(--able-color-accent);
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio):has([data-hovered]) { --able-_edge: var(--able-color-strong-border); }
+  /* Selected: the border doubles inward. */
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)[data-selected] {
+    --able-_edge: var(--able-color-accent);
+    --able-_ring: inset 0 0 0 var(--able-stroke-regular) var(--able-color-accent);
   }
-  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)[data-invalid] { border-color: var(--able-color-danger); }
-  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox-button, .able-Radio-button)[data-invalid][data-selected]::after {
-    box-shadow: inset 0 0 0 calc(var(--able-stroke-regular) * 2) var(--able-color-danger);
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)[data-invalid] { --able-_edge: var(--able-color-danger); }
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)[data-invalid][data-selected] {
+    --able-_ring: inset 0 0 0 var(--able-stroke-regular) var(--able-color-danger);
   }
   .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio):has([data-focus-visible]) {
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
@@ -210,11 +331,11 @@
   }
   .able-ChoiceGroup[data-variant='card'] [data-focus-visible] :is(.able-Checkbox-box, .able-Radio-box) { outline-width: 0; }
   .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)[data-disabled] {
-    border-color: var(--able-color-disabled-border);
-    background-color: var(--able-color-fill-disabled);
-    box-shadow: none;
+    --able-_edge: var(--able-color-disabled-border);
+    --able-_fill: var(--able-color-fill-disabled);
+    --able-_ring: 0 0 0 0 transparent;
+    --able-_cast: 0 0 0 0 transparent;
   }
-  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox-button, .able-Radio-button)[data-disabled]::after { box-shadow: none; }
 
   @media (forced-colors: active) {
     :is(.able-Checkbox-box, .able-Radio-box) { border-color: ButtonText; background-color: ButtonFace; background-image: none; forced-color-adjust: none; }
@@ -231,8 +352,8 @@
     :is(.able-Checkbox-button, .able-Radio-button)[data-disabled] :is(.able-Checkbox-box, .able-Radio-box),
     :is(.able-Checkbox-button, .able-Radio-button)[data-disabled]:is([data-selected], [data-indeterminate]) :is(.able-Checkbox-box, .able-Radio-box) { border-color: GrayText; background-color: ButtonFace; box-shadow: none; color: GrayText; }
     :is(.able-Checkbox-button, .able-Radio-button)[data-focus-visible] :is(.able-Checkbox-box, .able-Radio-box) { outline-color: Highlight; }
-    .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio) { border-color: ButtonText; }
-    .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)[data-selected] { border-color: Highlight; box-shadow: inset 0 0 0 1px Highlight; }
+    .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)::before { border-color: ButtonText; }
+    .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)[data-selected]::before { border-color: Highlight; box-shadow: inset 0 0 0 1px Highlight; }
     .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio):has([data-focus-visible]) { outline-color: Highlight; }
   }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, type ReactNode } from 'react';
+import { useContext, useEffect, useId, useState, type ReactNode } from 'react';
 import {
   Button as AriaButton,
   DatePicker as AriaDatePicker,
@@ -8,27 +8,33 @@ import {
   DateRangePicker as AriaDateRangePicker,
   DateRangePickerStateContext,
   Dialog as AriaDialog,
-  Group as AriaGroup,
+  useLocale,
   type DatePickerProps as AriaDatePickerProps,
   type DateRangePickerProps as AriaDateRangePickerProps,
   type DateValue,
   type TimeValue,
 } from 'react-aria-components';
-import { endOfMonth, getLocalTimeZone, isEqualDay, startOfMonth, startOfWeek, today, type CalendarDate } from '@internationalized/date';
+import {
+  endOfMonth, getLocalTimeZone, isEqualDay, now as nowIn, startOfMonth, startOfWeek, toCalendarDateTime, today, toZoned,
+  type CalendarDate, type ZonedDateTime,
+} from '@internationalized/date';
 import { Button } from '../button/Button';
-import { Calendar, RangeCalendar } from '../calendar/Calendar';
+import { Calendar, RangeCalendar, type CalendarProps } from '../calendar/Calendar';
+import { ComboBox } from '../combobox/ComboBox';
 import { TimeField } from '../date-field/DateField';
 import { DateSegments } from '../date-field/DateSegments';
-import { FieldFrame, type FieldProps } from '../field/Field';
+import { FieldControl, FieldFrame, type FieldProps } from '../field/Field';
 import { Icon } from '../icon/Icon';
+import { ListBoxItem } from '../listbox/ListBox';
+import { useLiveRegion } from '../live-region/useLiveRegion';
+import type { Strings } from '../messages/catalogue';
+import { MessagesProvider, useMessages } from '../messages/Messages';
 import { Popover } from '../popover/Popover';
 import { rx, type Size } from '../shared';
-import { ToggleButton, ToggleButtonGroup } from '../toggle-button/ToggleButton';
-
-export interface DateRangeValue {
-  start: DateValue;
-  end: DateValue;
-}
+import { DateTextInput } from './DateTextInput';
+import { PresetList } from './PresetList';
+import { describeRange, resolveRange, type DateRangeValue, type RelativeRange } from './range';
+import { allTimeZones, describeZone, zoneName } from './timeZone';
 
 export interface DatePreset<V> {
   label: string;
@@ -40,40 +46,33 @@ interface PickerLook extends FieldProps {
   size?: Size;
   /** How many months the calendar shows when there is room. */
   visibleMonths?: 1 | 2;
-  /** Month and year menus in the calendar's header, for dates far from today. */
-  showMonthYearPicker?: boolean;
+  /** How days that can be chosen stand out when `isDateUnavailable` says some cannot. See `Calendar`. */
+  availability?: CalendarProps<DateValue>['availability'];
   /** Names the list of presets for assistive technology. */
   presetsLabel?: string;
+  /** Words of your own for this picker. For a whole page, use a MessagesProvider. */
+  strings?: Strings<'datePicker'>;
 }
 
 const same = (a: DateValue | null | undefined, b: DateValue | null | undefined) => a != null && b != null && isEqualDay(a, b);
 
-/** Common values beside the calendar. One tab stop; arrow keys move, Enter applies and closes. */
+/** Works out each preset once per opening, and marks the one that matches the value. */
 function Presets<V>({ label, presets, isCurrent, isAllowed, onApply }: {
   label: string;
-  presets: DatePreset<V>[];
+  presets: { label: string; value: V | (() => V) }[];
   isCurrent: (value: V) => boolean;
   isAllowed: (value: V) => boolean;
   onApply: (value: V) => void;
 }) {
-  const resolved = presets.map((preset) => ({
-    label: preset.label,
-    value: typeof preset.value === 'function' ? (preset.value as () => V)() : preset.value,
-  }));
-  const current = resolved.findIndex(({ value }) => isCurrent(value));
+  const values = presets.map(({ value }) => (typeof value === 'function' ? (value as () => V)() : value));
+  const current = values.findIndex(isCurrent);
   return (
-    <ToggleButtonGroup
+    <PresetList
       aria-label={label}
-      className="able-DatePicker-presets"
-      variant="ghost"
-      orientation="vertical"
-      selectionMode="single"
-      selectedKeys={current < 0 ? [] : [current]}
-    >
-      {resolved.map(({ label: text, value }, index) => (
-        <ToggleButton key={text} id={index} isDisabled={!isAllowed(value)} onPress={() => onApply(value)}>{text}</ToggleButton>
-      ))}
-    </ToggleButtonGroup>
+      items={presets.map((preset, index) => ({ id: index, label: preset.label, isDisabled: !isAllowed(values[index]!) }))}
+      current={current < 0 ? null : current}
+      onAction={(index) => onApply(values[index as number]!)}
+    />
   );
 }
 
@@ -83,10 +82,11 @@ function Trigger() {
 
 /** Times of day, when the value has one, and a way out that does not depend on Escape. */
 function TimeRow({ children, onDone }: { children: ReactNode; onDone: () => void }) {
+  const m = useMessages('datePicker');
   return (
     <div className="able-DatePicker-times">
       {children}
-      <Button variant="soft" onPress={onDone}>Done</Button>
+      <Button variant="soft" onPress={onDone}>{m.done}</Button>
     </div>
   );
 }
@@ -94,15 +94,71 @@ function TimeRow({ children, onDone }: { children: ReactNode; onDone: () => void
 export interface DatePickerProps<T extends DateValue> extends Omit<AriaDatePickerProps<T>, 'children'>, PickerLook {
   /** Shortcuts offered beside the calendar, such as Today or Next Monday. */
   presets?: DatePreset<DateValue>[];
+  /**
+   * How a date is typed. `segments` (the default) gives each part its own
+   * place, so there is no format to know. `text` is one free field that reads
+   * what people write, "12/3", "3 Mar", "tomorrow", "next fri", and shows how
+   * it read it before using it.
+   */
+  entry?: 'segments' | 'text';
+  /** Example shown in an empty `text` field. */
+  placeholder?: string;
+  /**
+   * The zone a date and time are in until the value says otherwise. The zone
+   * is stated under the field. Needs a `granularity` with a time; the value is
+   * then a `ZonedDateTime`.
+   */
+  timeZone?: string;
+  /** Let people choose the zone: `true` for every zone, or a list of IANA names. Changing it keeps the time on the clock. */
+  timeZones?: boolean | string[];
 }
 
-function DatePanel({ presets, presetsLabel = 'Suggested dates', visibleMonths, showMonthYearPicker, limits, size }: Pick<DatePickerProps<DateValue>, 'presets' | 'presetsLabel' | 'visibleMonths' | 'showMonthYearPicker' | 'size'> & { limits: Limits }) {
+/** Which zone the value is in, and what that is on the reader's own clock. Two lines always, so nothing below moves. */
+function ZoneStatement({ id, zone, onZone }: { id: string; zone: string; onZone: (zone: string) => void }) {
   const state = useContext(DatePickerStateContext)!;
+  const { locale } = useLocale();
+  const value = state.value && 'timeZone' in state.value ? (state.value as ZonedDateTime) : null;
+  const own = value?.timeZone;
+  useEffect(() => { if (own && own !== zone) onZone(own); }, [own, zone, onZone]);
+  const { name, note } = describeZone(own ?? zone, value, locale, useMessages('datePicker'));
+  return (
+    <p id={id} className="able-DatePicker-zone">
+      <span>{name}</span>
+      <span>{note}</span>
+    </p>
+  );
+}
+
+function ZonePicker({ zones, zone, size, onZone }: { zones: boolean | string[]; zone: string; size?: Size; onZone: (zone: string) => void }) {
+  const state = useContext(DatePickerStateContext)!;
+  const { locale } = useLocale();
+  const m = useMessages('datePicker');
+  const at = state.value ? state.value.toDate(zone) : new Date();
+  const [items] = useState(() => (Array.isArray(zones) ? zones : allTimeZones()).map((id) => zoneName(id, at, locale)));
+  return (
+    <ComboBox
+      label={m.timeZone}
+      size={size}
+      className="able-DatePicker-zonePicker"
+      defaultItems={items}
+      value={zone}
+      menuTrigger="focus"
+      noMatchesState={m.noZone}
+      onChange={(key) => key != null && onZone(String(key))}
+    >
+      {(item) => <ListBoxItem id={item.id} textValue={`${item.city}, ${item.offset}`} description={item.region || undefined}>{`${item.city}, ${item.offset}`}</ListBoxItem>}
+    </ComboBox>
+  );
+}
+
+function DatePanel({ presets, presetsLabel, visibleMonths, availability, limits, size, zonePicker }: Pick<DatePickerProps<DateValue>, 'presets' | 'presetsLabel' | 'visibleMonths' | 'availability' | 'size'> & { limits: Limits; zonePicker?: ReactNode }) {
+  const state = useContext(DatePickerStateContext)!;
+  const m = useMessages('datePicker');
   return (
     <div className="able-DatePicker-panel">
       {presets && presets.length > 0 && (
         <Presets
-          label={presetsLabel}
+          label={presetsLabel ?? m.suggestedDates}
           presets={presets}
           isCurrent={(value) => same(state.dateValue, value)}
           isAllowed={(value) => allowed(value, limits)}
@@ -113,10 +169,11 @@ function DatePanel({ presets, presetsLabel = 'Suggested dates', visibleMonths, s
         />
       )}
       <div className="able-DatePicker-calendar">
-        <Calendar visibleMonths={visibleMonths} showMonthYearPicker={showMonthYearPicker} />
+        <Calendar visibleMonths={visibleMonths} availability={availability} isDateUnavailable={limits.isDateUnavailable} />
         {state.hasTime && (
           <TimeRow onDone={() => state.setOpen(false)}>
-            <TimeField label="Time" size={size} granularity={state.granularity === 'day' ? undefined : state.granularity} value={state.timeValue as TimeValue | null} onChange={(value) => value && state.setTimeValue(value)} />
+            {zonePicker}
+            <TimeField label={m.time} size={size} hideTimeZone={zonePicker != null} granularity={state.granularity === 'day' ? undefined : state.granularity} value={state.timeValue as TimeValue | null} onChange={(value) => value && state.setTimeValue(value)} />
           </TimeRow>
         )}
       </div>
@@ -137,31 +194,91 @@ function allowed(date: DateValue, { minValue, maxValue, isDateUnavailable }: Lim
 }
 
 /**
- * A date you can type or pick. The field is a DateField; the button, or
- * Alt + Down, opens a Calendar. Choosing a day closes it and returns focus
- * to the button. Set `granularity="minute"` to take a time as well.
+ * A date you can type or pick. The field is a DateField, or with
+ * `entry="text"` one free text field; the button, or Alt + Down, opens a
+ * Calendar. Choosing a day closes it and returns focus to the button. Set
+ * `granularity="minute"` to take a time as well, and `timeZone` or
+ * `timeZones` when people in different places will read it.
  *
  * The calendar is a convenience. Everything it can do can be typed.
  */
 export function DatePicker<T extends DateValue>({
   label, description, errorMessage, necessityIndicator,
-  size = 'regular', presets, presetsLabel, visibleMonths = 1, showMonthYearPicker,
+  size = 'regular', presets, presetsLabel, visibleMonths = 1, availability,
+  entry = 'segments', placeholder, timeZone, timeZones, name, autoComplete, autoFocus, strings,
   // Two digits always, so nothing shifts as a date is typed.
   shouldForceLeadingZeros = true, className, ...rest
 }: DatePickerProps<T>) {
+  const id = useId();
+  const hasTime = rest.granularity != null && rest.granularity !== 'day';
+  const hasZone = hasTime && (timeZone != null || !!timeZones);
+  const initial = rest.value ?? rest.defaultValue;
+  const [zone, setZone] = useState(() => (initial && 'timeZone' in initial ? (initial as ZonedDateTime).timeZone : timeZone ?? getLocalTimeZone()));
+  const [problem, setProblem] = useState<string | null>(null);
+  const [live, announce] = useLiveRegion();
+  const { locale } = useLocale();
+  const m = useMessages('datePicker', strings);
+  const isText = entry === 'text';
+
   return (
-    <AriaDatePicker {...rest} shouldForceLeadingZeros={shouldForceLeadingZeros} className={rx('able-Field able-DatePicker', className)} data-size={size}>
-      <FieldFrame label={label} description={description} errorMessage={errorMessage} necessityIndicator={necessityIndicator} isRequired={rest.isRequired}>
-        <AriaGroup className="able-Field-control able-DatePicker-control">
-          <DateSegments className="able-DateInput able-DatePicker-input" />
-          <Trigger />
-        </AriaGroup>
-      </FieldFrame>
-      <Popover offset={6} className="able-DatePicker-popover">
-        <AriaDialog className="able-DatePicker-dialog">
-          <DatePanel presets={presets} presetsLabel={presetsLabel} visibleMonths={visibleMonths} showMonthYearPicker={showMonthYearPicker} limits={rest} size={size} />
-        </AriaDialog>
-      </Popover>
+    <AriaDatePicker
+      // With a time to set as well, choosing the day is only the first half.
+      shouldCloseOnSelect={!hasTime}
+      {...rest}
+      // An empty field has to know its zone before it has a value.
+      placeholderValue={rest.placeholderValue ?? (hasZone ? (nowIn(zone).set({ hour: 9, minute: 0, second: 0, millisecond: 0 }) as unknown as T) : undefined)}
+      // Stated in full under the field, where its length cannot push the parts about.
+      hideTimeZone={hasZone || rest.hideTimeZone}
+      // The text field submits for itself.
+      name={isText ? undefined : name}
+      autoComplete={isText ? undefined : autoComplete}
+      autoFocus={isText ? undefined : autoFocus}
+      isInvalid={problem != null || rest.isInvalid}
+      aria-describedby={[rest['aria-describedby'], hasZone && `${id}-zone`].filter(Boolean).join(' ') || undefined}
+      shouldForceLeadingZeros={shouldForceLeadingZeros}
+      className={rx('able-Field able-DatePicker', className)}
+      data-size={size}
+    >
+      {({ state }) => {
+        const changeZone = (next: string) => {
+          setZone(next);
+          // The time on the clock is what was meant. The instant moves with the zone.
+          const value = state.value ? toZoned(toCalendarDateTime(state.value as DateValue), next) : null;
+          if (value) state.setValue(value);
+          const { name: said, note } = describeZone(next, value, locale, m);
+          announce(`${said}. ${note}`);
+        };
+        return (
+          <MessagesProvider messages={strings && { datePicker: strings }}>
+            <FieldFrame label={label} description={description} errorMessage={problem ?? errorMessage} necessityIndicator={necessityIndicator} isRequired={rest.isRequired}>
+              <FieldControl className="able-DatePicker-control">
+                {isText
+                  ? (
+                    <DateTextInput
+                      name={name} placeholder={placeholder} autoFocus={autoFocus} aria-label={rest['aria-label']}
+                      describedBy={hasZone ? `${id}-zone` : undefined}
+                      isRequired={rest.isRequired} isDisabled={rest.isDisabled} isReadOnly={rest.isReadOnly} isInvalid={problem != null || rest.isInvalid}
+                      minValue={rest.minValue} maxValue={rest.maxValue} timeZone={hasZone ? zone : undefined}
+                      onProblem={setProblem}
+                    />
+                  )
+                  : <DateSegments className="able-DateInput able-DatePicker-input" />}
+                <Trigger />
+              </FieldControl>
+            </FieldFrame>
+            {hasZone && <ZoneStatement id={`${id}-zone`} zone={zone} onZone={setZone} />}
+            {live}
+            <Popover offset={6} className="able-DatePicker-popover">
+              <AriaDialog className="able-DatePicker-dialog">
+                <DatePanel
+                  presets={presets} presetsLabel={presetsLabel} visibleMonths={visibleMonths} availability={availability} limits={rest} size={size}
+                  zonePicker={hasZone && timeZones ? <ZonePicker zones={timeZones} zone={zone} size={size} onZone={changeZone} /> : undefined}
+                />
+              </AriaDialog>
+            </Popover>
+          </MessagesProvider>
+        );
+      }}
     </AriaDatePicker>
   );
 }
@@ -169,19 +286,29 @@ export function DatePicker<T extends DateValue>({
 export interface DateRangePickerProps<T extends DateValue> extends Omit<AriaDateRangePickerProps<T>, 'children' | 'isDateUnavailable'>, PickerLook {
   /** Days that cannot be part of a range. Receives the first day while the second is being chosen. */
   isDateUnavailable?: AriaDateRangePickerProps<T>['isDateUnavailable'];
-  /** Shortcuts offered beside the calendar. See `rangePresets` for the common ones. */
-  presets?: DatePreset<DateRangeValue>[];
+  /**
+   * Shortcuts offered beside the calendar: two dates, a function that returns
+   * them (see `rangePresets`), or a relative range such as
+   * `{ type: 'rolling', direction: 'last', count: 7, unit: 'day' }`, which needs no label.
+   * The value is always two dates; to keep "last 7 days" as such, use a DateRangeFilter.
+   */
+  presets?: (DatePreset<DateRangeValue> | { label?: string; value: RelativeRange })[];
 }
 
-function RangePanel({ presets, presetsLabel = 'Suggested ranges', visibleMonths, showMonthYearPicker, limits, size }: Pick<DateRangePickerProps<DateValue>, 'presets' | 'presetsLabel' | 'visibleMonths' | 'showMonthYearPicker' | 'size'> & { limits: Limits }) {
+function RangePanel({ presets, presetsLabel, visibleMonths, availability, isDateUnavailable, limits, size }: Pick<DateRangePickerProps<DateValue>, 'presets' | 'presetsLabel' | 'visibleMonths' | 'availability' | 'isDateUnavailable' | 'size'> & { limits: Limits }) {
   const state = useContext(DateRangePickerStateContext)!;
+  const { locale } = useLocale();
+  const m = useMessages('datePicker');
+  const names = useMessages('dateRange');
   const granularity = state.granularity === 'day' ? undefined : state.granularity;
   return (
     <div className="able-DatePicker-panel">
       {presets && presets.length > 0 && (
         <Presets
-          label={presetsLabel}
-          presets={presets}
+          label={presetsLabel ?? m.suggestedRanges}
+          presets={presets.map(({ label, value }) => (typeof value === 'object' && 'type' in value
+            ? { label: label ?? describeRange(value, locale, names), value: () => resolveRange(value, { locale }) as DateRangeValue }
+            : { label: label!, value }))}
           isCurrent={(value) => same(state.dateRange?.start, value.start) && same(state.dateRange?.end, value.end)}
           isAllowed={(value) => allowed(value.start, limits) && allowed(value.end, limits)}
           onApply={(value) => {
@@ -191,11 +318,11 @@ function RangePanel({ presets, presetsLabel = 'Suggested ranges', visibleMonths,
         />
       )}
       <div className="able-DatePicker-calendar">
-        <RangeCalendar visibleMonths={visibleMonths} showMonthYearPicker={showMonthYearPicker} />
+        <RangeCalendar visibleMonths={visibleMonths} availability={availability} isDateUnavailable={isDateUnavailable} />
         {state.hasTime && (
           <TimeRow onDone={() => state.setOpen(false)}>
-            <TimeField label="From" size={size} granularity={granularity} value={state.timeRange?.start ?? null} onChange={(value) => value && state.setTime('start', value)} />
-            <TimeField label="To" size={size} granularity={granularity} value={state.timeRange?.end ?? null} onChange={(value) => value && state.setTime('end', value)} />
+            <TimeField label={m.from} size={size} granularity={granularity} value={state.timeRange?.start ?? null} onChange={(value) => value && state.setTime('start', value)} />
+            <TimeField label={m.to} size={size} granularity={granularity} value={state.timeRange?.end ?? null} onChange={(value) => value && state.setTime('end', value)} />
           </TimeRow>
         )}
       </div>
@@ -212,29 +339,31 @@ function RangePanel({ presets, presetsLabel = 'Suggested ranges', visibleMonths,
  */
 export function DateRangePicker<T extends DateValue>({
   label, description, errorMessage, necessityIndicator,
-  size = 'regular', presets, presetsLabel, visibleMonths = 2, showMonthYearPicker,
+  size = 'regular', presets, presetsLabel, visibleMonths = 2, availability, strings,
   // Two digits always, so nothing shifts as a date is typed.
   shouldForceLeadingZeros = true, className, ...rest
 }: DateRangePickerProps<T>) {
   return (
-    <AriaDateRangePicker {...rest} shouldForceLeadingZeros={shouldForceLeadingZeros} className={rx('able-Field able-DatePicker able-DateRangePicker', className)} data-size={size}>
+    <AriaDateRangePicker shouldCloseOnSelect={rest.granularity == null || rest.granularity === 'day'} {...rest} shouldForceLeadingZeros={shouldForceLeadingZeros} className={rx('able-Field able-DatePicker able-DateRangePicker', className)} data-size={size}>
       <FieldFrame label={label} description={description} errorMessage={errorMessage} necessityIndicator={necessityIndicator} isRequired={rest.isRequired}>
-        <AriaGroup className="able-Field-control able-DatePicker-control">
+        <FieldControl className="able-DatePicker-control">
           <div className="able-DateRangePicker-inputs">
             <DateSegments slot="start" className="able-DateInput" />
             <span className="able-DateRangePicker-dash" aria-hidden="true">–</span>
             <DateSegments slot="end" className="able-DateInput" />
           </div>
           <Trigger />
-        </AriaGroup>
+        </FieldControl>
       </FieldFrame>
       <Popover offset={6} className="able-DatePicker-popover">
         <AriaDialog className="able-DatePicker-dialog">
+          <MessagesProvider messages={strings && { datePicker: strings }}>
           <RangePanel
             presets={presets}
             presetsLabel={presetsLabel}
             visibleMonths={visibleMonths}
-            showMonthYearPicker={showMonthYearPicker}
+            availability={availability}
+            isDateUnavailable={rest.isDateUnavailable as DateRangePickerProps<DateValue>['isDateUnavailable']}
             limits={{
               minValue: rest.minValue,
               maxValue: rest.maxValue,
@@ -242,6 +371,7 @@ export function DateRangePicker<T extends DateValue>({
             }}
             size={size}
           />
+          </MessagesProvider>
         </AriaDialog>
       </Popover>
     </AriaDateRangePicker>

@@ -87,7 +87,7 @@ function Palette() {
   }, [commands]);
   const isOpen = query.get('find') === '1';
   return (
-    <CommandPalette className="ws-Palette" commands={commands} search={search} isOpen={isOpen}
+    <CommandPalette trigger shortcut className="ws-Palette" commands={commands} search={search} isOpen={isOpen}
       onOpenChange={(open) => setQuery({ find: open ? '1' : null }, { replace: true })}
       onSelect={({ id }) => {
         if (id === 'language') setPrefs({ language: language === 'technical' ? 'friendly' : 'technical' });

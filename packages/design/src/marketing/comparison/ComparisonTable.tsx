@@ -7,6 +7,8 @@ import { Icon } from '../../react/icon/Icon';
 import { ListBoxItem } from '../../react/listbox/ListBox';
 import { Segment, SegmentedControl } from '../../react/segmented-control/SegmentedControl';
 import { Select } from '../../react/select/Select';
+import { useMessages } from '../../react/messages/Messages';
+import type { Strings } from '../../react/messages/catalogue';
 import { cx } from '../../react/shared';
 import { Text } from '../../react/text/Text';
 import type { SectionHeading } from '../feature-grid/FeatureGrid';
@@ -61,16 +63,11 @@ export interface ComparisonTableProps extends Omit<SectionProps, 'title' | 'chil
   onPlanChange?: (id: string) => void;
   /** How far from the top the plan names stick: the height of whatever is pinned above. Defaults to a `SiteHeader`. */
   stickyOffset?: string;
-  labels?: Partial<typeof words>;
+  /** Your own words for this table. */
+  labels?: Strings<'comparisonTable'>;
+  /** Translate what this one says itself. For a whole app, pass `messages` to the `DesignProvider`. */
+  strings?: Strings<'comparisonTable'>;
 }
-
-const words = {
-  feature: 'Feature',
-  included: 'Included',
-  notIncluded: 'Not included',
-  /** Names the control that switches plans in the one-plan layout. */
-  switcher: 'Plan to show',
-};
 
 /**
  * Every feature against every plan, for the reader who has narrowed it down
@@ -85,10 +82,10 @@ const words = {
  * each feature.
  */
 export function ComparisonTable({
-  overline, index, title, lead, align, plans, groups, caption, period = 'yearly', currency = 'USD', defaultPlan, onPlanChange, stickyOffset, labels, className, style, ...rest
+  overline, index, title, lead, align, plans, groups, caption, period = 'yearly', currency = 'USD', defaultPlan, onPlanChange, stickyOffset, labels, strings, className, style, ...rest
 }: ComparisonTableProps) {
   const titleId = useId();
-  const text = { ...words, ...labels };
+  const text = { ...useMessages('comparisonTable', strings), ...labels };
   const price = usePrice(currency);
   const [chosen, setChosen] = useState(defaultPlan ?? (plans.find((plan) => plan.featured) ?? plans[0])?.id);
   const shown = plans.some((plan) => plan.id === chosen) ? chosen : plans[0]?.id;

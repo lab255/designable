@@ -1,13 +1,16 @@
 'use client';
 
+import { useMessages } from '../../react/messages/Messages';
+import type { Strings } from '../../react/messages/catalogue';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '../../react/icon/Icon';
-import { Button } from 'react-aria-components';
+import { Button, useLocale } from 'react-aria-components';
 import { cx } from '../../react/shared';
 import type { PanelProps } from '../shared';
 import { useArming } from '../useArming';
 
 export interface HoldToConfirmProps extends PanelProps {
+  strings?: Strings<'holdToConfirm'>;
   label: string;
   onConfirm: () => void;
   /** Minimum continuous press in milliseconds. */
@@ -20,14 +23,17 @@ export interface HoldToConfirmProps extends PanelProps {
 /** Hold with a pointer, Space or Enter until full, then release. A short keyboard or
  * assistive activation offers a separate confirmation key for users who cannot sustain a press. */
 export function HoldToConfirm({ label, onConfirm, holdMs = 1500, variant = 'outline', isDisabled, className,
-  onKeyDown, onBlur, ...rest }: HoldToConfirmProps) {
+  onKeyDown, onBlur, strings, ...rest }: HoldToConfirmProps) {
+  const m = useMessages('holdToConfirm', strings);
+  const { locale } = useLocale();
   const disabled = !!isDisabled || !Number.isFinite(holdMs) || holdMs <= 0;
   const id = useId();
   const started = useRef<number | null>(null);
   const release = useRef<'cancelled' | 'short' | 'complete'>('cancelled');
   const frame = useRef(0);
   const [progress, setProgress] = useState(0);
-  const { armed, arm, cancel, act, primary, action } = useArming(label, 10000, disabled);
+  const confirmationSeconds = 10;
+  const { armed, arm, cancel, act, primary, action } = useArming(label, confirmationSeconds * 1000, disabled);
   const abort = useCallback(() => {
     cancelAnimationFrame(frame.current);
     started.current = null;
@@ -87,13 +93,13 @@ export function HoldToConfirm({ label, onConfirm, holdMs = 1500, variant = 'outl
           <circle cx="16" cy="16" r="14" pathLength="100" strokeDasharray={progress + ' 100'} />
           <path d="M16 8l6 2.5V15q0 6-6 9-6-3-6-9v-4.5Z" />
         </svg>
-        {armed ? 'Cancel' : 'Hold to ' + label}
+        {armed ? m.cancel : m.hold(label)}
       </Button>
       {armed && <Button ref={action} className="able-MachineKey" data-variant="solid"
-        onPress={() => act(onConfirm)}>Confirm {label}</Button>}
+        onPress={() => act(onConfirm)}>{m.confirm(label)}</Button>}
       <span id={id} role="status" className="able-MachineNote">
-        {armed ? 'Tab to confirm within 10 s or Escape to cancel' : progress === 100 ? 'Release to confirm'
-          : <>Hold {holdMs / 1000} s<span className="able-HoldToConfirm-hint"> · Enter, then Tab to confirm</span></>}
+        {armed ? m.armed(confirmationSeconds, locale) : progress === 100 ? m.release
+          : <>{m.duration(holdMs / 1000, locale)}<span className="able-HoldToConfirm-hint"> · {m.keyboard}</span></>}
       </span>
     </div>
   );

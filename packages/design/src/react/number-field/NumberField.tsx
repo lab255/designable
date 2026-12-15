@@ -3,12 +3,11 @@
 import type { ReactNode } from 'react';
 import {
   Button as AriaButton,
-  Group as AriaGroup,
   Input as AriaInput,
   NumberField as AriaNumberField,
   type NumberFieldProps as AriaNumberFieldProps,
 } from 'react-aria-components';
-import { FieldFrame, type FieldProps } from '../field/Field';
+import { FieldControl, FieldFrame, type FieldProps } from '../field/Field';
 import { Icon } from '../icon/Icon';
 import { rx, type Size } from '../shared';
 
@@ -35,6 +34,7 @@ export function NumberField({
   description,
   errorMessage,
   necessityIndicator,
+  descriptionDisplay,
   placeholder,
   size = 'regular',
   prefix,
@@ -44,8 +44,8 @@ export function NumberField({
 }: NumberFieldProps) {
   return (
     <AriaNumberField {...rest} className={rx('able-Field able-NumberField', className)} data-size={size}>
-      <FieldFrame label={label} description={description} errorMessage={errorMessage} necessityIndicator={necessityIndicator} isRequired={rest.isRequired}>
-        <AriaGroup className="able-Field-control able-NumberField-control" data-stepper={hideStepper ? undefined : ''}>
+      <FieldFrame label={label} description={description} errorMessage={errorMessage} necessityIndicator={necessityIndicator} descriptionDisplay={descriptionDisplay} isRequired={rest.isRequired}>
+        <FieldControl className="able-NumberField-control" data-stepper={hideStepper ? undefined : ''}>
           {prefix != null && <span className="able-Field-adornment" data-slot="prefix">{prefix}</span>}
           <AriaInput className="able-Field-input able-NumberField-input" placeholder={placeholder} />
           {!hideStepper && (
@@ -54,7 +54,7 @@ export function NumberField({
               <AriaButton slot="increment" className="able-NumberField-step"><Icon name="add" size="small" /></AriaButton>
             </span>
           )}
-        </AriaGroup>
+        </FieldControl>
       </FieldFrame>
     </AriaNumberField>
   );

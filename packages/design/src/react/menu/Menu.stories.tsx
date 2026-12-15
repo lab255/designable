@@ -92,13 +92,24 @@ export const OpenMultiple: Story = {
     <MenuTrigger>
       <Button>Visible columns</Button>
       <Popover>
-        <Menu aria-label="Visible columns" selectionMode="multiple" defaultSelectedKeys={['date']}>
+        <Menu aria-label="Visible columns" selectionMode="multiple" defaultSelectedKeys={['date', 'owner']}>
           <MenuItem id="date">Last edited</MenuItem>
-          <MenuItem id="name">Owner</MenuItem>
+          <MenuItem id="owner">Owner</MenuItem>
+          <MenuItem id="status">Status</MenuItem>
         </Menu>
       </Popover>
     </MenuTrigger>
   ),
+  play: async ({ globals }) => {
+    if (globals.kits === 'all') return;
+    const page = within(document.body);
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    await page.findByRole('menu', { name: 'Visible columns' });
+    await userEvent.keyboard('{End}');
+    await waitFor(() => expect(page.getByRole('menuitemcheckbox', { name: 'Status' })).toHaveFocus());
+    await expect(page.getAllByRole('menuitemcheckbox', { checked: true })).toHaveLength(2);
+  },
 };
 
 export const OpenSubmenu: Story = {

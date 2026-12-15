@@ -1,6 +1,9 @@
+'use client';
+
+import { useMessages } from '../../react/messages/Messages';
+import type { Strings } from '../../react/messages/catalogue';
 import type { ComponentPropsWithRef } from 'react';
 import { cx } from '../../react/shared';
-import { title } from '../shared';
 
 const symbols = {
   running: 'M12 22a10 10 0 1 0 0-20 10 10 0 1 0 0 20z M10 8l6 4-6 4z',
@@ -12,16 +15,18 @@ const symbols = {
 };
 export type MachineState = keyof typeof symbols;
 export interface StatusIndicatorProps extends Omit<ComponentPropsWithRef<'span'>, 'children'> {
+  strings?: Strings<'machineStatus'>;
   state: MachineState;
   label?: string;
 }
 
 /** A labelled state lamp. The outline and inner mark remain distinct without colour. */
-export function StatusIndicator({ state, label = title(state), className, ...rest }: StatusIndicatorProps) {
+export function StatusIndicator({ state, label, className, strings, ...rest }: StatusIndicatorProps) {
+  const m = useMessages('machineStatus', strings);
   return (
     <span role="status" aria-atomic="true" aria-live="polite" {...rest} className={cx('able-StatusIndicator', className)} data-state={state}>
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d={symbols[state]} /></svg>
-      {label}
+      {label ?? m[state]}
     </span>
   );
 }

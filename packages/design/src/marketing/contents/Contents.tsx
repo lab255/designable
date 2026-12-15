@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef, useState, type ComponentPropsWithRef } from 'react';
 import { Button, Link } from 'react-aria-components';
 import { Icon } from '../../react/icon/Icon';
+import { useMessages } from '../../react/messages/Messages';
+import type { Strings } from '../../react/messages/catalogue';
 import { cx } from '../../react/shared';
 import { useMergedRef } from '../shared';
 import { useScrollSpy } from './useScrollSpy';
@@ -20,6 +22,8 @@ export interface ContentsProps extends Omit<ComponentPropsWithRef<'nav'>, 'child
   items: readonly ContentsItem[];
   /** The list's title and the landmark's name. */
   label?: string;
+  /** Translate what this one says itself. For a whole app, pass `messages` to the `DesignProvider`. */
+  strings?: Strings<'contents'>;
 }
 
 /**
@@ -28,7 +32,9 @@ export interface ContentsProps extends Omit<ComponentPropsWithRef<'nav'>, 'child
  * while it does. Where there is no room beside the writing it folds into
  * one line that opens on request, and closes once you have chosen.
  */
-export function Contents({ items, label = 'On this page', className, ref, ...rest }: ContentsProps) {
+export function Contents({ items, label: ownLabel, strings, className, ref, ...rest }: ContentsProps) {
+  const m = useMessages('contents', strings);
+  const label = ownLabel ?? m.label;
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [current, choose] = useScrollSpy(items.map((item) => item.id));

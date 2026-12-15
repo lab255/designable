@@ -1,9 +1,13 @@
+'use client';
+import { useMessages } from '../messages/Messages';
+import type { Strings } from '../messages/catalogue';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { Surface } from '../surface/Surface';
 import { Text } from '../text/Text';
 import { Stack, Inline } from '../layout/Layout';
 import { cx } from '../shared';
 export interface StatCardProps extends ComponentPropsWithRef<'div'> {
+  strings?: Strings<'statCard'>;
   label: string;
   value: ReactNode;
   unit?: string;
@@ -11,7 +15,8 @@ export interface StatCardProps extends ComponentPropsWithRef<'div'> {
   sparkline?: ReactNode;
 }
 /** One measure with a comparison period. Direction describes change independently of whether it is desirable. */
-export function StatCard({ label, value, unit, delta, sparkline, className, ...rest }: StatCardProps) {
+export function StatCard({ label, value, unit, delta, sparkline, className, strings, ...rest }: StatCardProps) {
+  const m = useMessages('statCard', strings);
   return (
     <Surface {...rest} className={cx('able-StatCard', className)}>
       <Stack gap="sm">
@@ -30,8 +35,8 @@ export function StatCard({ label, value, unit, delta, sparkline, className, ...r
         </Inline>
         {delta && (
           <Text role="footnote" numeric>
-            <span aria-hidden>{{ up: '↑', down: '↓', steady: '→' }[delta.direction]}</span>{' '}
-            {{ up: 'Up', down: 'Down', steady: 'Steady' }[delta.direction]} {delta.label}
+            <span aria-hidden>{{ up: '↑', down: '↓', steady: '→' }[delta.direction]}</span> {m[delta.direction]}{' '}
+            {delta.label}
           </Text>
         )}
         {sparkline}

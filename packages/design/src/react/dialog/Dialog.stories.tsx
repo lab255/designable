@@ -2,11 +2,19 @@
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within, waitFor } from 'storybook/test';
+import { useRef, useState } from 'react';
+import { Heading, Text } from '../text/Text';
+import { Stack } from '../layout/Layout';
 import { Button } from '../button/Button';
 import { TextField } from '../field/TextField';
 import { Dialog, DialogTrigger } from '../overlays';
 
-export default { title: 'Components/Dialog', component: Dialog } satisfies Meta<typeof Dialog>;
+export default {
+  title: 'Components/Dialog',
+  component: Dialog,
+  parameters: { layout: 'fullscreen' },
+  decorators: [Story => <div style={{ display: 'grid', placeItems: 'center', minBlockSize: '100dvh' }}><Story /></div>],
+} satisfies Meta<typeof Dialog>;
 type Story = StoryObj<typeof Dialog>;
 
 export const Default: Story = {
@@ -39,7 +47,10 @@ export const Keyboard: Story = {
     await expect(trigger).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     const dialog = await within(document.body).findByRole('dialog', { name: 'Rename project' });
-    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Save' })).toHaveFocus());
+    const input = within(dialog).getByRole('textbox', { name: 'Project name' });
+    await waitFor(() => expect(input).toHaveFocus());
+    await userEvent.keyboard('{End} East');
+    await expect(input).toHaveValue('North Pier East');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(trigger).toHaveFocus());
   },
@@ -49,11 +60,179 @@ export const Keyboard: Story = {
 export const Open: Story = {
   ...Default,
   tags: ['!autodocs'],
-  parameters: { layout: 'fullscreen' },
-  decorators: [Story => <div style={{ display: 'grid', placeItems: 'center', minBlockSize: '100dvh' }}><Story /></div>],
   play: async ({ globals }) => {
     if (globals.kits === 'all') return;
     await userEvent.tab();
     await userEvent.keyboard('{Enter}');
+    const field = await within(document.body).findByRole('textbox', { name: 'Project name' });
+    await waitFor(() => expect(field).toHaveFocus());
+  },
+};
+
+async function openTask(title: string) {
+  await userEvent.tab();
+  await userEvent.keyboard('{Enter}');
+  return within(document.body).findByRole('dialog', { name: title });
+}
+
+/** A specific field can request focus, including when a default action is present. */
+export const AutoFocus: Story = {
+  render: () => (
+    <DialogTrigger>
+      <Button>Edit delivery</Button>
+      <Dialog title="Edit delivery" actions={[{ role: 'cancel', label: 'Cancel' }, { role: 'default', label: 'Save' }]}>
+        <TextField label="Recipient" defaultValue="Ari Wells" />
+        <TextField label="Delivery note" autoFocus placeholder="Leave with reception" />
+      </Dialog>
+    </DialogTrigger>
+  ),
+  play: async ({ globals }) => {
+    if (globals.kits === 'all') return;
+    const dialog = await openTask('Edit delivery');
+    await waitFor(() => expect(within(dialog).getByRole('textbox', { name: 'Delivery note' })).toHaveFocus());
+  },
+};
+
+export const Fit: Story = {
+  render: () => (
+    <DialogTrigger>
+      <Button>Version du logiciel</Button>
+      <Dialog title="Version 3.2" size="fit" lang="fr" strings={{ close: 'Fermer' }}>
+        Mis à jour le 12 mars.
+      </Dialog>
+    </DialogTrigger>
+  ),
+  play: async ({ globals }) => {
+    if (globals.kits === 'all') return;
+    const dialog = await openTask('Version 3.2');
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Fermer' })).toHaveFocus());
+  },
+};
+
+function ShareProject() {
+  const [address, setAddress] = useState('lee@');
+  return (
+    <DialogTrigger>
+      <Button>Share project</Button>
+      <Dialog size="small" title="Share project" actions={[
+        { role: 'cancel', label: 'Cancel' },
+        { role: 'default', label: 'Invite', onPress: () => address.endsWith('@northpier.co'),
+          errorMessage: 'Use a @northpier.co address.' },
+      ]}>
+        <TextField label="Work email" type="email" value={address} onChange={setAddress} />
+      </Dialog>
+    </DialogTrigger>
+  );
+}
+
+/** A false result leaves the entered value available for correction. */
+export const Validation: Story = {
+  render: () => <ShareProject />,
+  play: async ({ globals }) => {
+    if (globals.kits === 'all') return;
+    const dialog = await openTask('Share project');
+    const form = within(dialog);
+    const input = form.getByRole('textbox', { name: 'Work email' });
+    await waitFor(() => expect(input).toHaveFocus());
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(form.getByRole('alert')).toHaveTextContent('Use a @northpier.co address.'));
+    await expect(form.getByRole('button', { name: 'Invite' })).toHaveFocus();
+    await expect(input).toHaveValue('lee@');
+  },
+};
+
+function Publish({ delay = 400 }: { delay?: number }) {
+  const requests = useRef(0);
+  return (
+    <DialogTrigger>
+      <Button>Publish changes</Button>
+      <Dialog title="Publish changes?" description="Everyone with the project link will see the new plans." actions={[
+        { role: 'cancel', label: 'Cancel' },
+        { role: 'default', label: 'Publish', errorMessage: 'Connection lost. Try publishing again.',
+          onPress: async () => {
+            const attempt = ++requests.current;
+            await new Promise(resolve => setTimeout(resolve, delay));
+            if (attempt === 1) throw new Error('Offline');
+          } },
+      ]} />
+    </DialogTrigger>
+  );
+}
+
+/** A failed request keeps the task open. Retry once to complete it. */
+export const Retry: Story = {
+  render: () => <Publish />,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const trigger = within(canvasElement).getByRole('button', { name: 'Publish changes' });
+    const dialog = await openTask('Publish changes?');
+    const publish = within(dialog).getByRole('button', { name: 'Publish' });
+    await waitFor(() => expect(publish).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    await expect(publish).toHaveAttribute('data-pending');
+    await expect(publish).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(within(dialog).getByRole('alert')).toHaveTextContent('Connection lost.'));
+    await expect(publish).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(trigger).toHaveFocus(), { timeout: 2500 });
+  },
+};
+
+export const Pending: Story = {
+  render: () => <Publish delay={6000} />,
+  play: async ({ globals }) => {
+    if (globals.kits === 'all') return;
+    const dialog = await openTask('Publish changes?');
+    const publish = within(dialog).getByRole('button', { name: 'Publish' });
+    await waitFor(() => expect(publish).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    await expect(publish).toHaveAttribute('data-pending');
+  },
+};
+
+const sections = [
+  ['Arrival', 'Meet the site lead at the east gate at 8 am. Bring a photo ID and the visitor pass from your confirmation email.'],
+  ['Parking', 'Use the marked bays along Dock Street. The loading area beside the workshop must stay clear for deliveries.'],
+  ['Access', 'The step-free route starts at reception. Ask the front desk for a lift key if you need to visit the mezzanine.'],
+  ['The workshop', 'Leave bags in the lockers by the changing rooms. Your host will show you where to collect boots, a jacket and ear protection.'],
+  ['Photography', 'Ask your host before taking photographs. Keep people and drawings for other projects out of the frame.'],
+  ['Project files', 'Use the shared project folder for drawings and notes. The site lead will add a link to the visit record before you leave.'],
+  ['Lunch', 'The canteen is open from noon until 2 pm. There is drinking water and a quiet room next to the entrance.'],
+  ['Departure', 'Return your pass and borrowed equipment to reception. Sign out with the site lead before heading to the gate.'],
+];
+
+/** The body is a named keyboard scroll region only when the content overflows. */
+export const LongContent: Story = {
+  render: () => (
+    <DialogTrigger>
+      <Button>Review visit</Button>
+      <Dialog title="Your visit to North Pier" size="large" description="Friday 8 May · 8 am to 3 pm"
+        actions={[{ role: 'cancel', label: 'Back' }, { role: 'default', label: 'Confirm visit' }]}>
+        {sections.map(([title, text]) => (
+          <Stack key={title} gap="xs">
+            <Heading level={3} role="headline">{title}</Heading>
+            <Text>{text}</Text>
+          </Stack>
+        ))}
+      </Dialog>
+    </DialogTrigger>
+  ),
+  play: async ({ globals }) => {
+    if (globals.kits === 'all') return;
+    const dialog = await openTask('Your visit to North Pier');
+    const panel = within(dialog);
+    await waitFor(() => expect(panel.getByRole('button', { name: 'Confirm visit' })).toHaveFocus());
+    const body = panel.queryByRole('region', { name: 'Your visit to North Pier' });
+    if (body) {
+      await userEvent.tab({ shift: true });
+      await userEvent.tab({ shift: true });
+      await expect(body).toHaveFocus();
+      await userEvent.tab();
+      await userEvent.tab();
+      await expect(panel.getByRole('button', { name: 'Confirm visit' })).toHaveFocus();
+    }
   },
 };

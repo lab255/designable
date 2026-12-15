@@ -201,7 +201,7 @@ export const BookByKeyboard: StoryObj = {
     await userEvent.keyboard('ada.example.com{Enter}');
 
     // Refused. Focus is on the summary, which lists four problems in page order.
-    let summary = await canvas.findByRole('group', { name: 'Fix 4 problems to continue' });
+    const summary = await canvas.findByRole('group', { name: 'Fix 4 problems to continue' });
     await waitFor(() => expect(summary).toHaveFocus());
     await expect(within(summary).getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Choose a range with at least two weekdays in it.',
@@ -235,10 +235,8 @@ export const BookByKeyboard: StoryObj = {
     const submit = canvas.getByRole('button', { name: 'Request visit' });
     while (active() !== submit) await userEvent.tab();
     await userEvent.keyboard('{Enter}');
-    summary = await canvas.findByRole('group', { name: 'Fix 1 problem to continue' });
-    await waitFor(() => expect(summary).toHaveFocus());
-    await userEvent.tab();
-    await userEvent.keyboard('{Enter}');
+    // One left: focus goes straight to it.
+    await expect(await canvas.findByRole('group', { name: 'Fix 1 problem to continue' })).toBeVisible();
     await waitFor(() => expect(email).toHaveFocus());
     await expect(email).toHaveValue('ada.example.com');
     await userEvent.keyboard('{Control>}a{/Control}ada@example.com{Enter}');

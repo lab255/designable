@@ -3,7 +3,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Button } from '../button/Button';
 import { Checkbox } from '../checkbox/Checkbox';
-import { ErrorSummary, useErrorSummary } from '../error-summary/ErrorSummary';
 import { RequiredNote } from '../field/Field';
 import { TextField } from '../field/TextField';
 import { Grid } from '../layout/Layout';
@@ -115,31 +114,100 @@ export const SectionsLabelColumn: Story = {
   render: Sections.render,
 };
 
+function WorkspaceForm({ errorSummary, ...args }: { errorSummary?: boolean } & Record<string, unknown>) {
+  const [saved, setSaved] = useState(false);
+  return (
+    <Form
+      {...args}
+      errorSummary={errorSummary}
+      onSubmit={(e) => {
+        e.preventDefault();
+        setSaved(true);
+      }}
+    >
+      <TextField name="name" label="Workspace name" isRequired />
+      <TextField name="email" label="Billing email" type="email" isRequired description="Invoices go here." />
+      <FormActions>
+        <Button type="submit" variant="solid">Save changes</Button>
+      </FormActions>
+      <div role="status">{saved ? 'Saved.' : ''}</div>
+    </Form>
+  );
+}
+
 /**
- * Journey: submitting with a mistake moves focus to the first invalid field,
- * where the message is read with the label; fixing it clears the message.
+ * Journey: submitting with two or more mistakes moves focus to the summary,
+ * which says how many there are and links to each field. Every field also carries its
+ * own message; fixing a field clears it, and the next submit goes through.
  */
 export const Validation: Story = {
   tags: ['!autodocs'],
-  render: function ValidationStory(args) {
-    const [saved, setSaved] = useState(false);
-    return (
-      <Form
-        {...args}
-        onSubmit={(e) => {
-          e.preventDefault();
-          setSaved(true);
-        }}
-      >
-        <TextField name="name" label="Workspace name" isRequired />
-        <TextField name="email" label="Billing email" type="email" isRequired description="Invoices go here." />
-        <FormActions>
-          <Button type="submit" variant="solid">Save changes</Button>
-        </FormActions>
-        <div role="status">{saved ? 'Saved.' : ''}</div>
-      </Form>
-    );
+  render: (args) => <WorkspaceForm {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const name = canvas.getByRole('textbox', { name: /Workspace name/ });
+    const email = canvas.getByRole('textbox', { name: /Billing email/ });
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.keyboard('accounts');
+    await userEvent.keyboard('{Enter}');
+    // Focus goes to the summary: what happened, and how much there is to fix.
+    const summary = await canvas.findByRole('group', { name: 'Fix 2 problems to continue' });
+    await waitFor(() => expect(summary).toHaveFocus());
+    await expect(within(summary).getAllByRole('link')).toHaveLength(2);
+    await expect(name).toBeInvalid();
+    await expect(name).toHaveAccessibleDescription();
+    await expect(email).toBeInvalid();
+    // The first link leads to the first problem.
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+    await expect(name).toHaveFocus();
+    await userEvent.keyboard('Fabrication');
+    await userEvent.tab();
+    await expect(name).toBeValid();
+    await userEvent.keyboard('{End}@example.com');
+    // Leaving the field settles it, so the message goes before the form is sent.
+    await userEvent.tab();
+    await expect(email).toBeValid();
+    await expect(email).not.toHaveAccessibleDescription(/@/);
+    await userEvent.keyboard('{Enter}');
+    await expect(await canvas.findByText('Saved.')).toBeVisible();
+    await expect(canvas.queryByRole('group', { name: /to continue/ })).toBeNull();
   },
+};
+
+/**
+ * Journey: one thing wrong. The summary shows as always, and focus goes
+ * straight to the field, where its message is read out with the label.
+ */
+export const ValidationOneProblem: Story = {
+  tags: ['!autodocs'],
+  render: (args) => <WorkspaceForm {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const email = canvas.getByRole('textbox', { name: /Billing email/ });
+    await userEvent.tab();
+    await userEvent.keyboard('Fabrication');
+    await userEvent.tab();
+    await userEvent.keyboard('accounts{Enter}');
+    const summary = await canvas.findByRole('group', { name: 'Fix 1 problem to continue' });
+    await expect(summary).toBeVisible();
+    await waitFor(() => expect(email).toHaveFocus());
+    await expect(email).toBeInvalid();
+    await expect(email).toHaveAccessibleDescription();
+    // The words in the summary are the field's own, and nothing announces them a second time.
+    await expect(email).toHaveAccessibleDescription(expect.stringContaining(within(summary).getByRole('link').textContent!));
+    await expect(summary.closest('[aria-live], [role="alert"], [role="status"]')).toBeNull();
+  },
+};
+
+/**
+ * Journey: `errorSummary={false}`. Focus goes straight to the first invalid
+ * field, where its message is read with the label.
+ */
+export const ValidationWithoutSummary: Story = {
+  tags: ['!autodocs'],
+  render: (args) => <WorkspaceForm {...args} errorSummary={false} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const name = canvas.getByRole('textbox', { name: /Workspace name/ });
@@ -153,31 +221,21 @@ export const Validation: Story = {
     await expect(name).toBeInvalid();
     await expect(name).toHaveAccessibleDescription();
     await expect(email).toBeInvalid();
-    await userEvent.keyboard('Fabrication');
-    await userEvent.tab();
-    await expect(name).toBeValid();
-    await userEvent.keyboard('{End}@example.com');
-    // Leaving the field settles it, so the message goes before the form is sent.
-    await userEvent.tab();
-    await expect(email).toBeValid();
-    await expect(email).not.toHaveAccessibleDescription(/@/);
-    await userEvent.keyboard('{Enter}');
-    await expect(await canvas.findByText('Saved.')).toBeVisible();
+    await expect(canvas.queryByRole('group', { name: /to continue/ })).toBeNull();
   },
 };
 
 const asSubmitted = { name: 'Enter a name for the workspace.', email: 'Enter an email address like name@example.com.', plan: 'Choose a plan.', terms: 'Agree to the terms to continue.' };
 
 /**
- * A long form refused: the summary takes focus and links to each problem,
- * and every field carries its own message. The same words appear in both.
+ * A refused submit, as `Form` handles it by default: the summary takes
+ * focus, says how many problems there are and links to each one, and every
+ * field carries its own message. The same words appear in both.
  */
 export const SubmittedWithErrors: Story = {
   render: function SubmittedStory(args) {
-    const { errors, formProps } = useErrorSummary();
     return (
-      <Form {...args} {...formProps} onSubmit={(e) => e.preventDefault()}>
-        <ErrorSummary errors={errors} />
+      <Form {...args} onSubmit={(e) => e.preventDefault()}>
         <RequiredNote />
         <TextField name="name" label="Workspace name" isRequired errorMessage={asSubmitted.name} />
         <TextField name="email" label="Billing email" type="email" isRequired defaultValue="accounts" errorMessage={asSubmitted.email} />
@@ -200,7 +258,7 @@ export const SubmittedWithErrors: Story = {
   },
 };
 
-/** Errors from a server are shown on the fields they belong to and clear when the field is edited. */
+/** Errors from a server are shown on the fields they belong to, listed in the summary, and clear when the field is edited. */
 export const ServerErrors: Story = {
   render: (args) => (
     <Form {...args} validationErrors={{ slug: 'That address is taken. Try fabrication-uk.' }} onSubmit={(e) => e.preventDefault()}>

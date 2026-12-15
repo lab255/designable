@@ -1,4 +1,7 @@
 'use client';
+import { useMessages } from '../messages/Messages';
+import type { Strings } from '../messages/catalogue';
+import { useLocale } from 'react-aria-components';
 
 import { useLayoutEffect, useRef, useState, type ComponentPropsWithRef } from 'react';
 import { Button } from '../button/Button';
@@ -6,6 +9,7 @@ import { Icon } from '../icon/Icon';
 import { cx } from '../shared';
 
 export interface PaginationProps extends ComponentPropsWithRef<'nav'> {
+  strings?: Strings<'pagination'>;
   pageCount: number;
   page?: number;
   defaultPage?: number;
@@ -15,8 +19,10 @@ export interface PaginationProps extends ComponentPropsWithRef<'nav'> {
 
 /** One-based page navigation. The current page is announced and first and last pages stay reachable. */
 export function Pagination({
-  pageCount, page, defaultPage = 1, onPageChange, isDisabled, className, ...rest
+  pageCount, page, defaultPage = 1, onPageChange, isDisabled, className, strings, ...rest
 }: PaginationProps) {
+  const m = useMessages('pagination', strings);
+  const { locale } = useLocale();
   const [local, setLocal] = useState(defaultPage);
   const last = Math.max(1, Math.floor(pageCount));
   const current = Math.max(1, Math.min(last, page ?? local));
@@ -50,18 +56,18 @@ export function Pagination({
     : current >= last - 3 ? [1, null, last - 4, last - 3, last - 2, last - 1, last]
     : [1, null, current - 1, current, current + 1, null, last];
   return (
-    <nav aria-label="Pagination" data-disabled={isDisabled || undefined} {...rest} className={cx('able-Pagination', className)}>
-      <Button ref={previous} variant="outline" iconOnly aria-label="Previous page" isDisabled={isDisabled || current === 1}
+    <nav aria-label={m.label} data-disabled={isDisabled || undefined} {...rest} className={cx('able-Pagination', className)}>
+      <Button ref={previous} variant="outline" iconOnly aria-label={m.previous} isDisabled={isDisabled || current === 1}
         onPress={() => select(current - 1, true)}><Icon name="chevron-left" data-flip="" /></Button>
       <div className="able-Pagination-pages">
         {pages.map((n, index) => n == null
           ? <span key={'gap' + index} aria-hidden="true">…</span>
           : <Button key={index} ref={n === current ? active : undefined} variant="ghost" isDisabled={isDisabled}
-              aria-label={'Page ' + n} aria-current={n === current ? 'page' : undefined}
-              onPress={() => select(n)}>{n}</Button>)}
+              aria-label={m.page(n, locale)} aria-current={n === current ? 'page' : undefined}
+              onPress={() => select(n)}>{n.toLocaleString(locale)}</Button>)}
       </div>
-      <span className="able-Pagination-summary" aria-live="polite">Page {current} of {last}</span>
-      <Button ref={nextPage} variant="outline" iconOnly aria-label="Next page" isDisabled={isDisabled || current === last}
+      <span className="able-Pagination-summary" aria-live="polite">{m.summary(current, last, locale)}</span>
+      <Button ref={nextPage} variant="outline" iconOnly aria-label={m.next} isDisabled={isDisabled || current === last}
         onPress={() => select(current + 1, true)}><Icon name="chevron-right" data-flip="" /></Button>
     </nav>
   );

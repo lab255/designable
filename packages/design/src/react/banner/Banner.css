@@ -16,11 +16,43 @@
   .able-Banner[data-tone='danger'] { --able-_tint: var(--able-color-danger-background); --able-_ink: var(--able-color-danger-text); }
   .able-Banner[data-tone='success'] { --able-_tint: var(--able-color-success-background); --able-_ink: var(--able-color-success-text); }
   .able-Banner[data-tone='warning'] { --able-_tint: var(--able-color-warning-background); --able-_ink: var(--able-color-warning-text); }
-  .able-Banner-icon { margin-block-start: calc((var(--able-text-body-line) - 1.25em) / 2); color: var(--able-_ink); }
-  .able-Banner-body { flex: 1; min-inline-size: 0; }
-  .able-Banner-action { margin-block-start: var(--able-space-sm); }
+  /*
+   * One alignment band runs along the top of every banner: as tall as a small
+   * button or the first line of text, whichever is taller. The first line, the
+   * glyph, the dismiss button and a one-line action are all centred in it, so
+   * a banner looks the same with or without an action, in any kit.
+   */
+  .able-Banner {
+    --able-_line: var(--able-text-body-line);
+    --able-_band: max(var(--able-control-height-small), var(--able-_line));
+  }
+  .able-Banner[data-titled] { --able-_line: var(--able-text-headline-line); }
+  .able-Banner-icon {
+    flex: none;
+    margin-block-start: calc((var(--able-_band) - 1.25em) / 2);
+    color: var(--able-_ink);
+  }
+  .able-Banner-content {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--able-space-sm) var(--able-space-md);
+    min-inline-size: 0;
+  }
+  /* The body keeps a readable measure before it lets the action share its line. */
+  .able-Banner-body {
+    flex: 1 1 16rem;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: var(--able-_band);
+    /* Top padding centres the first line in the band; a longer message grows downwards. */
+    padding-block-start: calc((var(--able-_band) - var(--able-_line)) / 2);
+  }
+  .able-Banner-action { display: flex; flex: none; max-inline-size: 100%; }
   .able-Banner-dismiss {
-    margin-block-start: min(0px, calc((var(--able-text-body-line) - var(--able-control-height-small)) / 2));
+    flex: none;
+    margin-block-start: calc((var(--able-_band) - var(--able-control-height-small)) / 2);
     margin-inline-end: calc(-1 * var(--able-space-xs));
   }
   .able-Banner-title { display: block; font: var(--able-text-headline); }

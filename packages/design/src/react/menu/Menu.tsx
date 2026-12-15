@@ -32,6 +32,12 @@ export interface MenuItemProps<T extends object = object> extends Omit<Component
   description?: ReactNode;
   tone?: Extract<Tone, 'neutral' | 'danger'>;
   iconStart?: ReactNode;
+  /**
+   * Run commands from `onAction`, here or on the `Menu`, not from this. A key
+   * press is reported on key up, and with reduced motion the menu has closed
+   * by then, so the command would never run.
+   */
+  onPress?: ComponentPropsWithRef<typeof AriaMenuItem<T>>['onPress'];
 }
 
 /** One command, link or selectable option. Supply textValue for a rich label. */

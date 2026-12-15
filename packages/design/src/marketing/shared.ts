@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, type ComponentPropsWithRef, type CSSProperties, type ElementType, type ReactNode, type Ref, type RefCallback } from 'react';
+import type { ComponentPropsWithRef, CSSProperties, ElementType, ReactNode, Ref } from 'react';
 
 /** Own props, an `as` element, and whatever that element accepts. */
 export type Polymorphic<T extends ElementType, Own> = Own & { as?: T } & Omit<ComponentPropsWithRef<T>, keyof Own | 'as'>;
@@ -23,21 +23,7 @@ export function vars(style: CSSProperties | undefined, entries: Record<`--able-_
   return { ...out, ...style };
 }
 
-function assign<T>(ref: Ref<T> | undefined, node: T | null): void {
-  if (typeof ref === 'function') ref(node);
-  else if (ref) (ref as { current: T | null }).current = node;
-}
-
-/** One ref callback that feeds a component's own ref and the caller's. */
-export function useMergedRef<T>(own: Ref<T>, outer: Ref<T> | undefined): RefCallback<T> {
-  return useCallback(
-    (node: T | null) => {
-      assign(own, node);
-      assign(outer, node);
-    },
-    [own, outer],
-  );
-}
+export { useMergedRef } from '../react/useMergedRef';
 
 /** A number kept inside a range. */
 export function clamp(value: number, min: number, max: number): number {

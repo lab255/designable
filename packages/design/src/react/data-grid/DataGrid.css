@@ -4,20 +4,28 @@
     max-inline-size: 100%;
     min-inline-size: 0;
     font-variant-numeric: tabular-nums;
+    font: var(--able-text-body);
     --able-_pad: var(--able-space-row-inset-y);
   }
   .able-DataGrid-measure {
     position: absolute;
     visibility: hidden;
+    overflow: hidden;
+    pointer-events: none;
     inline-size: calc(max(var(--able-hit-target), var(--able-text-body-line)) + 2 * var(--able-space-sm));
     block-size: calc(max(1lh, var(--able-hit-target)) + 2 * var(--able-_pad) + var(--able-stroke-hairline));
   }
+  .able-DataGrid-measure > span {
+    display: flex;
+    inline-size: max-content;
+    gap: var(--able-space-xs);
+    font: var(--able-text-label);
+    letter-spacing: var(--able-label-tracking);
+    text-transform: var(--able-label-case);
+    padding-inline: var(--able-space-sm) calc(2 * var(--able-hit-target) + var(--able-stroke-regular));
+  }
   .able-DataGrid [data-selected] .able-Button[data-variant='ghost']:not([data-hovered], [data-pressed]) {
     color: var(--able-color-on-accent-subtle);
-  }
-  .able-DataGrid[data-able-density='compact'] {
-    --able-_pad: var(--able-space-xxs);
-    font: var(--able-text-callout);
   }
   .able-DataGrid-scroll,
   .able-DataGrid .able-List {
@@ -49,6 +57,27 @@
     background: var(--able-color-accent-subtle);
     color: var(--able-color-on-accent-subtle);
   }
+  /* Paint once across the whole row, above pinned cells and below the sticky header. */
+  .able-DataGrid :is(.react-aria-Row, .able-ListItem)[data-selected] {
+    position: relative;
+  }
+  .able-DataGrid :is(.react-aria-Row, .able-ListItem)[data-selected]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    border: var(--able-stroke-regular) solid var(--able-color-selected-edge);
+  }
+  .able-DataGrid [data-selected][data-join-start]::after {
+    border-block-start: none;
+  }
+  .able-DataGrid [data-selected][data-join-end]::after {
+    border-block-end: none;
+  }
+  .able-DataGrid .able-ListItem[data-join-start]::after {
+    inset-block-start: calc(-1 * var(--able-stroke-hairline));
+  }
   .able-DataGrid-table :is(th, td, [role='gridcell'], [role='rowheader'], [role='columnheader']) {
     padding: var(--able-_pad) var(--able-space-sm);
     border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
@@ -70,7 +99,7 @@
     font: var(--able-text-label);
     letter-spacing: var(--able-label-tracking);
     text-transform: var(--able-label-case);
-    padding-inline-end: var(--able-hit-target);
+    padding-inline-end: calc(2 * var(--able-hit-target));
 
     min-block-size: var(--able-hit-target);
   }
@@ -96,9 +125,6 @@
   }
   .able-DataGrid-table [role='columnheader'] {
     padding-block: var(--able-space-xs);
-  }
-  .able-DataGrid-table [role='columnheader']:first-child:has(.able-Checkbox) {
-    padding-inline-end: var(--able-space-xs);
   }
   .able-DataGrid-table [role='columnheader'] > span {
     display: inline-flex;
@@ -156,7 +182,7 @@
     border-start-start-radius: var(--able-radius-group);
     border-start-end-radius: var(--able-radius-group);
   }
-  .able-DataGrid-tools + .able-DataGrid-scroll {
+  .able-DataGrid-bar ~ .able-DataGrid-scroll {
     border-start-start-radius: var(--able-radius-none);
     border-start-end-radius: var(--able-radius-none);
   }
@@ -166,8 +192,69 @@
   .able-DataGrid-table [role='columnheader']:last-child .react-aria-ColumnResizer::after {
     border-color: transparent;
   }
-  .able-DataGrid-table [role='columnheader'][data-number] {
-    padding-inline-end: var(--able-space-sm);
+  .able-DataGrid-options.able-Button[data-icon-only] {
+    position: absolute;
+    inset-inline-end: var(--able-hit-target);
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    min-block-size: var(--able-hit-target);
+    min-inline-size: var(--able-hit-target);
+    inline-size: var(--able-hit-target);
+  }
+  .able-DataGrid-dialog {
+    padding: var(--able-space-md);
+    inline-size: min(18rem, 80vi);
+    max-block-size: 70dvh;
+    overflow: auto;
+    scrollbar-gutter: stable;
+  }
+  .able-DataGrid-help,
+  .able-DataGrid-paging {
+    font: var(--able-text-footnote);
+    color: var(--able-color-secondary-label);
+    padding-block: var(--able-space-sm);
+    overflow-wrap: anywhere;
+  }
+  .able-DataGrid-help {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--able-space-xs);
+  }
+  .able-DataGrid-help .able-Button {
+    flex: none;
+  }
+  .able-DataGrid .react-aria-DropIndicator[data-drop-target] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+  }
+  .able-DataGrid [data-dragging] {
+    opacity: var(--able-opacity-disabled);
+  }
+  .able-DataGrid-movers {
+    justify-content: center;
+  }
+  .able-DataGrid-movers .able-Button[data-icon-only],
+  .able-DataGrid-expand.able-Button[data-icon-only] {
+    min-block-size: var(--able-hit-target);
+    inline-size: var(--able-hit-target);
+    min-inline-size: var(--able-hit-target);
+    padding-inline: 0;
+  }
+  .able-DataGrid-table :is([role='gridcell'], [role='columnheader'])[data-utility] {
+    padding-inline: 0;
+    text-align: center;
+  }
+  .able-DataGrid-table [data-number][role='columnheader'] {
+    padding-inline-end: var(--able-hit-target);
+    padding-inline-start: var(--able-hit-target);
+  }
+  .able-DataGrid-table [data-number] .able-DataGrid-options {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
+  .able-DataGrid-table :is(td, [role='gridcell'])[data-number] {
+    padding-inline-end: var(--able-hit-target);
   }
   /* Expanded details grow below the primary line. Anchor neighbouring cells
      to the start in both states, including the selection checkbox. */
@@ -181,29 +268,11 @@
     align-content: center;
     justify-items: start;
   }
-  [data-number] > .able-DataGrid-value { justify-items: end; }
+  [data-number] > .able-DataGrid-value {
+    justify-items: end;
+  }
   .able-DataGrid-table [data-number] .able-DataGrid-sort {
     flex-direction: row-reverse;
-  }
-  .able-DataGrid-expand.able-Button {
-    padding-inline: 0;
-    border: none;
-    min-block-size: var(--able-hit-target);
-    gap: var(--able-space-xs);
-    font: inherit;
-    font-weight: var(--able-control-weight);
-  }
-  .able-DataGrid-expand.able-Button .able-Button-icon[data-slot='start'] {
-    margin-inline-start: 0;
-  }
-  .able-DataGrid-expand.able-Button .able-Button-label {
-    padding: 0;
-  }
-  .able-DataGrid[data-expandable] [data-first] > :is(.able-DataGrid-sort, span) {
-    margin-inline-start: calc(var(--able-text-body-size) * 1.25 + var(--able-space-xs));
-  }
-  .able-DataGrid .able-DataGrid-expand .able-Icon {
-    inline-size: calc(var(--able-text-body-size) * 1.25);
   }
   .able-DataGrid-table :is([role='gridcell'], [role='columnheader']):has(> .able-Checkbox) {
     text-align: center;
@@ -214,13 +283,67 @@
     inline-size: fit-content;
     margin-inline: auto;
   }
+  /* Both states contribute their intrinsic height, including wrapped bulk actions. */
+  .able-DataGrid-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .able-DataGrid-bar > * {
+    grid-area: 1 / 1;
+    overflow-wrap: anywhere;
+  }
+  .able-DataGrid-bar > [inert] {
+    visibility: hidden;
+  }
   .able-DataGrid-bulk {
-    padding: var(--able-space-sm);
+    padding: var(--able-space-xs) var(--able-space-sm);
+    border-start-start-radius: var(--able-radius-group);
+    border-start-end-radius: var(--able-radius-group);
+    font: var(--able-text-callout);
   }
-  .able-DataGrid[data-bulk] .able-DataGrid-head {
-    visibility: collapse;
+  .able-DataGrid-bulk > .able-Button:last-child {
+    margin-inline-start: auto;
+    color: inherit;
   }
-  .able-DataGrid[data-expandable] .able-ListItem .able-Checkbox { align-self: flex-start; }
+  .able-DataGrid-count {
+    display: inline-grid;
+    min-inline-size: 0;
+  }
+  .able-DataGrid-count > span {
+    grid-area: 1/1;
+  }
+  .able-DataGrid-count [data-reserve] {
+    visibility: hidden;
+  }
+  .able-DataGrid-count [data-reserve]::before {
+    content: attr(data-reserve);
+  }
+  .able-DataGrid-bar ~ .able-Stack > .able-List {
+    border-start-start-radius: var(--able-radius-none);
+    border-start-end-radius: var(--able-radius-none);
+  }
+  .able-DataGrid[data-loading] .able-DataGrid-value {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .able-DataGrid[data-loading] .able-DataGrid-summary > .able-Inline:not(.able-DataGrid-leading) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .able-DataGrid[data-loading] .able-DataGrid-summary .able-Skeleton {
+    justify-self: end;
+  }
+  .able-DataGrid[data-loading] .able-DataGrid-tools .able-Button {
+    visibility: hidden;
+  }
+  .able-DataGrid-leading > .able-Stack {
+    flex: 1;
+  }
+  .able-DataGrid-summary .able-DataGrid-movers {
+    margin-inline-start: auto;
+  }
+  .able-DataGrid[data-expandable] .able-ListItem .able-Checkbox {
+    align-self: flex-start;
+  }
   .able-DataGrid-summary {
     flex: 1;
     min-inline-size: 0;
@@ -230,7 +353,13 @@
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
     outline-offset: calc(-1 * var(--able-focus-width));
   }
+  .able-DataGrid :is(.react-aria-Row, .able-ListItem)[data-selected][data-focus-visible] {
+    outline-offset: calc(-2 * var(--able-focus-width));
+  }
   @media (forced-colors: active) {
+    .able-DataGrid :is(.react-aria-Row, .able-ListItem)[data-selected]::after {
+      border-color: Highlight;
+    }
     .able-DataGrid [data-focus-visible] {
       outline-color: Highlight;
     }

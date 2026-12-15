@@ -2,30 +2,18 @@
 
 import type { ReactNode } from 'react';
 import {
-  Button as AriaButton,
   Calendar as AriaCalendar,
-  CalendarCell,
-  CalendarGrid,
-  CalendarGridBody,
-  CalendarGridHeader,
-  CalendarHeaderCell,
-  CalendarHeading,
-  CalendarMonthPicker,
-  CalendarYearPicker,
   RangeCalendar as AriaRangeCalendar,
-  Select as AriaSelect,
-  SelectValue,
   Text,
-  useLocale,
   type CalendarProps as AriaCalendarProps,
   type DateValue,
   type RangeCalendarProps as AriaRangeCalendarProps,
 } from 'react-aria-components';
-import { Button } from '../button/Button';
 import { Icon } from '../icon/Icon';
-import { ListBox, ListBoxItem } from '../listbox/ListBox';
-import { Popover } from '../popover/Popover';
+import { MessagesProvider } from '../messages/Messages';
+import type { Strings } from '../messages/catalogue';
 import { rx } from '../shared';
+import { CalendarPanel, CalendarZoom } from './parts';
 import { useMediaQuery } from './useMediaQuery';
 
 interface CalendarLook {
@@ -35,10 +23,16 @@ interface CalendarLook {
    */
   visibleMonths?: 1 | 2 | 3;
   /**
-   * Replace the month's title with month and year menus, to reach a distant
-   * date without paging: a birthday, an expiry, a warranty.
+   * How days that can be chosen stand out when `isDateUnavailable` says some
+   * cannot. `accent` sets them in the accent colour and a heavier weight, so
+   * the free days are found first; `plain` leaves them as they are. Days that
+   * are taken are struck through either way.
    */
-  showMonthYearPicker?: boolean;
+  availability?: 'accent' | 'plain';
+  /** Arrange the parts yourself: `CalendarHeader`, `CalendarGrid`, `MonthGrid`, `YearGrid` or `CalendarPanel`. */
+  children?: ReactNode;
+  /** Words of your own for this calendar. For a whole page, use a MessagesProvider. */
+  strings?: Strings<'calendar'>;
   /** Shown under the calendar, and read with the selected day, while `isInvalid`. */
   errorMessage?: ReactNode;
 }
@@ -51,73 +45,19 @@ export interface RangeCalendarProps<T extends DateValue>
   extends Omit<AriaRangeCalendarProps<T>, 'children' | 'visibleDuration'>,
     CalendarLook {}
 
-interface PickerItem {
-  id: number;
-  formatted: string;
-}
-
-/** A compact menu in the calendar's header: the month, or the year. */
-function HeaderSelect({ items, value, onChange, ...label }: {
-  'aria-label'?: string;
-  items: PickerItem[];
-  value: number;
-  onChange: (key: never) => void;
-}) {
+/** What both calendars have in common: the panels, or the caller's own arrangement, and the message. */
+function Body({ count, isInvalid, errorMessage, strings, children }: { count: number; isInvalid: boolean; errorMessage: ReactNode; strings?: Strings<'calendar'>; children?: ReactNode }) {
   return (
-    <AriaSelect {...label} className="able-Calendar-select" value={value} onChange={(key) => onChange(key as never)}>
-      <AriaButton className="able-Calendar-selectTrigger">
-        <SelectValue>{({ selectedText }) => selectedText}</SelectValue>
-        <Icon name="chevron-down" size="small" />
-      </AriaButton>
-      <Popover offset={4} className="able-Calendar-selectList">
-        <ListBox items={items}>
-          {(item) => <ListBoxItem id={item.id}>{item.formatted}</ListBoxItem>}
-        </ListBox>
-      </Popover>
-    </AriaSelect>
-  );
-}
-
-function MonthYearPicker() {
-  const { locale } = useLocale();
-  // Japanese, Hungarian and others write the year first.
-  const parts = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' }).formatToParts(new Date(0)).map((part) => part.type);
-  const month = <CalendarMonthPicker key="month" format="long">{(props) => <HeaderSelect {...props} value={Number(props.value)} items={props.items} />}</CalendarMonthPicker>;
-  const year = <CalendarYearPicker key="year" visibleYears={120}>{(props) => <HeaderSelect {...props} value={Number(props.value)} items={props.items} />}</CalendarYearPicker>;
-  return <div className="able-Calendar-pickers">{parts.indexOf('year') < parts.indexOf('month') ? [year, month] : [month, year]}</div>;
-}
-
-function Months({ count, showMonthYearPicker }: { count: number; showMonthYearPicker?: boolean }) {
-  return (
-    <div className="able-Calendar-months">
-      {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="able-Calendar-month">
-          <div className="able-Calendar-header">
-            {index === 0 && (
-              <Button slot="previous" variant="ghost" iconOnly className="able-Calendar-previous"><Icon name="chevron-left" data-flip="" /></Button>
-            )}
-            {showMonthYearPicker && count === 1
-              ? <MonthYearPicker />
-              : <CalendarHeading offset={{ months: index }} className="able-Calendar-title" />}
-            {index === count - 1 && (
-              <Button slot="next" variant="ghost" iconOnly className="able-Calendar-next"><Icon name="chevron-right" data-flip="" /></Button>
-            )}
+    <MessagesProvider messages={strings && { calendar: strings }}>
+      <CalendarZoom panels={count}>
+        {children ?? (
+          <div className="able-Calendar-months">
+            {Array.from({ length: count }, (_, index) => <CalendarPanel key={index} offset={index} />)}
           </div>
-          <div className="able-Calendar-frame">
-            <CalendarGrid offset={{ months: index }} weekdayStyle="short" className="able-Calendar-grid">
-              <CalendarGridHeader>{(day) => <CalendarHeaderCell className="able-Calendar-weekday">{day}</CalendarHeaderCell>}</CalendarGridHeader>
-              <CalendarGridBody>
-                {(date) => (
-                  <CalendarCell date={date} className="able-Calendar-cell">
-                    {({ formattedDate }) => <span className="able-Calendar-day">{formattedDate}</span>}
-                  </CalendarCell>
-                )}
-              </CalendarGridBody>
-            </CalendarGrid>
-          </div>
-        </div>
-      ))}
-    </div>
+        )}
+      </CalendarZoom>
+      {isInvalid && errorMessage != null && <Text slot="errorMessage" className="able-Calendar-error"><Icon name="danger" /><span>{errorMessage}</span></Text>}
+    </MessagesProvider>
   );
 }
 
@@ -131,6 +71,9 @@ function useMonthCount(wanted: number): number {
  * is the task (a booking, a delivery slot); in a form, use a DatePicker,
  * which can also be typed into.
  *
+ * Press the month or the year in the title to zoom out and pick another,
+ * then come back down to the days.
+ *
  * Arrow keys move by day and week, Page Up and Page Down by month, with
  * Shift by year, Home and End to the edges of the month. The first day of
  * the week, the numerals and the calendar system follow the locale. Days
@@ -139,20 +82,17 @@ function useMonthCount(wanted: number): number {
  */
 export function Calendar<T extends DateValue, M extends 'single' | 'multiple' = 'single'>({
   visibleMonths = 1,
-  showMonthYearPicker,
+  availability = 'accent',
+  children,
   errorMessage,
+  strings,
   className,
   ...rest
 }: CalendarProps<T, M>) {
   const count = useMonthCount(visibleMonths);
   return (
-    <AriaCalendar {...rest} visibleDuration={{ months: count }} className={rx('able-Calendar', className)}>
-      {({ isInvalid }) => (
-        <>
-          <Months count={count} showMonthYearPicker={showMonthYearPicker} />
-          {isInvalid && errorMessage != null && <Text slot="errorMessage" className="able-Calendar-error"><Icon name="danger" /><span>{errorMessage}</span></Text>}
-        </>
-      )}
+    <AriaCalendar {...rest} visibleDuration={{ months: count }} weeksInMonth={6} data-availability={rest.isDateUnavailable ? availability : undefined} className={rx('able-Calendar', className)}>
+      {({ isInvalid }) => <Body count={count} isInvalid={isInvalid} errorMessage={errorMessage} strings={strings}>{children}</Body>}
     </AriaCalendar>
   );
 }
@@ -165,20 +105,17 @@ export function Calendar<T extends DateValue, M extends 'single' | 'multiple' = 
  */
 export function RangeCalendar<T extends DateValue>({
   visibleMonths = 1,
-  showMonthYearPicker,
+  availability = 'accent',
+  children,
   errorMessage,
+  strings,
   className,
   ...rest
 }: RangeCalendarProps<T>) {
   const count = useMonthCount(visibleMonths);
   return (
-    <AriaRangeCalendar {...rest} visibleDuration={{ months: count }} className={rx('able-Calendar able-RangeCalendar', className)}>
-      {({ isInvalid }) => (
-        <>
-          <Months count={count} showMonthYearPicker={showMonthYearPicker} />
-          {isInvalid && errorMessage != null && <Text slot="errorMessage" className="able-Calendar-error"><Icon name="danger" /><span>{errorMessage}</span></Text>}
-        </>
-      )}
+    <AriaRangeCalendar {...rest} visibleDuration={{ months: count }} weeksInMonth={6} data-availability={rest.isDateUnavailable ? availability : undefined} className={rx('able-Calendar able-RangeCalendar', className)}>
+      {({ isInvalid }) => <Body count={count} isInvalid={isInvalid} errorMessage={errorMessage} strings={strings}>{children}</Body>}
     </AriaRangeCalendar>
   );
 }

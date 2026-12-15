@@ -1,19 +1,23 @@
 'use client';
+import { useMessages } from '../messages/Messages';
+import type { Strings } from '../messages/catalogue';
 import { useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { Button } from '../button/Button';
 import { cx } from '../shared';
 export interface PropertyListProps extends ComponentPropsWithRef<'dl'> {
+  strings?: Strings<'propertyList'>;
   items: readonly { label: string; value: ReactNode; copyValue?: string; edit?: ReactNode }[];
 }
 /** Label–value pairs with an optional plain-text copy source and inline editor per property. */
-export function PropertyList({ items, className, ...rest }: PropertyListProps) {
+export function PropertyList({ items, className, strings, ...rest }: PropertyListProps) {
+  const m = useMessages('propertyList', strings);
   const [message, set] = useState({ label: '', text: '' });
   async function copy(label: string, value: string) {
     try {
       await navigator.clipboard.writeText(value);
-      set({ label, text: 'Copied' });
+      set({ label, text: m.copied });
     } catch {
-      set({ label, text: 'Copy unavailable. Select the value to copy it.' });
+      set({ label, text: m.failed });
     }
   }
   return (
@@ -30,10 +34,10 @@ export function PropertyList({ items, className, ...rest }: PropertyListProps) {
                 <Button
                   size="small"
                   variant="ghost"
-                  aria-label={'Copy ' + label}
+                  aria-label={m.copyValue(label)}
                   onPress={() => copy(label, copyValue)}
                 >
-                  Copy
+                  {m.copy}
                 </Button>
               </span>
             )}

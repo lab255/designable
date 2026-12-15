@@ -99,28 +99,47 @@
 
   /* One indicator, shared by the group: it travels to the new selection rather than blinking between them. */
   .able-Segment-indicator {
+    /* The edge, fill and shadow of the selected piece. */
+    --able-_edge: var(--able-color-secondary-label);
+    --able-_fill: var(--able-color-control-raised);
+    --able-_sheen: var(--able-piece-sheen);
+    --able-_cast: var(--able-shadow-piece);
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    transition:
+      translate var(--able-duration-medium) var(--able-ease-emphasis),
+      width var(--able-duration-medium) var(--able-ease-emphasis);
+  }
+  /*
+   * The piece is painted one layer in, so a press can draw each of its edges
+   * in by the kit's press distance without touching the box that travels
+   * between segments, or the label over it.
+   */
+  .able-Segment-indicator::before {
+    content: '';
     position: absolute;
     inset: 0;
     box-sizing: border-box;
-    border: var(--able-stroke-hairline) solid var(--able-color-secondary-label);
+    border: var(--able-stroke-hairline) solid var(--able-_edge);
     border-radius: inherit;
     corner-shape: var(--able-control-corner-shape);
-    background-color: var(--able-color-control-raised);
-    background-image: var(--able-piece-sheen);
+    background-color: var(--able-_fill);
+    background-image: var(--able-_sheen);
     background-origin: border-box;
-    box-shadow: var(--able-shadow-piece);
+    box-shadow: var(--able-_cast);
     transition:
-      translate var(--able-duration-medium) var(--able-ease-emphasis),
-      width var(--able-duration-medium) var(--able-ease-emphasis),
-      scale var(--able-duration-short) var(--able-ease-emphasis),
+      inset var(--able-duration-short) var(--able-ease-emphasis),
       background-color var(--able-duration-short) var(--able-ease);
   }
 
-  .able-Segment-button[data-hovered] { color: var(--able-color-label); }
+  /* Under a wash the quieter colour would fall below 4.5:1, so the label comes forward. */
+  .able-Segment-button:is([data-hovered], [data-pressed]) { color: var(--able-color-label); }
+  .able-Segment-button:is([data-hovered], [data-pressed]):not([data-selected]) { box-shadow: inset 0 0 0 var(--able-stroke-regular) var(--able-color-hover-edge); }
   .able-Segment-button[data-hovered]:not([data-selected]) { background-color: var(--able-color-fill-hover); }
   .able-Segment-button[data-pressed]:not([data-selected]) { background-color: var(--able-color-fill-pressed); transition-duration: 0s; }
   .able-Segment-button[data-selected] { color: var(--able-color-label); }
-  .able-Segment-button[data-pressed] .able-Segment-indicator { scale: var(--able-press-scale); }
+  .able-Segment-button[data-pressed] .able-Segment-indicator::before { inset: var(--able-press-inset); }
 
   .able-Segment-button[data-focus-visible] {
     z-index: 1;
@@ -129,15 +148,15 @@
   }
 
   .able-Segment-button[data-disabled] { color: var(--able-color-tertiary-label); cursor: not-allowed; }
-  .able-Segment-button[data-disabled] .able-Segment-indicator { border-color: var(--able-color-disabled-border); background-color: var(--able-color-fill-disabled); background-image: none; box-shadow: none; }
+  .able-Segment-button[data-disabled] .able-Segment-indicator { --able-_edge: var(--able-color-disabled-border); --able-_fill: var(--able-color-fill-disabled); --able-_sheen: none; --able-_cast: 0 0 0 0 transparent; }
 
   @media (forced-colors: active) {
     .able-SegmentedControl { box-shadow: none; border: 1px solid ButtonText; background-color: ButtonFace; }
     .able-Segment-button { color: ButtonText; forced-color-adjust: none; }
-    .able-Segment-indicator { border-color: Highlight; background-color: Highlight; box-shadow: none; }
+    .able-Segment-indicator::before { border-color: Highlight; background-color: Highlight; background-image: none; box-shadow: none; }
     .able-Segment-button[data-selected] { color: HighlightText; }
     .able-Segment-button[data-disabled] { color: GrayText; }
-    .able-Segment-button[data-disabled] .able-Segment-indicator { border-color: GrayText; background-color: GrayText; }
+    .able-Segment-button[data-disabled] .able-Segment-indicator::before { border-color: GrayText; background-color: GrayText; }
     .able-Segment-button[data-disabled][data-selected] { color: ButtonFace; }
     .able-Segment-button[data-focus-visible] { outline-color: ButtonText; }
   }

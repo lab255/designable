@@ -1,6 +1,8 @@
 @layer able.components {
   .able-TrendChart { container-type: inline-size; }
-  .able-TrendChart-current { display: inline-flex; align-items: center; gap: var(--able-space-xs); }
+  .able-TrendChart :is(h1, h2, h3, h4, h5, h6).able-MachineRow { font: var(--able-text-title3); letter-spacing: var(--able-text-title3-tracking); }
+  .able-TrendChart-current { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--able-space-xs); }
+  .able-TrendChart-current > span:last-child { white-space: nowrap; }
   .able-TrendChart-current strong { font: var(--able-text-title2); font-variant-numeric: tabular-nums; }
   .able-TrendChart-plot {
     display: grid;

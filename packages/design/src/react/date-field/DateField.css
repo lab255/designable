@@ -16,7 +16,7 @@
    * height. The first part is pulled back so text lines up with other fields.
    */
   .able-DateSegment {
-    --able-_bleed: 0.2em;
+    --able-_bleed: 0.33em;
     position: relative;
     display: inline-block;
     padding-inline: var(--able-_bleed);
@@ -28,9 +28,16 @@
   }
   /* At least 24px from the centre of one part to the next, however small the type (WCAG 2.5.8). */
   .able-DateSegment:not([data-type='literal']) { min-inline-size: max(calc(2ch + var(--able-_bleed) * 2), calc(24px - 0.25em)); }
-  .able-DateSegment[data-type='month'] { min-inline-size: max(24px, calc(1.85em + var(--able-_bleed) * 2)); }
+  /* Every two-figure part is one width, so both separators sit evenly. "mm" is wider than any month: it closes up and borrows the padding. */
+  .able-DateSegment[data-type='month'][data-placeholder] { padding-inline: 0; letter-spacing: -0.06em; }
+  /* And these open up towards the width of the figures that replace them. */
+  .able-DateSegment:is([data-type='day'], [data-type='year'])[data-placeholder] { padding-inline: 0; letter-spacing: 0.05em; }
+  .able-DateSegment[data-type='dayPeriod'] { margin-inline-start: calc(var(--able-_bleed) * -1); min-inline-size: calc(1.9em + var(--able-_bleed) * 2); }
   .able-DateSegment[data-type='year'] { min-inline-size: calc(4ch + var(--able-_bleed) * 2); }
-  .able-DateSegment:first-child { margin-inline-start: calc(var(--able-_bleed) * -1); text-align: start; }
+  .able-DateSegment:first-child { margin-inline-start: calc(var(--able-_bleed) * -1); }
+  /* Leading a date, "mm" takes the spare room on its open side, half of it outside the text line, so its gap matches the others. */
+  .able-DateSegment[data-type='month']:first-child { margin-inline-start: calc(var(--able-_bleed) * -0.5); }
+  .able-DateSegment[data-type='month'][data-placeholder]:first-child { text-align: start; }
   .able-DateSegment:not([data-type='literal'])::before {
     content: '';
     position: absolute;

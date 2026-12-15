@@ -11,6 +11,7 @@
       linear-gradient(var(--able-color-group-background), var(--able-color-group-background)) bottom / 100% var(--able-space-sm) no-repeat local,
       linear-gradient(transparent, var(--able-color-strong-border)) bottom / 100% var(--able-space-sm) no-repeat scroll,
       var(--able-color-group-background);
+    background-clip: padding-box;
   }
   .able-Table {
     inline-size: 100%;
@@ -58,13 +59,24 @@
   .able-Table-row { transition: background-color var(--able-duration-short) var(--able-ease); }
   .able-Table-row[data-hovered] { background-color: var(--able-color-fill-hover); }
   .able-Table-row[data-pressed] { background-color: var(--able-color-fill-pressed); }
-  .able-Table-row[data-selected] { background-color: var(--able-color-accent-subtle); }
+  .able-Table-row[data-selected] { position: relative; background-color: var(--able-color-accent-subtle); }
+  .able-Table-row[data-selected]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border: var(--able-stroke-regular) solid var(--able-color-selected-edge);
+  }
+  .able-Table-row[data-selected] + .able-Table-row[data-selected]::after { border-block-start: none; }
+  .able-Table-row[data-selected]:has(+ .able-Table-row[data-selected])::after { border-block-end: none; }
+  .able-Table .able-Table-row[data-selected][data-focus-visible] { outline-offset: calc(-2 * var(--able-focus-width)); }
   .able-Table-row[data-disabled] { color: var(--able-color-tertiary-label); }
   .able-Table :is(th, td, tr)[data-focus-visible], .able-Table[data-focus-visible] {
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
     outline-offset: calc(-1 * var(--able-focus-width));
   }
   @media (forced-colors: active) {
+    .able-Table-row[data-selected]::after { border-color: Highlight; }
     .able-Table-row[data-disabled] { color: GrayText; }
     .able-Table :is(th, td, tr)[data-focus-visible], .able-Table[data-focus-visible] { outline-color: Highlight; }
   }

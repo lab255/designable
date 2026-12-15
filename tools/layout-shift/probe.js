@@ -12,6 +12,23 @@
   const keys = new WeakMap();
   const used = new Map();
   const nodes = new Map();
+  // How many pills a multi-value field holds, the height their lines take together, and the height of one.
+  function pillLines(el) {
+    const tags = [...el.querySelectorAll('.able-Tag')].map((tag) => tag.getBoundingClientRect());
+    const gap = parseFloat(getComputedStyle(el.querySelector('.able-ComboBox-values') || el).rowGap) || 0;
+    const lines = new Map();
+    // Pills are centred on their line, so the middle tells lines apart whatever their heights.
+    for (const tag of tags) {
+      const middle = Math.round((tag.top + tag.bottom) / 2);
+      lines.set(middle, Math.max(lines.get(middle) || 0, tag.height));
+    }
+    const heights = [...lines.values()];
+    return {
+      count: tags.length,
+      extent: heights.reduce((sum, height) => sum + height, 0) + Math.max(0, heights.length - 1) * gap,
+      line: tags.length ? Math.min(...tags.map((tag) => tag.height)) : 0,
+    };
+  }
   function snapshot() {
     const boxes = {};
     let order = 0;
@@ -44,6 +61,7 @@
           name,
           order: order++,
           layer,
+          overlay: el.matches('.able-ModalOverlay, .able-Popover, .able-Tooltip, .able-Toast'),
           paint,
           parent,
           sticky,
@@ -51,7 +69,9 @@
           chartPoints: el.matches('.able-Chart')
             ? el.querySelectorAll('.able-Chart-point').length
             : undefined,
+          gridSelection: el.matches('.able-DataGrid .able-Checkbox-button, .able-DataGrid [data-grid-selection]'),
           tagInput: el.matches('.able-TagField-input'),
+          pills: el.matches('.able-TagField-control') ? pillLines(el) : undefined,
           hidden:
             !!el.closest('.able-visually-hidden,[hidden]') ||
             (el.matches('input') &&
@@ -83,7 +103,8 @@
           (el.matches('[data-overlay-container],[data-able-kit]') || el.querySelector('[data-able-kit]'))
         )
           visit(el, '', i + 1, window.scrollX, window.scrollY, 'portal', false);
-    return boxes;
+    // A portal can extend the document without changing any existing box.
+    return { boxes, documentHeight: document.documentElement.scrollHeight };
   }
   const settle = async () => {
     await frame();
@@ -124,7 +145,7 @@
     requestAnimationFrame(first);
   });
   function targets(filter) {
-    const boxes = snapshot();
+    const { boxes } = snapshot();
     const list = [];
     const seen = new Set();
     for (const [path, b] of Object.entries(boxes)) {
@@ -158,6 +179,8 @@
             : 1;
       if (el.matches('.able-Tree-line button,.able-DataGrid-expand')) score += 3;
       if (el.matches('.able-Checkbox-button,.able-Radio-button,.able-Switch')) score += 1;
+      // Give the selection-only fixtures a deterministic target. Expand still wins on disclosure stories.
+      if (el.matches('.able-DataGrid-head .able-Checkbox-button, .able-DataGrid [data-grid-selection]')) score = 7;
       if (el.matches('.able-SiteHeader-skip')) score = 0;
       if (b.layer) score += 6;
       list.push({ path: key, label, text, score });

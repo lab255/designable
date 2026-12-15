@@ -8,7 +8,7 @@ import {
   type RadioFieldProps as AriaRadioFieldProps,
   type RadioGroupProps as AriaRadioGroupProps,
 } from 'react-aria-components';
-import { FieldDescription, FieldError, FieldLabel, necessityOf, type FieldProps } from '../field/Field';
+import { ChoiceHead, FieldError, FieldHelp, FieldLabelRow, necessityOf, type FieldProps } from '../field/Field';
 import { rx } from '../shared';
 
 export interface RadioGroupProps extends Omit<AriaRadioGroupProps, 'children'>, FieldProps {
@@ -28,16 +28,22 @@ export function RadioGroup({
   description,
   errorMessage,
   necessityIndicator,
+  descriptionDisplay = 'inline',
   variant = 'plain',
   className,
   children,
   ...rest
 }: RadioGroupProps) {
+  const display = label != null ? descriptionDisplay : 'inline';
   return (
     <AriaRadioGroup {...rest} className={rx('able-Field able-ChoiceGroup', className)} data-variant={variant}>
-      {label != null && <FieldLabel necessity={necessityOf(necessityIndicator, rest.isRequired)}>{label}</FieldLabel>}
+      {label != null && (
+        <FieldLabelRow necessity={necessityOf(necessityIndicator, rest.isRequired)} tip={display === 'tip' ? description : undefined}>
+          {label}
+        </FieldLabelRow>
+      )}
       <div className="able-ChoiceGroup-items">{children}</div>
-      {description != null && <FieldDescription>{description}</FieldDescription>}
+      {description != null && <FieldHelp display={display}>{description}</FieldHelp>}
       <FieldError>{errorMessage}</FieldError>
     </AriaRadioGroup>
   );
@@ -48,17 +54,24 @@ export interface RadioProps extends Omit<AriaRadioFieldProps, 'children'> {
   children?: ReactNode;
   /** Help shown under the label. Read out after it. */
   description?: ReactNode;
+  /** `end` puts the label and its help first and the radio at the row's far edge, centred on them; the whole row is the target. */
+  controlPosition?: 'start' | 'end';
+  /** `tip` moves the description into a HelpTip after the label, so every option is one height. It is still announced with the radio. */
+  descriptionDisplay?: FieldProps['descriptionDisplay'];
 }
 
 /** One option in a RadioGroup. */
-export function Radio({ children, description, className, ...rest }: RadioProps) {
+export function Radio({ children, description, controlPosition = 'start', descriptionDisplay = 'inline', className, ...rest }: RadioProps) {
+  const display = description != null && children != null ? descriptionDisplay : 'inline';
   return (
-    <AriaRadioField {...rest} className={rx('able-Radio', className)}>
-      <AriaRadioButton className="able-Radio-button">
-        <span className="able-Radio-box"><span className="able-Radio-dot" /></span>
-        {children != null && <span className="able-Radio-label">{children}</span>}
-      </AriaRadioButton>
-      {description != null && <FieldDescription className="able-Radio-description">{description}</FieldDescription>}
+    <AriaRadioField {...rest} className={rx('able-Radio', className)} data-control-position={controlPosition} data-description-display={display}>
+      <ChoiceHead position={controlPosition} tip={display === 'tip' ? description : undefined} label={children} part="able-Radio">
+        <AriaRadioButton className="able-Radio-button">
+          <span className="able-Radio-box"><span className="able-Radio-dot" /></span>
+          {children != null && <span className="able-Radio-label">{children}</span>}
+        </AriaRadioButton>
+      </ChoiceHead>
+      {description != null && <FieldHelp display={display} className="able-Radio-description">{description}</FieldHelp>}
     </AriaRadioField>
   );
 }

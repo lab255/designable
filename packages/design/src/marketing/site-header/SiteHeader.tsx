@@ -5,6 +5,8 @@ import { Link } from 'react-aria-components';
 import { Button } from '../../react/button/Button';
 import { DialogTrigger } from '../../react/dialog/Dialog';
 import { Icon } from '../../react/icon/Icon';
+import { useMessages } from '../../react/messages/Messages';
+import type { Strings } from '../../react/messages/catalogue';
 import { cx } from '../../react/shared';
 import { Sheet } from '../../react/sheet/Sheet';
 import { hasScrollTimelines } from '../motion/driver';
@@ -41,6 +43,8 @@ export interface SiteHeaderProps extends Omit<ComponentPropsWithRef<'header'>, '
   /** The name of the menu button and of the menu it opens. */
   menuLabel?: string;
   closeLabel?: string;
+  /** Translate what this one says itself. For a whole app, pass `messages` to the `DesignProvider`. */
+  strings?: Strings<'siteHeader'>;
 }
 
 /**
@@ -61,14 +65,18 @@ export function SiteHeader({
   actions,
   sticky = true,
   skipTo,
-  skipLabel = 'Skip to content',
-  navLabel = 'Main',
-  menuLabel = 'Menu',
-  closeLabel = 'Close menu',
+  skipLabel,
+  navLabel: ownNavLabel,
+  menuLabel: ownMenuLabel,
+  closeLabel,
+  strings,
   className,
   ref,
   ...rest
 }: SiteHeaderProps) {
+  const m = useMessages('siteHeader', strings);
+  const navLabel = ownNavLabel ?? m.nav;
+  const menuLabel = ownMenuLabel ?? m.menu;
   const own = useRef<HTMLElement>(null);
 
   // Without scroll timelines, a listener says when the page is at the top.
@@ -89,7 +97,7 @@ export function SiteHeader({
 
   return (
     <header {...rest} ref={useMergedRef(own, ref)} className={cx('able-SiteHeader', className)} data-sticky={sticky || undefined}>
-      {skipTo != null && <a href={skipTo} className="able-SiteHeader-skip">{skipLabel}</a>}
+      {skipTo != null && <a href={skipTo} className="able-SiteHeader-skip">{skipLabel ?? m.skip}</a>}
       <div className="able-SiteHeader-bar">
         <Link href={brandHref} aria-label={brandLabel} className="able-SiteHeader-brand">
           {brand}
@@ -112,7 +120,7 @@ export function SiteHeader({
           <Button variant="outline" size="small" iconOnly aria-label={menuLabel} className="able-SiteHeader-toggle">
             <Icon name="menu" />
           </Button>
-          <Sheet title={menuLabel} closeLabel={closeLabel} className="able-SiteHeader-menu">
+          <Sheet title={menuLabel} closeLabel={closeLabel ?? m.closeMenu} className="able-SiteHeader-menu">
             {({ close }) => (
               <>
                 {items.length > 0 && (

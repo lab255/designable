@@ -3,6 +3,8 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { useLocale } from 'react-aria-components';
 import { Badge } from '../../react/badge/Badge';
+import { useMessages } from '../../react/messages/Messages';
+import type { Strings } from '../../react/messages/catalogue';
 import { cx } from '../../react/shared';
 import { ProseHeading } from '../prose/Prose';
 
@@ -14,15 +16,6 @@ export interface Change {
   description: ReactNode;
 }
 
-const kinds: Record<ChangeKind, string> = {
-  added: 'Added',
-  changed: 'Changed',
-  fixed: 'Fixed',
-  removed: 'Removed',
-  security: 'Security',
-  breaking: 'Breaking',
-};
-
 export interface ChangelogEntryProps extends Omit<ComponentPropsWithRef<'article'>, 'title' | 'id'> {
   /** The fragment the release is linked by, such as `v4-2`. */
   id: string;
@@ -33,8 +26,10 @@ export interface ChangelogEntryProps extends Omit<ComponentPropsWithRef<'article
   date: string;
   /** The changes, the most consequential first. Anything that breaks comes before everything else. */
   changes?: readonly Change[];
-  /** The names of the kinds, to translate. */
+  /** Your own names for the kinds. */
   kindLabels?: Partial<Record<ChangeKind, string>>;
+  /** Translate what this one says itself. For a whole app, pass `messages` to the `DesignProvider`. */
+  strings?: Strings<'changelog'>;
   /** The heading's level: 2 on a changelog page of its own. */
   level?: 2 | 3;
   /** A `Prose` with the story behind the release. */
@@ -47,11 +42,12 @@ export interface ChangelogEntryProps extends Omit<ComponentPropsWithRef<'article
  * list can be scanned for fixes or for what will break. Where there is room
  * the version and date stay beside the entry while it is read.
  */
-export function ChangelogEntry({ id, title, version, date, changes = [], kindLabels, level = 2, className, children, ...rest }: ChangelogEntryProps) {
+export function ChangelogEntry({ id, title, version, date, changes = [], kindLabels, strings, level = 2, className, children, ...rest }: ChangelogEntryProps) {
+  const m = useMessages('changelog', strings);
   const { locale } = useLocale();
   // A calendar date has no time zone: read it and write it in the same one.
   const written = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
-  const names = { ...kinds, ...kindLabels };
+  const names: Record<ChangeKind, string> = { ...m, ...kindLabels };
   return (
     <article {...rest} aria-labelledby={id} className={cx('able-ChangelogEntry', className)}>
       <div className="able-ChangelogEntry-grid">

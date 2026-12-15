@@ -6,7 +6,6 @@ import type { FieldErrorRenderProps } from 'react-aria-components';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Button } from '../button/Button';
 import { Checkbox } from '../checkbox/Checkbox';
-import { ErrorSummary, useErrorSummary } from '../error-summary/ErrorSummary';
 import { RequiredNote } from '../field/Field';
 import { TextField } from '../field/TextField';
 import { Divider, Grid, Inline, Stack } from '../layout/Layout';
@@ -40,7 +39,6 @@ function Line({ label, amount, total }: { label: string; amount: string; total?:
 function Checkout() {
   const [quantity, setQuantity] = useState(2);
   const [speed, setSpeed] = useState<keyof typeof delivery>('standard');
-  const { errors, formProps } = useErrorSummary();
   const [receipt, setReceipt] = useState('');
   const confirmation = useRef<HTMLHeadingElement>(null);
   const total = money.format(quantity * unitPrice + delivery[speed]);
@@ -69,13 +67,11 @@ function Checkout() {
       </Stack>
       <Form
         aria-label="Checkout"
-        {...formProps}
         onSubmit={(event) => {
           event.preventDefault();
           setReceipt(String(new FormData(event.currentTarget).get('email')));
         }}
       >
-        <ErrorSummary errors={errors} />
         <RequiredNote />
 
         <FormSection title="Order">
@@ -250,10 +246,8 @@ export const PayByKeyboard: StoryObj = {
     await expect(card).toHaveAccessibleDescription('Enter the 16 digits on the front of your card.');
     await userEvent.keyboard('{End} 4242{Enter}');
 
-    // One left, and it is not a text field: focus still finds it.
-    await refused('Fix 1 problem to continue');
-    await userEvent.tab();
-    await userEvent.keyboard('{Enter}');
+    // One left, and it is not a text field: focus goes straight to it.
+    await expect(await canvas.findByRole('group', { name: 'Fix 1 problem to continue' })).toBeVisible();
     await waitFor(() => expect(terms).toHaveFocus());
     await expect(terms).toHaveAccessibleDescription('Agree to the terms of sale to place the order.');
     await userEvent.keyboard(' ');

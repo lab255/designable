@@ -9,11 +9,23 @@ Run the [layout stability gate](../tools/layout-shift/README.md) alongside acces
 1. Name the page and main landmark. Give it one descriptive h1, a skip link, logical headings, a current navigation item and an informative title. Distinguish multiple navigation landmarks. Check DOM order with CSS disabled. Move focus to the new heading on client-side navigation when appropriate.
 2. Prefer visible labels. Keep their exact wording at the start of accessible names. Name icon buttons with the action and object. Hide decorative icons. Describe images by purpose, supply a long equivalent for complex diagrams and use empty alt text for decoration. A placeholder, tooltip or colour cannot replace a label.
 3. Walk every route from a fresh load with Tab and Shift+Tab. Try arrows, Enter, Space, Escape and typeahead. Check the ring at each stop, including behind sticky chrome. Return to the opener on dismissal. After deletion focus the next item, previous item or a useful empty-state action. Preserve selection separately from focus.
-4. Design loading, empty, no matches, partial, error, offline, permission and busy states per [Patterns](PATTERNS.md). Mount an empty status region before changing its text. Announce one concise outcome, such as “Saved” or “12 results”. Use an alert only when interruption is warranted. Keep errors visible, associate a correction with the field, retain good values and focus a linked ErrorSummary on failed multi-field submissions. A busy control keeps its name and focus. Avoid announcing each progress tick.
+4. Design loading, empty, no matches, partial, error, offline, permission and busy states per [Patterns](PATTERNS.md). Mount an empty status region before changing its text. Announce one concise outcome, such as “Saved” or “12 results”. Use an alert only when interruption is warranted. Keep errors visible, associate a correction with the field, retain good values and show a linked ErrorSummary on every refused submit. Focus the field when there is one problem, the summary when there are more. A busy control keeps its name and focus. Avoid announcing each progress tick.
 5. Check each kit and scheme, custom accents and nested backgrounds with real copy. Target 4.5∶1 for ordinary text, 3∶1 for large text and essential graphical cues. Pair state with words, shape or a glyph. Test Windows contrast themes and reduced motion. Remove travel and continuous motion, retain the final content and provide pause, stop or hide controls.
 6. Check 320 CSS px and a 256 CSS px high landscape view, 200% browser zoom, text enlargement, spacing overrides and long translations. Keep essential actions reachable. Reserve local two-dimensional scrolling for necessary comparisons, trend charts and process diagrams. Name that region and make it keyboard accessible. Preserve the same operations in mobile lists.
 7. For charts, state the finding, label series directly, distinguish them by shape or pattern and give access to equivalent tabular data with units, timestamps and missing values. Provide non-hover access to point details. On machine screens keep keys stable, show age and quality, and use shape, word and colour for alarms. Reserve 48 px targets with 12 px gaps for reach layouts. Provide deliberate alternatives to holds and drag gestures. Check timing with actual operators.
 8. Exercise forms with autofill, paste, password managers and recovery. Preserve earlier entries. Offer an accessible authentication path and avoid memory puzzles. For irreversible operations state the consequence, provide review or undo and keep the destructive action out of initial focus.
+
+## Control boundaries and contrast
+
+Under WCAG 1.4.11, a boundary needs 3∶1 contrast if it is necessary to identify a control or its state. The gate keeps a low-contrast decorative edge in `review.json` when a visible text label reaches 4.5∶1 or an icon-only control has a visible icon at 3∶1. A name supplied only to assistive technology cannot establish visual identification. Check that the label or icon actually communicates the action in context.
+
+Editable fields, checkboxes, radios, switches, sliders and states conveyed only by an edge still need 3∶1. A contrasting fill or inset stroke can define the boundary. In standard contrast, a field that exposes read-only semantics and shows both label and value at 4.5∶1 qualifies for review. In high contrast, including technical machine, require a 3∶1 edge even for read-only fields and solid and soft buttons. Ghost buttons need the edge on hover and press. At rest their label can identify them. Inside a field, check a tag or trailing action by its own visible text or icon and retain a 24 px target for actions.
+
+**Our interpretation of 1.4.11 for selections.** In standard contrast a row tint is supporting when a visible check or checked box conveys selection at 3∶1 and the label passes. A calendar range uses two solid endpoints at 3∶1 against the surface wherever visible. Each selected day exposes selection to assistive technology. Interior numerals must reach 4.5∶1 and, when an endpoint is outside the displayed months, differ from ordinary days in their own ink. The gate sends the supporting band to review. Verify the range also makes sense without colour. In high contrast, require a 3∶1 outline against both the tint and surface around each contiguous run. Inspect both sides, the two ends and continuity across line breaks.
+
+Verify selected and focused states independently, including the focus gap over a solid fill. Disabled labels are measured separately. Although inactive controls are exempt under 1.4.3, we require at least 3∶1 for a selected disabled date.
+
+Run the [pixel gate and accessibility audit](../tools/a11y/README.md) together. Inspect unresolved axe contrast checks in `contrast-review.json`. The pixel gate checks rendered state backgrounds, including relief and interactive washes. Its samples cannot cover arbitrary product surfaces.
 
 ## Criterion ledger
 
@@ -38,7 +50,7 @@ Each row identifies support and an acceptance check. Product checks remain open 
 | 1.4.4 AA · Resize text | rem type, wrapping labels | Scan doubled root size, review browser zoom | Fluid and fixed units differ |
 | 1.4.5 AA · Text in images | Live text and SVG | Review promotional art and diagrams | Supplied artwork untested |
 | 1.4.10 AA · Reflow | Responsive layouts and local grid scroll | Scan 320 px, review landscape and all actions | Local clipping and exceptions need review |
-| 1.4.11 AA · Non-text contrast | Strong borders, focus and choice marks | Scan edges, review essential states and icons | Decorative borders also flagged |
+| 1.4.11 AA · Non-text contrast | Strong borders, focus and choice marks | Scan edges, review essential states and icons | Review decorative edges and high contrast separately |
 | 1.4.12 AA · Text spacing | Flexible rows | Scan 1.5 line height, 2em paragraph, .12em letter and .16em word spacing | Ellipsis and visual collisions need review |
 | 1.4.13 AA · Hover or focus content | Tooltip and Popover dismissal | Keys and pointer review for dismissible, hoverable, persistent content | Custom overlays untested |
 | 2.1.1 A · Keyboard | React Aria controls | Keys through every action, including alternatives to gestures | Product shortcuts and custom canvas untested |
@@ -101,7 +113,7 @@ Use the [ARIA Authoring Practices patterns](https://www.w3.org/WAI/ARIA/apg/patt
 | TagGroup, TagField | Arrows move between tags. Delete or Backspace removes and moves to a neighbour. In TagField type and Enter to add. |
 | FileUpload | Tab to the chooser and activate it. Reach retry and remove through the same keyboard path. Preserve a visible chooser alongside drop. |
 | InlineEdit | Enter starts and submits an edit. Escape discards. Check return to the edit button. |
-| Form, ErrorSummary | Submit with Enter or the submit button. Activate a summary link to focus its field. Plain native validation can focus the first invalid field directly. |
+| Form, ErrorSummary | Submit with Enter or the submit button. A refused submit always shows the summary. With one problem, focus goes to that field; with two or more, to the summary. Activate a summary link to focus its field. With `errorSummary={false}`, focus goes to the first invalid field. |
 | Menu, SubmenuTrigger | Down opens. Up and Down navigate, Right opens a submenu, Left returns, Enter invokes, Escape restores the opener. |
 | Tabs | Arrows move within the list. Manual activation waits for Enter or Space. Tab enters the panel or its first control. |
 | Disclosure, Accordion, FAQ | Enter or Space expands the heading button. Tab reaches newly exposed actions. |
@@ -144,6 +156,14 @@ These observations concern DOM state, browser accessibility trees and live-regio
 ## Outstanding review items
 
 The initial baseline combines 515 Storybook entries across six kits in both schemes. During parallel development the latest measurement for each case replaced earlier results. Run all 6,180 cases again on a single release build. No axe violation or horizontal page overflow at 320 CSS px was reported in the combined measurements. Incomplete axe checks, local clipping and interactive states still require review.
+
+**The baseline predates the current probes, so the full gate does not pass yet.** The probes now check control edges, selected states and high contrast more strictly. A full run on 16 December 2026 covered 7,944 cases and reported 2,546 new or increased counts. They fall into three kinds:
+
+- Containers measured as controls: grid tables, column headers and list frames. Coloured squares in chart keys are measured as text. The probes need correcting.
+- Stories that fix their own kit, which the harness reports as runtime errors. The harness needs to accept them.
+- Product issues to fix or review: focus stops hidden behind other content in Calendar, no focus ring on an empty ListBox, weak edges on read-only checkboxes and radios in high contrast, a covered target in a scrolled DataGrid header, clipped values in DateRangeFilter at 320 px, and overlapping labels in shared-axis charts and the DatePicker zone story.
+
+The pixel contrast gate passes separately, with no enabled label below 4.5∶1. Do not refresh the baseline until these are settled.
 
 | Signal | Reason to keep reviewing |
 | --- | --- |

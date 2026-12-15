@@ -17,6 +17,20 @@
     color: var(--able-color-label);
     cursor: default;
   }
+  /*
+   * A label followed by a HelpTip. The row carries the label's look (and its place
+   * in a form's label column); the label inside inherits it. The tip is one line
+   * tall, so the row is exactly as tall as a label without one.
+   */
+  .able-Field-labelRow > .able-Field-label {
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+  }
+  /* Far enough from the label that the tip's widened target never covers its last letters. */
+  .able-Field-labelRow > .able-HelpTip { margin-inline-start: max(var(--able-space-xs), calc((var(--able-hit-target) - 1.25em) / 2)); }
+
   /* The marker is punctuation, not part of the label: the same quiet glyph in every kit, mono labels included. */
   .able-Field-necessity {
     color: var(--able-color-secondary-label);
@@ -48,11 +62,18 @@
 
   /* The box: a group, so adornments sit inside the same focus ring as the input. */
   .able-Field-control {
+    /* How far the press area reaches past the drawn box, when the size is smaller than the kit's target. */
+    --able-_reach: max(0px, (var(--able-hit-target) - var(--able-_height)) / 2);
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
     gap: var(--able-space-xs);
-    min-block-size: max(var(--able-_height), var(--able-hit-target));
-    padding-inline: var(--able-control-padding-x);
+    /* As tall as a button of the same size, so a row of them shares both edges. */
+    min-block-size: var(--able-_height);
+    --able-_pad-x: var(--able-control-padding-x);
+    --able-_pad-y: 0px;
+    padding: var(--able-_pad-y) var(--able-_pad-x);
     border: var(--able-stroke-regular) solid var(--able-color-control-border);
     border-radius: var(--able-radius-control);
     corner-shape: var(--able-control-corner-shape);
@@ -72,16 +93,23 @@
       box-shadow var(--able-duration-short) var(--able-ease),
       outline-color var(--able-duration-short) var(--able-ease);
   }
+  /* Behind everything in the box, so it only takes the presses nothing else does. */
+  .able-Field-control::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: calc((var(--able-_reach) + var(--able-stroke-regular)) * -1) 0;
+  }
   /* A pill is wrong for multi-line text: fall back to the kit's ordinary corner. */
   .able-Field-control[data-multiline] {
     align-items: stretch;
     border-radius: min(var(--able-radius-control), var(--able-radius-large));
-    padding-block: calc((var(--able-_height) - var(--able-text-body-line)) / 2 - var(--able-stroke-regular));
+    --able-_pad-y: calc((var(--able-_height) - var(--able-text-body-line)) / 2 - var(--able-stroke-regular));
   }
 
   .able-Field-input {
     flex: 1;
-    min-block-size: var(--able-hit-target);
+    min-block-size: min(var(--able-hit-target), var(--able-_height) - var(--able-stroke-regular) * 2);
     min-inline-size: 0;
     inline-size: 100%;
     margin: 0;
@@ -95,6 +123,35 @@
     resize: vertical;
   }
   .able-Field[data-size='small'] .able-Field-input { font: var(--able-text-footnote); }
+  /*
+   * The input reaches over the box's edges and takes over the space around
+   * the text, so a press there lands on the text and puts the caret where it
+   * should. The text, and the box, stay where the box's own padding put them.
+   * In a small field it reaches past them, to the kit's target. Its border
+   * covers what is not the inside of the box, so a browser's autofill colour,
+   * which stops at the border, leaves the box's edge showing.
+   */
+  .able-Field-control > .able-Field-input {
+    --able-_start: 0px;
+    --able-_end: 0px;
+    align-self: stretch;
+    min-block-size: 0;
+    margin-block: calc((var(--able-_pad-y) + var(--able-_reach) + var(--able-stroke-regular)) * -1);
+    margin-inline: calc(var(--able-_start) * -1) calc(var(--able-_end) * -1);
+    padding-block: var(--able-_pad-y);
+    padding-inline: calc(var(--able-_start) - var(--able-stroke-regular)) calc(var(--able-_end) - var(--able-stroke-regular));
+    border: solid transparent;
+    border-width: calc(var(--able-_reach) + var(--able-stroke-regular)) var(--able-stroke-regular);
+    background-clip: padding-box;
+    border-radius: inherit;
+    corner-shape: var(--able-control-corner-shape);
+  }
+  .able-Field-control > .able-Field-input:first-child { --able-_start: calc(var(--able-_pad-x) + var(--able-stroke-regular)); }
+  .able-Field-control > .able-Field-input:last-child { --able-_end: calc(var(--able-_pad-x) + var(--able-stroke-regular)); }
+  .able-Field-control > .able-Field-input:not(:first-child) { --able-_start: var(--able-space-xs); }
+  .able-Field-control > .able-Field-input:not(:last-child) { --able-_end: var(--able-space-xs); }
+  /* A button keeps the gap: it is small, and the space around it is part of what makes it easy to hit. */
+  .able-Field-control > .able-Field-input:has(+ .able-Field-button) { --able-_end: 0px; border-inline-end-width: 0; }
   .able-Field-input::placeholder { color: var(--able-color-placeholder); opacity: 1; }
 
   .able-Field-adornment {
@@ -138,13 +195,15 @@
       color var(--able-duration-short) var(--able-ease);
   }
   .able-Field[data-size='small'] .able-Field-button { font: var(--able-text-footnote); }
+  /* Centred on the button, but never past the end of the box: there it would scroll a full-width page sideways. */
   .able-Field-button::before {
     content: '';
     position: absolute;
-    inset: 50% auto auto 50%;
+    inset-block-start: 50%;
+    inset-inline-end: max((var(--able-_inset) + var(--able-stroke-regular)) * -1, min(0px, (100% - var(--able-hit-target)) / 2));
     inline-size: max(100%, var(--able-hit-target));
     block-size: max(100%, var(--able-hit-target));
-    translate: -50% -50%;
+    translate: 0 -50%;
   }
   .able-Field-button[data-hovered] { background-color: var(--able-color-fill-hover); color: var(--able-color-label); }
   .able-Field-button[data-pressed] { background-color: var(--able-color-fill-pressed); color: var(--able-color-label); transition-duration: 0s; }
@@ -174,12 +233,14 @@
 
   /* Read-only: a value to read and copy, not a box to fill. The edge goes; the text keeps its full strength. */
   .able-Field[data-readonly] > .able-Field-control {
-    border-color: transparent;
+    /* In high contrast it has an edge like everything else, dashed so it does not look like one to fill. */
+    border-color: var(--able-color-hover-edge);
+    border-style: dashed;
     background-color: var(--able-color-fill-hover);
     background-image: none;
     box-shadow: none;
   }
-  .able-Field[data-readonly] > .able-Field-control:is([data-focus-within], [data-focus-visible]) { border-color: var(--able-color-focus-ring); }
+  .able-Field[data-readonly] > .able-Field-control:is([data-focus-within], [data-focus-visible]) { border-color: var(--able-color-focus-ring); border-style: solid; }
 
   /* Disabled: the box keeps its shape and edge, and everything in it steps back together. */
   .able-Field[data-disabled] > :is(.able-Field-label, .able-Field-description) { color: var(--able-color-tertiary-label); }
@@ -199,8 +260,10 @@
 
   @media (forced-colors: active) {
     .able-Field-control { border-color: FieldText; }
+    /* Forced colours paint a transparent border, which would double the box's own. */
+    .able-Field-control > .able-Field-input { border-width: 0; padding-block: calc(var(--able-_pad-y) + var(--able-_reach) + var(--able-stroke-regular)); padding-inline: var(--able-_start) var(--able-_end); }
     .able-Field-control:is([data-focus-within], [data-focus-visible]) { outline-color: Highlight; }
-    .able-Field[data-readonly] > .able-Field-control { border-color: GrayText; }
+    .able-Field[data-readonly] > .able-Field-control { border-color: CanvasText; }
     :is(.able-Field-control[data-invalid], .able-Field[data-invalid] > .able-Field-control) { border-width: var(--able-stroke-strong); }
     .able-Field-control[data-disabled] { border-color: GrayText; }
     .able-Field-control[data-disabled] .able-Icon { opacity: 1; }

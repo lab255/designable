@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { ToggleButton } from 'react-aria-components';
 import { Icon } from '../../react/icon/Icon';
+import { useMessages } from '../../react/messages/Messages';
+import type { Strings } from '../../react/messages/catalogue';
 import { cx, space, type Space } from '../../react/shared';
 import { useMergedRef, vars } from '../shared';
 
@@ -19,6 +21,8 @@ export interface MarqueeProps extends Omit<ComponentPropsWithRef<'div'>, 'childr
   gap?: Space;
   /** The name of the pause control. */
   pauseLabel?: string;
+  /** Translate what this one says itself. For a whole app, pass `messages` to the `DesignProvider`. */
+  strings?: Strings<'marquee'>;
 }
 
 /**
@@ -29,7 +33,8 @@ export interface MarqueeProps extends Omit<ComponentPropsWithRef<'div'>, 'childr
  * must always be stoppable. In still kits and under reduced motion it does
  * not move at all: the items wrap into a centred, static row.
  */
-export function Marquee({ label, children, speed = 40, direction = 'start', gap = '3xl', pauseLabel = 'Pause', className, style, ref, ...rest }: MarqueeProps) {
+export function Marquee({ label, children, speed = 40, direction = 'start', gap = '3xl', pauseLabel, strings, className, style, ref, ...rest }: MarqueeProps) {
+  const m = useMessages('marquee', strings);
   const own = useRef<HTMLDivElement>(null);
   const set = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
@@ -73,7 +78,7 @@ export function Marquee({ label, children, speed = 40, direction = 'start', gap 
           <div className="able-Marquee-set" aria-hidden="true" inert>{children}</div>
         </div>
       </div>
-      <ToggleButton className="able-Marquee-toggle" aria-label={pauseLabel} isSelected={paused} onChange={setPaused}>
+      <ToggleButton className="able-Marquee-toggle" aria-label={pauseLabel ?? m.pause} isSelected={paused} onChange={setPaused}>
         <Icon name={paused ? 'play' : 'pause'} size="small" />
       </ToggleButton>
     </div>

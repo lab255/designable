@@ -151,10 +151,8 @@ export const CreateByKeyboard: StoryObj = {
     await expect(password()).toHaveAccessibleDescription(/12 characters or more\s*, not met yet.*a number or a symbol\s*, not met yet/);
     await userEvent.keyboard('lantern{Enter}');
 
-    const summary = await canvas.findByRole('group', { name: 'Fix 1 problem to continue' });
-    await waitFor(() => expect(summary).toHaveFocus());
-    await userEvent.tab();
-    await userEvent.keyboard('{Enter}');
+    // One problem: the summary shows, and focus goes straight to the field.
+    await expect(await canvas.findByRole('group', { name: 'Fix 1 problem to continue' })).toBeVisible();
     await waitFor(() => expect(password()).toHaveFocus());
     await expect(password()).toHaveAccessibleDescription(/Still needed: 12 characters or more, a number or a symbol\./);
     await userEvent.clear(password());
@@ -183,9 +181,7 @@ export const CreateByKeyboard: StoryObj = {
     const code = canvas.getByRole('textbox', { name: /Code/ });
     await expect(code).toHaveFocus();
     await userEvent.keyboard('111111{Enter}');
-    await waitFor(() => expect(canvas.getByRole('group', { name: 'Fix 1 problem to continue' })).toHaveFocus());
-    await userEvent.tab();
-    await userEvent.keyboard('{Enter}');
+    await expect(await canvas.findByRole('group', { name: 'Fix 1 problem to continue' })).toBeVisible();
     await waitFor(() => expect(code).toHaveFocus());
     await expect(code).toHaveAccessibleDescription(/That code is not right/);
     (code as HTMLInputElement).select();

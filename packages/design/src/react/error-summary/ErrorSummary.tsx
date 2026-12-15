@@ -1,8 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState, type ComponentPropsWithRef, type FormEvent, type ReactNode } from 'react';
+import { useLocale } from 'react-aria-components';
 import { Icon } from '../icon/Icon';
 import { Link } from '../link/Link';
+import type { Strings } from '../messages/catalogue';
+import { useMessages } from '../messages/Messages';
 import { cx } from '../shared';
 
 export interface FormProblem {
@@ -22,6 +25,8 @@ export interface ErrorSummaryProps extends Omit<ComponentPropsWithRef<'div'>, 't
   title?: ReactNode;
   /** The outline level of the title. */
   headingLevel?: 2 | 3 | 4;
+  /** Replaces the summary's built-in words. */
+  strings?: Strings<'errorSummary'>;
 }
 
 const FIELD = '.able-Field, .able-Checkbox, [data-able-field]';
@@ -54,22 +59,29 @@ export function focusField(field: string | HTMLElement, root: ParentNode = docum
 }
 
 /**
- * The list of what stopped a form, shown above it after a failed submit. It
- * takes focus when it appears, so it is the next thing read, and each item
- * is a link that puts focus in the field it names.
+ * The list of what stopped a form, shown above it after a failed submit. Each
+ * item is a link that puts focus in the field it names. With two or more
+ * problems the summary takes focus when it appears, so it is the next thing
+ * read. With exactly one, focus goes to that field instead, where its message
+ * is read out with it.
  *
  * Pair it with `useErrorSummary`, which collects the errors from the form.
  * Every field keeps its own message as well: the summary is a map, not a
  * replacement.
  */
-export function ErrorSummary({ errors, title, headingLevel = 2, className, ...rest }: ErrorSummaryProps) {
+export function ErrorSummary({ errors, title, headingLevel = 2, strings, className, ...rest }: ErrorSummaryProps) {
+  const m = useMessages('errorSummary', strings);
+  const { locale } = useLocale();
   const root = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const Title = `h${headingLevel}` as 'h2';
 
-  // Each failed attempt is a new list, so each one brings focus back here.
+  // Each failed attempt is a new list, so each one moves focus again. One problem needs no map:
+  // focus goes straight to its field, which reads its own message.
   useEffect(() => {
-    if (errors.length > 0) root.current?.focus();
+    if (errors.length === 0) return;
+    if (errors.length === 1 && focusField(errors[0]!.field, root.current?.closest('form') ?? document)) return;
+    root.current?.focus();
   }, [errors]);
 
   if (errors.length === 0) return null;
@@ -78,7 +90,7 @@ export function ErrorSummary({ errors, title, headingLevel = 2, className, ...re
       <Icon name="danger" className="able-ErrorSummary-icon" />
       <div className="able-ErrorSummary-body">
         <Title id={titleId} className="able-ErrorSummary-title">
-          {title ?? (errors.length === 1 ? 'Fix 1 problem to continue' : `Fix ${errors.length} problems to continue`)}
+          {title ?? m.title(errors.length, locale)}
         </Title>
         <ul className="able-ErrorSummary-list" role="list">
           {errors.map(({ field, message }, index) => (
@@ -103,6 +115,12 @@ export function ErrorSummary({ errors, title, headingLevel = 2, className, ...re
 
 let unnamed = 0;
 
+/** Whether every invalid field shows its own message yet. */
+const messagesReady = (form: HTMLFormElement): boolean =>
+  (Array.from(form.elements) as HTMLInputElement[]).every(
+    (control) => !control.willValidate || control.validity.valid || Boolean(fieldOf(control).querySelector('.able-Field-error')?.textContent),
+  );
+
 function collect(form: HTMLFormElement): FormProblem[] {
   const seen = new Set<Element>();
   const problems: FormProblem[] = [];
@@ -125,7 +143,8 @@ function collect(form: HTMLFormElement): FormProblem[] {
  * `Form` and pass `errors` to the summary. The messages are the ones the
  * fields show, so they are written once.
  *
- * On a failed submit, focus goes to the summary instead of the first field.
+ * On a failed submit, focus goes to the summary, or to the field when only
+ * one is wrong.
  * Use `report` for problems that come back from a server, and `clear` when
  * the form starts again.
  */
@@ -141,9 +160,16 @@ export function useErrorSummary() {
     // Tells the fields that focus is taken care of; each still shows its message.
     event.preventDefault();
     const form = event.currentTarget;
-    // One event arrives per field. Read the messages once, after all of them have rendered.
-    clearTimeout(pending.current);
-    pending.current = setTimeout(() => setErrors(collect(form)), 0);
+    // One event arrives per field. Read the messages once, after all of them have rendered: a field
+    // commits its error over a render or two, and until then only the browser's own wording is there.
+    const read = (tries: number) => {
+      clearTimeout(pending.current);
+      pending.current = setTimeout(() => {
+        if (tries > 0 && !messagesReady(form)) read(tries - 1);
+        else setErrors(collect(form));
+      }, 16);
+    };
+    read(6);
   }, []);
 
   return { errors, report, clear, formProps: { onInvalidCapture, onSubmitCapture: clear } };

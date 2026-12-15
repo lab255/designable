@@ -11,11 +11,15 @@ import {
   type ListBoxSectionProps as AriaListBoxSectionProps,
 } from 'react-aria-components';
 import { Icon, type IconName } from '../icon/Icon';
+import type { Strings } from '../messages/catalogue';
+import { useMessages } from '../messages/Messages';
 import { cx, rx } from '../shared';
 
 export interface ListBoxProps<T extends object> extends Omit<AriaListBoxProps<T>, 'renderEmptyState'> {
   /** What to show when there is nothing to choose from. */
   emptyState?: ReactNode;
+  /** Replaces the list's built-in words. */
+  strings?: Strings<'listBox'>;
 }
 
 /**
@@ -27,7 +31,8 @@ export interface ListBoxProps<T extends object> extends Omit<AriaListBoxProps<T>
  * With one selection allowed the choice carries a tick; with several, every
  * option leads with a checkbox.
  */
-export function ListBox<T extends object>({ emptyState = 'Nothing to choose from', className, ...rest }: ListBoxProps<T>) {
+export function ListBox<T extends object>({ emptyState, strings, className, ...rest }: ListBoxProps<T>) {
+  const m = useMessages('listBox', strings);
   // React Aria populates its collection in the first commit. Don't paint
   // or announce the empty state while its children are still registering.
   const [registered, setRegistered] = useState(false);
@@ -36,7 +41,7 @@ export function ListBox<T extends object>({ emptyState = 'Nothing to choose from
     <AriaListBox
       {...rest}
       className={rx('able-ListBox', className)}
-      renderEmptyState={() => registered && <div className="able-ListBox-empty">{emptyState}</div>}
+      renderEmptyState={() => registered && <div className="able-ListBox-empty">{emptyState ?? m.empty}</div>}
     />
   );
 }
@@ -72,15 +77,25 @@ export interface ListBoxItemProps<T extends object = object> extends Omit<AriaLi
   children?: ReactNode;
   /** A second line of help under the label. Read out as part of the option. */
   description?: ReactNode;
-  /** An icon or other small visual before the label. */
+  /** An icon before the label, centred on its first line. Prefer `media` for new code. */
   icon?: ReactNode;
+  /**
+   * A small picture before the label: an `Icon`, or an `Avatar` with
+   * `decorative` and `size="small"`. It is decoration, hidden from assistive
+   * technology, so the label must say everything. A ComboBox shows the chosen
+   * option's media in its field and on its pills.
+   */
+  media?: ReactNode;
 }
 
 /** One option. A string child doubles as the text used for typeahead and for the value shown in a Select. */
-export function ListBoxItem<T extends object = object>({ children, description, icon, textValue, className, ...rest }: ListBoxItemProps<T>) {
+export function ListBoxItem<T extends object = object>({ children, description, icon, media, textValue, className, ...rest }: ListBoxItemProps<T>) {
+  // `media` rides along on the collection node, so a field can show the chosen option's picture.
+  const node = { media } as object;
   return (
     <AriaListBoxItem
       {...rest}
+      {...node}
       textValue={textValue ?? (typeof children === 'string' ? children : undefined)}
       className={rx('able-ListBoxItem', className)}
     >
@@ -91,7 +106,9 @@ export function ListBoxItem<T extends object = object>({ children, description, 
               <svg viewBox="0 0 16 16" fill="none" focusable="false"><path d="M3.5 8.5l3 3 6-6.5" /></svg>
             </span>
           )}
-          {icon != null && <span className="able-ListBoxItem-icon">{icon}</span>}
+          {media != null
+            ? <span className="able-ListBoxItem-icon able-ListBoxItem-media" aria-hidden="true">{media}</span>
+            : icon != null && <span className="able-ListBoxItem-icon">{icon}</span>}
           <span className="able-ListBoxItem-text">
             {/* Plain text, not label and description slots: everything visible in the row is part of the option's name. */}
             <span className="able-ListBoxItem-label">{children}</span>

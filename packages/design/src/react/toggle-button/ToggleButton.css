@@ -55,7 +55,7 @@
   .able-ToggleButtonGroup > .able-Button[data-selected] { z-index: 2; }
   .able-ToggleButtonGroup > .able-Button[data-focus-visible] { z-index: 3; }
   /* Joined buttons press as one piece of hardware: they do not shrink away from each other. */
-  .able-ToggleButtonGroup[data-variant='outline'] > .able-Button[data-pressed] { scale: 1; }
+  .able-ToggleButtonGroup[data-variant='outline'] > .able-Button { --able-_press: 0px; }
 
   /* Keep whole labels together on narrow screens. Each row has its own edges. */
   @media (max-width: 30rem) {
@@ -75,7 +75,9 @@
   }
 
   @media (forced-colors: active) {
-    .able-Button.able-ToggleButton[data-selected] { background-color: Highlight; color: HighlightText; border-color: Highlight; forced-color-adjust: none; }
-    .able-Button.able-ToggleButton[data-selected][data-disabled] { background-color: GrayText; color: ButtonFace; border-color: GrayText; }
+    .able-Button.able-ToggleButton[data-selected] { color: HighlightText; forced-color-adjust: none; }
+    .able-Button.able-ToggleButton[data-selected]::after { background-color: Highlight; border-color: Highlight; }
+    .able-Button.able-ToggleButton[data-selected][data-disabled] { color: ButtonFace; }
+    .able-Button.able-ToggleButton[data-selected][data-disabled]::after { background-color: GrayText; border-color: GrayText; }
   }
 }

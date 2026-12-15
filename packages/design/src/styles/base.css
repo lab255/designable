@@ -36,6 +36,53 @@
     corner-shape: var(--able-corner-shape, round);
   }
 
+  /* Tokens alone: only the system's own elements, so a squircle kit's
+     components keep their corners and the app's elements keep theirs. */
+  :where([data-able-tokens]) :where([class^='able-'], [class*=' able-']),
+  :where([data-able-tokens]) :where([class^='able-'], [class*=' able-'])::before,
+  :where([data-able-tokens]) :where([class^='able-'], [class*=' able-'])::after {
+    corner-shape: var(--able-corner-shape, round);
+  }
+
+  /* A component brings its own type, set on the outermost one so nothing
+     inside is set twice. Layout, cards, icons and links take the type of the
+     text around them. */
+  :where([data-able-tokens]) :where(
+    :where([class^='able-'], [class*=' able-']):not(
+      .able-Stack, .able-Inline, .able-Grid, .able-Container, .able-Surface, .able-Form, .able-Parallax, .able-Tilt, .able-Scene, .able-Scene-stage,
+      [class*='able-Reveal'], [class*='able-Section'], [class*='able-Sticky'], [class*='able-AppShell'], [class*='able-SplitPane'],
+      .able-Icon, .able-Link, .able-visually-hidden
+    )
+  ):where(:not(:where([class^='able-'], [class*=' able-']):not(
+      .able-Stack, .able-Inline, .able-Grid, .able-Container, .able-Surface, .able-Form, .able-Parallax, .able-Tilt, .able-Scene, .able-Scene-stage,
+      [class*='able-Reveal'], [class*='able-Section'], [class*='able-Sticky'], [class*='able-AppShell'], [class*='able-SplitPane']
+    ) *)) {
+    color: var(--able-color-label);
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+    font-variant-numeric: var(--able-numeric);
+    accent-color: var(--able-color-accent);
+    caret-color: var(--able-color-accent);
+  }
+  /* A popover is a root of its own: the tokens attribute is on it. */
+  :where(.able-Popover, .able-Tooltip, .able-ModalOverlay, .able-ToastRegion):where([data-able-tokens]) {
+    color: var(--able-color-label);
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+    font-variant-numeric: var(--able-numeric);
+    accent-color: var(--able-color-accent);
+    caret-color: var(--able-color-accent);
+    box-sizing: border-box;
+  }
+
+  /* Text that inherits its size was sized at the root. A region at another
+     density sizes it again; `regular` only has to inside one of those. */
+  :where([data-able-kit]):where([data-able-density='compact'], [data-able-density='comfortable']),
+  :where([data-able-kit]) :where([data-able-density='compact'], [data-able-density='comfortable'], [data-able-density] [data-able-density='regular']) {
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+  }
+
   /* On the root element the kit must not change the size of 1rem: every
      token is in rem. The body carries the kit's body size instead. */
   :where(html)[data-able-kit] {
@@ -60,6 +107,11 @@
 
   /* One focus treatment for everything the system does not style itself. */
   [data-able-kit] :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+
+  :where([data-able-tokens]) :where([class^='able-'], [class*=' able-']):where(a, button, input, select, textarea, summary, [tabindex]):where(:focus-visible) {
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
     outline-offset: var(--able-focus-offset);
   }

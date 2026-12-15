@@ -1,7 +1,19 @@
+export function openedOverlay(before, after) {
+  return Object.keys(after).find((path) => after[path].overlay && !before[path]?.overlay);
+}
+
 // Compare layout, not the pixels of a press transform or movement within a slider.
-export function classify(before, after, action, target = '') {
+export function classify(before, after, action, target = '', documentHeight) {
   const load = action.startsWith('load');
   const out = [];
+  if (!load && documentHeight && documentHeight[0] !== documentHeight[1] && openedOverlay(before, after)) {
+    out.push({
+      kind: 'overlay',
+      path: '/document',
+      element: 'html',
+      delta: [0, 0, 0, documentHeight[1] - documentHeight[0]],
+    });
+  }
   const accordion =
     action === 'click' &&
     target.match(/^(.*\/able-Accordion\[[^/]+)\/able-Disclosure\[.*\/able-Disclosure-trigger\[/)?.[1];
@@ -20,6 +32,28 @@ export function classify(before, after, action, target = '') {
   const restoredRow =
     toast &&
     Object.keys(after).find((p) => !before[p] && ['able-Table-row', 'able-ListItem'].includes(after[p].name));
+  // Adding or removing a pill may make a multi-value field taller or shorter, but only by
+  // the lines of pills gained or lost. Empty, it is already as tall as one line.
+  const field =
+    !load &&
+    Object.keys(before).find(
+      (p) => before[p].pills && after[p]?.pills && before[p].pills.count !== after[p].pills.count,
+    );
+  // Choosing while a search narrows the list clears the search, and the other options come back.
+  const options = (boxes, list) =>
+    Object.keys(boxes).filter((p) => p.startsWith(list + '/') && boxes[p].name === 'able-ListBoxItem').length;
+  const list = field && Object.keys(before).find(
+    (p) => before[p].name === 'able-ListBox' && target.startsWith(p + '/') && after[p] && options(before, p) !== options(after, p),
+  );
+  let wrapped = 0;
+  if (field) {
+    const [a, b] = [before[field], after[field]];
+    const growth = b.h - a.h;
+    const extent = (one, other) => (one.count ? one.extent : other.line);
+    const lines = extent(b.pills, a.pills) - extent(a.pills, b.pills);
+    if (Math.abs(growth - lines) <= 0.5) wrapped = growth;
+    else out.push({ kind: 'wrap', path: field, element: a.name, delta: [0, 0, 0, growth] });
+  }
   for (const [path, a] of Object.entries(before)) {
     const b = after[path];
     if (!b || a.name !== b.name || a.layer !== b.layer) continue;
@@ -40,6 +74,9 @@ export function classify(before, after, action, target = '') {
       continue;
     if (action === 'click' && target.includes('/able-Tag-remove[') && path.includes('/able-TagGroup'))
       continue;
+    if (list && path.startsWith(list + '/')) continue;
+    // The pills and the text after them reflow inside the field.
+    if (field && path.startsWith(field + '/') && (a.tagInput || path.includes('/able-TagGroup'))) continue;
     if (action === 'blur' && a.tagInput && own && b.w < a.w) continue;
     // A transform can also create a new offset parent. Descendants travelling
     // rigidly with it keep the same relative position and dimensions.
@@ -62,6 +99,12 @@ export function classify(before, after, action, target = '') {
     if (a.sticky && a.scrollY !== b.scrollY && before[a.sticky] && after[a.sticky]) {
       // Scroll-to-fragment can move a stuck navigation rail relative to the page.
       delta[1] -= after[a.sticky].y - before[a.sticky].y;
+    }
+    if (wrapped) {
+      // The field and what holds it grow downwards; what follows, an attached list included, moves by as much.
+      if (path === field || field.startsWith(path + '/') || path.startsWith(field + '/')) {
+        if (Math.abs(delta[3] - wrapped) <= 0.5) delta[3] = 0;
+      } else if (a.order > before[field].order && Math.abs(delta[1] - wrapped) <= 0.5) delta[1] = 0;
     }
     if (closing) {
       const shrink = after[closing].h - before[closing].h;
@@ -103,6 +146,8 @@ export function classify(before, after, action, target = '') {
     if (load) kind = 'load';
     else if (own) kind = 'target';
     else if (inline) kind = 'inline';
+    // Selection swaps the grid toolbar in place. Unlike disclosure it cannot move later rows.
+    else if (action === 'click' && trigger?.gridSelection) kind = 'sibling';
     else if (parent ? y > 0.5 : a.order < trigger?.order && (y > 0.5 || a.y + a.h <= trigger.y + 0.5))
       kind = 'before';
     else if (!parent && ['hover', 'focus', 'press'].includes(action)) kind = 'sibling';

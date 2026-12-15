@@ -1,5 +1,9 @@
+'use client';
+
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { Icon, type IconName } from '../../react/icon/Icon';
+import { useMessages } from '../../react/messages/Messages';
+import type { Strings } from '../../react/messages/catalogue';
 import { cx } from '../../react/shared';
 
 export interface CalloutProps extends Omit<ComponentPropsWithRef<'div'>, 'title'> {
@@ -9,18 +13,16 @@ export interface CalloutProps extends Omit<ComponentPropsWithRef<'div'>, 'title'
    * - `warning`: something that will cost them if they miss it.
    */
   tone?: 'note' | 'tip' | 'warning';
-  /** The word beside the icon. Defaults to the tone's own name; pass one to translate it. */
+  /** The word beside the icon. Defaults to the tone's own name. */
   label?: string;
+  /** Translate what this one says itself. For a whole app, pass `messages` to the `DesignProvider`. */
+  strings?: Strings<'callout'>;
   /** A few words after the label that say what it is about. */
   title?: ReactNode;
   children: ReactNode;
 }
 
-const tones = {
-  note: { icon: 'info', label: 'Note' },
-  tip: { icon: 'lightbulb', label: 'Tip' },
-  warning: { icon: 'warning', label: 'Warning' },
-} as const satisfies Record<string, { icon: IconName; label: string }>;
+const icons = { note: 'info', tip: 'lightbulb', warning: 'warning' } as const satisfies Record<string, IconName>;
 
 /**
  * An aside in an article. Its kind is an icon and a word as well as a
@@ -28,13 +30,13 @@ const tones = {
  * for feedback about something that just happened, use `Banner`. One or two
  * to a page; more, and readers skip them all.
  */
-export function Callout({ tone = 'note', label, title, className, children, ...rest }: CalloutProps) {
-  const { icon, label: word } = tones[tone];
-  const name = label ?? word;
+export function Callout({ tone = 'note', label, title, strings, className, children, ...rest }: CalloutProps) {
+  const m = useMessages('callout', strings);
+  const name = label ?? m[tone];
   return (
     <div role="note" aria-label={name} {...rest} className={cx('able-Callout', className)} data-tone={tone}>
       <p className="able-Callout-label">
-        <Icon name={icon} />
+        <Icon name={icons[tone]} />
         <span>{name}</span>
         {title != null && <span className="able-Callout-title">{title}</span>}
       </p>

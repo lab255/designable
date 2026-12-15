@@ -1,0 +1,65 @@
+@layer able.components {
+  /*
+   * An info glyph the size of the text it follows. Its box is exactly one line
+   * tall whatever the glyph's size, so a label with a tip is as tall as one
+   * without, and it is centred on the line it sits in.
+   */
+  .able-HelpTip {
+    --able-_size: 1.25em;
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    box-sizing: border-box;
+    inline-size: var(--able-_size);
+    block-size: var(--able-_size);
+    margin-block: calc((1lh - var(--able-_size)) / 2);
+    padding: 0;
+    vertical-align: top;
+    border-radius: var(--able-radius-full);
+    corner-shape: round;
+    background-color: transparent;
+    color: var(--able-color-secondary-label);
+    cursor: default;
+    outline: 0 solid transparent;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--able-duration-short) var(--able-ease),
+      color var(--able-duration-short) var(--able-ease);
+  }
+  /* The glyph's circle fills most of the box: about the height of a capital and a descender. */
+  .able-HelpTip-icon { inline-size: 100%; block-size: 100%; vertical-align: top; }
+
+  /* The target grows to the kit's minimum across, and to 24px down, without touching the line around it. */
+  .able-HelpTip::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: max(100%, var(--able-hit-target));
+    block-size: max(100%, 1.5rem);
+    translate: -50% -50%;
+  }
+
+  .able-HelpTip[data-hovered] { color: var(--able-color-label); }
+  /* Pinned open, or held: the glyph sits in a soft disc, so it reads as on. */
+  .able-HelpTip:is([data-pinned], [data-pressed]) {
+    background-color: var(--able-color-fill-pressed);
+    color: var(--able-color-label);
+  }
+  .able-HelpTip[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+  .able-HelpTip[data-disabled] { color: var(--able-color-tertiary-label); cursor: not-allowed; }
+
+  /* Help reads at a comfortable measure; a tooltip's few words do not need the room. */
+  .able-Tooltip.able-HelpTip-bubble { max-inline-size: min(40ch, 90vi); }
+
+  @media (forced-colors: active) {
+    .able-HelpTip { color: ButtonText; }
+    .able-HelpTip:is([data-pinned], [data-pressed]) { background-color: Highlight; color: HighlightText; forced-color-adjust: none; }
+    .able-HelpTip[data-focus-visible] { outline-color: Highlight; }
+    .able-HelpTip[data-disabled] { color: GrayText; }
+  }
+}

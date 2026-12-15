@@ -2,4 +2,84 @@
   /* The chevron turns over while the list is open: it points at what pressing it will do. */
   .able-ComboBox-button .able-Icon { transition: rotate var(--able-duration-short) var(--able-ease); }
   .able-ComboBox[data-open] .able-ComboBox-button .able-Icon { rotate: 180deg; }
+
+  /* The list is exactly as wide as the field that opened it; long options wrap. */
+  .able-Popover[data-trigger='ComboBox'] { inline-size: var(--trigger-width); }
+
+  /*
+   * One choice with media: the chosen option's icon or portrait leads the text.
+   * The slot exists whenever the options have media, chosen or not, so typing
+   * never moves the text.
+   */
+  .able-ComboBox-media { justify-content: center; inline-size: 1.25em; block-size: 1.25em; }
+  .able-ComboBox-media[data-kind='avatar'] {
+    --able-_media: round(calc(var(--able-text-body-line) + var(--able-space-xxs)), 2px);
+    inline-size: var(--able-_media);
+    block-size: var(--able-_media);
+    /* An even margin to the edge on the start side and above and below. */
+    margin-inline-start: calc((var(--able-_height) - var(--able-_media)) / 2 - var(--able-stroke-regular) - var(--able-control-padding-x));
+  }
+  .able-ComboBox-media > .able-Avatar[data-size] { inline-size: 100%; font-size: var(--able-text-caption-size); }
+  .able-ComboBox-media > .able-Icon { flex: none; }
+  /* Nothing chosen: a quiet shape that holds the place. */
+  .able-ComboBox-placeholder {
+    box-sizing: border-box;
+    inline-size: 0.875em;
+    aspect-ratio: 1;
+    border: var(--able-stroke-regular) dashed var(--able-color-tertiary-label);
+    border-radius: var(--able-radius-full);
+    corner-shape: round;
+  }
+  .able-ComboBox-media[data-kind='avatar'] > .able-ComboBox-placeholder { inline-size: 100%; border-style: solid; border-color: transparent; background-color: var(--able-color-fill-hover); }
+
+  /*
+   * Several choices: TagField's box and pills, so the two read as one family.
+   * The pills and text wrap beside the chevron, which stays on the first line
+   * at the same place it holds in a one-choice field.
+   */
+  .able-ComboBox[data-multiple] .able-ComboBox-control {
+    --able-_edge: var(--able-_inset);
+    /* Beside the chevron there is less room than in a TagField. */
+    --able-_room: clamp(2.5rem, 18%, 5rem);
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .able-ComboBox-values {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--able-_gap) var(--able-space-xs);
+    min-inline-size: 0;
+  }
+  .able-ComboBox-values > .able-Field-adornment { min-block-size: var(--able-_tag); padding-inline-start: calc(var(--able-control-padding-x) - var(--able-_inset)); }
+  .able-ComboBox[data-multiple] .able-ComboBox-button {
+    margin-block: calc((var(--able-_tag) - var(--able-_height)) / 2 + var(--able-_inset) + var(--able-stroke-regular));
+    margin-inline-end: calc(var(--able-_inset) - var(--able-_edge));
+  }
+
+  /* A pill leads with the option's media, inset evenly from the pill's rounded end. */
+  .able-ComboBox-tagMedia { display: inline-grid; place-items: center; flex: none; color: var(--able-color-secondary-label); }
+  .able-ComboBox-tagMedia:has(> .able-Avatar) {
+    --able-_media: min(calc(var(--able-_tag) - (var(--able-space-xxs) + var(--able-stroke-regular)) * 2), round(calc(var(--able-text-body-line) + var(--able-space-xxs)), 2px));
+    margin-inline-start: calc((var(--able-_tag) - var(--able-_media)) / 2 - var(--able-stroke-regular) - var(--able-space-sm));
+  }
+  .able-ComboBox-tagMedia > .able-Avatar[data-size] { inline-size: var(--able-_media); font-size: var(--able-text-caption-size); }
+  .able-Field[data-disabled] .able-ComboBox-tagMedia { opacity: var(--able-opacity-disabled); }
+
+  /* Rows that are not options: creating what was typed, and more on the way. */
+  .able-ComboBox-createIcon { justify-content: center; color: var(--able-color-accent-text); }
+  .able-ComboBox-create[data-selection-mode='multiple'] .able-ComboBox-createIcon {
+    inline-size: round(max(calc(var(--able-text-body-line) - var(--able-space-xxs)), calc(var(--able-hit-target) * 0.6)), 2px);
+  }
+  .able-ListBox:has(.able-ListBoxItem-media > .able-Avatar) .able-ComboBox-create[data-selection-mode='single'] .able-ComboBox-createIcon {
+    inline-size: round(calc(var(--able-text-body-line) + var(--able-space-xs)), 2px);
+  }
+  .able-ComboBox-loading { color: var(--able-color-secondary-label); }
+  .able-ComboBox-loading .able-ProgressCircle[data-size] { inline-size: 1.25em; stroke-width: 4; }
+
+  @media (forced-colors: active) {
+    .able-ComboBox-placeholder { border-color: GrayText; }
+    .able-ComboBox-createIcon { color: inherit; }
+  }
 }

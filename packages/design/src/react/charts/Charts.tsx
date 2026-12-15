@@ -1,8 +1,10 @@
 'use client';
 
+import { useMessages } from '../messages/Messages';
+import type { Strings } from '../messages/catalogue';
 import { StableLabel } from '../layout/StableLabel';
 import { useId, useRef, useState, type ComponentPropsWithRef, type CSSProperties } from 'react';
-import { Button as Point } from 'react-aria-components';
+import { Button as Point, useLocale } from 'react-aria-components';
 import { Button } from '../button/Button';
 import { Stack, Inline } from '../layout/Layout';
 import { Heading } from '../text/Text';
@@ -13,6 +15,7 @@ export interface ChartSeries {
   values: readonly number[];
 }
 export interface ChartProps extends ComponentPropsWithRef<'figure'> {
+  strings?: Strings<'charts'>;
   title: string;
   labels: readonly string[];
   series: readonly ChartSeries[];
@@ -42,9 +45,109 @@ export function AreaChart(props: ChartProps) {
 }
 /** Parts of a whole, up to six non-negative slices. The numbered key follows clockwise order. */
 export function DonutChart({ values, ...props }: DonutChartProps) {
-  return <Chart {...props} kind="donut" series={[{ name: 'Amount', values }]} />;
+  const m = useMessages('charts', props.strings);
+  return <Chart {...props} kind="donut" series={[{ name: m.amount, values }]} />;
+}
+function seriesMark(kind: Kind, j: number) {
+  if (kind !== 'bar')
+    return (
+      <span aria-hidden style={{ color: ink(j) }}>
+        {symbols[j]}
+      </span>
+    );
+  return (
+    <span
+      aria-hidden
+      className="able-Chart-swatch"
+      style={{
+        backgroundColor: ink(j),
+        backgroundImage: j
+          ? 'repeating-linear-gradient(' +
+            hatchAngles[j] +
+            'deg,transparent 0 3px,var(--able-_stripe,var(--able-color-group-background)) 3px 4px)'
+          : undefined,
+      }}
+    />
+  );
+}
+
+export interface ChartGridProps
+  extends
+    Pick<ChartProps, 'labels' | 'unit' | 'formatValue' | 'strings'>,
+    Omit<ComponentPropsWithRef<'div'>, 'children' | 'align'> {
+  kind?: Exclude<Kind, 'donut'>;
+  align?: 'axes' | 'sticky';
+  seriesNames: readonly string[];
+  /** Each panel has one values array per series, in legend order. */
+  charts: readonly { title: string; values: readonly (readonly number[])[] }[];
+}
+/** Small multiples on common categories. Axes share a zero-inclusive domain. Sticky keeps the
+ * legend and category key visible while each panel scales to its own range. */
+export function ChartGrid({
+  labels,
+  charts,
+  seriesNames,
+  align = 'axes',
+  kind = 'line',
+  className,
+  formatValue,
+  unit,
+  strings,
+  ...rest
+}: ChartGridProps) {
+  const panels = charts.map(({ title, values }) => ({
+    title,
+    series: seriesNames.map((name, i) => ({ name, values: values[i] ?? [] })),
+  }));
+  const values = panels.flatMap((p) => p.series.flatMap((s) => s.values)).filter(Number.isFinite);
+  const domain = align === 'axes' ? extent(values) : undefined;
+  const { locale } = useLocale();
+  const format = formatter(locale, formatValue, unit);
+  const width = values.reduce((n, v) => Math.max(n, format(v).length), 0);
+  return (
+    <div {...rest} className={cx('able-ChartGrid', className)} data-align={align}>
+      <div className="able-ChartGrid-key">
+        <Inline>
+          {seriesNames.map((name, i) => (
+            <Inline key={name} gap="xs">
+              {seriesMark(kind, i)}
+              {name}
+            </Inline>
+          ))}
+        </Inline>
+        {align === 'sticky' && <span>{labels.join(' · ')}</span>}
+      </div>
+      <div className="able-ChartGrid-panels">
+        {panels.map((panel) => (
+          <Chart
+            key={panel.title}
+            {...panel}
+            strings={strings}
+            kind={kind}
+            labels={labels}
+            formatValue={format}
+            domain={domain}
+            sharedWidth={width}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+function formatter(locale: string, format?: ChartProps['formatValue'], unit?: string) {
+  return (
+    format ??
+    ((v: number) => v.toLocaleString(locale, { maximumSignificantDigits: 15 }) + (unit ? ' ' + unit : ''))
+  );
+}
+function extent(values: readonly number[]) {
+  const low = values.reduce((a, b) => Math.min(a, b), 0);
+  const high = values.reduce((a, b) => Math.max(a, b), 0) || (low ? 0 : 1);
+  return { low, high };
 }
 function Chart({
+  domain,
+  sharedWidth,
   kind,
   labels,
   series,
@@ -52,8 +155,10 @@ function Chart({
   unit = '',
   formatValue,
   className,
+  strings,
   ...rest
-}: ChartProps & { kind: Kind }) {
+}: ChartProps & { kind: Kind; domain?: ReturnType<typeof extent>; sharedWidth?: number }) {
+  const m = useMessages('charts', strings);
   const [active, setActive] = useState(0);
   const [show, toggle] = useState(false);
   const refs = useRef(new Map<number, HTMLButtonElement>());
@@ -68,14 +173,14 @@ function Chart({
     series.every((s) => s.values.length === labels.length) &&
     values.every(Number.isFinite) &&
     (!ring || (labels.length <= 6 && total > 0 && values.every((v) => v >= 0)));
-  const format =
-    formatValue ??
-    ((v: number) => v.toLocaleString(undefined, { maximumSignificantDigits: 15 }) + (unit ? ' ' + unit : ''));
+  const { locale } = useLocale();
+  const format = formatter(locale, formatValue, unit);
+  const mark = (index: number) => seriesMark(kind, index);
   const formatted = valid ? series.map((s) => s.values.map((v) => format(v))) : [];
-  const longest = formatted.reduce((n, row) => row.reduce((m, v) => Math.max(m, v.length), n), 0);
-  const labelBars = kind === 'bar' && series.length === 1 && longest <= 4 && values.every((v) => v >= 0);
-  const low = values.reduce((a, b) => Math.min(a, b), 0);
-  const high = values.reduce((a, b) => Math.max(a, b), 0) || (low ? 0 : 1);
+  const longest = sharedWidth ?? formatted.reduce((n, row) => row.reduce((m, v) => Math.max(m, v.length), n), 0);
+  const labelBars =
+    sharedWidth == null && kind === 'bar' && series.length === 1 && longest <= 4 && values.every((v) => v >= 0);
+  const { low, high } = domain ?? extent(values);
   const y = (v: number) => (labelBars ? 98 : 90) - (80 * (v - low)) / (high - low);
   const x = (i: number, j: number) =>
     ((i + (kind === 'bar' ? (j + 0.5) / series.length : 0.5)) * 100) / labels.length;
@@ -135,30 +240,19 @@ function Chart({
             <span style={{ color: ink(j) }}>{symbols[j]}</span>
           )}
         </Point>
-        <Tooltip>{name}</Tooltip>
+        <Tooltip className="able-Chart-tip">
+          <span className="able-Chart-key">{labels[i]}</span>
+          {series.map((s, k) => (
+            <span className="able-Chart-reading" key={s.name} data-current={j === k || undefined}>
+              <span className="able-Chart-chip" aria-hidden>
+                {mark(ring ? i : k)}
+              </span>
+              <span>{ring ? m.share(i + 1) : s.name}</span>
+              <span>{formatted[k]![i]}</span>
+            </span>
+          ))}
+        </Tooltip>
       </TooltipTrigger>
-    );
-  }
-  function mark(j: number) {
-    if (kind !== 'bar')
-      return (
-        <span aria-hidden style={{ color: ink(j) }}>
-          {symbols[j]}
-        </span>
-      );
-    return (
-      <span
-        aria-hidden
-        className="able-Chart-swatch"
-        style={{
-          backgroundColor: ink(j),
-          backgroundImage: j
-            ? 'repeating-linear-gradient(' +
-              hatchAngles[j] +
-              'deg,transparent 0 3px,var(--able-_stripe,var(--able-color-group-background)) 3px 4px)'
-            : undefined,
-        }}
-      />
     );
   }
   let start = 0;
@@ -168,7 +262,7 @@ function Chart({
         <Heading role="title3">{title}</Heading>
       </figcaption>
       {!valid ? (
-        <div role="status">No chart data available</div>
+        <div role="status">{m.empty}</div>
       ) : (
         <>
           {ring ? (
@@ -176,6 +270,7 @@ function Chart({
               <svg aria-hidden="true" viewBox="0 0 120 120" className="able-Chart-ring">
                 {values.map((value, i) => {
                   const length = (value / total) * 100;
+                  const gap = length === 100 ? 0 : Math.min(0.65, length * 0.1);
                   const from = start;
                   start += length;
                   const angle = ((from + length / 2) * Math.PI) / 50;
@@ -189,19 +284,21 @@ function Chart({
                         fill="none"
                         stroke={ink(i)}
                         strokeWidth="26"
-                        strokeDasharray={length + ' ' + (100 - length)}
-                        strokeDashoffset={-from}
+                        strokeDasharray={length - gap + ' ' + (100 - length + gap)}
+                        strokeDashoffset={-from - gap / 2}
                         transform="rotate(-90 60 60)"
                       />
                       {length > 6 && (
-                        <text
-                          x={60 + 44 * Math.sin(angle)}
-                          y={60 - 44 * Math.cos(angle)}
-                          textAnchor="middle"
-                          dominantBaseline="central"
+                        <g
+                          transform={
+                            'translate(' + (60 + 44 * Math.sin(angle)) + ' ' + (60 - 44 * Math.cos(angle)) + ')'
+                          }
                         >
-                          {i + 1}
-                        </text>
+                          <circle r="9" fill="var(--able-color-group-background)" />
+                          <text textAnchor="middle" dominantBaseline="central">
+                            {i + 1}
+                          </text>
+                        </g>
                       )}
                     </g>
                   );
@@ -211,30 +308,33 @@ function Chart({
             </Inline>
           ) : (
             <>
-              <Inline>
-                {series.map((s, j) => (
-                  <Inline key={s.name} gap="xs">
-                    {mark(j)}
-                    {s.name}
-                  </Inline>
-                ))}
-              </Inline>
-              <div
-                role="region"
-                aria-label={title + ' ' + kind + ' plot'}
-                tabIndex={0}
-                className="able-Chart-scroll"
-              >
+              {sharedWidth == null && (
+                <Inline>
+                  {series.map((s, j) => (
+                    <Inline key={s.name} gap="xs">
+                      {mark(j)}
+                      {s.name}
+                    </Inline>
+                  ))}
+                </Inline>
+              )}
+              <div role="region" aria-label={m.plot(title, kind)} tabIndex={0} className="able-Chart-scroll">
                 <div
                   style={{
                     minInlineSize:
                       labelBars && labels.every((l) => l.length <= 3)
                         ? 'max(' + labels.length * 2.6 + 'rem, ' + labels.length + ' * var(--able-hit-target))'
-                        : 'max(' +
-                          labels.length * Math.max(5, series.length * 3.5) +
-                          'rem, ' +
-                          labels.length * (longest + (series.length > 1 ? 4 : 2)) +
-                          'ch)',
+                        : sharedWidth != null && labels.every((l) => l.length <= 4)
+                          ? 'max(' +
+                            labels.length * (longest + 3) +
+                            'ch, ' +
+                            labels.length * (kind === 'bar' ? series.length : 1) +
+                            ' * var(--able-hit-target))'
+                          : 'max(' +
+                            labels.length * Math.max(5, series.length * 3.5) +
+                            'rem, ' +
+                            labels.length * (longest + (series.length > 1 ? 4 : 2)) +
+                            'ch)',
                   }}
                 >
                   <div className="able-Chart-plot">
@@ -369,14 +469,16 @@ function Chart({
             </>
           )}
           <Button size="small" variant="ghost" aria-expanded={show} onPress={() => toggle(!show)}>
-            <StableLabel alternate={show ? 'View as table' : 'Hide table'}>{show ? 'Hide table' : 'View as table'}</StableLabel>
+            <StableLabel alternate={show ? m.showTable : m.hideTable}>
+              {show ? m.hideTable : m.showTable}
+            </StableLabel>
           </Button>
           {show && (
-            <div role="region" className="able-Chart-scroll" tabIndex={0} aria-label={title + ' data'}>
+            <div role="region" className="able-Chart-scroll" tabIndex={0} aria-label={m.data(title)}>
               <table aria-label={title}>
                 <thead>
                   <tr>
-                    <th scope="col">Category</th>
+                    <th scope="col">{m.category}</th>
                     {series.map((s) => (
                       <th scope="col" key={s.name}>
                         {s.name}

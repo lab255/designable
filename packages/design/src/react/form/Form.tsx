@@ -1,7 +1,8 @@
 'use client';
 
-import { type Ref, useId, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { Children, isValidElement, useEffect, useId, type ComponentPropsWithRef, type FormEvent, type FormEventHandler, type ReactNode, type Ref } from 'react';
 import { Form as AriaForm, type FormProps as AriaFormProps } from 'react-aria-components';
+import { ErrorSummary, useErrorSummary } from '../error-summary/ErrorSummary';
 import { cx } from '../shared';
 
 export interface FormProps extends AriaFormProps {
@@ -14,19 +15,85 @@ export interface FormProps extends AriaFormProps {
    *   settings on wide screens. Falls back to stacked when the form is narrow.
    */
   layout?: 'stacked' | 'label-column';
+  /**
+   * Show a summary above the fields when a submit is refused: how many
+   * problems there are, each a link to its field. With two or more problems
+   * it takes focus; with exactly one, focus goes to that field. On by
+   * default; without it, focus always goes to the first invalid field.
+   */
+  errorSummary?: boolean;
+  /** Called for each invalid field as a submit is refused, before its message shows. */
+  onInvalidCapture?: FormEventHandler<HTMLFormElement>;
+  /** Called as a submit starts, before it is checked. */
+  onSubmitCapture?: FormEventHandler<HTMLFormElement>;
+  /** Replaces the summary's heading. It receives the number of problems. Defaults to "Fix 2 problems to continue". */
+  errorSummaryTitle?: (count: number) => ReactNode;
 }
 
 /**
- * A form. It lays its fields out on one rhythm and wires validation: on
- * submit, each invalid field shows its message and focus moves to the first
- * of them, where the message is read out with the field's label.
+ * A form. It lays its fields out on one rhythm and wires validation.
+ *
+ * Fields check themselves when they are left and when the form is
+ * submitted, never while someone is still typing for the first time. A
+ * refused submit shows two things: each invalid field carries its own
+ * message, and a summary appears above the fields, says how many problems
+ * there are and links to each of them. Focus goes to the summary, or
+ * straight to the field when only one is wrong.
  *
  * Constraints (`isRequired`, `type`, `minValue`, `validate`) live on the
  * fields. Errors that come back from a server go in `validationErrors`,
- * keyed by field `name`; each clears when its field is edited.
+ * keyed by field `name`; they are listed in the summary too, and each
+ * clears when its field is edited.
  */
-export function Form({ layout = 'stacked', className, ...rest }: FormProps) {
-  return <AriaForm {...rest} className={cx('able-Form', className)} data-layout={layout} />;
+export function Form({
+  layout = 'stacked',
+  errorSummary = true,
+  errorSummaryTitle,
+  validationErrors,
+  onInvalidCapture,
+  onSubmitCapture,
+  className,
+  children,
+  ...rest
+}: FormProps) {
+  const { errors, report, formProps } = useErrorSummary();
+  // A summary placed by hand keeps its place and its wiring.
+  const placed = Children.toArray(children).some((child) => isValidElement(child) && child.type === ErrorSummary);
+  const own = errorSummary && !placed;
+
+  // What a server refused has no invalid event of its own.
+  useEffect(() => {
+    if (!own || !validationErrors) return;
+    const problems = Object.entries(validationErrors)
+      .map(([field, message]) => ({ field, message: Array.isArray(message) ? message.join(' ') : message }))
+      .filter((problem) => problem.message);
+    if (problems.length > 0) report(problems);
+  }, [own, validationErrors, report]);
+
+  // React Aria passes these to the form element but leaves them out of its types.
+  const capture = {
+    onInvalidCapture: (event: FormEvent<HTMLFormElement>) => {
+      if (own) formProps.onInvalidCapture(event);
+      onInvalidCapture?.(event);
+    },
+    onSubmitCapture: (event: FormEvent<HTMLFormElement>) => {
+      if (own) formProps.onSubmitCapture();
+      onSubmitCapture?.(event);
+    },
+  };
+
+  return (
+    <AriaForm
+      {...rest}
+      {...capture}
+      validationErrors={validationErrors}
+      className={cx('able-Form', className)}
+      data-layout={layout}
+    >
+      {own && <ErrorSummary errors={errors} title={errorSummaryTitle && errors.length > 0 ? errorSummaryTitle(errors.length) : undefined} />}
+      {children}
+    </AriaForm>
+  );
 }
 
 interface GroupProps extends Omit<ComponentPropsWithRef<'div'>, 'title'> {

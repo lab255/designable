@@ -12,7 +12,12 @@
     "./marketing": { "types": "./dist/types/marketing/index.d.ts", "default": "./dist/marketing.js" },
     "./machine": { "types": "./dist/types/machine/index.d.ts", "default": "./dist/machine.js" },
     "./aluminium": { "types": "./dist/types/engine/aluminium.d.ts", "default": "./dist/aluminium.js" },
+    "./layers.css": "./dist/layers.css",
     "./styles.css": "./dist/styles.css",
+    "./styles/core.css": "./dist/styles/core.css",
+    "./styles/react.css": "./dist/styles/react.css",
+    "./styles/marketing.css": "./dist/styles/marketing.css",
+    "./styles/machine.css": "./dist/styles/machine.css",
     "./themes/*.css": "./dist/themes/*.css",
     "./package.json": "./package.json"
   },

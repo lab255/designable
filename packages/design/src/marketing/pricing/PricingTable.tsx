@@ -4,6 +4,8 @@ import { useId, useState, type ReactNode } from 'react';
 import { ButtonLink } from '../../react/button/Button';
 import { Icon } from '../../react/icon/Icon';
 import { Segment, SegmentedControl } from '../../react/segmented-control/SegmentedControl';
+import { useMessages } from '../../react/messages/Messages';
+import type { Strings } from '../../react/messages/catalogue';
 import { cx } from '../../react/shared';
 import { Heading, Text } from '../../react/text/Text';
 import { RevealGroup } from '../reveal/Reveal';
@@ -45,6 +47,8 @@ export interface PricingTableProps extends Omit<SectionProps, 'title' | 'childre
   onPeriodChange?: (period: BillingPeriod) => void;
   /** The names of the two billing periods, and of the control that chooses between them. */
   labels?: { period?: string; monthly?: string; yearly?: string; saving?: string };
+  /** Translate what this one says itself. For a whole app, pass `messages` to the `DesignProvider`. */
+  strings?: Strings<'pricingTable'>;
   /** Small print under the table: tax, currency, terms. */
   note?: ReactNode;
 }
@@ -69,6 +73,7 @@ export function PricingTable({
   defaultPeriod = 'yearly',
   onPeriodChange,
   labels,
+  strings,
   note,
   className,
   ...rest
@@ -76,7 +81,7 @@ export function PricingTable({
   const titleId = useId();
   const [period, setPeriod] = useState<BillingPeriod>(defaultPeriod);
   const price = usePrice(currency);
-  const text = { period: 'Billing period', monthly: 'Monthly', yearly: 'Yearly', ...labels };
+  const text = { ...useMessages('pricingTable', strings), saving: undefined, ...labels };
   const hasPeriods = plans.some((plan) => typeof plan.price !== 'string' && plan.price.monthly !== plan.price.yearly);
 
   return (

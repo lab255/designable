@@ -10,7 +10,7 @@ type Story = StoryObj<typeof Sidebar>;
 
 export const Default: Story = {
   render: () => (
-    <Sidebar aria-label="Workspace" style={{ inlineSize: 'var(--able-sidebar-width)' }}>
+    <Sidebar strings={{ label: 'Workspace' }} style={{ inlineSize: 'var(--able-sidebar-width)' }}>
       <SidebarItem href="#projects" isCurrent><Icon name="menu" /> Projects</SidebarItem>
       <SidebarItem href="#search"><Icon name="search" /> Search</SidebarItem>
       <SidebarItem href="#settings"><Icon name="settings" /> Settings</SidebarItem>

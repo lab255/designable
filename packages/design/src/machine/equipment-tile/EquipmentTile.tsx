@@ -1,6 +1,10 @@
+'use client';
+
+import { useMessages } from '../../react/messages/Messages';
+import type { Strings } from '../../react/messages/catalogue';
 import type { ReactNode } from 'react';
 import { cx } from '../../react/shared';
-import { title, type Mode, type PanelProps } from '../shared';
+import type { Mode, PanelProps } from '../shared';
 import { PriorityMark } from '../Signals';
 import { StatusIndicator, type MachineState } from '../status-indicator/StatusIndicator';
 
@@ -12,6 +16,7 @@ const symbols = {
   heater: 'M4 10h40v28H4z M4 24h7l4-8 6 16 6-16 6 16 4-8h7',
 };
 export interface EquipmentTileProps extends PanelProps {
+  strings?: Strings<'machineStatus'>;
   kind: keyof typeof symbols;
   label: string;
   tag: string;
@@ -22,20 +27,21 @@ export interface EquipmentTileProps extends PanelProps {
 }
 
 /** An asset in a process overview. State and mode are independent so a fault never masks manual control. */
-export function EquipmentTile({ kind, label, tag, state, mode, children, className, ...rest }: EquipmentTileProps) {
+export function EquipmentTile({ kind, label, tag, state, mode, children, className, strings, ...rest }: EquipmentTileProps) {
+  const m = useMessages('machineStatus', strings);
   const priority = state === 'fault' ? 'high' : state === 'interlocked' ? 'medium' : undefined;
   return (
     <div role="group" data-state={state} data-priority={priority} aria-label={tag + ' ' + label} {...rest} className={cx('able-EquipmentTile able-MachinePanel able-MachineSignal', className)}>
       <div className="able-MachineRow">
         <span className="able-MachineLabel">{tag}</span>
-        <span className="able-EquipmentTile-mode" data-mode={mode}>{title(mode)}</span>
+        <span className="able-EquipmentTile-mode" data-mode={mode}>{m[mode]}</span>
       </div>
       <div className="able-EquipmentTile-asset">
         <div className="able-EquipmentTile-symbol">
-          <svg viewBox="0 0 48 48" role="img" aria-label={title(kind)}><path d={symbols[kind]} /></svg>
+          <svg viewBox="0 0 48 48" role="img" aria-label={m[kind]}><path d={symbols[kind]} /></svg>
           {priority && <PriorityMark priority={priority} filled />}
         </div>
-        <div><strong>{label}</strong><StatusIndicator state={state} /></div>
+        <div><strong>{label}</strong><StatusIndicator strings={strings} state={state} /></div>
       </div>
       {children}
     </div>

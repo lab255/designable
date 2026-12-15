@@ -1,5 +1,6 @@
 import {
   buildTheme,
+  densityFactor,
   COLOR_TOKENS,
   resolveColors,
   TEXT_ROLES,
@@ -11,6 +12,7 @@ import {
   contrastRatio,
   ensureContrast,
   formatHex,
+  luminance,
   parseHex,
   toOklch,
   toRgba,
@@ -19,7 +21,8 @@ import {
   type Rgba,
 } from '../engine/color';
 import type { Easing } from '../engine/kit';
-import type { AbleKit, Scheme } from '../kit/kit';
+import { DEFAULT_LAYERS, type AbleKit, type ControlHeights, type Scheme } from '../kit/kit';
+import { pickScheme, resolveColorValue } from './resolve';
 
 /** A kit resolved into everything the web needs. */
 export interface TokenSet {
@@ -34,7 +37,13 @@ export interface TokenSet {
   highContrastVars: Record<string, string>;
   /** Corner shape and compensated radii, applied where `corner-shape` is supported. */
   squircleVars: Record<string, string>;
-  /** The stylesheet that applies the kit to `[data-able-kit="<id>"]`. */
+  /**
+   * What a region's density re-declares: control heights and padding, row
+   * height and spacing, and in a compact region the body text step.
+   * `regular` is the kit's own density.
+   */
+  densityVars: Record<Density, Record<string, string>>;
+  /** The stylesheet that applies the kit to `[data-able-kit="<id>"]` and `[data-able-tokens="<id>"]`. */
   css: string;
 }
 
@@ -45,6 +54,12 @@ export interface TokenSet {
 const NO_SHADOW = '0 0 0 0 transparent';
 
 type Appearance = 'light' | 'dark';
+
+/**
+ * How tightly a region is set, relative to its kit: `regular` is the kit's own
+ * density, `compact` a step tighter and `comfortable` a step roomier.
+ */
+export type Density = 'compact' | 'regular' | 'comfortable';
 type Palette = Record<ColorTokenName, string>;
 
 const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`).replace(/([a-z])(\d)/g, '$1$2');
@@ -60,13 +75,15 @@ function easing(value: Easing): string {
   return `cubic-bezier(${value.cubicBezier.map((n) => round(n, 3)).join(', ')})`;
 }
 
+/** The emphasis spring: its damping ratio, and its frequency in radians per duration. */
+export const SPRING = { zeta: 0.74, omega: 9.5 } as const;
+
 /**
  * A gently under-damped spring as a CSS `linear()` curve: it arrives fast,
  * overshoots by about 3% and settles. Enough to feel alive, never bouncy.
  */
 function spring(): string {
-  const zeta = 0.74;
-  const omega = 9.5;
+  const { zeta, omega } = SPRING;
   const damped = omega * Math.sqrt(1 - zeta * zeta);
   const stops: string[] = [];
   const steps = 28;
@@ -105,46 +122,121 @@ function shift(color: Rgba, deltaL: number): string {
   return formatHex(toRgba(withL(lch, Math.min(1, Math.max(0, lch.l + deltaL)))));
 }
 
-/** The colours the web adds to Aluminium's palette, for one appearance. */
-function derive(p: Palette, appearance: Appearance, high: boolean): Record<string, string> {
+/**
+ * The strength of the wash that says "pointed at" and "held". The same in high
+ * contrast: a stronger wash would spend the contrast the person asked for.
+ */
+const WASH = { light: { hover: 0.05, pressed: 0.08 }, dark: { hover: 0.06, pressed: 0.1 } } as const;
+
+/** How far a solid fill moves in lightness when pointed at, and when held. */
+const FILL_STEP = { hover: 0.045, pressed: 0.09 } as const;
+
+/**
+ * A solid fill pointed at or held. It moves away from its label, so the label
+ * only gets easier to read. A fill already near black or white has nowhere to
+ * go that anyone would see, so it moves towards the label instead.
+ */
+function fillState(fill: Rgba, label: Rgba, state: keyof typeof FILL_STEP, min: number): string {
+  const { l } = toOklch(fill);
+  const away = luminance(label) > luminance(fill) ? -1 : 1;
+  const atEnd = away < 0 ? l < 0.3 : l > 0.9;
+  const towards = shift(fill, -away * FILL_STEP[state]);
+  return atEnd && contrastRatio(label, parseHex(towards)) >= min ? towards : shift(fill, away * FILL_STEP[state]);
+}
+
+/** The trough of a track, as a percentage of the label colour. */
+const TRACK = { standard: { light: 14, dark: 20 }, high: { light: 20, dark: 26 } } as const;
+
+/**
+ * The colours the web adds to Aluminium's palette, for one appearance, and the
+ * few it solves again. Natively a pressed row is drawn by the platform; here
+ * it is a wash over the surface, and text has to read on that too.
+ */
+function derive(p: Palette, appearance: Appearance, high: boolean, theme: ResolvedTheme): Record<string, string> {
   const c = (token: ColorTokenName) => parseHex(p[token]);
   const window = c('windowBackground');
   const over = (token: ColorTokenName) => composite(c(token), window);
-  const surfaces = [window, over('controlBackground'), over('elevatedBackground'), over('groupBackground'), over('sidebarBackground')];
+  // What the kit's overlays are filled with: a tinted kit's are lighter than any named surface.
+  const raised = (['raised', 'overlay', 'dialog'] as const).flatMap((level) => {
+    const fill = theme.elevation[level].background;
+    return fill ? [composite(parseHex(fill[appearance]), window)] : [];
+  });
+  const surfaces = [window, over('controlBackground'), over('elevatedBackground'), over('groupBackground'), over('sidebarBackground'), ...raised];
   const textMin = high ? 7 : 4.5;
-  const dir = appearance === 'light' ? -1 : 1;
-  const accent = c('accent');
+  /** The target for solved text, with a little headroom for rounding in the browser's own compositing. */
+  const aim = textMin + 0.1;
+  const hover = withAlpha(c('fillHover'), WASH[appearance].hover);
+  const pressed = withAlpha(c('fillPressed'), WASH[appearance].pressed);
+  /** Each background at rest, pointed at and held. */
+  const states = (bgs: Rgba[]) => bgs.flatMap((bg) => [bg, composite(hover, bg), composite(pressed, bg)]);
+
+  // Solid fills. Aluminium solves them to 4.5:1 under their label; high
+  // contrast asks for 7:1, so there the fill gives way and the label stays.
+  const solid = (fill: Rgba, label: Rgba) => (high ? readable(fill, [label], aim) : fill);
+  const onAccent = c('onAccent');
+  const accent = solid(c('accent'), onAccent);
   const accentText = c('accentText');
 
-  // The tint behind soft buttons and selected chips, and the accent text
-  // re-solved to read on that tint over every surface.
-  const subtleAlpha = appearance === 'light' ? 0.12 : 0.22;
   // Surfaces nest (a group inside a sidebar inside a sheet), and several are
-  // translucent, so solve against every surface laid over every other too,
-  // with a little headroom for rounding in the browser's own compositing.
+  // translucent, so solve against every surface laid over every other too.
   const layers = ['controlBackground', 'elevatedBackground', 'groupBackground', 'sidebarBackground'] as const;
   const nested = [...surfaces, ...surfaces.flatMap((bg) => layers.map((token) => composite(c(token), bg)))];
+  const everywhere = states(nested);
+
+  // The tint behind soft buttons, selected rows and chips. Secondary text
+  // sits on it in a selected row, so the tint gives way before that text
+  // moves far: a pale accent on a dark page would otherwise wash it out.
+  // High contrast also counts the trough of a segmented control, whose
+  // unselected labels are secondary text (in a dark scheme they are not).
+  const troughs = high && appearance === 'light' ? nested.map((bg) => composite(withAlpha(c('label'), TRACK.high.light / 100), bg)) : [];
+  const secondary = readable(c('secondaryLabel'), [...everywhere, ...troughs], aim);
+  const onTint = (alpha: number) => states(nested.map((bg) => composite(withAlpha(accent, alpha), bg)));
+  let subtleAlpha = appearance === 'light' ? 0.12 : 0.16;
+  const secondaryOn = () => readable(secondary, onTint(subtleAlpha), aim);
+  while (subtleAlpha > 0.06 && Math.abs(toOklch(secondaryOn()).l - toOklch(secondary).l) > 0.04) subtleAlpha = round(subtleAlpha - 0.01, 2);
   const tints = nested.map((bg) => composite(withAlpha(accent, subtleAlpha), bg));
+  const secondaryLabel = secondaryOn();
   // The focus ring is opaque: a translucent ring loses its contrast on a tint.
-  const onSubtle = readable(accentText, tints, textMin + 0.2);
   const focusRing = readable(accent, [...nested, ...tints], (high ? 4.5 : 3) + 0.15);
+  const inverse = c('label');
 
   const out: Record<string, string> = {
-    'accent-hover': shift(accent, dir * 0.045),
-    'accent-pressed': shift(accent, dir * 0.09),
+    'fill-hover': formatHex(hover),
+    'fill-pressed': formatHex(pressed),
+    'secondary-label': formatHex(secondaryLabel),
+    accent: formatHex(accent),
+    'accent-text': formatHex(readable(accentText, everywhere, aim)),
+    link: formatHex(readable(c('link'), everywhere, aim)),
+    'selected-background': formatHex(solid(c('selectedBackground'), c('selectedLabel'))),
+    'accent-hover': fillState(accent, onAccent, 'hover', textMin),
+    'accent-pressed': fillState(accent, onAccent, 'pressed', textMin),
     'accent-subtle': formatHex(withAlpha(accent, subtleAlpha)),
-    'on-accent-subtle': formatHex(onSubtle),
+    'on-accent-subtle': formatHex(readable(accentText, states(tints), aim)),
     'focus-ring': formatHex(focusRing),
-    'inverse-background': formatHex(c('label')),
+    // Where more contrast is asked for, selection is also an edge: a tint quiet
+    // enough for the text on it is too quiet to find. Transparent otherwise.
+    'selected-edge': high ? formatHex(readable(accent, [...everywhere, ...onTint(subtleAlpha)], 3.15)) : 'transparent',
+    'inverse-background': formatHex(inverse),
+    'inverse-hover': fillState(inverse, window, 'hover', textMin),
+    'inverse-pressed': fillState(inverse, window, 'pressed', textMin),
     'inverse-label': formatHex(window),
     thumb: appearance === 'light' ? '#FFFFFF' : formatHex(c('label')),
   };
 
   for (const status of ['danger', 'warning', 'success', 'info'] as const) {
-    const fill = c(status);
+    const label = parseHex(onFill(composite(c(status), window)));
+    const fill = solid(c(status), label);
     const tint = composite(c(`${status}Background`), window);
-    out[`on-${status}`] = onFill(composite(fill, window));
-    out[`${status}-text`] = formatHex(readable(fill, [...surfaces, tint], textMin));
+    out[status] = formatHex(fill);
+    out[`on-${status}`] = formatHex(label);
+    out[`${status}-text`] = formatHex(readable(c(status), [...everywhere, ...states([tint])], aim));
+    // Only a danger action is ever a solid button; the others are states, not things to press.
+    if (status === 'danger') {
+      // The edge of something wrong (an invalid range or row), as `selected-edge` is of a selection.
+      out['danger-edge'] = high ? formatHex(readable(fill, [...everywhere, ...states([tint])], 3.15)) : 'transparent';
+      out['danger-hover'] = fillState(fill, label, 'hover', textMin);
+      out['danger-pressed'] = fillState(fill, label, 'pressed', textMin);
+    }
   }
 
   // The boundary that identifies an input (field, checkbox, switch track):
@@ -179,14 +271,27 @@ function hash(text: string): string {
   return (h >>> 0).toString(36);
 }
 
+/** Shading drawn over the fill of a control, a well and a movable piece. */
+const SHEENS = ['control-sheen', 'control-sheen-pressed', 'piece-sheen', 'well-sheen'] as const;
+
 function colorVars(theme: ResolvedTheme, high: boolean): Record<string, string> {
   const light = resolveColors(theme, 'light', high);
   const dark = resolveColors(theme, 'dark', high);
   const vars: Record<string, string> = {};
   for (const token of COLOR_TOKENS) vars[`--able-color-${kebab(token)}`] = pair(light[token], dark[token]);
-  const dl = derive(light, 'light', high);
-  const dd = derive(dark, 'dark', high);
+  const dl = derive(light, 'light', high, theme);
+  const dd = derive(dark, 'dark', high, theme);
   for (const name of Object.keys(dl)) vars[`--able-color-${name}`] = pair(dl[name]!, dd[name]!);
+  // High contrast: a filled control, or one with nothing but a wash under the
+  // pointer, is outlined, whatever its colour. The boundary of an input is
+  // already solved for every surface, and does not depend on the accent.
+  // That edge says what the shading of a relief said, so the shading goes: it
+  // would spend contrast the label needs. The shadows stay.
+  if (high) {
+    vars['--able-control-rim'] = vars['--able-color-control-border']!;
+    for (const name of SHEENS) vars[`--able-${name}`] = 'none';
+  }
+  vars['--able-color-hover-edge'] = high ? vars['--able-color-control-border']! : 'transparent';
   return vars;
 }
 
@@ -196,8 +301,84 @@ function tracking(size: number): string {
   return `${round(em, 4)}em`;
 }
 
-function build(kit: AbleKit): TokenSet {
+/**
+ * The theme with the web's hand-set metrics in place of the derived ones, so
+ * code that reads `theme` sees what the stylesheet says.
+ */
+function resolveTheme(kit: AbleKit): ResolvedTheme {
   const theme = buildTheme(kit, 'macos');
+  const { controlHeights, durations } = kit.web;
+  return {
+    ...theme,
+    metrics: { ...theme.metrics, controlHeight: { ...theme.metrics.controlHeight, ...controlHeights } },
+    motion: { ...theme.motion, ...durations },
+  };
+}
+
+const paddingX = (kit: AbleKit, height: number) => Math.round(height * (kit.radius.style === 'pill' ? 0.5 : 0.42));
+
+/** Every token a region's density may re-declare. One list for all kits: see `density()`. */
+export const DENSITY_TOKENS = [
+  ...['xs', 'sm', 'md', 'lg', 'xl', 'xxl', 'control', 'button', 'related', 'group', 'section-header', 'row-inset-x', 'row-inset-y'].map((name) => `--able-space-${name}`),
+  '--able-row-height',
+  ...['height-small', 'height-regular', 'height-large', 'padding-x'].map((name) => `--able-control-${name}`),
+  ...['', '-size', '-line', '-weight', '-tracking'].map((part) => `--able-text-body${part}`),
+];
+
+/** How much a region's density moves the kit's own: Aluminium's compact and comfortable steps. */
+const DENSITY_STEP = { compact: 0.85, comfortable: 1.15 } as const;
+
+/**
+ * The tokens a region's density re-declares, for each density. Spacing comes
+ * from the kit's own grid at the new density. Heights land on even pixels, so
+ * a line of text or an icon still centres exactly. Three things do not give
+ * way: a control never goes under 24 px unless the kit's own already is, a
+ * kit for fingers or gloves keeps its control and row heights and the gaps
+ * between its controls, and text stops at the callout step.
+ */
+function density(kit: AbleKit, theme: ResolvedTheme, v: Record<string, string>): TokenSet['densityVars'] {
+  const own = densityFactor(kit);
+  const coarse = kit.web.pointer === 'coarse';
+  const at = (step: keyof typeof DENSITY_STEP) => {
+    const factor = DENSITY_STEP[step];
+    const { metrics, layout } = buildTheme({ ...kit, density: own * factor }, 'macos');
+    const height = (value: number) => {
+      const next = Math.round((value * factor) / 2) * 2;
+      return factor > 1 ? Math.max(value, next) : coarse ? value : Math.min(value, Math.max(next, 24));
+    };
+    const h = theme.metrics.controlHeight;
+    const heights: ControlHeights = { small: height(h.small), regular: height(h.regular), large: height(h.large) };
+    const out: Record<string, string> = {};
+    // The smallest step is already as fine as a gap gets.
+    for (const [name, value] of Object.entries(metrics.spacing)) if (name !== 'xxs') out[`--able-space-${name}`] = rem(value);
+    if (!coarse || factor > 1) {
+      out['--able-space-control'] = rem(layout.control);
+      out['--able-space-button'] = rem(layout.button);
+    }
+    out['--able-space-related'] = rem(layout.related);
+    out['--able-space-group'] = rem(layout.group);
+    out['--able-space-section-header'] = rem(layout.sectionHeader);
+    out['--able-space-row-inset-x'] = rem(layout.rowInsetHorizontal);
+    out['--able-space-row-inset-y'] = rem(layout.rowInsetVertical);
+    out['--able-row-height'] = rem(height(theme.layout.rowHeightRegular));
+    out['--able-control-height-small'] = rem(heights.small);
+    out['--able-control-height-regular'] = rem(heights.regular);
+    out['--able-control-height-large'] = rem(heights.large);
+    out['--able-control-padding-x'] = rem(paddingX(kit, heights.regular));
+    if (factor < 1 && !coarse) {
+      for (const part of ['', '-size', '-line', '-weight', '-tracking']) out[`--able-text-body${part}`] = v[`--able-text-callout${part}`]!;
+    }
+    return out;
+  };
+  // Every kit carries every token, moved or not. The rules that apply these
+  // match a region in any kit on the page, so a token one kit left out would
+  // be empty inside it as soon as another kit's rule asked for it.
+  const full = (set: Record<string, string>) => Object.fromEntries(DENSITY_TOKENS.map((name) => [name, set[name] ?? v[name]!]));
+  return { compact: full(at('compact')), regular: full({}), comfortable: full(at('comfortable')) };
+}
+
+function build(kit: AbleKit): TokenSet {
+  const theme = resolveTheme(kit);
   const { metrics, layout, typeScale, motion } = theme;
   const { web } = kit;
   const technical = web.labelStyle === 'technical';
@@ -208,13 +389,15 @@ function build(kit: AbleKit): TokenSet {
 
   // Colour ------------------------------------------------------------
   Object.assign(v, colorVars(theme, always));
+  // Deprecated: a wash of the label's own colour moves the fill towards the
+  // label. Use `accent-hover`, `danger-hover` or `inverse-hover` and their `-pressed`.
   v['--able-color-on-fill-hover'] = 'color-mix(in srgb, currentColor 14%, transparent)';
   v['--able-color-on-fill-pressed'] = 'color-mix(in srgb, currentColor 26%, transparent)';
   // Tracks (progress, slider, switch off) and skeletons are the same strength
   // in every kit: a track must show at 0 %, a skeleton must stay quieter than content.
   const wash = (lightPct: number, darkPct: number) =>
     `light-dark(color-mix(in srgb, var(--able-color-label) ${lightPct}%, transparent), color-mix(in srgb, var(--able-color-label) ${darkPct}%, transparent))`;
-  v['--able-color-fill-track'] = always ? wash(20, 26) : wash(14, 20);
+  v['--able-color-fill-track'] = wash(TRACK[always ? 'high' : 'standard'].light, TRACK[always ? 'high' : 'standard'].dark);
   v['--able-color-skeleton'] = wash(7, 10);
   v['--able-opacity-disabled'] = '0.45';
   // The boundary of every disabled control, and the neutral fill of a disabled "on" track.
@@ -248,15 +431,18 @@ function build(kit: AbleKit): TokenSet {
 
   // Shape -------------------------------------------------------------
   const r = metrics.radius;
+  const radii = { ...web.radii };
+  /** A step set by hand, or the one that follows the control radius. */
+  const step = (name: keyof typeof radii, derived: number) => radii[name] ?? derived;
   v['--able-radius-none'] = '0px';
   // Capped so a large base radius cannot turn a dialog into a lozenge. A pill
   // kit's medium is the literal full radius, which squircle growth skips.
-  v['--able-radius-small'] = rem(Math.min(r.small, 10));
-  v['--able-radius-medium'] = r.medium >= 999 ? '999rem' : rem(r.medium);
-  v['--able-radius-large'] = rem(Math.min(r.large, 28));
-  v['--able-radius-xl'] = rem(Math.min(r.xl, 42));
+  v['--able-radius-small'] = rem(Math.min(step('small', r.small), 10));
+  v['--able-radius-medium'] = step('medium', r.medium) >= 999 ? '999rem' : rem(step('medium', r.medium));
+  v['--able-radius-large'] = rem(Math.min(step('large', r.large), 28));
+  v['--able-radius-xl'] = rem(Math.min(step('xl', r.xl), 42));
   v['--able-radius-full'] = '999rem';
-  v['--able-radius-group'] = rem(Math.min(metrics.radiusGroup, 24));
+  v['--able-radius-group'] = rem(Math.min(step('group', metrics.radiusGroup), 24));
   v['--able-radius-control'] = kit.radius.style === 'pill' ? '999rem' : rem(r.medium);
   // Switch tracks, chips and badges: fully round, unless the kit is square.
   v['--able-radius-toggle'] = r.medium < 3 ? rem(r.medium) : '999rem';
@@ -335,12 +521,16 @@ function build(kit: AbleKit): TokenSet {
   v['--able-control-height-small'] = rem(h.small);
   v['--able-control-height-regular'] = rem(h.regular);
   v['--able-control-height-large'] = rem(h.large);
-  v['--able-control-padding-x'] = rem(Math.round(h.regular * (kit.radius.style === 'pill' ? 0.5 : 0.42)));
+  v['--able-control-padding-x'] = rem(paddingX(kit, h.regular));
   v['--able-control-weight'] = String(Math.min(typeScale.headline.weight, kit.purpose === 'marketing' ? 600 : 500));
   v['--able-hit-target'] = web.pointer === 'coarse' ? (kit.purpose === 'machine' ? '48px' : '44px') : '24px';
   v['--able-focus-width'] = px(metrics.focusRing.width);
   v['--able-focus-offset'] = px(metrics.focusRing.style === 'inset' ? -metrics.focusRing.width : metrics.focusRing.offset);
-  v['--able-press-scale'] = kit.language === 'friendly' && web.expression !== 'still' ? '0.97' : '1';
+  // A scale is relative, so a wide button would travel further than a small
+  // one. Components pair this with --able-press-inset where they can size it
+  // in px; the scale is the fallback for everything else.
+  v['--able-press-scale'] = web.expression === 'still' ? '1' : { none: '1', subtle: '0.985', firm: '0.96' }[web.press];
+  v['--able-press-inset'] = web.expression === 'still' ? '0px' : { none: '0px', subtle: '1px', firm: '2.5px' }[web.press];
   v['--able-icon-stroke'] = technical ? '1.5' : '1.75';
   v['--able-icon-cap'] = kit.language === 'technical' ? 'square' : 'round';
   v['--able-icon-join'] = kit.language === 'technical' ? 'miter' : 'round';
@@ -370,8 +560,9 @@ function build(kit: AbleKit): TokenSet {
   // recessed one the reverse. Each token is a complete box-shadow list.
   const ink = (l: number, d: number) => `light-dark(rgb(0 0 0 / ${l}), rgb(0 0 0 / ${d}))`;
   const glint = (l: number, d: number) => `light-dark(rgb(255 255 255 / ${l}), rgb(255 255 255 / ${d}))`;
-  // Shading stays off the text band: labels over a sheen must keep 4.5:1.
-  const POP_SHEEN = `linear-gradient(to bottom, ${glint(0.16, 0.1)}, rgb(255 255 255 / 0) 40%, rgb(0 0 0 / 0) 66%, ${ink(0.06, 0.12)})`;
+  // Shading stays off the text band, so a label keeps the contrast it was
+  // solved for: a one-line label starts about a third of the way down.
+  const POP_SHEEN = `linear-gradient(to bottom, ${glint(0.16, 0.1)}, rgb(255 255 255 / 0) 28%, rgb(0 0 0 / 0) 72%, ${ink(0.06, 0.12)})`;
   // A movable piece (thumb, selected segment) is raised in pop and inset alike.
   const PIECE = `inset 0 1px 0.5px -0.5px ${glint(0.8, 0.28)}, inset 0 -1px 1px -0.5px ${ink(0.06, 0.25)}, 0 1px 2.5px ${ink(0.22, 0.5)}, 0 0 0 0.5px ${ink(0.06, 0.3)}`;
   const RELIEF = {
@@ -392,7 +583,7 @@ function build(kit: AbleKit): TokenSet {
       well: `inset 0 1px 2px -0.5px ${ink(0.14, 0.5)}`,
       thumb: PIECE,
       sheen: POP_SHEEN,
-      sheenPressed: `linear-gradient(to bottom, ${ink(0.1, 0.12)}, rgb(0 0 0 / 0) 34%)`,
+      sheenPressed: `linear-gradient(to bottom, ${ink(0.1, 0.12)}, rgb(0 0 0 / 0) 28%)`,
       rim: ink(0.12, 0.28),
     },
     inset: {
@@ -401,25 +592,27 @@ function build(kit: AbleKit): TokenSet {
       pressed: `inset 0 2px 4px ${ink(0.3, 0.7)}, inset 0 0 0 0.5px ${ink(0.12, 0.45)}, 0 1px 0 ${glint(0.9, 0.09)}`,
       well: `inset 0 1px 3px ${ink(0.2, 0.7)}, inset 0 0 0 0.5px ${ink(0.04, 0.3)}, 0 1px 0 ${glint(0.9, 0.09)}`,
       thumb: PIECE,
-      sheen: `linear-gradient(to bottom, ${ink(0.08, 0.14)}, rgb(0 0 0 / 0) 34%)`,
-      sheenPressed: `linear-gradient(to bottom, ${ink(0.14, 0.18)}, rgb(0 0 0 / 0) 38%)`,
+      sheen: `linear-gradient(to bottom, ${ink(0.08, 0.14)}, rgb(0 0 0 / 0) 28%)`,
+      sheenPressed: `linear-gradient(to bottom, ${ink(0.14, 0.18)}, rgb(0 0 0 / 0) 28%)`,
       rim: ink(0.2, 0.5),
     },
   }[web.relief];
-  // Border colour of filled controls, so the fill does not ring the shading.
-  v['--able-control-rim'] = RELIEF.rim;
   v['--able-relief'] = RELIEF.n;
   v['--able-shadow-control'] = RELIEF.control;
   v['--able-shadow-control-pressed'] = RELIEF.pressed;
   v['--able-shadow-inset'] = RELIEF.well;
   v['--able-shadow-thumb'] = RELIEF.thumb;
-  v['--able-control-sheen'] = RELIEF.sheen;
-  v['--able-control-sheen-pressed'] = RELIEF.sheenPressed;
   // Recessed areas (field, track, trough), and the movable piece that rides in
   // one: raised in both pop and inset.
-  v['--able-well-sheen'] = web.relief === 'inset' ? `linear-gradient(to bottom, ${ink(0.05, 0.36)}, ${ink(0.015, 0.22)})` : 'none';
   v['--able-shadow-piece'] = web.relief === 'flat' ? NO_SHADOW : RELIEF.thumb;
-  v['--able-piece-sheen'] = web.relief === 'flat' ? 'none' : POP_SHEEN;
+  if (!always) {
+    // Border colour of filled controls, so the fill does not ring the shading.
+    v['--able-control-rim'] = RELIEF.rim;
+    v['--able-control-sheen'] = RELIEF.sheen;
+    v['--able-control-sheen-pressed'] = RELIEF.sheenPressed;
+    v['--able-well-sheen'] = web.relief === 'inset' ? `linear-gradient(to bottom, ${ink(0.05, 0.36)}, ${ink(0.015, 0.22)})` : 'none';
+    v['--able-piece-sheen'] = web.relief === 'flat' ? 'none' : POP_SHEEN;
+  }
 
   // Motion ------------------------------------------------------------
   const expression = { still: 0, functional: 0.5, expressive: 1 }[web.expression];
@@ -436,11 +629,7 @@ function build(kit: AbleKit): TokenSet {
   // The language dial as numbers, so patterns can scale ornament instead of branching on the kit.
   // Stacking levels. Popovers and modals share one level so a menu opened
   // from a dialog stacks by document order, above it.
-  v['--able-layer-sticky'] = '10';
-  v['--able-layer-header'] = '20';
-  v['--able-layer-progress'] = '30';
-  v['--able-layer-overlay'] = '1000';
-  v['--able-layer-toast'] = '1100';
+  for (const [name, z] of Object.entries({ ...DEFAULT_LAYERS, ...web.layers })) v[`--able-layer-${name}`] = String(Math.round(z));
   v['--able-structure'] = kit.language === 'technical' ? '1' : '0';
   v['--able-depth'] = { shadow: '1', tinted: '0.5', flat: '0' }[kit.elevation];
 
@@ -470,8 +659,8 @@ function build(kit: AbleKit): TokenSet {
   }
 
   const id = hash(JSON.stringify(kit));
-  const set: TokenSet = { id, kit, theme, vars: v, highContrastVars, squircleVars, css: '' };
-  set.css = render(set, `[data-able-kit="${id}"]`);
+  const set: TokenSet = { id, kit, theme, vars: v, highContrastVars, squircleVars, densityVars: density(kit, theme, v), css: '' };
+  set.css = render(set);
   return set;
 }
 
@@ -482,6 +671,7 @@ const STILL: Record<string, string> = {
   '--able-expression': '0',
   '--able-motion-distance': '0rem',
   '--able-press-scale': '1',
+  '--able-press-inset': '0px',
 };
 
 function block(selector: string, vars: Record<string, string>, indent = ''): string {
@@ -489,25 +679,72 @@ function block(selector: string, vars: Record<string, string>, indent = ''): str
   return `${indent}${selector} {\n${lines.join('\n')}\n${indent}}`;
 }
 
-function render(set: TokenSet, selector: string): string {
-  const parts = [block(selector, set.vars)];
-  if (Object.keys(set.highContrastVars).length > 0) {
-    parts.push(`@media (prefers-contrast: more) {\n${block(selector, set.highContrastVars, '  ')}\n}`);
+const DENSITIES = ['compact', 'regular', 'comfortable'] as const;
+/** `--able-space-sm` as the private property that carries its value for one density. */
+const densityName = (density: Density, name: string) => name.replace('--able-', `--able-_${density}-`);
+
+/** Both scopes of a kit: the whole page treatment, and tokens alone. */
+const scopeOf = (id: string) => `:is([data-able-kit="${id}"], [data-able-tokens="${id}"])`;
+
+function render(set: TokenSet, options: KitCssOptions = {}): string {
+  const selector = options.selector ?? scopeOf(set.id);
+  const byClass = options.scheme === 'class';
+  const dark = `:is(${options.darkSelector ?? '.dark'})`;
+  const parts: string[] = [];
+  const wrap = (media: string, body: string[]) => parts.push(`${media} {\n${body.join('\n')}\n}`);
+
+  /** Blocks that declare `vars` at `selector`: one, or a light one and a dark one that holds what differs. */
+  const declare = (vars: Record<string, string>, indent = '', extra: Partial<Record<Appearance, Record<string, string>>> = {}): string[] => {
+    if (!byClass) return [block(selector, vars, indent)];
+    const side = (appearance: Appearance) => resolveVars({ ...set.vars, ...vars }, Object.keys(vars), appearance);
+    const light = side('light');
+    // A token that points at a colour is worked out where it is declared, so a
+    // dark pane inside the scope has to declare it again to see its own colours.
+    const onDark = Object.fromEntries(Object.entries(side('dark')).filter(([name, value]) => light[name] !== value || value.includes('var(--able-color-')));
+    const out = [block(selector, { ...extra.light, ...light }, indent)];
+    if (Object.keys(onDark).length > 0) {
+      // The scope is the dark element, or is inside one; or a dark pane is inside the scope.
+      out.push(block(`:is(${selector}):where(${dark}, ${dark} *), :where(${selector}) ${dark}`, { ...extra.dark, ...onDark }, indent));
+    }
+    return out;
+  };
+
+  const carried = Object.fromEntries(DENSITIES.flatMap((name) => Object.entries(set.densityVars[name]).map(([key, value]) => [densityName(name, key), value])));
+  parts.push(...declare(set.vars, '', { light: { 'color-scheme': 'light' }, dark: { 'color-scheme': 'dark' } }));
+  // A region's density. The kit carries the values and any kit's rule applies
+  // them, so a region always takes the density of the kit it is in.
+  parts.push(block(selector, carried));
+  for (const name of DENSITIES) {
+    parts.push(block(`[data-able-density="${name}"]`, Object.fromEntries(Object.keys(set.densityVars[name]).map((key) => [key, `var(${densityName(name, key)})`]))));
   }
-  if (Object.keys(set.squircleVars).length > 0) {
-    parts.push(`@supports (corner-shape: squircle) {\n${block(selector, set.squircleVars, '  ')}\n}`);
-  }
-  // Forced colours drops box-shadow but keeps gradients, so relief would half
+  if (Object.keys(set.highContrastVars).length > 0) wrap('@media (prefers-contrast: more)', declare(set.highContrastVars, '  '));
+  if (Object.keys(set.squircleVars).length > 0) wrap('@supports (corner-shape: squircle)', [block(selector, set.squircleVars, '  ')]);
+  // Forced colours draws its own edges, so the kit's high-contrast ones step
+  // back. It drops box-shadow but keeps gradients, so relief would half
   // survive. Remove all of it: every kit is flat there.
+  const off: Record<string, string> = { '--able-control-rim': 'transparent', '--able-color-hover-edge': 'transparent' };
   if (set.kit.web.relief !== 'flat') {
-    const off: Record<string, string> = {};
-    for (const name of ['control-sheen', 'control-sheen-pressed', 'piece-sheen', 'well-sheen']) off[`--able-${name}`] = 'none';
+    for (const name of SHEENS) off[`--able-${name}`] = 'none';
     for (const name of ['control', 'control-pressed', 'inset', 'piece', 'thumb']) off[`--able-shadow-${name}`] = NO_SHADOW;
-    off['--able-control-rim'] = 'transparent';
-    parts.push(`@media (forced-colors: active) {\n${block(selector, off, '  ')}\n}`);
   }
-  parts.push(`@media (prefers-reduced-motion: reduce) {\n${block(selector, STILL, '  ')}\n}`);
+  wrap('@media (forced-colors: active)', [block(byClass ? `${selector}, :where(${selector}) ${dark}` : selector, off, '  ')]);
+  wrap('@media (prefers-reduced-motion: reduce)', [block(selector, STILL, '  ')]);
   return parts.join('\n');
+}
+
+/**
+ * The values of `names` for one appearance: no `light-dark()`, and every
+ * mixed colour worked out. A token that only points at another keeps
+ * pointing, so overriding the one still moves the other.
+ */
+function resolveVars(vars: Record<string, string>, names: string[], appearance: Appearance): Record<string, string> {
+  return Object.fromEntries(
+    names.map((name) => {
+      const value = pickScheme(vars[name]!, appearance);
+      const mixed = value.startsWith('color-mix(') ? resolveColorValue(value, vars, appearance) : null;
+      return [name, mixed ? formatHex(mixed) : value];
+    }),
+  );
 }
 
 const cache = new WeakMap<AbleKit, TokenSet>();
@@ -527,21 +764,58 @@ export function buildTokens(kit: AbleKit): TokenSet {
 
 export interface KitCssOptions {
   /**
-   * The selector to apply the tokens to. Defaults to the kit's own scope,
-   * `[data-able-kit="<id>"]`. Pass `":root"` for a static, page-wide theme.
+   * The selector to apply the tokens to. Defaults to the kit's own scopes,
+   * `[data-able-kit="<id>"]` and `[data-able-tokens="<id>"]`. Pass `":root"`
+   * for a static, page-wide theme.
    */
   selector?: string;
+  /**
+   * What decides between light and dark.
+   * - `'system'` (default): each colour is `light-dark(…)`, and the CSS
+   *   `color-scheme` of the element decides.
+   * - `'class'`: plain values, with the dark ones under `darkSelector`. For
+   *   an app that switches by class, or whose browsers lack `light-dark()`.
+   */
+  scheme?: 'system' | 'class';
+  /** The selector of a dark page or pane, for `scheme: 'class'`. Defaults to `.dark`. */
+  darkSelector?: string;
 }
 
-/** A kit as a stylesheet: for a `<style>` tag, a build step, or a `.css` file. */
-export function kitCss(kit: AbleKit, options: KitCssOptions = {}): string {
+/**
+ * A kit as a stylesheet: for a `<style>` tag, a build step, or a `.css` file.
+ *
+ * ```ts
+ * renderTokens(kit, { selector: ':root', scheme: 'class', darkSelector: '.dark' });
+ * ```
+ */
+export function renderTokens(kit: AbleKit, options: KitCssOptions = {}): string {
   const set = buildTokens(kit);
-  return options.selector ? render(set, options.selector) : set.css;
+  return Object.values(options).some((value) => value != null) ? render(set, options) : set.css;
 }
+
+/** The earlier name of `renderTokens`. */
+export const kitCss = renderTokens;
+
+/**
+ * What a kit may touch.
+ * - `kit`: its tokens, and the page around them: the element reset, base
+ *   type, text selection and the focus ring of bare elements.
+ * - `tokens`: custom properties and the colour scheme, nothing else. Able's
+ *   own components still look right; the rest of the page is left alone.
+ */
+export type Scope = 'kit' | 'tokens';
 
 export interface KitRootOptions {
-  /** Overrides the kit's own default scheme. */
-  scheme?: Scheme;
+  /**
+   * Overrides the kit's own default scheme. `inherit` takes the CSS
+   * `color-scheme` of the page around it, for an app that already sets one
+   * (with a `.dark` class, say).
+   */
+  scheme?: Scheme | 'inherit';
+  /** What the kit may touch. Defaults to `kit`. */
+  scope?: Scope;
+  /** The density of this element and everything in it, relative to the kit. */
+  density?: Density;
   /** Paint the kit's window background. */
   paint?: boolean;
 }
@@ -551,13 +825,16 @@ export interface KitRootOptions {
  * for a page, or on any element for a scope.
  */
 export function kitRootProps(kit: AbleKit, options: KitRootOptions = {}): Record<`data-able-${string}`, string | undefined> {
+  const scheme = options.scheme ?? kit.web.scheme;
   return {
-    'data-able-kit': buildTokens(kit).id,
-    'data-able-scheme': options.scheme ?? kit.web.scheme,
+    [options.scope === 'tokens' ? 'data-able-tokens' : 'data-able-kit']: buildTokens(kit).id,
+    'data-able-scheme': scheme === 'inherit' ? undefined : scheme,
+    'data-able-density': options.density,
     'data-able-language': kit.language,
     'data-able-purpose': kit.purpose,
     'data-able-expression': kit.web.expression,
     'data-able-relief': kit.web.relief,
+    'data-able-press': kit.web.press,
     'data-able-corners': kit.web.corners === 'round' ? undefined : 'squircle',
     'data-able-paint': options.paint ? '' : undefined,
   };

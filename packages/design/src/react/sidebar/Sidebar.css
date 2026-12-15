@@ -25,6 +25,7 @@
   .able-SidebarItem[data-pressed] { background-color: var(--able-color-fill-pressed); }
   .able-SidebarItem[aria-current='page'] {
     background-color: var(--able-color-fill-pressed);
+    box-shadow: inset 0 0 0 var(--able-stroke-regular) var(--able-color-selected-edge);
     font-weight: var(--able-text-headline-weight);
   }
   .able-SidebarItem[data-disabled] { color: var(--able-color-tertiary-label); cursor: not-allowed; }
@@ -35,7 +36,14 @@
   }
   @media (forced-colors: active) {
     .able-SidebarItem[data-disabled] { color: GrayText; }
-    .able-SidebarItem[aria-current='page'] { border-inline-start: var(--able-stroke-strong) solid Highlight; }
+    .able-SidebarItem[aria-current='page'] { position: relative; }
+    .able-SidebarItem[aria-current='page']::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-inline-start: var(--able-stroke-strong) solid Highlight;
+      pointer-events: none;
+    }
     .able-SidebarItem[data-focus-visible] { outline-color: Highlight; }
   }
 }

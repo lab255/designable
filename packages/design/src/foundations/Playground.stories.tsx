@@ -1,9 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { toAluminiumToml } from '../engine/aluminium';
 import { validateKit } from '../engine/build';
 import { createKit, type Expression, type Language, type Purpose, type Scheme } from '../kit/kit';
 import { Button } from '../react/button/Button';
 import { TextField } from '../react/field/TextField';
+import { Form, FormActions } from '../react/form/Form';
 import { Icon } from '../react/icon/Icon';
 import { Divider, Grid, Inline, Stack } from '../react/layout/Layout';
 import { DesignProvider } from '../react/provider/DesignProvider';
@@ -27,9 +30,66 @@ interface PlaygroundArgs {
   elevation: 'flat' | 'shadow' | 'tinted';
   corners: 'round' | 'squircle';
   relief: 'inset' | 'flat' | 'pop';
+  press: 'none' | 'subtle' | 'firm';
   strokeContrast: number;
   motionSpeed: number;
   expression: Expression;
+}
+
+const setpointProblem = (value: string) => {
+  const degrees = Number(value);
+  if (value.trim() === '' || Number.isNaN(degrees)) return 'Enter the setpoint as a number, like 215.';
+  if (degrees < 180 || degrees > 240) return 'Enter a setpoint between 180 and 240 °C.';
+  return null;
+};
+
+/**
+ * The form in the card. Each field checks itself when it is left; Apply
+ * checks them all, and a refusal shows a message on each field and a summary
+ * above them that takes focus and links to each one. That is `Form`'s own
+ * behaviour: nothing here builds it.
+ */
+function ExtruderForm() {
+  const [applied, setApplied] = useState(false);
+  return (
+    <Form
+      aria-label="Line 4 extruder"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setApplied(true);
+      }}
+      onReset={() => setApplied(false)}
+    >
+      <TextField
+        name="operator"
+        label="Operator"
+        placeholder="Name or badge number"
+        prefix={<Icon name="search" />}
+        isRequired
+        errorMessage={({ validationDetails }) => (validationDetails.valueMissing ? 'Enter the operator’s name or badge number.' : undefined)}
+        onChange={() => setApplied(false)}
+      />
+      <TextField
+        name="setpoint"
+        label="Melt setpoint"
+        defaultValue="215"
+        inputMode="decimal"
+        suffix="°C"
+        description="Between 180 and 240."
+        validate={setpointProblem}
+        onChange={() => setApplied(false)}
+      />
+      <Divider />
+      <Switch name="interlock" labelPosition="start" defaultSelected description="Hold the line if a zone drifts.">Interlock</Switch>
+      <FormActions align="end">
+        <Button type="reset" variant="ghost">Cancel</Button>
+        <Button>Save draft</Button>
+        <Button type="submit" variant="solid" iconEnd={<Icon name="arrow-right" />} state={applied ? 'success' : 'idle'} successLabel="Applied">
+          Apply
+        </Button>
+      </FormActions>
+    </Form>
+  );
 }
 
 /** `scheme` comes from the toolbar, like every other story; it is not part of the kit being built. */
@@ -47,6 +107,7 @@ function Playground({ scheme = 'light', ...args }: PlaygroundArgs & { scheme?: S
     elevation: args.elevation,
     corners: args.corners,
     relief: args.relief,
+    press: args.press,
     stroke: { contrast: args.strokeContrast },
     motion: { speed: args.motionSpeed },
     web: { expression: args.expression },
@@ -70,15 +131,7 @@ function Playground({ scheme = 'light', ...args }: PlaygroundArgs & { scheme?: S
                 <Heading level={2} role="title3">Line 4 extruder</Heading>
                 <Text tone="secondary">Barrel zones hold temperature within two degrees of setpoint.</Text>
               </Stack>
-              <TextField label="Operator" placeholder="Name or badge number" prefix={<Icon name="search" />} />
-              <TextField label="Melt setpoint" defaultValue="215" suffix="°C" description="Between 180 and 240." />
-              <Divider />
-              <Switch labelPosition="start" defaultSelected description="Hold the line if a zone drifts.">Interlock</Switch>
-              <Inline gap="button" justify="end">
-                <Button variant="ghost">Cancel</Button>
-                <Button>Save draft</Button>
-                <Button variant="solid" iconEnd={<Icon name="arrow-right" />}>Apply</Button>
-              </Inline>
+              <ExtruderForm />
             </Stack>
           </Surface>
           <Inline gap="md">
@@ -142,7 +195,8 @@ const meta = {
     controlHeight: 36,
     elevation: 'shadow',
     corners: 'round',
-    relief: 'pop',
+    relief: 'flat',
+    press: 'subtle',
     strokeContrast: 0.4,
     motionSpeed: 1,
     expression: 'functional',
@@ -163,6 +217,7 @@ const meta = {
     elevation: { control: 'inline-radio', options: ['flat', 'shadow', 'tinted'] },
     corners: { control: 'inline-radio', options: ['round', 'squircle'] },
     relief: { control: 'inline-radio', options: ['inset', 'flat', 'pop'] },
+    press: { control: 'inline-radio', options: ['none', 'subtle', 'firm'] },
     strokeContrast: { control: { type: 'range', min: 0, max: 1, step: 0.05 } },
     motionSpeed: { control: { type: 'range', min: 0.5, max: 3, step: 0.25 } },
     expression: { control: 'inline-radio', options: ['still', 'functional', 'expressive'] },
@@ -174,6 +229,48 @@ type Story = StoryObj<typeof meta>;
 
 /** Start from the house kit and change anything. */
 export const Friendly: Story = {};
+
+/**
+ * Journey: the form refuses a setpoint outside its range. Leaving the field
+ * shows its message; Apply with problems moves focus to a summary that names
+ * how many there are and links to each; fixing them lets Apply through.
+ */
+export const Validation: Story = {
+  args: { language: 'technical', purpose: 'machine' },
+  parameters: { kitScheme: 'dark' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const setpoint = canvas.getByRole('textbox', { name: 'Melt setpoint' });
+    const operator = canvas.getByRole('textbox', { name: /Operator/ });
+    const apply = canvas.getByRole('button', { name: 'Apply' });
+
+    // On blur: the field says what is wrong, in its own description.
+    await userEvent.clear(setpoint);
+    await userEvent.type(setpoint, '300');
+    await userEvent.tab();
+    await waitFor(() => expect(setpoint).toHaveAccessibleDescription(/between 180 and 240/));
+    await expect(setpoint).toBeInvalid();
+
+    // On submit: both fields carry a message and the summary takes focus.
+    await userEvent.click(apply);
+    const summary = await canvas.findByRole('group', { name: 'Fix 2 problems to continue' });
+    await waitFor(() => expect(summary).toHaveFocus());
+    await expect(operator).toHaveAccessibleDescription(/Enter the operator/);
+    // The summary uses the fields' own words, not the browser's.
+    await expect(within(summary).getByRole('link', { name: /Enter the operator/ })).toBeVisible();
+
+    // Each line of the summary puts focus in its field.
+    await userEvent.click(within(summary).getByRole('link', { name: /setpoint between 180 and 240/ }));
+    await expect(setpoint).toHaveFocus();
+    await userEvent.clear(setpoint);
+    await userEvent.type(setpoint, '220');
+    await userEvent.click(operator);
+    await userEvent.type(operator, 'M. Okafor, 4417');
+    await userEvent.click(apply);
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Applied' })).toBeVisible());
+    await expect(canvas.queryByRole('group', { name: /problems? to continue/ })).toBeNull();
+  },
+};
 
 /** The other end of both dials: a square, dark, high-contrast panel. */
 export const TechnicalMachine: Story = {

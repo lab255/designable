@@ -1,4 +1,8 @@
 @layer able.components {
+  /* React Aria positions the tooltip, but its portal wrapper would still
+     occupy a row and a gap when the page uses grid or flex. */
+  [data-overlay-container]:has(> .able-Tooltip) { display: contents; }
+
   .able-Tooltip {
     z-index: var(--able-layer-overlay);
     max-inline-size: min(32ch, 90vi);

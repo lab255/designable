@@ -1,31 +1,150 @@
 @layer able.components {
-  .able-Breadcrumbs { min-block-size: max(1lh, var(--able-hit-target)); }
-  .able-Breadcrumbs, .able-Breadcrumb {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--able-space-sm);
+  /*
+   * The trail and an invisible measuring copy share one grid column. The copy
+   * holds every level at natural width, so the trail asks for the room of the
+   * whole path wherever it sits (a flex row, a fit-content track), and folding
+   * never makes it ask for less.
+   */
+  .able-Breadcrumbs {
+    --able-_gap: var(--able-space-sm);
+    --able-_pad: 0px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    /* The ruler's row takes no space; if a parent stretches the trail, it stays centred. */
+    grid-template-rows: auto 0;
+    align-content: center;
+    min-inline-size: 0;
     font: var(--able-text-callout);
     color: var(--able-color-secondary-label);
   }
-  .able-Breadcrumb .able-Link {
+  .able-Breadcrumbs[data-variant='button'] {
+    --able-_gap: var(--able-space-xxs);
+    --able-_pad: var(--able-space-sm);
+  }
+
+  .able-Breadcrumbs-list {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--able-_gap);
+    min-inline-size: 0;
+    min-block-size: max(1lh, var(--able-hit-target));
+    /* Ghost buttons in a row: the first label, not the first fill, sits on the content edge. */
+    margin-block: 0;
+    margin-inline: calc(-1 * var(--able-_pad)) 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* Once measured, the trail is one line; only an overlong current page wraps, inside itself. */
+  .able-Breadcrumbs[data-folded] > .able-Breadcrumbs-list { flex-wrap: nowrap; }
+
+  .able-Breadcrumbs-ruler {
+    grid-area: 2 / 1;
+    block-size: 0;
+    overflow: clip;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .able-Breadcrumbs-ruler .able-Breadcrumb-target[data-label]::before { content: attr(data-label); }
+
+  .able-Breadcrumb {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--able-_gap);
+    min-inline-size: 0;
+  }
+  .able-Breadcrumb[data-current] { flex: 0 1 auto; }
+
+  .able-Breadcrumb-separator { flex: none; }
+  .able-Breadcrumbs[data-variant='button'] .able-Breadcrumb-separator { color: var(--able-color-tertiary-label); }
+
+  /* A level: a link, the current page or the "more" button. */
+  .able-Breadcrumb .able-Breadcrumb-target {
+    position: relative;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
     min-block-size: var(--able-hit-target);
     min-inline-size: var(--able-hit-target);
+    padding: 0 var(--able-_pad);
+    border: 0;
+    border-radius: var(--able-radius-small);
+    background: transparent;
     color: inherit;
+    font: inherit;
     text-decoration: none;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    cursor: pointer;
+    outline: 0 solid transparent;
+    transition:
+      background-color var(--able-duration-short) var(--able-ease),
+      color var(--able-duration-short) var(--able-ease);
   }
-  .able-Breadcrumb .able-Link:is([data-hovered], [data-focus-visible]):not([aria-current]) { text-decoration: underline; }
-  .able-Breadcrumb .able-Link[data-disabled]:not([aria-current]) { color: var(--able-color-tertiary-label); }
-  .able-Breadcrumb:has([data-disabled]) .able-Icon { opacity: var(--able-opacity-disabled); }
-  .able-Breadcrumb .able-Link[aria-current] {
+  .able-Breadcrumb .able-Breadcrumb-target[data-current] {
     color: var(--able-color-label);
     font-weight: var(--able-control-weight);
+    white-space: normal;
+    overflow-wrap: anywhere;
     cursor: default;
   }
+  .able-Breadcrumb .able-Breadcrumb-target[data-hovered]:not([data-disabled]) { color: var(--able-color-label); }
+  .able-Breadcrumb .able-Breadcrumb-target[data-disabled] { color: var(--able-color-tertiary-label); cursor: not-allowed; }
+  .able-Breadcrumb[data-disabled] .able-Breadcrumb-separator { opacity: var(--able-opacity-disabled); }
+  .able-Breadcrumb .able-Breadcrumb-target[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+
+  /* Chevron: text links. Hover and focus underline; the current page is heavier. */
+  .able-Breadcrumbs[data-variant='chevron'] .able-Breadcrumb-target:is(a, [role='link']):is([data-hovered], [data-focus-visible]):not([data-disabled]) {
+    text-decoration: underline;
+    text-decoration-thickness: var(--able-stroke-regular);
+    text-underline-offset: .2em;
+  }
+  /* The menu glyph takes only its own width, so it sits where text would; the hit area grows invisibly. */
+  .able-Breadcrumbs[data-variant='chevron'] .able-Breadcrumbs-more {
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding: var(--able-space-xxs);
+  }
+  .able-Breadcrumbs[data-variant='chevron'] .able-Breadcrumbs-more::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: max(100%, var(--able-hit-target));
+    block-size: max(100%, var(--able-hit-target));
+    translate: -50% -50%;
+  }
+  .able-Breadcrumbs[data-variant='chevron'] .able-Breadcrumbs-more[data-hovered]:not([data-disabled]) { background-color: var(--able-color-fill-hover); }
+  .able-Breadcrumbs[data-variant='chevron'] .able-Breadcrumbs-more:is([data-pressed], [aria-expanded='true']) { background-color: var(--able-color-fill-pressed); }
+  .able-Breadcrumbs[data-variant='button'] .able-Breadcrumbs-more[aria-expanded='true'] { background-color: var(--able-color-fill-pressed); }
+
+  /* Button: each level is a quiet control, rounded or square with the kit. */
+  .able-Breadcrumbs[data-variant='button'] .able-Breadcrumb-target {
+    min-block-size: max(var(--able-control-height-small), var(--able-hit-target));
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+  }
+  .able-Breadcrumbs[data-variant='button'] .able-Breadcrumbs-more { padding-inline: 0; aspect-ratio: 1; }
+  .able-Breadcrumbs[data-variant='button'] .able-Breadcrumb-target[data-hovered]:not([data-disabled]) { background-color: var(--able-color-fill-hover); }
+  .able-Breadcrumbs[data-variant='button'] .able-Breadcrumb-target[data-pressed]:not([data-disabled]) { background-color: var(--able-color-fill-pressed); }
+  /* Current navigation is a neutral fill and weight, as in the sidebar; never the accent. */
+  .able-Breadcrumbs[data-variant='button'] .able-Breadcrumb-target[data-current] {
+    background-color: var(--able-color-fill-pressed);
+    padding-block: var(--able-space-xxs);
+  }
+
   @media (forced-colors: active) {
-    .able-Breadcrumb .able-Link[aria-current] { color: CanvasText; }
+    .able-Breadcrumb .able-Breadcrumb-target[data-current] { color: CanvasText; text-decoration: underline var(--able-stroke-strong) Highlight; text-underline-offset: .25em; }
+    .able-Breadcrumbs[data-variant='button'] .able-Breadcrumb-target[data-current] {
+      text-decoration: none;
+      outline: var(--able-stroke-regular) solid Highlight;
+      outline-offset: calc(-1 * var(--able-stroke-regular));
+    }
+    .able-Breadcrumb .able-Breadcrumb-target[data-disabled] { color: GrayText; }
+    .able-Breadcrumb .able-Breadcrumb-target[data-focus-visible] { outline-color: Highlight; }
   }
 }

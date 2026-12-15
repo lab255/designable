@@ -1,5 +1,14 @@
 'use client';
-import { useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
+import {
+  createElement,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentPropsWithRef,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import {
   Button as SortButton,
   Table,
@@ -11,11 +20,18 @@ import {
   Row,
   Cell,
   Virtualizer,
+  useDragAndDrop,
   TableLayout,
   ListLayout,
   type SortDescriptor,
   type Selection,
 } from 'react-aria-components';
+import { useMessages } from '../messages/Messages';
+import type { Strings } from '../messages/catalogue';
+import { useLocale } from 'react-aria-components';
+import { ColumnOptions } from './ColumnOptions';
+import { DensityRegion } from '../provider/DesignProvider';
+import { Pagination } from '../pagination/Pagination';
 import { Menu, MenuTrigger, MenuItem } from '../menu/Menu';
 import { Switch } from '../switch/Switch';
 import { NumberField } from '../number-field/NumberField';
@@ -26,7 +42,7 @@ import { Stack, Inline } from '../layout/Layout';
 import { List, ListItem } from '../list/List';
 import { Icon } from '../icon/Icon';
 import { Badge } from '../badge/Badge';
-import { Skeleton } from '../skeleton/Skeleton';
+import { Skeleton, type SkeletonProps } from '../skeleton/Skeleton';
 import { EmptyState } from '../empty-state/EmptyState';
 import { ErrorState } from '../page-state/PageState';
 import { cx, type Status } from '../shared';
@@ -47,8 +63,26 @@ export interface DataColumn<T> {
   decimals?: number;
   minWidth?: number;
 }
+/** Portable preferences. The identity column stays first and visible. Unknown column IDs
+ * are ignored, new columns follow saved ones, and widths are in CSS pixels. */
+export interface DataGridViewState {
+  hiddenColumns: string[];
+  columnWidths: Record<string, number>;
+  columnOrder: string[];
+  density: 'regular' | 'compact';
+  sort?: SortDescriptor;
+  filters: Record<string, string>;
+  pageSize: number;
+}
 export interface DataGridProps<T extends { id: string }> extends Omit<ComponentPropsWithRef<'div'>, 'children'> {
   label: string;
+  strings?: Strings<'dataGrid'>;
+  /** Controlled preferences. Supply the updated snapshot back to the grid on each change.
+   * The legacy sort prop takes precedence. Persist custom row order via onReorder. */
+  viewState?: Partial<DataGridViewState>;
+  /** Initial preferences for an uncontrolled grid. */
+  defaultViewState?: Partial<DataGridViewState>;
+  onViewStateChange?: (next: DataGridViewState) => void;
   rows: readonly T[];
   columns: readonly DataColumn<T>[];
   density?: 'compact' | 'regular';
@@ -63,6 +97,16 @@ export interface DataGridProps<T extends { id: string }> extends Omit<ComponentP
   bulkActions?: (ids: ReadonlySet<string>, clear: () => void) => ReactNode;
   details?: (row: T) => ReactNode;
   loading?: boolean;
+  loadingAnimation?: SkeletonProps['animation'];
+  /** Defaults to virtual scrolling over 200 rows. Pagination takes precedence. */
+  virtualized?: boolean;
+  /** Enable client pagination. Select all applies to one page. Clear selection clears all pages. */
+  pagination?: boolean;
+  pageSizeOptions?: readonly number[];
+  /** Supply a handler to enable custom ordering. Persist the returned full ordered array. */
+  onReorder?: (rows: T[]) => void;
+  /** Clear a controlled sort when Custom order is chosen. */
+  onClearSort?: () => void;
   error?: string;
   onRetry?: () => void;
   filterSummary?: string;
@@ -75,12 +119,59 @@ function toggle(ids: ReadonlySet<string>, id: string) {
   return next;
 }
 /** Compare records by column. Use stable string IDs and control sort, expansion and selection for URL persistence.
- * Space selects a row. Enter on a column heading sorts. Use the column separator to resize with arrows.
+ * Plain click, Ctrl/Cmd-click and Space toggle one row. Shift-click and Shift-arrows extend a range on the current page.
+ * Selections persist across filters and pages. Select all applies to the visible page, Clear selection to all pages.
+ * Enter on a column heading sorts. Use the column separator to resize with arrows.
  * The first column names the row. Supply decimals for fixed precision. */
-export function DataGrid<T extends { id: string }>({
+export function DataGrid<T extends { id: string }>(props: DataGridProps<T>) {
+  if (!props.loading) return <GridContent {...props} />;
+  // Reuse the real header, row metrics and list breakpoint. Never call a consumer's
+  // render or value functions with a synthetic row.
+  const count = Math.min(50, props.rows.length || (props.pagination ? props.pageSizeOptions?.[0] : 5) || 5);
+  const placeholders = Array.from({ length: count }, (_, index) => ({ id: 'loading-' + index, index }));
+  return (
+    <GridContent<(typeof placeholders)[number]>
+      {...props}
+      rows={placeholders}
+      columns={props.columns.map(({ id, label, numeric, sortable, minWidth }, column) => ({
+        id,
+        label,
+        numeric,
+        sortable,
+        minWidth,
+        value: (row) => row.id,
+        render: (row) => (
+          <Skeleton
+            animation={props.loadingAnimation}
+            style={
+              {
+                '--able-_line': row.index % 6,
+                inlineSize: 52 + ((row.index * 17 + column * 23) % 36) + '%',
+                marginInlineStart: numeric ? 'auto' : undefined,
+              } as CSSProperties
+            }
+          />
+        ),
+      }))}
+      details={props.details ? () => null : undefined}
+      onReorder={props.onReorder ? () => {} : undefined}
+      expandedIds={undefined}
+      selectedIds={undefined}
+      bulkActions={undefined}
+      error={undefined}
+      virtualized={false}
+      sort={undefined}
+    />
+  );
+}
+function GridContent<T extends { id: string }>({
   label,
   rows,
-  columns: allColumns,
+  columns: source,
+  strings,
+  viewState,
+  defaultViewState,
+  onViewStateChange,
   density = 'regular',
   pinned,
   selectable = true,
@@ -93,6 +184,12 @@ export function DataGrid<T extends { id: string }>({
   bulkActions,
   details,
   loading,
+  loadingAnimation,
+  virtualized,
+  pagination,
+  pageSizeOptions = [10, 25, 50, 100],
+  onReorder,
+  onClearSort,
   error,
   onRetry,
   filterSummary,
@@ -101,17 +198,80 @@ export function DataGrid<T extends { id: string }>({
   className,
   ...rest
 }: DataGridProps<T>) {
-  const [hidden, setHidden] = useState(new Set<string>());
-  const columns = useMemo(
-    () => allColumns.filter((column, i) => !i || !hidden.has(column.id)),
-    [allColumns, hidden],
+  const m = useMessages('dataGrid', strings);
+  const { locale } = useLocale();
+  const [localView, setLocalView] = useState<Partial<DataGridViewState>>(() => defaultViewState ?? {});
+  const view = viewState ?? localView;
+  const [page, setPage] = useState(1);
+  const sizes = [...new Set(pageSizeOptions.filter((n) => Number.isSafeInteger(n) && n > 0))];
+  if (!sizes.length) sizes.push(10);
+  const pageSize = view.pageSize && sizes.includes(view.pageSize) ? view.pageSize : sizes[0]!;
+  const [moveMessage, announceMove] = useState('');
+  const allColumns = useMemo(() => {
+    const remaining = new Map(source.map((c) => [c.id, c]));
+    const ordered: DataColumn<T>[] = [];
+    for (const id of [source[0]?.id, ...(view.columnOrder ?? [])]) {
+      if (id == null) continue;
+      const column = remaining.get(id);
+      if (column) ordered.push(column);
+      remaining.delete(id);
+    }
+    return [...ordered, ...remaining.values()];
+  }, [source, view.columnOrder]);
+  const hidden = useMemo(
+    () =>
+      new Set(
+        allColumns
+          .slice(1)
+          .filter((c) => view.hiddenColumns?.includes(c.id))
+          .map((c) => c.id),
+      ),
+    [allColumns, view.hiddenColumns],
   );
-  const [compact, setCompact] = useState<boolean>();
+  const columns = useMemo(() => allColumns.filter((c) => !hidden.has(c.id)), [allColumns, hidden]);
+  const compact = (view.density ?? density) === 'compact';
   const [selected, setSelected] = useState(new Set<string>());
   const [expanded, setExpanded] = useState(new Set<string>());
-  const [order, setOrder] = useState<SortDescriptor>();
-  const [widths, setWidths] = useState<Record<string, number>>({});
+  const widths = view.columnWidths ?? {};
+  const filters = useMemo(() => (loading ? {} : (view.filters ?? {})), [loading, view.filters]);
+  const sorting = sort ?? view.sort;
+  function update(patch: Partial<DataGridViewState>) {
+    const next: DataGridViewState = {
+      columnOrder: allColumns.map((c) => c.id),
+      hiddenColumns: [...hidden],
+      columnWidths: widths,
+      density: compact ? 'compact' : 'regular',
+      sort: sorting,
+      filters,
+      pageSize,
+      ...patch,
+    };
+    if (viewState === undefined) setLocalView((old) => ({ ...old, ...patch }));
+    onViewStateChange?.(next);
+  }
+  // When a column reaches a boundary its move button becomes disabled. Keep
+  // focus in the same group so the move can be reversed or the dialog dismissed.
+  const moving = useRef<HTMLElement | null>(null);
+  const [columnAnnouncement, announceColumn] = useState('');
+  useLayoutEffect(() => {
+    const button = moving.current;
+    moving.current = null;
+    if (!button?.isConnected) return;
+    const group = button.parentElement;
+    const target = button.matches(':disabled') ? group?.querySelector<HTMLElement>('button:enabled') : button;
+    target?.focus();
+    const index = allColumns.findIndex((c) => c.id === group?.dataset.moveColumn);
+    if (index >= 0)
+      announceColumn(m.columnPosition(allColumns[index]!.label, index + 1, allColumns.length, locale));
+  }, [allColumns, locale, m]);
+  function shiftColumn(i: number, by: -1 | 1, button: Element) {
+    moving.current = button.closest('button');
+    const columnOrder = allColumns.map((c) => c.id);
+    columnOrder.splice(i + by, 0, ...columnOrder.splice(i, 1));
+    update({ columnOrder });
+  }
   const [measured, measure] = useState<Record<string, number>>({});
+  const [labelWidths, setLabelWidths] = useState<Record<string, number>>({});
   const [selectionWidth, setSelectionWidth] = useState(44);
   const [line, setLine] = useState<number>();
   const [small, setSmall] = useState(false);
@@ -138,15 +298,39 @@ export function DataGrid<T extends { id: string }>({
       metrics.disconnect();
     };
   }, []);
+  // Measure the actual label face, tracking, sort glyph and hit targets. Fixed
+  // character estimates split short words in large-type and machine kits.
+  useLayoutEffect(() => {
+    const labels = container.current!.querySelectorAll<HTMLElement>('[data-grid-measure]');
+    function update() {
+      setLabelWidths(
+        Object.fromEntries(
+          Array.from(labels, (node) => [node.dataset.gridMeasure!, Math.ceil(node.getBoundingClientRect().width)]),
+        ),
+      );
+    }
+    update();
+    const observer = new ResizeObserver(update);
+    labels.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, [allColumns]);
   const ids = selectedIds ?? selected;
   const opened = expandedIds ?? expanded;
-  const sorting = sort ?? order;
+
   const bulk = selectable && ids.size > 0;
+  const filtered = useMemo(() => {
+    const terms = allColumns.flatMap((c) =>
+      filters[c.id]?.trim() ? [{ c, q: filters[c.id]!.trim().toLowerCase() }] : [],
+    );
+    return terms.length
+      ? rows.filter((row) => terms.every(({ c, q }) => String(c.value(row)).toLowerCase().includes(q)))
+      : rows;
+  }, [rows, filters, allColumns]);
   const sorted = useMemo(() => {
-    const column = columns.find((c) => c.id === sorting?.column);
-    if (!column) return rows;
-    const collator = new Intl.Collator(undefined, { numeric: true });
-    return [...rows].sort((a, b) => {
+    const column = allColumns.find((c) => c.id === sorting?.column);
+    if (!column) return filtered;
+    const collator = new Intl.Collator(locale, { numeric: true });
+    return [...filtered].sort((a, b) => {
       const x = column.value(a),
         y = column.value(b);
       return (
@@ -154,15 +338,72 @@ export function DataGrid<T extends { id: string }>({
         (typeof x === 'number' && typeof y === 'number' ? x - y : collator.compare(String(x), String(y)))
       );
     });
-  }, [rows, columns, sorting]);
+  }, [filtered, allColumns, sorting, locale]);
+  const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const offset = pagination ? (currentPage - 1) * pageSize : 0;
+  const visible = useMemo(
+    () => (pagination ? sorted.slice(offset, offset + pageSize) : sorted),
+    [sorted, pagination, offset, pageSize],
+  );
+  const moveEnabled = !!onReorder && !sorting;
+  function reorder(keys: Set<string>, target: string, after: boolean) {
+    if (!moveEnabled || keys.has(target)) return;
+    const remaining = rows.filter((row) => !keys.has(row.id));
+    const index = remaining.findIndex((row) => row.id === target);
+    if (index < 0) return;
+    const moved = rows.filter((row) => keys.has(row.id));
+    remaining.splice(index + Number(after), 0, ...moved);
+    onReorder?.(remaining);
+    announceMove(m.moved(moved.map(name), name(rows.find((row) => row.id === target)!), after));
+  }
+  const { dragAndDropHooks } = useDragAndDrop<T>({
+    isDisabled: !moveEnabled,
+    pointerDragSource: 'handle',
+    getItems: (keys) => Array.from(keys, (key) => ({ 'text/plain': String(key) })),
+    onReorder: ({ keys, target }) => {
+      if (target.dropPosition !== 'on')
+        reorder(new Set([...keys].map(String)), String(target.key), target.dropPosition === 'after');
+    },
+  });
+  const options = {
+    messages: m,
+    filters,
+    sort: sorting,
+    onSort: changeSort,
+    onFilter: (id: string, v: string) => {
+      setPage(1);
+      const next = { ...filters, [id]: v };
+      if (!v) delete next[id];
+      update({ filters: next });
+    },
+    onClearSort:
+      sort && !onClearSort
+        ? undefined
+        : () => {
+            update({ sort: undefined });
+            onClearSort?.();
+            setPage(1);
+          },
+  };
   function changeSort(next: SortDescriptor) {
-    setOrder(next);
+    setPage(1);
+    if (!sort || viewState) update({ sort: next });
     onSortChange?.(next);
   }
+  // Keep React Aria’s range anchor on the original page Selection. A new Set of IDs
+  // (e.g. from a URL) carries the same membership but loses the anchor on every arrow.
+  const [range, setRange] = useState<Selection>(new Set());
+  const pageIds = useMemo(() => new Set(visible.filter((r) => ids.has(r.id)).map((r) => r.id)), [visible, ids]);
+  const selectionKeys =
+    range !== 'all' && range.size === pageIds.size && [...range].every((id) => pageIds.has(String(id)))
+      ? range
+      : pageIds;
   function choose(keys: Selection) {
+    setRange(keys);
     const next = new Set(ids);
-    for (const row of rows) next.delete(row.id);
-    for (const key of keys === 'all' ? rows.map((r) => r.id) : keys) next.add(String(key));
+    for (const row of visible) next.delete(row.id);
+    for (const key of keys === 'all' ? visible.map((r) => r.id) : keys) next.add(String(key));
     const fromHeader = container.current?.querySelector('.able-DataGrid-head')?.contains(document.activeElement);
     setSelected(next);
     onSelectionChange?.(next);
@@ -172,15 +413,19 @@ export function DataGrid<T extends { id: string }>({
       );
   }
   function clear() {
+    setRange(new Set());
     setSelected(new Set());
     onSelectionChange?.(new Set());
     container.current?.querySelector<HTMLElement>('[role=row][data-key]')?.focus();
   }
   const selection = {
     selectionMode: selectable ? ('multiple' as const) : ('none' as const),
-    selectedKeys: ids,
+    selectedKeys: selectionKeys,
+    dragAndDropHooks: onReorder ? dragAndDropHooks : undefined,
     onSelectionChange: choose,
   };
+  const minimum = (column: DataColumn<T>, i: number) =>
+    Math.max(column.minWidth ?? (i === 0 ? 138 : 140), labelWidths[column.id] ?? 0);
   const name = (row: T) => String(columns[0]?.value(row) ?? row.id);
   function value(row: T, c: DataColumn<T>) {
     const raw = c.value(row);
@@ -191,43 +436,139 @@ export function DataGrid<T extends { id: string }>({
         : raw;
     return c.status ? <Badge tone={c.status(row)}>{text}</Badge> : text;
   }
-  function primary(row: T) {
+  function expander(row: T) {
     const show = opened.has(row.id);
     return (
+      <Button
+        size="small"
+        variant="ghost"
+        iconOnly
+        className="able-DataGrid-expand"
+        aria-label={m.detailsFor(name(row))}
+        aria-expanded={show}
+        onPress={() => {
+          const next = toggle(opened, row.id);
+          setExpanded(next);
+          onExpandedChange?.(next);
+        }}
+      >
+        <Icon name={show ? 'chevron-down' : 'chevron-right'} data-flip="" />
+      </Button>
+    );
+  }
+  function primary(row: T) {
+    return (
       <Stack gap="xs">
-        <Inline wrap={false}>
-          {details ? (
-            <Button
-              size="small"
-              variant="ghost"
-              className="able-DataGrid-expand"
-              iconStart={<Icon name={show ? 'chevron-down' : 'chevron-right'} data-flip="" />}
-              aria-label={'Details for ' + name(row)}
-              aria-expanded={show}
-              onPress={() => {
-                const next = toggle(opened, row.id);
-                setExpanded(next);
-                onExpandedChange?.(next);
-              }}
-            >
-              {value(row, columns[0]!)}
-            </Button>
-          ) : (
-            <strong>{value(row, columns[0]!)}</strong>
-          )}
-        </Inline>
-        {show && details?.(row)}
+        <div className="able-DataGrid-value">{value(row, columns[0]!)}</div>
+        {opened.has(row.id) && details?.(row)}
       </Stack>
     );
   }
-  const virtual = rows.length > 200;
-  const dependencies = [opened, columns, details, selectable, pinned];
+  const positions = useMemo(() => new Map(sorted.map((r, i) => [r.id, i])), [sorted]);
+  function movers(row: T) {
+    const i = positions.get(row.id)!;
+    return (
+      <Inline gap="none" wrap={false} className="able-DataGrid-movers">
+        <Button
+          size="small"
+          iconOnly
+          variant="ghost"
+          slot="drag"
+          aria-label={m.drag(name(row))}
+          isDisabled={!moveEnabled}
+        >
+          <Icon name="menu" />
+        </Button>
+        <MenuTrigger>
+          <Button size="small" iconOnly variant="ghost" aria-label={m.move(name(row))} isDisabled={!moveEnabled}>
+            <Icon name="more" />
+          </Button>
+          <Popover>
+            <Menu
+              aria-label={m.move(name(row))}
+              onAction={(key) => {
+                const down = key === 'down';
+                const dest = i + (down ? 1 : -1);
+                reorder(new Set([row.id]), sorted[dest]!.id, down);
+                if (pagination) setPage(Math.floor(dest / pageSize) + 1);
+              }}
+            >
+              <MenuItem id="up" isDisabled={!i}>
+                {m.moveUp}
+              </MenuItem>
+              <MenuItem id="down" isDisabled={i === sorted.length - 1}>
+                {m.moveDown}
+              </MenuItem>
+            </Menu>
+          </Popover>
+        </MenuTrigger>
+      </Inline>
+    );
+  }
+  const virtual = !pagination && (virtualized ?? rows.length > 200);
+  const estimatedListRowHeight = line && line * (columns.length + 1);
+  // Virtual DOM siblings can be recycled out of order. Join adjacent selections
+  // by their position in the sorted, filtered page, including unmounted rows.
+  function joins(row: T) {
+    if (!selectable || !ids.has(row.id)) return;
+    const index = positions.get(row.id)! - offset;
+    const before = visible[index - 1];
+    const after = visible[index + 1];
+    return {
+      'data-join-start': (before && ids.has(before.id)) || undefined,
+      'data-join-end': (after && ids.has(after.id)) || undefined,
+    };
+  }
+  const dependencies = [
+    ids,
+    offset,
+    m,
+    locale,
+    estimatedListRowHeight,
+    opened,
+    columns,
+    details,
+    selectable,
+    pinned,
+    moveEnabled,
+    onReorder,
+    positions,
+    pageSize,
+  ];
+  const noMatches = () => (
+    <EmptyState
+      title={m.noResults}
+      action={<Button onPress={() => update({ filters: {} })}>{m.clearColumns}</Button>}
+    >
+      {m.noMatches(
+        allColumns
+          .filter((c) => filters[c.id])
+          .map((c) => c.label + ': ' + filters[c.id])
+          .join(', '),
+      )}
+    </EmptyState>
+  );
   const list = (
-    <List aria-label={label} items={sorted} dependencies={dependencies} {...selection}>
+    <List
+      aria-label={label}
+      items={visible}
+      renderEmptyState={noMatches}
+      dependencies={dependencies}
+      {...selection}
+    >
       {(row) => (
-        <ListItem id={row.id} textValue={name(row)}>
+        <ListItem
+          {...joins(row)}
+          id={row.id}
+          textValue={name(row)}
+          style={virtual ? { minBlockSize: estimatedListRowHeight } : undefined}
+        >
           <Stack className="able-DataGrid-summary">
-            {primary(row)}
+            <Inline className="able-DataGrid-leading" wrap={false} gap="xs" align="start">
+              {details && expander(row)}
+              {primary(row)}
+              {onReorder && movers(row)}
+            </Inline>
             {columns.slice(1).map((c) => (
               <Inline key={c.id} justify="between">
                 <span>{c.label}</span>
@@ -249,8 +590,19 @@ export function DataGrid<T extends { id: string }>({
     >
       <TableHeader className="able-DataGrid-head">
         {selectable && (
-          <Column id="selection" aria-label="Selection" minWidth={selectionWidth} width={selectionWidth}>
+          <Column id="selection" aria-label={m.selection} minWidth={selectionWidth} width={selectionWidth}>
             <Checkbox slot="selection" />
+          </Column>
+        )}
+        {details && (
+          <Column
+            id="expansion"
+            aria-label={m.details}
+            data-utility=""
+            minWidth={selectionWidth}
+            width={selectionWidth}
+          >
+            <span className="able-visually-hidden">{m.details}</span>
           </Column>
         )}
         {columns.map((c, i) => (
@@ -258,11 +610,12 @@ export function DataGrid<T extends { id: string }>({
             key={c.id}
             id={c.id}
             textValue={c.label}
+            render={(props) => createElement(virtual ? 'div' : 'th', { ...props, 'aria-label': c.label })}
             isRowHeader={i === 0}
             data-first={i === 0 || undefined}
-            allowsSorting={c.sortable && !bulk}
-            width={widths[c.id]}
-            minWidth={c.minWidth ?? (i === 0 ? 138 : 140)}
+            allowsSorting={c.sortable}
+            width={widths[c.id] == null ? undefined : Math.max(minimum(c, i), widths[c.id]!)}
+            minWidth={minimum(c, i)}
             data-number={c.numeric || undefined}
             data-pin={(pinned && i === 0) || undefined}
           >
@@ -288,193 +641,236 @@ export function DataGrid<T extends { id: string }>({
                 ) : (
                   <span>{c.label}</span>
                 )}
-                <ColumnResizer aria-label="Resize" />
+                <ColumnOptions {...options} columns={[c]} />
+                <ColumnResizer aria-label={m.resize} />
               </>
             )}
           </Column>
         ))}
+        {onReorder && (
+          <Column
+            id="reorder"
+            aria-label={m.reorder}
+            data-utility=""
+            minWidth={selectionWidth * 2}
+            width={selectionWidth * 2}
+          >
+            {m.moveColumn}
+          </Column>
+        )}
       </TableHeader>
-      <TableBody items={sorted} dependencies={dependencies}>
+      <TableBody items={visible} renderEmptyState={noMatches} dependencies={dependencies}>
         {(row) => (
-          <Row id={row.id} textValue={name(row)}>
+          <Row {...joins(row)} id={row.id} textValue={name(row)}>
             {selectable && (
               <Cell>
                 <Checkbox slot="selection" />
               </Cell>
             )}
+            {details && <Cell data-utility="">{expander(row)}</Cell>}
             {columns.map((c, i) => (
               <Cell key={c.id} data-number={c.numeric || undefined} data-pin={(pinned && i === 0) || undefined}>
-                {i === 0 ? primary(row) : details ? (
+                {i === 0 ? (
+                  primary(row)
+                ) : details ? (
                   <div className="able-DataGrid-value">{value(row, c)}</div>
-                ) : value(row, c)}
+                ) : (
+                  value(row, c)
+                )}
               </Cell>
             ))}
+            {onReorder && <Cell data-utility="">{movers(row)}</Cell>}
           </Row>
         )}
       </TableBody>
     </Table>
   );
   return (
-    <div
+    <DensityRegion
       {...rest}
       className={cx('able-DataGrid', className)}
-      data-able-density={compact == null ? density : compact ? 'compact' : 'regular'}
+      density={compact ? 'compact' : 'regular'}
       data-expandable={!!details || undefined}
       data-bulk={bulk || undefined}
+      data-loading={loading || undefined}
       data-virtual={virtual || undefined}
     >
-      <div ref={container}>
-        <span className="able-DataGrid-measure" aria-hidden="true" />
+      {loading && (
+        <span role="status" className="able-visually-hidden">
+          {m.loading(label)}
+        </span>
+      )}
+      <div ref={container} inert={loading}>
+        <span className="able-DataGrid-measure" aria-hidden="true">
+          {allColumns.map((c) => (
+            <span data-grid-measure={c.id} key={c.id}>
+              {c.label}
+              {c.sortable && <Icon name="chevron-expand" size="small" />}
+            </span>
+          ))}
+        </span>
         {!columns.length ? (
-          <ErrorState title="No columns configured">Choose a column to identify each row.</ErrorState>
-        ) : loading ? (
-          <Stack role="status">
-            Loading {label}…
-            {[100, 84, 96, 78, 88].map((w) => (
-              <Skeleton key={w} variant="block" style={{ inlineSize: w + '%' }} />
-            ))}
-          </Stack>
+          <ErrorState title={m.noColumns}>{m.chooseColumn}</ErrorState>
         ) : error ? (
-          <ErrorState
-            title={'Couldn’t load ' + label}
-            action={onRetry && <Button onPress={onRetry}>Try again</Button>}
-          >
+          <ErrorState title={m.failed(label)} action={onRetry && <Button onPress={onRetry}>{m.retry}</Button>}>
             {error}
           </ErrorState>
         ) : !rows.length ? (
           <EmptyState
             role="status"
-            title={filterSummary ? 'No results' : 'No ' + label + ' yet'}
+            title={filterSummary ? m.noResults : m.empty(label)}
             action={
               filterSummary ? (
                 <Button onPress={onClearFilters} isDisabled={!onClearFilters}>
-                  Clear all
+                  {m.clearAll}
                 </Button>
               ) : (
                 emptyAction
               )
             }
           >
-            {filterSummary && 'No matches for ' + filterSummary}
+            {filterSummary && m.noMatches(filterSummary)}
           </EmptyState>
         ) : (
           <>
-            {!small && !bulk && (
-              <Inline justify="between" className="able-DataGrid-tools">
-                <strong role="status">
-                  {rows.length.toLocaleString()} {label}
-                </strong>
-                <PopoverTrigger
-                  onOpenChange={(open) => {
-                    if (!open) return;
-                    const current: Record<string, number> = {};
-                    for (const cell of container.current?.querySelectorAll<HTMLElement>('[role=columnheader]') ??
-                      []) {
-                      if (cell.dataset.key) current[cell.dataset.key] = cell.offsetWidth;
-                    }
-                    measure(current);
-                  }}
+            {onReorder && (
+              <div className="able-DataGrid-help">
+                <span className="able-DataGrid-count">
+                  <span aria-hidden data-reserve={m.moveHint} />
+                  <span>{sorting ? m.sortedHint : m.moveHint}</span>
+                </span>
+                <Button
+                  size="small"
+                  variant="ghost"
+                  isDisabled={!sorting || !options.onClearSort}
+                  onPress={options.onClearSort}
                 >
-                  <Button size="small" variant="ghost" iconStart={<Icon name="settings" />}>
-                    Display
-                  </Button>
-                  <Popover>
-                    <Stack gap="md" style={{ padding: 'var(--able-space-md)' }}>
-                      <Switch
-                        labelPosition="start"
-                        isSelected={compact ?? density === 'compact'}
-                        onChange={setCompact}
-                      >
-                        Compact rows
-                      </Switch>
-                      {allColumns.map((column, i) => (
-                        <Stack key={column.id} gap="xs">
-                          {i > 0 && (
-                            <Checkbox
-                              isSelected={!hidden.has(column.id)}
-                              onChange={() => setHidden(toggle(hidden, column.id))}
-                            >
-                              Show {column.label}
-                            </Checkbox>
-                          )}
-                          {!hidden.has(column.id) && (
-                            <NumberField
-                              size="small"
-                              label={column.label + ' (px)'}
-                              minValue={column.minWidth ?? (i === 0 ? 138 : 140)}
-                              value={widths[column.id] ?? measured[column.id]}
-                              onChange={(v) => {
-                                if (Number.isFinite(v)) setWidths((old) => ({ ...old, [column.id]: v }));
-                              }}
-                            />
-                          )}
-                        </Stack>
-                      ))}
-                      <Button slot="close" onPress={() => setWidths({})}>
-                        Reset widths
-                      </Button>
-                    </Stack>
-                  </Popover>
-                </PopoverTrigger>
-              </Inline>
-            )}
-            {bulk && (
-              <Inline className="able-DataGrid-bulk">
-                <strong role="status">{ids.size} selected</strong>
-                {bulkActions?.(ids, clear)}
-                <Button variant="ghost" onPress={clear}>
-                  Clear selection
+                  {m.customOrder}
                 </Button>
-              </Inline>
+                <span className="able-visually-hidden" role="status">
+                  {moveMessage}
+                </span>
+              </div>
             )}
+            <div className="able-DataGrid-bar">
+              <Inline justify="between" className="able-DataGrid-tools" inert={bulk}>
+                <strong>{loading ? m.loading(label) : m.total(sorted.length, label, locale)}</strong>
+                {small ? (
+                  <Inline gap="xs">
+                    {selectable && (
+                      <Button data-grid-selection="" size="small" onPress={() => choose('all')}>
+                        {pagination ? m.selectPage : m.selectAll}
+                      </Button>
+                    )}
+                    <ColumnOptions {...options} columns={allColumns} mobile />
+                  </Inline>
+                ) : (
+                  <PopoverTrigger
+                    onOpenChange={(open) => {
+                      if (!open) return;
+                      const current: Record<string, number> = {};
+                      for (const cell of container.current?.querySelectorAll<HTMLElement>('[role=columnheader]') ??
+                        []) {
+                        if (cell.dataset.key) current[cell.dataset.key] = cell.offsetWidth;
+                      }
+                      measure(current);
+                    }}
+                  >
+                    <Button size="small" variant="ghost" iconStart={<Icon name="settings" />}>
+                      {m.display}
+                    </Button>
+                    <Popover>
+                      <Stack gap="md" style={{ padding: 'var(--able-space-md)' }}>
+                        <Switch
+                          labelPosition="start"
+                          isSelected={compact}
+                          onChange={(v) => update({ density: v ? 'compact' : 'regular' })}
+                        >
+                          {m.compact}
+                        </Switch>
+                        {allColumns.map((column, i) => (
+                          <Stack key={column.id} gap="xs">
+                            {i > 0 && (
+                              <Inline justify="between" gap="xs">
+                                <Checkbox
+                                  isSelected={!hidden.has(column.id)}
+                                  onChange={() => update({ hiddenColumns: [...toggle(hidden, column.id)] })}
+                                >
+                                  {m.showColumn(column.label)}
+                                </Checkbox>
+                                {allColumns.length > 2 && (
+                                  <Inline data-move-column={column.id} gap="none" wrap={false}>
+                                    <Button
+                                      size="small"
+                                      iconOnly
+                                      variant="ghost"
+                                      aria-label={m.earlier(column.label)}
+                                      isDisabled={i === 1}
+                                      onPress={(event) => shiftColumn(i, -1, event.target)}
+                                    >
+                                      <Icon name="chevron-up" />
+                                    </Button>
+                                    <Button
+                                      size="small"
+                                      iconOnly
+                                      variant="ghost"
+                                      aria-label={m.later(column.label)}
+                                      isDisabled={i === allColumns.length - 1}
+                                      onPress={(event) => shiftColumn(i, 1, event.target)}
+                                    >
+                                      <Icon name="chevron-down" />
+                                    </Button>
+                                  </Inline>
+                                )}
+                              </Inline>
+                            )}
+                            {!hidden.has(column.id) && (
+                              <NumberField
+                                size="small"
+                                label={m.width(column.label)}
+                                minValue={minimum(column, i)}
+                                value={widths[column.id] ?? measured[column.id]}
+                                onChange={(v) => {
+                                  if (Number.isFinite(v)) update({ columnWidths: { ...widths, [column.id]: v } });
+                                }}
+                              />
+                            )}
+                          </Stack>
+                        ))}
+                        <span className="able-visually-hidden" role="status">
+                          {columnAnnouncement}
+                        </span>
+                        <Button slot="close" onPress={() => update({ columnWidths: {} })}>
+                          {m.resetWidths}
+                        </Button>
+                      </Stack>
+                    </Popover>
+                  </PopoverTrigger>
+                )}
+              </Inline>
+              {selectable && (
+                <Inline className="able-DataGrid-bulk" inert={!bulk}>
+                  <strong className="able-DataGrid-count">
+                    <span aria-hidden data-reserve={m.selected(rows.length, locale)} />
+                    <span>{m.selected(ids.size, locale)}</span>
+                  </strong>
+                  {bulkActions?.(ids, clear)}
+                  <Button size="small" data-grid-selection="" variant="ghost" onPress={clear}>
+                    {m.clearSelection}
+                  </Button>
+                </Inline>
+              )}
+            </div>
+            <span role="status" className="able-visually-hidden">
+              {m.selected(ids.size, locale)} · {m.total(sorted.length, label, locale)}
+            </span>
             {small ? (
               <Stack>
-                {!bulk && (
-                  <Inline>
-                    {selectable && (
-                      <Button size="small" onPress={() => choose('all')}>
-                        Select all
-                      </Button>
-                    )}
-                    {columns.some((c) => c.sortable) && (
-                      <MenuTrigger>
-                        <Button size="small" iconEnd={<Icon name="chevron-down" />}>
-                          Sort
-                          {sorting
-                            ? ' · ' + columns.find((c) => c.id === sorting.column)?.label + ' ' + sorting.direction
-                            : ''}
-                        </Button>
-                        <Popover>
-                          <Menu
-                            aria-label="Sort by"
-                            onAction={(key) =>
-                              changeSort({
-                                column: key,
-                                direction:
-                                  sorting?.column === key && sorting.direction === 'ascending'
-                                    ? 'descending'
-                                    : 'ascending',
-                              })
-                            }
-                          >
-                            {columns
-                              .filter((c) => c.sortable)
-                              .map((c) => (
-                                <MenuItem key={c.id} id={c.id}>
-                                  {c.label}
-                                </MenuItem>
-                              ))}
-                          </Menu>
-                        </Popover>
-                      </MenuTrigger>
-                    )}
-                  </Inline>
-                )}
                 {virtual ? (
                   <Virtualizer
                     shouldObserveItemSize
                     layout={ListLayout}
-                    layoutOptions={{ estimatedRowHeight: line && line * (columns.length + 1) }}
+                    layoutOptions={{ estimatedRowHeight: estimatedListRowHeight }}
                   >
                     {list}
                   </Virtualizer>
@@ -487,18 +883,17 @@ export function DataGrid<T extends { id: string }>({
                 className="able-DataGrid-scroll"
                 onResize={(next) => {
                   const updates: Record<string, number> = {};
-                  for (const [key, size] of next) if (typeof size === 'number') updates[String(key)] = size;
-                  setWidths(updates);
+                  for (const [key, size] of next)
+                    if (typeof size === 'number' && columns.some((c) => c.id === key)) updates[String(key)] = size;
+                  update({ columnWidths: { ...widths, ...updates } });
                 }}
-                render={(props) => (
-                  <div {...props} role="region" tabIndex={0} aria-label={label + ' comparison'} />
-                )}
+                render={(props) => <div {...props} role="region" tabIndex={0} aria-label={m.comparison(label)} />}
               >
                 {virtual ? (
                   <Virtualizer
                     shouldObserveItemSize
                     layout={GridLayout}
-                    layoutOptions={{ estimatedRowHeight: line, headingHeight: bulk ? 0 : undefined }}
+                    layoutOptions={{ estimatedRowHeight: line }}
                   >
                     {table}
                   </Virtualizer>
@@ -507,9 +902,47 @@ export function DataGrid<T extends { id: string }>({
                 )}
               </ResizableTableContainer>
             )}
+            {pagination && (
+              <Stack gap="sm" className="able-DataGrid-paging">
+                <Inline justify="between">
+                  <strong role="status">
+                    {m.range(visible.length ? offset + 1 : 0, offset + visible.length, sorted.length, locale)}
+                  </strong>
+                  <MenuTrigger>
+                    <Button size="small" iconEnd={<Icon name="chevron-down" />}>
+                      {m.perPage(pageSize, locale)}
+                    </Button>
+                    <Popover>
+                      <Menu
+                        aria-label={m.rowsPerPage}
+                        selectionMode="single"
+                        selectedKeys={[String(pageSize)]}
+                        onAction={(key) => {
+                          update({ pageSize: Number(key) });
+                          setPage(1);
+                        }}
+                      >
+                        {sizes.map((n) => (
+                          <MenuItem key={n} id={String(n)}>
+                            {m.perPage(n, locale)}
+                          </MenuItem>
+                        ))}
+                      </Menu>
+                    </Popover>
+                  </MenuTrigger>
+                </Inline>
+                {selectable && <span>{m.selectionHint}</span>}
+                <Pagination
+                  aria-label={m.pages(label)}
+                  page={currentPage}
+                  pageCount={pageCount}
+                  onPageChange={setPage}
+                />
+              </Stack>
+            )}
           </>
         )}
       </div>
-    </div>
+    </DensityRegion>
   );
 }

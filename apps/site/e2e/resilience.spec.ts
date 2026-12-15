@@ -13,6 +13,8 @@ test.describe('without JavaScript', () => {
       await expect(item).toBeVisible();
     }
     await page.goto('/pricing');
+    // The answers are native `details`: closed, and they open without a script.
+    await page.getByText('Do I need Wi-Fi?').click();
     await expect(page.getByText('Each tag has its own mobile connection')).toBeVisible();
     await page.setViewportSize({ width: 320, height: 640 });
     await expect(page.getByRole('banner').getByRole('link', { name: 'Changelog' })).toBeVisible();

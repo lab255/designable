@@ -20,12 +20,33 @@
     border-radius: var(--able-radius-xl);
     box-shadow: var(--able-shadow-dialog);
   }
-  .able-Dialog {
+  /* The command palette also uses the modal surface, with its own layout. */
+  .able-ModalOverlay:has(> .able-Modal[data-dialog-size]:not([data-edge])) {
+    padding: min(var(--able-space-window-margin), 5vi, 5dvb);
+  }
+  .able-Modal:is([data-dialog-size], [data-edge]) {
+    --able-_inset: min(var(--able-space-xl), 5vi, 5dvb);
     display: flex;
     flex-direction: column;
-    gap: var(--able-space-md);
-    padding: var(--able-space-xl);
+    max-inline-size: 100%;
+    overflow: clip;
+  }
+  .able-Modal[data-dialog-size='small'] { inline-size: 22rem; }
+  .able-Modal[data-dialog-size='medium'] { inline-size: 28rem; }
+  .able-Modal[data-dialog-size='large'] { inline-size: 44rem; }
+  .able-Modal[data-dialog-size='fit'] { inline-size: fit-content; }
+  .able-Modal[data-dialog-size]:not([data-edge]) { border-radius: min(var(--able-radius-xl), calc(2 * var(--able-_inset))); }
+
+  .able-Dialog {
+    --able-_gap: min(var(--able-space-md), var(--able-_inset));
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+    padding-block: var(--able-_inset);
     overflow-wrap: anywhere;
+    /* Last resort when the title and buttons alone exceed a zoomed viewport. */
+    overflow: auto;
+    overscroll-behavior: contain;
   }
   .able-Dialog-heading, .able-Dialog-actions {
     display: flex;
@@ -33,18 +54,71 @@
     justify-content: space-between;
     gap: var(--able-space-control);
   }
+  .able-Dialog-heading, .able-Dialog-footer {
+    flex: none;
+    padding-inline: var(--able-_inset);
+  }
   .able-Dialog-title {
+    min-inline-size: 0;
     font: var(--able-text-title3);
     letter-spacing: var(--able-text-title3-tracking);
     text-wrap: balance;
   }
+  .able-Dialog-body {
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    scroll-padding-block: var(--able-_gap);
+    border-block: var(--able-stroke-hairline) solid transparent;
+    outline: none;
+  }
+  .able-Dialog-body:has(> .able-Dialog-content:not(:empty)) { min-block-size: min(1lh, 10dvb); }
+  /* Keep the ring outside the viewport so it never paints over a line of text. */
+  .able-Dialog-body[role='region'] {
+    --able-_ring: var(--able-focus-width);
+    margin-inline: var(--able-_ring);
+    margin-block-start: min(var(--able-space-sm), var(--able-_gap));
+  }
+  .able-Dialog-body[data-above] { border-block-start-color: var(--able-color-separator); }
+  .able-Dialog-body[data-below] { border-block-end-color: var(--able-color-separator); }
+  .able-Dialog-body[data-self][data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+  }
+  .able-Dialog-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-md);
+    --able-_pad: calc(var(--able-_inset) - var(--able-_ring, 0px));
+    padding-inline-start: var(--able-_pad);
+    padding-inline-end: max(var(--able-space-xs), var(--able-_pad) - var(--able-_gutter, 0px));
+    padding-block: var(--able-_gap);
+  }
+  .able-Dialog-content:empty { padding-block: 0; }
+  .able-Dialog-body:last-child { margin-block-end: calc(-1 * var(--able-_gap)); }
   .able-Dialog-description { color: var(--able-color-secondary-label); }
+  .able-Dialog-message {
+    display: grid;
+    padding-block-start: var(--able-space-xxs);
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--able-space-xs);
+    font: var(--able-text-footnote);
+    color: var(--able-color-danger-text);
+  }
+  .able-Dialog-message:not([data-error]) { visibility: hidden; }
+  .able-Dialog-message > .able-Icon { margin-block-start: calc((1lh - 1.25em) / 2); }
+  /* Measure the longest translated error, including line wraps, from first paint. */
+  .able-Dialog-message > span { grid-area: 1 / 2; }
+  .able-Dialog-message > span[aria-hidden='true'] { visibility: hidden; }
   .able-Dialog-actions {
     flex-wrap: wrap;
     justify-content: end;
-    margin-block-start: var(--able-space-sm);
+    padding-block-start: var(--able-space-sm);
   }
   .able-Dialog-actions > .able-Button { max-inline-size: 100%; }
+  @media (width <= 20rem) {
+    .able-Dialog-actions > .able-Button { flex-grow: 1; }
+  }
   .able-ModalOverlay[data-entering], .able-Modal[data-entering] {
     animation: able-dim var(--able-duration-medium) var(--able-ease-emphasis);
   }
@@ -70,5 +144,10 @@
   }
   @media (forced-colors: active) {
     .able-Modal { border-color: CanvasText; }
+    .able-Dialog-body { border-color: Canvas; }
+    .able-Dialog-body[data-above] { border-block-start-color: CanvasText; }
+    .able-Dialog-body[data-below] { border-block-end-color: CanvasText; }
+    .able-Dialog-body[data-self][data-focus-visible] { outline-color: Highlight; }
+    .able-Dialog-message .able-Icon { color: CanvasText; }
   }
 }

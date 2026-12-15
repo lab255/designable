@@ -54,7 +54,7 @@ export const BulkEditOrders: StoryObj = {
 export const FindAnything: StoryObj = {
   render: () => <Workspace page="Overview" />,
   play: async ({ canvasElement }) => {
-    await userEvent.keyboard('{Control>}k{/Control}');
+    await userEvent.keyboard(/Mac|iPhone|iPad|iPod/.test(navigator.platform) ? '{Meta>}k{/Meta}' : '{Control>}k{/Control}');
     const dialog = await within(document.body).findByRole('dialog', { name: 'Command palette' });
     const input = within(dialog).getByRole('searchbox');
     await waitFor(() => expect(input).toHaveFocus());

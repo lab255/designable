@@ -4,8 +4,6 @@
 
   .able-NumberField-control[data-stepper] {
     padding-inline-end: 0;
-    /* The steppers run to the field's own edge, so its corners clip them. */
-    overflow: hidden;
   }
 
   .able-NumberField-stepper {
@@ -34,6 +32,13 @@
     transition:
       background-color var(--able-duration-short) var(--able-ease),
       color var(--able-duration-short) var(--able-ease);
+  }
+  .able-NumberField-step::before { content: ''; position: absolute; inset: calc((var(--able-_reach) + var(--able-stroke-regular)) * -1) 0; }
+  /* The steppers run to the field's own edge, so the last one follows its corners. */
+  .able-NumberField-step:last-child {
+    border-start-end-radius: max(0px, calc(var(--able-radius-control) - var(--able-stroke-regular)));
+    border-end-end-radius: max(0px, calc(var(--able-radius-control) - var(--able-stroke-regular)));
+    corner-shape: var(--able-control-corner-shape);
   }
   .able-Field[data-size='small'] .able-NumberField-step { font: var(--able-text-footnote); }
   .able-NumberField-step[data-hovered] { background-color: var(--able-color-fill-hover); }

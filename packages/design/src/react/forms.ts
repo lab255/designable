@@ -3,6 +3,9 @@
 export { FieldFrame, RequiredNote, necessityOf } from './field/Field';
 export type { FieldFrameProps } from './field/Field';
 
+export { HelpTip } from './help-tip/HelpTip';
+export type { HelpTipProps } from './help-tip/HelpTip';
+
 export { SettingList } from './switch/SettingList';
 export type { SettingListProps } from './switch/SettingList';
 

@@ -5,8 +5,8 @@ html, body, #storybook-root { margin: 0; min-height: 100%; }
    component as wide as its widest visible content, so it resizes when a panel
    opens. */
 .sb-show-main.sb-main-centered { align-items: flex-start; }
-.sb-show-main.sb-main-centered #storybook-root { inline-size: 100%; box-sizing: border-box; margin-block: 0; }
-.sb-single { padding: clamp(0.75rem, 6vw, 2.5rem); inline-size: 100%; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); place-items: start center; }
+.sb-show-main.sb-main-centered #storybook-root { inline-size: 100%; box-sizing: border-box; margin-block: 0; padding: 0; }
+.sb-single { padding: clamp(0.75rem, 6vw, 2.5rem); inline-size: 100%; min-block-size: 100vh; align-content: start; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); place-items: start center; }
 .sb-single > * { max-inline-size: 100%; }
 .sb-full { min-height: 100vh; }
 .sb-matrix {

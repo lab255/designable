@@ -6,7 +6,7 @@
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
-  .able-TankLevel strong { font: var(--able-text-title1); }
+  .able-TankLevel strong { font: var(--able-text-title1); font-variant-numeric: tabular-nums; }
   .able-TankLevel-unit { font: var(--able-text-title3); color: var(--able-color-secondary-label); }
   .able-TankLevel-scale { display: flex; flex: none; block-size: 8rem; margin-block: var(--able-space-sm); }
   .able-TankLevel-vessel {

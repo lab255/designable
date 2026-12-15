@@ -18,9 +18,9 @@
   .able-Gauge-track { stroke: var(--able-color-fill-track); }
   .able-Gauge-band { stroke: var(--able-color-control-border); opacity: 0.65; }
   .able-Gauge-fill { stroke: currentColor; stroke-width: 9; }
-  .able-Gauge[data-issue='Stale'] .able-Gauge-fill { stroke: var(--able-color-secondary-label); }
+  .able-Gauge[data-issue='stale'] .able-Gauge-fill { stroke: var(--able-color-secondary-label); }
   .able-Gauge-excursion { stroke: var(--able-_priority); stroke-width: 12; }
-  .able-Gauge[data-issue='Below limit'] .able-Gauge-excursion { stroke-dasharray: 2 2; }
+  .able-Gauge[data-issue='belowLimit'] .able-Gauge-excursion { stroke-dasharray: 2 2; }
   .able-Gauge-target { stroke: currentColor; stroke-width: 3; }
   .able-Gauge-target path:first-child { stroke: var(--able-surface-raised); stroke-width: 6; }
   .able-Gauge-scale { position: relative; display: flex; justify-content: space-between; }

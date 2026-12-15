@@ -1,5 +1,5 @@
 'use client';
-import { BarChart, LineChart, DonutChart, AreaChart, Stack } from '../index';
+import { ChartGrid, BarChart, LineChart, DonutChart, AreaChart, Stack } from '../index';
 import { stats } from '../patterns/Workspace';
 import type { StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
@@ -62,9 +62,72 @@ export const Revenue: StoryObj = {
     await userEvent.tab();
     await userEvent.tab();
     await expect(c.getByRole('button', { name })).toHaveFocus();
-    await expect(await within(document.body).findByRole('tooltip')).toHaveTextContent(name);
+    const tip = await within(document.body).findByRole('tooltip');
+    await expect(tip).toHaveTextContent(value);
+    await expect(tip).toHaveTextContent('Sales');
     await userEvent.tab();
     await userEvent.keyboard('{Enter}');
     await expect(c.getByRole('cell', { name: value })).toBeVisible();
+  },
+};
+
+const depots = {
+  labels: ['Mon', 'Tue', 'Wed', 'Thu'],
+  seriesNames: ['Collected', 'Delivered'],
+  charts: [
+    {
+      title: 'North Pier',
+      values: [
+        [61, 78, 65, 91],
+        [54, 69, 49, 73],
+      ],
+    },
+    {
+      title: 'Market Street collection desk',
+      values: [
+        [9, 20, 12, 26],
+        [5, 14, 8, 17],
+      ],
+    },
+  ],
+};
+export const SharedAxes = { render: () => <ChartGrid {...depots} align="axes" /> };
+export const StickyKey = {
+  render: () => (
+    <ChartGrid
+      {...depots}
+      align="sticky"
+      kind="bar"
+      charts={[
+        ...depots.charts,
+        {
+          title: 'East Depot',
+          values: [
+            [28, 42, 57, 30],
+            [16, 37, 45, 25],
+          ],
+        },
+        {
+          title: 'River Gate',
+          values: [
+            [50, 42, 54, 60],
+            [40, 29, 39, 45],
+          ],
+        },
+      ]}
+    />
+  ),
+};
+export const Compare: StoryObj = {
+  ...SharedAxes,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}{ArrowDown}');
+    await expect(within(canvasElement).getByRole('button', { name: 'Tue, Delivered, 69' })).toHaveFocus();
+    const tip = await within(document.body).findByRole('tooltip');
+    await expect(tip).toHaveTextContent('78');
+    await expect(tip.querySelector('[data-current]')).toHaveTextContent('Delivered');
   },
 };

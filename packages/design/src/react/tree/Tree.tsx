@@ -1,4 +1,6 @@
 'use client';
+import { useMessages } from '../messages/Messages';
+import type { Strings } from '../messages/catalogue';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Tree as Root, TreeItem, TreeItemContent, useDragAndDrop } from 'react-aria-components';
 import { Menu, MenuItem, MenuTrigger } from '../menu/Menu';
@@ -17,6 +19,7 @@ export interface TreeProps extends Omit<
   ComponentPropsWithRef<typeof Root<TreeNode>>,
   'children' | 'items' | 'onReorder'
 > {
+  strings?: Strings<'tree'>;
   nodes: readonly TreeNode[];
   /** Move keys before or after the target in your data source. */
   onReorder?: (keys: string[], target: string, position: 'before' | 'after') => void;
@@ -30,8 +33,10 @@ export function Tree({
   expandedKeys,
   onExpandedChange,
   selectionMode = 'single',
+  strings,
   ...rest
 }: TreeProps) {
+  const m = useMessages('tree', strings);
   const [local, setLocal] = useState(() => new Set(defaultExpandedKeys));
   const expanded = new Set(expandedKeys ?? local);
   const [loaded, setLoaded] = useState(new Map<string, readonly TreeNode[] | null>());
@@ -82,7 +87,7 @@ export function Tree({
                   variant="ghost"
                   size="small"
                   iconOnly
-                  aria-label={isExpanded ? 'Collapse' : 'Expand'}
+                  aria-label={isExpanded ? m.collapse : m.expand}
                 >
                   <Icon name={isExpanded ? 'chevron-down' : 'chevron-right'} data-flip="" />
                 </Button>
@@ -93,28 +98,28 @@ export function Tree({
                 {node.label} <Icon name="check" style={{ visibility: isSelected ? undefined : 'hidden' }} />
               </span>
               {onReorder && (
-                <Button slot="drag" variant="ghost" iconOnly size="small" aria-label={'Move ' + node.label}>
+                <Button slot="drag" variant="ghost" iconOnly size="small" aria-label={m.move(node.label)}>
                   <Icon name="menu" />
                 </Button>
               )}
               {onReorder && siblings.length > 1 && (
                 <MenuTrigger>
-                  <Button size="small" iconOnly variant="ghost" aria-label={'Reorder ' + node.label}>
+                  <Button size="small" iconOnly variant="ghost" aria-label={m.reorder(node.label)}>
                     <Icon name="more" />
                   </Button>
                   <Popover>
                     <Menu
-                      aria-label={'Reorder ' + node.label}
+                      aria-label={m.reorder(node.label)}
                       onAction={(key) => {
                         const up = key === 'up';
                         onReorder([node.id], siblings[index + (up ? -1 : 1)]!.id, up ? 'before' : 'after');
                       }}
                     >
                       <MenuItem id="up" isDisabled={index === 0}>
-                        Move up
+                        {m.moveUp}
                       </MenuItem>
                       <MenuItem id="down" isDisabled={index === siblings.length - 1}>
-                        Move down
+                        {m.moveDown}
                       </MenuItem>
                     </Menu>
                   </Popover>
@@ -125,7 +130,11 @@ export function Tree({
         </TreeItemContent>
         {children?.map(branch)}
         {lazy && expanded.has(node.id) && (
-          <TreeItem id={node.id + '-pending'} textValue="Loading" isDisabled={children !== null}>
+          <TreeItem
+            id={node.id + '-pending'}
+            textValue={children === null ? m.retry : m.loading}
+            isDisabled={children !== null}
+          >
             <TreeItemContent>
               {children === null ? (
                 <Button
@@ -137,10 +146,10 @@ export function Tree({
                     })
                   }
                 >
-                  Couldn’t load. Retry
+                  {m.retry}
                 </Button>
               ) : (
-                <span role="status">Loading {node.label}…</span>
+                <span role="status">{m.loadingItem(node.label)}</span>
               )}
             </TreeItemContent>
           </TreeItem>

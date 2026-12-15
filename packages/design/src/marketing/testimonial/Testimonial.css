@@ -15,7 +15,7 @@
     text-wrap: pretty;
   }
   /* Hanging quotation marks: the text's edge stays straight. */
-  .able-Quote-text > p { position: relative; margin: 0; quotes: '\201C' '\201D' '\2018' '\2019'; }
+  .able-Quote-text > p { position: relative; margin: 0; /* The marks of the page's language. */ quotes: auto; }
   .able-Quote-text > p::before { content: open-quote; position: absolute; inset-inline-end: 100%; padding-inline-end: 0.06em; }
   /* Where the gutter is narrower than the mark, it would hang over the rail or the page's edge. */
   @container able-section (max-width: 36rem) {

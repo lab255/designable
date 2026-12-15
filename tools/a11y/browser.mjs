@@ -27,6 +27,11 @@ export async function withBook(directory, run) {
     context.setDefaultTimeout(15000);
     await context.addInitScript(() => {
       // Install before the first synchronous render, including stories without a play function.
+      // Storybook userEvent can leave a visually hidden radio matching
+      // :focus-visible after a pointer click. Preserve the last input modality.
+      for (const event of ['pointerdown','mousedown','keydown']) {
+        window.addEventListener(event,()=>{ window.auditInput=event; },true);
+      }
       let channel;
       Object.defineProperty(window, '__STORYBOOK_ADDONS_CHANNEL__', {
         configurable: true, get: () => channel,

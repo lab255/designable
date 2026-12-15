@@ -1,0 +1,61 @@
+@layer able.components {
+  .able-ButtonGroup {
+    position: relative;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--able-space-button);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  .able-ButtonGroup-item { display: flex; flex: none; min-inline-size: 0; max-inline-size: 100%; }
+
+  /*
+   * Overflow into a menu: one line, as wide as its container allows. The
+   * script moves what does not fit into the More menu before the frame is
+   * painted, so the row is never seen wrapping or spilling.
+   */
+  .able-ButtonGroup[data-overflow='menu'] {
+    display: flex;
+    flex: 1 1 0%;
+    flex-wrap: nowrap;
+  }
+  .able-ButtonGroup[data-overflow='menu'][data-align='end'] { justify-content: flex-end; }
+  /* Out of the row but still laid out, so it can be measured: a parked button, or the More button before it is needed. */
+  .able-ButtonGroup-item[data-parked] {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* Joined: one piece. Neighbours meet edge to edge and only the outer corners are rounded. */
+  .able-ButtonGroup[data-joined] { flex-wrap: nowrap; gap: 0; }
+  /* One piece of hardware gives as one: its keys do not shrink away from each other. */
+  .able-ButtonGroup[data-joined] .able-Button { --able-_press: 0px; }
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='first'], [data-position='only'], [data-parked]) .able-Button {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='last'], [data-position='only'], [data-parked]) .able-Button {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  /* Outlines share one border; filled buttons are parted by a hairline of whatever is behind them. */
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='first'], [data-position='only'], [data-parked]) {
+    margin-inline-start: var(--able-stroke-hairline);
+  }
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='first'], [data-position='only'], [data-parked]):has(> .able-Button:is([data-variant='outline'], [data-variant='ghost'])) {
+    margin-inline-start: calc(var(--able-stroke-regular) * -1);
+  }
+  /* The shared border belongs to whichever neighbour has more to say. */
+  .able-ButtonGroup[data-joined] .able-Button:is([data-hovered], [data-pressed]) { z-index: 1; }
+  .able-ButtonGroup[data-joined] .able-Button[data-focus-visible] { z-index: 2; }
+
+  /* A split button's chevron is a narrower key than its action, never narrower than a target. */
+  .able-ButtonGroup[data-split] > .able-ButtonGroup-item[data-position='last'] > .able-Button[data-icon-only] {
+    inline-size: auto;
+    min-inline-size: max(var(--able-hit-target), calc(var(--able-_height) * 0.8));
+  }
+}

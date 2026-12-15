@@ -1,28 +1,43 @@
 @layer able.components {
-  .able-Switch {
-    /* The track is sized from the type, so it scales with the kit and the user's font size; a kit made for reach sizes it from the target. */
+  /*
+   * The track is sized from the type, so it scales with the kit and the user's font size; a kit made
+   * for reach sizes it from the target. A SettingList knows the size too, so a checkbox in one can
+   * line up with the switches around it.
+   */
+  :is(.able-Switch, .able-SettingList) {
     --able-_track-h: round(max(calc(var(--able-text-body-line) + var(--able-space-xxs)), calc(var(--able-hit-target) * 2 / 3)), 2px);
     --able-_track-w: calc(var(--able-_track-h) * 1.75);
+  }
+
+  /* The field: the pressable row (track and label), then help or a HelpTip, laid out like a checkbox. */
+  .able-Switch {
     --able-_inset: 2px;
     --able-_thumb: calc(var(--able-_track-h) - var(--able-_inset) * 2);
+    --able-_gap: var(--able-space-sm);
+    /* Padding that brings the row up to the hit target, and the label's offset to centre on the track. */
+    --able-_pad: max(0px, calc((var(--able-hit-target) - var(--able-_track-h)) / 2));
+    --able-_lift: calc((var(--able-_track-h) - var(--able-text-body-line)) / 2);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    color: var(--able-color-label);
+  }
 
+  .able-Switch-button {
     position: relative;
     display: inline-flex;
     align-items: flex-start;
-    gap: var(--able-space-sm);
-    min-block-size: var(--able-hit-target);
-    padding-block: calc((var(--able-hit-target) - var(--able-_track-h)) / 2);
+    align-self: flex-start;
+    gap: var(--able-_gap);
     box-sizing: border-box;
-    color: var(--able-color-label);
+    min-block-size: var(--able-hit-target);
+    max-inline-size: 100%;
+    padding-block: var(--able-_pad);
     cursor: default;
     -webkit-user-select: none;
     user-select: none;
     touch-action: manipulation;
-  }
-  .able-Switch[data-label-position='start'] {
-    display: flex;
-    flex-direction: row-reverse;
-    justify-content: space-between;
   }
 
   .able-Switch-track {
@@ -92,22 +107,29 @@
       background-color var(--able-duration-short) var(--able-ease);
   }
 
-  .able-Switch-text {
-    display: flex;
-    flex-direction: column;
-    gap: var(--able-space-xxs);
+  .able-Switch-label {
     min-inline-size: 0;
-    padding-block-start: calc((var(--able-_track-h) - var(--able-text-body-line)) / 2);
+    padding-block: var(--able-_lift);
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
   }
-  .able-Switch-label { font: var(--able-text-body); letter-spacing: var(--able-text-body-tracking); }
-  .able-Switch-description {
-    font: var(--able-text-footnote);
-    letter-spacing: var(--able-text-footnote-tracking);
-    color: var(--able-color-secondary-label);
-    text-wrap: pretty;
+  /* Help lines up with the label, not the track, and ends as far from the next row as a label would. */
+  .able-Switch > .able-Field-description {
+    margin-block-start: calc(var(--able-space-xxs) - var(--able-_pad));
+    padding-inline-start: calc(var(--able-_track-w) + var(--able-_gap));
+    padding-block-end: calc(var(--able-_pad) + var(--able-_lift));
+  }
+  /* A tip follows the label on its first line. */
+  .able-Switch-head { display: flex; align-items: flex-start; max-inline-size: 100%; }
+  /* Scoped to the field: HelpTip.css loads after this file and would otherwise win the margin. */
+  .able-Switch > * > .able-Switch-tip,
+  .able-Switch > .able-Switch-tip {
+    font: var(--able-text-body);
+    margin-block-start: calc(var(--able-_pad) + (var(--able-_track-h) - 1.25em) / 2);
+    margin-inline-start: max(var(--able-space-xs), calc((var(--able-hit-target) - 1.25em) / 2));
   }
 
-  .able-Switch[data-hovered] .able-Switch-track { background-color: var(--able-color-fill-track-hover); }
+  .able-Switch-button[data-hovered] .able-Switch-track { background-color: var(--able-color-fill-track-hover); }
 
   /* Only the track changes. The thumb is one object in every state, so the mark beside it is cut from the same colour. */
   .able-Switch[data-selected] .able-Switch-track {
@@ -117,7 +139,7 @@
     background-color: var(--able-color-accent);
     box-shadow: inset 0 0 0 var(--able-stroke-regular) transparent, var(--able-shadow-inset);
   }
-  .able-Switch[data-selected][data-hovered] .able-Switch-track { background-color: var(--able-color-accent-hover); }
+  .able-Switch-button[data-selected][data-hovered] .able-Switch-track { background-color: var(--able-color-accent-hover); }
   .able-Switch[data-selected] .able-Switch-thumb {
     translate: calc(var(--able-_track-w) - var(--able-_thumb) - var(--able-_inset) * 2) 0;
     box-shadow: var(--able-shadow-thumb);
@@ -127,23 +149,24 @@
   }
 
   /* Pressing stretches the thumb toward where it is about to go: the control answers before it commits. */
-  .able-Switch[data-pressed] .able-Switch-thumb {
+  .able-Switch-button[data-pressed] .able-Switch-thumb {
     inline-size: calc(var(--able-_thumb) * (1 + 0.25 * var(--able-expression)));
   }
-  .able-Switch[data-pressed][data-selected] .able-Switch-thumb {
+  .able-Switch-button[data-pressed][data-selected] .able-Switch-thumb {
     translate: calc(var(--able-_track-w) - var(--able-_thumb) * (1 + 0.25 * var(--able-expression)) - var(--able-_inset) * 2) 0;
   }
-  [dir='rtl'] .able-Switch[data-pressed][data-selected] .able-Switch-thumb {
+  [dir='rtl'] .able-Switch-button[data-pressed][data-selected] .able-Switch-thumb {
     translate: calc((var(--able-_track-w) - var(--able-_thumb) * (1 + 0.25 * var(--able-expression)) - var(--able-_inset) * 2) * -1) 0;
   }
 
-  .able-Switch[data-focus-visible] .able-Switch-track {
+  .able-Switch-button[data-focus-visible] .able-Switch-track {
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
     outline-offset: var(--able-focus-offset);
   }
 
-  .able-Switch[data-disabled] { color: var(--able-color-tertiary-label); cursor: not-allowed; }
-  .able-Switch[data-disabled] .able-Switch-description { color: var(--able-color-tertiary-label); }
+  .able-Switch[data-disabled] { color: var(--able-color-tertiary-label); }
+  .able-Switch-button[data-disabled] { cursor: not-allowed; }
+  .able-Switch[data-disabled] > .able-Field-description { color: var(--able-color-tertiary-label); }
   /* Disabled keeps its answer: off is an outline, on is still a filled track, and neither is brighter than it was. */
   .able-Switch[data-disabled] .able-Switch-track {
     color: var(--able-color-tertiary-label);
@@ -165,9 +188,65 @@
     background-color: light-dark(var(--able-color-tertiary-label), color-mix(in srgb, var(--able-color-tertiary-label) 70%, var(--able-color-window-background)));
   }
 
+  /* Control at the end ---------------------------------------------------- */
+
+  /*
+   * Title and help at the start, the switch at the far edge centred on both, and the whole row the
+   * target. A grid of four columns: label, its tip, a flexible gap, the control. The pressable label
+   * spans the title and help rows as a subgrid, so its track can centre on both; the help sits over
+   * it and lets presses through. Checkbox and Radio use the same grid (ChoiceGroup.css).
+   */
+  .able-Switch[data-control-position='end'] {
+    display: grid;
+    grid-template-columns: minmax(auto, max-content) auto minmax(var(--able-space-md), 1fr) var(--able-_end-col, auto);
+    align-content: start;
+    /* The label's own offset moves out to the row, so help ends as far from the edge as a lone label does. */
+    padding-block: calc(var(--able-_pad) + var(--able-_lift));
+  }
+  .able-Switch[data-control-position='end'] > .able-Switch-button {
+    position: static;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-row: 1 / span 2;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+    gap: 0;
+    align-self: stretch;
+    min-block-size: 0;
+    max-inline-size: none;
+    padding-block: 0;
+  }
+  .able-Switch[data-control-position='end'] > .able-Switch-button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .able-Switch[data-control-position='end'] .able-Switch-label { grid-area: 1 / 1; padding-block: 0; }
+  /* The track only claims a line of height, so a lone label is centred on it and help never waits for it. */
+  .able-Switch[data-control-position='end'] .able-Switch-track {
+    grid-column: 4;
+    grid-row: 1 / -1;
+    align-self: center;
+    justify-self: center;
+    margin-block: calc((var(--able-text-body-line) - var(--able-_track-h)) / 2);
+  }
+  .able-Switch[data-control-position='end'] > .able-Switch-tip {
+    grid-area: 1 / 2;
+    align-self: start;
+    margin-block: calc((1lh - 1.25em) / 2);
+  }
+  .able-Switch[data-control-position='end'] > .able-Field-description {
+    grid-area: 2 / 1 / 3 / 4;
+    margin-block-start: var(--able-space-xxs);
+    padding: 0;
+    pointer-events: none;
+  }
+
   /* Rows of settings ---------------------------------------------------- */
 
   .able-SettingList {
+    /* Switches and checkboxes share a trailing column as wide as a track, each centred in it. */
+    --able-_end-col: var(--able-_track-w);
     display: flex;
     flex-direction: column;
     min-inline-size: 0;
@@ -178,11 +257,16 @@
   }
   .able-SettingList > * { padding: var(--able-space-row-inset-y) var(--able-space-row-inset-x); }
   .able-SettingList > * + * { border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator); }
-  /* The whole row is the switch's target, and its padding never adds to a height the hit target already gives. */
-  .able-SettingList > .able-Switch {
-    gap: var(--able-space-md);
-    min-block-size: max(var(--able-row-height), var(--able-hit-target));
-    padding-block: max(var(--able-space-row-inset-y), calc((max(var(--able-row-height), var(--able-hit-target)) - var(--able-_track-h)) / 2));
+  /*
+   * The whole row is the control's target, and its padding never adds to a height the hit target
+   * already gives. A row with a lone label is as tall as a switch row, whichever control it has; help
+   * adds only its own height.
+   */
+  .able-SettingList > :is(.able-Switch, .able-Checkbox, .able-Radio)[data-control-position='end'] {
+    padding-block: calc(
+      max(var(--able-space-row-inset-y), calc((max(var(--able-row-height), var(--able-hit-target)) - var(--able-_track-h)) / 2)) +
+        (var(--able-_track-h) - var(--able-text-body-line)) / 2
+    );
   }
 
   @media (forced-colors: active) {
@@ -201,6 +285,6 @@
     .able-Switch[data-readonly][data-selected] .able-Switch-track { color: ButtonFace; background-color: ButtonText; box-shadow: inset 0 0 0 1px ButtonText; }
     .able-Switch[data-readonly][data-selected] .able-Switch-thumb { background-color: ButtonFace; }
     .able-SettingList { border-color: CanvasText; }
-    .able-Switch[data-focus-visible] .able-Switch-track { outline-color: Highlight; }
+    .able-Switch-button[data-focus-visible] .able-Switch-track { outline-color: Highlight; }
   }
 }

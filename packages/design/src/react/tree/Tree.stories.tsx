@@ -92,3 +92,26 @@ export const LazyChildren: StoryObj = {
     await expect(await c.findByRole('row', { name: 'Receiving log' }, { timeout: 3000 })).toBeVisible();
   },
 };
+
+/** A single edge connects adjacent selected files. Separate branches stay distinct. */
+export const SelectedFiles: StoryObj = {
+  render: () => (
+    <Tree
+      aria-label="Files for dispatch"
+      nodes={nodes}
+      selectionMode="multiple"
+      defaultExpandedKeys={['pier']}
+      defaultSelectedKeys={['notes', 'labels', 'archive']}
+      style={{ inlineSize: '100%', maxInlineSize: '22rem' }}
+    />
+  ),
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const c = within(canvasElement);
+    const first = await c.findByRole('row', { name: 'Delivery notes', selected: true });
+    const last = c.getByRole('row', { name: 'Shipping labels', selected: true });
+    await expect(getComputedStyle(first, '::after').borderBlockEndWidth).toBe('0px');
+    await expect(getComputedStyle(last, '::after').borderBlockStartWidth).toBe('0px');
+    await expect(parseFloat(getComputedStyle(last, '::after').borderBlockEndWidth)).toBeGreaterThan(0);
+  },
+};

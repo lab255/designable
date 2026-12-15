@@ -1,5 +1,8 @@
 'use client';
 
+import { useMessages } from '../../react/messages/Messages';
+import type { Strings } from '../../react/messages/catalogue';
+import { useMachineNumbers } from '../useMachineNumbers';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Button, Input } from 'react-aria-components';
 import { Icon } from '../../react/icon/Icon';
@@ -8,6 +11,7 @@ import { clamp, type PanelProps } from '../shared';
 import { NumericKeypad } from '../numeric-keypad/NumericKeypad';
 
 export interface SetpointEditorProps extends PanelProps {
+  strings?: Strings<'machineInput'>;
   label: string;
   unit: string;
   value: number;
@@ -20,8 +24,8 @@ export interface SetpointEditorProps extends PanelProps {
   onCancel?: () => void;
 }
 
-function StepKey({ up, disabled, atLimit, onStep }: {
-  up: boolean; disabled?: boolean; atLimit: boolean; onStep: () => void;
+function StepKey({ label, up, disabled, atLimit, onStep }: {
+  label: string; up: boolean; disabled?: boolean; atLimit: boolean; onStep: () => void;
 }) {
   const timer = useRef<number | undefined>(undefined);
   function stop() {
@@ -39,7 +43,7 @@ function StepKey({ up, disabled, atLimit, onStep }: {
     };
   }, [disabled, atLimit, onStep]);
   return (
-    <Button className="able-MachineKey" aria-label={up ? 'Increase' : 'Decrease'}
+    <Button className="able-MachineKey" aria-label={label}
       isDisabled={disabled} aria-disabled={atLimit || disabled || undefined}
       onPressStart={() => {
         if (atLimit) return;
@@ -59,7 +63,9 @@ function StepKey({ up, disabled, atLimit, onStep }: {
  * Steps stop at the limits. Typed values outside the limits require correction.
  * Only Confirm submits. Escape restores the controller value. */
 export function SetpointEditor({ label, unit, value, min, max, step = 1, keypad, isDisabled, onConfirm,
-  onCancel, className, onKeyDown, ...rest }: SetpointEditorProps) {
+  onCancel, className, onKeyDown, strings, ...rest }: SetpointEditorProps) {
+  const m = useMessages('machineInput', strings);
+  const numbers = useMachineNumbers();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(String(value));
@@ -93,14 +99,15 @@ export function SetpointEditor({ label, unit, value, min, max, step = 1, keypad,
       <div className="able-MachineRow">
         <label className="able-MachineLabel" htmlFor={id}>{label} <span style={{ textTransform: 'none' }}>({unit})</span></label>
         <span className="able-MachineNote">
-          {changed ? <bdi dir="ltr">{value.toFixed(digits)} → {numeric.toFixed(digits)} {unit}</bdi> : <>Current {value} {unit}</>}
+          {changed ? <bdi dir="ltr">{m.change(numbers.display(value.toFixed(digits)), numbers.display(numeric.toFixed(digits)), unit)}</bdi>
+            : m.current(numbers.display(value), unit)}
         </span>
       </div>
       <div className="able-SetpointEditor-step">
-        <StepKey up={false} disabled={disabled} atLimit={numeric <= min} onStep={decrease} />
+        <StepKey label={m.decrease} up={false} disabled={disabled} atLimit={numeric <= min} onStep={decrease} />
         <Input id={id} ref={input} className="able-MachineInput" dir="ltr" disabled={disabled}
-          inputMode={keypad ? 'none' : 'decimal'} value={draft} aria-invalid={invalid} aria-describedby={id + '-range'}
-          onChange={e => setDraft(e.target.value.replace(',', '.'))}
+          inputMode={keypad ? 'none' : 'decimal'} value={numbers.display(draft)} aria-invalid={invalid} aria-describedby={id + '-range'}
+          onChange={e => setDraft(numbers.parse(e.target.value))}
           onKeyDown={e => {
             if (e.key === 'Enter') e.preventDefault();
             if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -108,19 +115,19 @@ export function SetpointEditor({ label, unit, value, min, max, step = 1, keypad,
               adjust(e.key === 'ArrowUp' ? step : -step);
             }
           }} />
-        <StepKey up disabled={disabled} atLimit={numeric >= max} onStep={increase} />
+        <StepKey label={m.increase} up disabled={disabled} atLimit={numeric >= max} onStep={increase} />
       </div>
       <span id={id + '-range'} className={cx('able-MachineNote', invalid && 'able-MachineFault')} role="status">
         {!invalid && (numeric === min || numeric === max)
-          ? <><Icon name="info" /> At {numeric === min ? 'lower' : 'upper'} limit {numeric} {unit}</>
-          : <>{invalid ? 'Enter a value from ' : 'Range '}{min} to {max} {unit}</>}
-        <span className="able-visually-hidden">. Draft {draft || 'empty'} {unit}</span>
+          ? <><Icon name="info" /> {(numeric === min ? m.lower : m.upper)(numbers.display(numeric), unit)}</>
+          : (invalid ? m.invalid : m.range)(numbers.display(min), numbers.display(max), unit)}
+        <span className="able-visually-hidden">. {m.draft(numbers.display(draft), unit)}</span>
       </span>
-      {keypad && <NumericKeypad keysOnly value={draft} onChange={setDraft} isDisabled={disabled} allowNegative={min < 0} />}
+      {keypad && <NumericKeypad strings={strings} keysOnly value={draft} onChange={setDraft} isDisabled={disabled} allowNegative={min < 0} />}
       <div className="able-SetpointEditor-actions" data-keypad={keypad || undefined}>
-        <Button className="able-MachineKey" isDisabled={disabled} onPress={cancel}>Cancel</Button>
+        <Button className="able-MachineKey" isDisabled={disabled} onPress={cancel}>{m.cancel}</Button>
         <Button className="able-MachineKey" data-variant="solid" isDisabled={disabled || invalid || numeric === value}
-          onPress={() => { input.current?.focus(); onConfirm(numeric); }}>Confirm</Button>
+          onPress={() => { input.current?.focus(); onConfirm(numeric); }}>{m.confirm}</Button>
       </div>
     </div>
   );

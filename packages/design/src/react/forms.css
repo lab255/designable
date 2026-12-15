@@ -1,4 +1,5 @@
 /* forms stylesheet: one @import per component. */
+@import './help-tip/HelpTip.css';
 @import './choice-group/ChoiceGroup.css';
 @import './checkbox/Checkbox.css';
 @import './radio/Radio.css';

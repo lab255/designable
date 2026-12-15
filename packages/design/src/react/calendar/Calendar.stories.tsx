@@ -8,6 +8,7 @@ import { Inline, Stack } from '../layout/Layout';
 import { Text } from '../text/Text';
 import { I18nProvider } from '../inputs';
 import { Calendar, RangeCalendar } from './Calendar';
+import { CalendarGrid, CalendarHeader, MonthGrid } from './parts';
 
 const meta = {
   title: 'Components/Calendar',
@@ -24,33 +25,44 @@ export const Default: Story = {
   render: () => <Calendar aria-label="Delivery day" defaultValue={march} />,
 };
 
-/** Closed on weekends and full on the 12th: struck through, but still reachable and announced. */
+const taken = (date: { day: number } & Parameters<typeof isWeekend>[0]) => isWeekend(date, 'en-GB') || [12, 17, 25].includes(date.day);
+const bookable = { defaultFocusedValue: march, minValue: parseDate('2026-03-05'), maxValue: parseDate('2026-04-10'), isDateUnavailable: taken };
+
+/** Free days are set in the accent and heavier; taken ones are struck through but still reachable and announced. */
 export const Availability: Story = {
-  render: () => (
-    <Calendar
-      aria-label="Appointment"
-      defaultFocusedValue={march}
-      minValue={parseDate('2026-03-05')}
-      maxValue={parseDate('2026-04-10')}
-      isDateUnavailable={(date) => isWeekend(date, 'en-GB') || date.day === 12}
-    />
-  ),
+  render: () => <Calendar aria-label="Appointment" {...bookable} />,
+};
+
+/** `availability="plain"` leaves the free days as they are, for when nearly every day is free. */
+export const AvailabilityPlain: Story = {
+  render: () => <Calendar aria-label="Appointment" availability="plain" {...bookable} />,
 };
 
 export const Range: Story = {
   render: () => <RangeCalendar aria-label="Stay" defaultValue={{ start: parseDate('2026-03-11'), end: parseDate('2026-03-24') }} />,
 };
 
-/** Side by side when there is room, one at a time when there is not. */
+/** Side by side when there is room, one at a time when there is not. Every month is six weeks tall, so March and April match. */
 export const TwoMonths: Story = {
   parameters: { layout: 'fullscreen' },
   decorators: [(Story) => <div style={{ display: 'grid', placeItems: 'start center', minBlockSize: '100dvh', padding: 'var(--able-space-md)' }}><Story /></div>],
   render: () => <RangeCalendar aria-label="Stay" visibleMonths={2} defaultValue={{ start: parseDate('2026-03-26'), end: parseDate('2026-04-08') }} />,
 };
 
-/** For a date far from today: choose the year, then the month, then the day. */
+/** For a date far from today: press the year, choose one, then the month, then the day. */
 export const MonthAndYear: Story = {
-  render: () => <Calendar aria-label="Date of birth" showMonthYearPicker defaultValue={parseDate('1988-07-04')} maxValue={parseDate('2026-03-18')} />,
+  render: () => <Calendar aria-label="Date of birth" defaultValue={parseDate('1988-07-04')} maxValue={parseDate('2026-03-18')} />,
+};
+
+/** The parts, arranged by hand: months always in view beside their days. */
+export const OwnArrangement: Story = {
+  render: () => (
+    <Calendar aria-label="Inspection day" defaultValue={march}>
+      <CalendarHeader />
+      <CalendarGrid />
+      <MonthGrid />
+    </Calendar>
+  ),
 };
 
 /** The first day of the week, the numerals, the direction and the calendar system come from the locale. */
@@ -68,7 +80,7 @@ export const Locales: Story = {
         <Stack key={locale} gap="xs" style={{ maxInlineSize: '100%' }}>
           <Text role="footnote" tone="secondary">{name}</Text>
           <div dir={locale!.startsWith('ar') ? 'rtl' : 'ltr'} lang={locale!.slice(0, 2)} style={{ maxInlineSize: '100%' }}>
-            <I18nProvider locale={locale}><Calendar aria-label="Date" defaultValue={march} showMonthYearPicker={locale === 'ja-JP'} /></I18nProvider>
+            <I18nProvider locale={locale}><Calendar aria-label="Date" defaultValue={march} /></I18nProvider>
           </div>
         </Stack>
       ))}
@@ -86,7 +98,9 @@ export const States: Story = {
   render: () => (
     <Stack gap="xl">
       <Invalid />
+      <RangeCalendar aria-label="Stay" isInvalid errorMessage="The cabin is taken from the 12th. Choose other days." defaultValue={{ start: parseDate('2026-03-11'), end: parseDate('2026-03-24') }} />
       <Calendar aria-label="Delivery day" isDisabled defaultValue={march} />
+      <RangeCalendar aria-label="Booked stay" isDisabled defaultValue={{ start: parseDate('2026-03-11'), end: parseDate('2026-03-24') }} />
     </Stack>
   ),
 };
@@ -123,6 +137,9 @@ export const KeyboardChoose: Story = {
     await userEvent.tab();
     await expect(canvas.getByRole('button', { name: 'Previous' })).toHaveFocus();
     await userEvent.tab();
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: '2026, choose a year' })).toHaveFocus();
+    await userEvent.tab();
     await expect(canvas.getAllByRole('button', { name: 'Next' })[0]).toHaveFocus();
     await userEvent.tab();
     await expect(canvas.getByRole('button', { name: /Wednesday, 18 March 2026|Wednesday, March 18, 2026/ })).toHaveFocus();
@@ -131,5 +148,57 @@ export const KeyboardChoose: Story = {
     await userEvent.keyboard('{Enter}');
     await expect(String(onChange.mock.lastCall?.[0])).toBe('2026-04-26');
     await expect(canvas.getByRole('button', { name: /April 26, 2026 selected|26 April 2026 selected/ })).toBeVisible();
+  },
+};
+
+const birthday = () => <I18nProvider locale="en-GB"><Calendar aria-label="Date of birth" defaultValue={parseDate('1991-07-04')} maxValue={parseDate('2026-03-18')} /></I18nProvider>;
+
+/** Changing the year keeps the month, even after paging as far as the last date allowed, which is in March. */
+export const YearKeepsMonth: Story = {
+  tags: ['!autodocs'],
+  render: birthday,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    const calendar = canvasElement.querySelector<HTMLElement>('.able-Calendar')!;
+    const { height } = calendar.getBoundingClientRect();
+    await userEvent.click(canvas.getByRole('button', { name: '1991, choose a year' }));
+    while (!canvas.queryByRole('button', { name: '2019' })) await userEvent.click(canvas.getByRole('button', { name: 'Next 12 years' }));
+    await userEvent.click(canvas.getByRole('button', { name: '2019' }));
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Jul 2019' })).toHaveFocus());
+    await expect(calendar.getBoundingClientRect().height).toBe(height);
+    await userEvent.click(canvas.getByRole('button', { name: 'Jul 2019' }));
+    await expect(canvas.getByRole('button', { name: 'Jul, choose a month' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: '2019, choose a year' })).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole('button', { name: /\b4 July 2019/ })).toHaveFocus());
+    await expect(calendar.getBoundingClientRect().height).toBe(height);
+  },
+};
+
+/** Journey: out to the years, back down to a day, and out again with Escape, all from the keyboard. */
+export const KeyboardZoom: Story = {
+  tags: ['!autodocs'],
+  render: birthday,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    canvas.getByRole('button', { name: '1991, choose a year' }).focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(canvas.getByRole('button', { name: '1991' })).toHaveFocus());
+    // Down a row of three, then past the page's edge.
+    await userEvent.keyboard('{ArrowDown}{PageUp}');
+    await waitFor(() => expect(canvas.getByRole('button', { name: '1982' })).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Jul 1982' })).toHaveFocus());
+    await userEvent.keyboard('{ArrowRight}{Enter}');
+    await waitFor(() => expect(canvas.getByRole('button', { name: /\b4 August 1982/ })).toHaveFocus());
+    // Shift and Page Down go a year at a time without leaving the days.
+    await userEvent.keyboard('{Shift>}{PageDown}{/Shift}');
+    await waitFor(() => expect(canvas.getByRole('button', { name: /\b4 August 1983/ })).toHaveFocus());
+    canvas.getByRole('button', { name: 'Aug, choose a month' }).focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Aug 1983' })).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(canvas.getByRole('button', { name: /\b4 August 1983/ })).toHaveFocus());
   },
 };

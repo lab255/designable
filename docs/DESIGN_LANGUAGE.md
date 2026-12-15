@@ -34,13 +34,14 @@ kit can be handed to Aluminium unchanged (`toAluminiumToml(kit)`).
 
 ### Shape and relief parameters
 
-Three parameters sit beside the dials and work with any of the six kits:
+Four parameters sit beside the dials and work with any of the six kits:
 
 | Parameter | Values | What it does |
 | --- | --- | --- |
 | `radius` | a number of px, `'pill'`, or `{ base, style }` | The corner radius of a control; the whole radius scale follows it. Maps to Aluminium's `radius`. |
 | `corners` | `'round'` · `'squircle'` · a superellipse exponent | Corner geometry. A squircle is a true superellipse drawn with CSS `corner-shape`; radii grow by about 1.6× so it keeps the optical roundness of the arc it replaces. Browsers without `corner-shape` draw the arc at the original radius. Web only. |
-| `relief` | `'inset'` · `'flat'` · `'pop'` | How controls sit on the surface: recessed wells, no depth, or raised with a highlight, shade and contact shadow. Defaults to `pop` when the kit's elevation is `shadow`, otherwise `flat`. Web only. |
+| `relief` | `'inset'` · `'flat'` · `'pop'` | How controls sit on the surface: recessed wells, no depth, or raised with a highlight, shade and contact shadow. Defaults to `flat` in every kit. Web only. |
+| `press` | `'none'` · `'subtle'` · `'firm'` | How much a control gives when pressed. `subtle` moves each edge in by about a pixel whatever the control's size; `firm` is a visible squeeze. Defaults to `subtle` in friendly kits and `none` in technical ones. Web only. |
 
 ```ts
 createKit({ language: 'friendly', purpose: 'product', radius: 14, corners: 'squircle', relief: 'pop' });
@@ -53,6 +54,8 @@ Rules for components:
 - Never set `corner-shape` except to keep a true circle or pill: any element whose radius is `--able-radius-full`, `--able-radius-toggle` or `50%` declares `corner-shape: round` beside it.
 - Relief is never the only carrier of state. Pressed, selected and disabled must still read in a flat kit and in forced colours.
 - Light comes from above, in both schemes.
+- Flat first. Flat is the default and the right answer for most products. When a product wants depth, prefer `pop`; use `inset` sparingly, for a panel that should read as cut in (a machine faceplate, a well of settings), not as a whole product's look.
+- Press feedback is sized in pixels, not as a proportion: a wide button must not travel further than a small one. Use `--able-press-inset` (the distance each edge moves) where the control can size it, and `--able-press-scale` only as the fallback. Both are `0`/`1` under reduced motion.
 
 ## 2. Principles
 
@@ -199,6 +202,32 @@ Under reduced motion every duration is `0.01ms` and `--able-expression` is `0`.
 - Minimum hit target: a control smaller than `--able-hit-target` extends its
   hit area with a pseudo-element; it does not shrink the target.
 - Every component accepts `className`, `style`, a `ref`, and spreads the rest.
+
+### Language
+
+No user-visible or screen-reader string is hard-coded in a component.
+Register English defaults with `defineMessages(namespace, defaults)` in
+`src/react/messages/catalogue.ts`. Use plain strings or typed formatters for
+whole messages. Pass the React Aria `useLocale().locale` to locale-sensitive
+formatters, including `Intl.PluralRules` for counts.
+
+`useMessages('pagination', strings)` resolves English defaults, then the
+nearest provider's translations, then the component's `strings` prop
+(`Strings<'pagination'>`). Nested providers inherit omitted keys. Set
+`messages` on `DesignProvider`, `DesignContext` or `MessagesProvider` and
+set the locale with `I18nProvider`. Use `Messages` for partial translations,
+`MessageCatalogue` for a complete language and `enMessages` to enumerate keys.
+
+```tsx
+const messages = {
+  pagination: {
+    previous: 'Précédente',
+    next: 'Suivante',
+    summary: (page, total, locale) =>
+      `Page ${page.toLocaleString(locale)} sur ${total.toLocaleString(locale)}`,
+  },
+} satisfies Messages;
+```
 
 ## 5. Variants shared by all controls
 

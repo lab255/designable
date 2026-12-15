@@ -1,5 +1,5 @@
 import { withBook } from '../a11y/browser.mjs';
-import { classify } from './classify.mjs';
+import { classify, openedOverlay } from './classify.mjs';
 import { parseArgs } from 'node:util';
 import { mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -31,8 +31,8 @@ const variants = o.all
   : [['friendly', 'product']];
 const results = [];
 const limit = o.full ? Infinity : Number(o.limit || 1);
-if (o.wrap && !['inline', 'grid', 'flex'].includes(o.wrap))
-  throw Error('Expected --wrap inline, grid or flex');
+if (o.wrap && !['inline', 'grid', 'flex', 'portal'].includes(o.wrap))
+  throw Error('Expected --wrap inline, grid, flex or portal');
 if (
   !Number.isInteger(Number(o.workers ?? 6)) ||
   +o.workers <= 0 ||
@@ -109,18 +109,32 @@ async function run({ stories = [], context, open }) {
           if (!response?.ok()) throw Error('HTTP ' + response?.status());
           await page.waitForFunction(() => document.body.innerText.trim().length > 0);
         };
-        const record = (a, b, action, t = {}) => {
+        const record = (before, after, action, t = {}) => {
           result.actions++;
-          const issues = classify(a, b, action, t.path);
+          const documentHeight = [before.documentHeight, after.documentHeight];
+          const issues = classify(before.boxes, after.boxes, action, t.path, documentHeight);
           if (t.path) {
             const rect = (box) => box && [box.x, box.y, box.w, box.h];
-            result.measurements.push({ action, target: t.path, from: rect(a[t.path]), to: rect(b[t.path]) });
+            result.measurements.push({
+              action,
+              target: t.path,
+              from: rect(before.boxes[t.path]),
+              to: rect(after.boxes[t.path]),
+              documentHeight,
+              openedOverlay: o.wrap === 'portal' ? openedOverlay(before.boxes, after.boxes) : undefined,
+            });
           }
           if (issues.length) result.issues.push({ action, target: t.path, label: t.label, issues });
         };
         async function prepare() {
           await page.evaluate(async (mode) => {
-            if (mode) {
+            if (mode === 'portal') {
+              // Even a zero-size portal wrapper takes a gap in a flex page.
+              document.body.style.setProperty('display', 'flex', 'important');
+              document.body.style.flexDirection = 'column';
+              document.body.style.gap = '1rem';
+              document.querySelector('#storybook-root').style.minBlockSize = '100dvh';
+            } else if (mode) {
               const el = document.querySelector(
                 '.able-Accordion,.able-Disclosure,.able-Tree,.able-DataGrid,.able-Tabs,.able-SettingList',
               );
@@ -188,7 +202,7 @@ async function run({ stories = [], context, open }) {
             if (!point) {
               // Offscreen skip links and covered controls can still receive keyboard focus.
               const before = await capture();
-              await page.keyboard.press('Shift');
+              await page.keyboard.press('Pause');
               const focusable = await handle.evaluate((el) => {
                 (el.control || el).focus({ preventScroll: true });
                 return el.contains(document.activeElement);
@@ -210,7 +224,9 @@ async function run({ stories = [], context, open }) {
             await page.mouse.move(point.x, point.y);
             await check('hover');
             await page.mouse.move(0, 0);
-            await page.keyboard.press('Shift');
+            // React Aria ignores modifier-only keys such as Shift. Use a
+            // non-printing key with no browser action before moving focus.
+            await page.keyboard.press('Pause');
             await handle.evaluate((el) => (el.control || el).focus({ preventScroll: true }));
             await check('focus');
             await page.mouse.move(point.x, point.y);
@@ -245,15 +261,23 @@ async function run({ stories = [], context, open }) {
             record(base, released, 'click', t);
             await shot('click');
             if (t.text && (await handle.evaluate((el) => el.isConnected && !el.readOnly))) {
-              await page.keyboard.press('End');
-              await page.keyboard.type('4');
-              await check('type');
+              if (o.wrap === 'portal' && (await handle.getAttribute('role')) === 'combobox') {
+                // Open the full collection without relying on a query returning matches.
+                await page.keyboard.press('ArrowDown');
+                await check('ArrowDown');
+              } else {
+                await page.keyboard.press('End');
+                await page.keyboard.type('4');
+                await check('type');
+              }
               if (await handle.evaluate((el) => el.required || el.getAttribute('aria-required') === 'true'))
                 await handle.fill('');
               await page.keyboard.press('Tab');
               await check('blur');
             }
           }
+          if (o.wrap === 'portal' && !result.measurements.some((m) => m.openedOverlay))
+            throw Error('No overlay opened. Check the story and trigger selected for --wrap portal.');
         } catch (e) {
           result.error = String(e).slice(0, 300);
         }

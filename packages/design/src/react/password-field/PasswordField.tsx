@@ -2,15 +2,16 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  Group as AriaGroup,
   Input as AriaInput,
   TextField as AriaTextField,
   ToggleButton as AriaToggleButton,
   type TextFieldProps as AriaTextFieldProps,
 } from 'react-aria-components';
-import { FieldFrame, type FieldProps } from '../field/Field';
+import { FieldControl, FieldFrame, type FieldProps } from '../field/Field';
 import { Icon } from '../icon/Icon';
 import { useLiveRegion } from '../live-region/useLiveRegion';
+import type { Strings } from '../messages/catalogue';
+import { useMessages } from '../messages/Messages';
 import { cx, rx, type Size } from '../shared';
 
 export interface PasswordRequirement {
@@ -31,6 +32,8 @@ export interface PasswordFieldProps extends Omit<AriaTextFieldProps, 'children' 
   requirements?: PasswordRequirement[];
   /** The name of the button that shows the password as plain text. */
   revealLabel?: string;
+  /** Replaces the field's built-in words. */
+  strings?: Strings<'passwordField'>;
 }
 
 /**
@@ -43,10 +46,11 @@ export interface PasswordFieldProps extends Omit<AriaTextFieldProps, 'children' 
  * still needed.
  */
 export function PasswordField({
-  label, description, errorMessage, necessityIndicator, placeholder,
-  size = 'regular', autoComplete = 'current-password', requirements, revealLabel = 'Show password',
+  label, description, errorMessage, necessityIndicator, descriptionDisplay, placeholder,
+  size = 'regular', autoComplete = 'current-password', requirements, revealLabel, strings,
   className, onChange, validate, 'aria-describedby': describedBy, ...rest
 }: PasswordFieldProps) {
+  const m = useMessages('passwordField', strings);
   const [isRevealed, setRevealed] = useState(false);
   const [typed, setTyped] = useState(rest.defaultValue ?? '');
   const [live, announce] = useLiveRegion();
@@ -72,31 +76,31 @@ export function PasswordField({
       aria-describedby={cx(requirements && rulesId, describedBy) || undefined}
       validate={(value) => {
         const left = value ? missing(value) : [];
-        return left.length > 0 ? `Still needed: ${left.map((rule) => rule.label).join(', ')}.` : validate?.(value);
+        return left.length > 0 ? `${m.needed(left.map((rule) => rule.label))}.` : validate?.(value);
       }}
       onChange={(value) => {
         setTyped(value);
         onChange?.(value);
         if (!requirements) return;
         const left = missing(value);
-        announce(left.length === 0 ? 'Password meets every requirement' : `Still needed: ${left.map((rule) => rule.label).join(', ')}`, { delay: 1000 });
+        announce(left.length === 0 ? m.complete : m.needed(left.map((rule) => rule.label)), { delay: 1000 });
       }}
       className={rx('able-Field able-PasswordField', className)}
       data-size={size}
     >
-      <FieldFrame label={label} description={description} errorMessage={errorMessage} necessityIndicator={necessityIndicator} isRequired={rest.isRequired}>
-        <AriaGroup className="able-Field-control able-PasswordField-control">
+      <FieldFrame label={label} description={description} errorMessage={errorMessage} necessityIndicator={necessityIndicator} descriptionDisplay={descriptionDisplay} isRequired={rest.isRequired}>
+        <FieldControl className="able-PasswordField-control">
           <AriaInput ref={input} className="able-Field-input able-PasswordField-input" placeholder={placeholder} autoCapitalize="none" />
           <AriaToggleButton
             className="able-Field-button able-PasswordField-reveal"
-            aria-label={revealLabel}
+            aria-label={revealLabel ?? m.reveal}
             isSelected={isRevealed}
             onChange={setRevealed}
             isDisabled={rest.isDisabled}
           >
             <Icon name={isRevealed ? 'eye-off' : 'eye'} />
           </AriaToggleButton>
-        </AriaGroup>
+        </FieldControl>
       </FieldFrame>
       {requirements && (
         <ul id={rulesId} className="able-PasswordField-rules" role="list">
@@ -105,7 +109,7 @@ export function PasswordField({
             return (
               <li key={rule.label} className="able-PasswordField-rule" data-met={isMet || undefined}>
                 <span className="able-PasswordField-mark" aria-hidden="true">{isMet && <Icon name="check" size="small" />}</span>
-                <span className="able-PasswordField-text">{rule.label}<span className="able-visually-hidden">{isMet ? ', met' : ', not met yet'}</span></span>
+                <span className="able-PasswordField-text">{rule.label}<span className="able-visually-hidden">{isMet ? m.met : m.notMet}</span></span>
               </li>
             );
           })}

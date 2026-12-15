@@ -44,9 +44,11 @@
   }
   .able-MachineSignal[data-priority='medium'] { --able-_priority: var(--able-color-warning-text); }
   .able-MachineSignal[data-priority='low'] { --able-_priority: var(--able-color-info-text); }
-  .able-MachineSignal:is([data-shelved], [data-issue='Bad quality'], [data-issue='Stale']) {
+  .able-MachineSignal:is([data-shelved], [data-issue='badQuality'], [data-issue='stale']) {
     --able-_priority: var(--able-color-secondary-label);
   }
+  /* Declared on the number itself: a `font` shorthand on any parent resets the digits to proportional. */
+  .able-MachineValue { font-variant-numeric: tabular-nums; }
   .able-MachineSignal[data-issue] .able-MachineValue, .able-MachineIssue { color: var(--able-_priority); }
   .able-MachineIssue {
     display: inline-flex;
@@ -116,7 +118,7 @@
     border-color: var(--able-control-rim);
   }
   .able-MachineKey[data-variant='solid'][data-pressed] {
-    --able-_wash: linear-gradient(var(--able-color-on-fill-pressed), var(--able-color-on-fill-pressed));
+    background-color: var(--able-color-inverse-pressed);
   }
   .able-MachineKey:is([data-disabled], [aria-disabled='true']), .able-MachineInput[disabled] {
     background-color: var(--able-color-fill-hover);

@@ -1,4 +1,6 @@
 'use client';
+import { useMessages } from '../messages/Messages';
+import type { Strings } from '../messages/catalogue';
 import { useEffect, useId, useRef, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { NumberField } from '../number-field/NumberField';
 import { Popover, PopoverTrigger } from '../popover/Popover';
@@ -6,6 +8,7 @@ import { Button } from '../button/Button';
 import { Icon } from '../icon/Icon';
 import { cx } from '../shared';
 export interface SplitPaneProps extends ComponentPropsWithRef<'div'> {
+  strings?: Strings<'splitPane'>;
   label: string;
   primary: ReactNode;
   defaultSize?: number;
@@ -20,8 +23,10 @@ export function SplitPane({
   storageKey,
   defaultSize = 36,
   className,
+  strings,
   ...rest
 }: SplitPaneProps) {
+  const m = useMessages('splitPane', strings);
   const [size, resize] = useState(clamp(defaultSize));
   const [hidden, collapse] = useState(false);
   const [ready, setReady] = useState<string>();
@@ -67,7 +72,7 @@ export function SplitPane({
             size="small"
             iconOnly
             variant="ghost"
-            aria-label={(hidden ? 'Show ' : 'Hide ') + label}
+            aria-label={hidden ? m.show(label) : m.hide(label)}
             aria-expanded={!hidden}
             aria-controls={id}
             onPress={() => collapse(!hidden)}
@@ -127,14 +132,14 @@ export function SplitPane({
                 variant="ghost"
                 size="small"
                 iconOnly
-                aria-label={'Resize ' + label}
+                aria-label={m.resize(label)}
               >
                 <Icon name="chevron-expand" />
               </Button>
               <Popover>
                 <NumberField
                   style={{ padding: 'var(--able-space-md)' }}
-                  label={label + ' width (%)'}
+                  label={m.width(label)}
                   minValue={20}
                   maxValue={80}
                   value={size}

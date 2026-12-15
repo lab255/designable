@@ -1,9 +1,12 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { useLocale } from 'react-aria-components';
 import { Button } from '../../react/button/Button';
 import { Icon } from '../../react/icon/Icon';
 import { useLiveRegion } from '../../react/live-region/useLiveRegion';
+import { useMessages } from '../../react/messages/Messages';
+import type { Strings } from '../../react/messages/catalogue';
 import { cx } from '../../react/shared';
 import { useOverflows } from '../useOverflows';
 
@@ -29,20 +32,13 @@ export interface CodeBlockProps extends Omit<ComponentPropsWithRef<'figure'>, 't
   highlight?: readonly (number | readonly [from: number, to: number])[];
   /** Number the lines, for code the text refers to by line. */
   lineNumbers?: boolean;
-  /** Every word the block says itself, to translate. */
-  labels?: Partial<typeof words>;
+  /** Your own words for this block. */
+  labels?: { block?: string; copy?: string; copied?: string; failedHelp?: string; highlighted?: string };
+  /** Translate what this one says itself. For a whole app, pass `messages` to the `DesignProvider`. */
+  strings?: Strings<'codeBlock'>;
   /** Called after the code is on the clipboard. */
   onCopy?: () => void;
 }
-
-const words = {
-  block: 'Code example',
-  copy: 'Copy',
-  copied: 'Copied',
-  /** Announced, and shown, when the clipboard is refused. */
-  failedHelp: 'The browser did not allow copying. The code is selected, so you can copy it yourself.',
-  highlighted: 'Highlighted lines:',
-};
 
 const lineText = (line: CodeLine) => (typeof line === 'string' ? line : line.map((part) => (typeof part === 'string' ? part : part.text)).join(''));
 
@@ -65,9 +61,14 @@ function draw(line: CodeLine): ReactNode {
  * happened in place and to screen readers; if the browser refuses, the code
  * is selected instead. Code always reads left to right.
  */
-export function CodeBlock({ code, title, language, highlight = [], lineNumbers, labels, onCopy, className, ...rest }: CodeBlockProps) {
+export function CodeBlock({ code, title, language, highlight = [], lineNumbers, labels, strings, onCopy, className, ...rest }: CodeBlockProps) {
   const id = useId();
-  const text = { ...words, ...labels };
+  const m = useMessages('codeBlock', strings);
+  const { locale } = useLocale();
+  const copyText = labels?.copy ?? m.copy;
+  const copiedText = labels?.copied ?? m.copied;
+  // Announced, and shown, when the clipboard is refused.
+  const failedText = labels?.failedHelp ?? m.failed;
   const scroller = useRef<HTMLPreElement>(null);
   const content = useRef<HTMLElement>(null);
   const overflows = useOverflows(scroller);
@@ -78,22 +79,24 @@ export function CodeBlock({ code, title, language, highlight = [], lineNumbers, 
 
   const lines: readonly CodeLine[] = typeof code === 'string' ? code.replace(/\n$/, '').split('\n') : code;
   const marked = (line: number) => highlight.some((range) => (typeof range === 'number' ? range === line : line >= range[0] && line <= range[1]));
-  const ranges = highlight.map((range) => (typeof range === 'number' ? String(range) : `${range[0]}–${range[1]}`)).join(', ');
-  const name = title ?? (language ? `${text.block}, ${language}` : text.block);
+  const ranges = highlight.map((range) => [range].flat().map((line) => line.toLocaleString(locale)).join('–'));
+  const marks = labels?.highlighted != null ? `${labels.highlighted} ${ranges.join(', ')}` : m.highlighted(ranges);
+  const block = labels?.block ?? m.block;
+  const name = title ?? (!language ? block : labels?.block != null ? `${block}, ${language}` : m.blockIn(language));
 
   async function copy() {
     clearTimeout(timer.current);
     try {
       await navigator.clipboard.writeText(lines.map(lineText).join('\n'));
       setResult('copied');
-      announce(text.copied);
+      announce(copiedText);
       onCopy?.();
       timer.current = setTimeout(() => setResult('rest'), 2400);
     } catch {
       // Refused, or not a secure page. Do the first half of the job instead.
       if (content.current) window.getSelection()?.selectAllChildren(content.current);
       setResult('failed');
-      announce(text.failedHelp);
+      announce(failedText);
     }
   }
 
@@ -110,14 +113,14 @@ export function CodeBlock({ code, title, language, highlight = [], lineNumbers, 
             {(['rest', 'copied'] as const).map((state) => (
               <span key={state} data-shown={(state === 'copied') === (result === 'copied') || undefined} aria-hidden={(state === 'copied') !== (result === 'copied') || undefined}>
                 <Icon name={state === 'rest' ? 'copy' : 'check'} size="small" />
-                {state === 'rest' ? text.copy : text.copied}
+                {state === 'rest' ? copyText : copiedText}
               </span>
             ))}
           </span>
         </Button>
       </figcaption>
       <span id={`${id}-name`} hidden>{name}</span>
-      {ranges && <p id={`${id}-marks`} className="able-visually-hidden">{text.highlighted} {ranges}</p>}
+      {ranges.length > 0 && <p id={`${id}-marks`} className="able-visually-hidden">{marks}</p>}
       {/* A group, not a landmark: a page of examples would bury its real regions. */}
       <pre
         ref={scroller}
@@ -126,7 +129,7 @@ export function CodeBlock({ code, title, language, highlight = [], lineNumbers, 
         className="able-CodeBlock-scroll"
         role="group"
         aria-labelledby={`${id}-name`}
-        aria-describedby={ranges ? `${id}-marks` : undefined}
+        aria-describedby={ranges.length > 0 ? `${id}-marks` : undefined}
         tabIndex={overflows ? 0 : undefined}
       >
         <code ref={content} className="able-CodeBlock-code">
@@ -137,7 +140,7 @@ export function CodeBlock({ code, title, language, highlight = [], lineNumbers, 
           ))}
         </code>
       </pre>
-      {result === 'failed' && <p className="able-CodeBlock-help" aria-hidden="true"><Icon name="warning" size="small" /><span>{text.failedHelp}</span></p>}
+      {result === 'failed' && <p className="able-CodeBlock-help" aria-hidden="true"><Icon name="warning" size="small" /><span>{failedText}</span></p>}
       {live}
     </figure>
   );

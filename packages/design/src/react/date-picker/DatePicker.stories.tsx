@@ -1,7 +1,7 @@
 'use client';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { getLocalTimeZone, isWeekend, parseDate, parseDateTime, today } from '@internationalized/date';
+import { getLocalTimeZone, isWeekend, parseDate, parseDateTime, parseZonedDateTime, today } from '@internationalized/date';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { I18nProvider } from '../inputs';
 import { Stack } from '../layout/Layout';
@@ -35,6 +35,30 @@ export const WithTime: Story = {
 
 export const Range: Story = {
   render: () => <DateRangePicker label="Report period" presets={presets} defaultValue={{ start: parseDate('2026-03-01'), end: parseDate('2026-03-18') }} />,
+};
+
+/** One free text field. It reads "12/3", "3 Mar", "tomorrow", "next fri", and says how before using it. */
+export const FreeText: Story = {
+  args: { label: 'Renewal date', entry: 'text', placeholder: 'For example, next Friday', defaultValue: parseDate('2026-03-18') },
+};
+
+/** The zone is named under the field, with what the time is where you are. */
+export const TimeZones: Story = {
+  args: { label: 'Launch', granularity: 'minute', timeZones: true, defaultValue: parseZonedDateTime('2026-03-18T13:30[Asia/Tokyo]') },
+};
+
+/** Presets can be relative ranges, which name themselves. The value is still two dates. */
+export const RelativePresets: Story = {
+  render: () => (
+    <DateRangePicker
+      label="Report period"
+      presets={[
+        { value: { type: 'rolling', direction: 'last', count: 14, unit: 'day' } },
+        { value: { type: 'period', period: 'this', unit: 'quarter' } },
+        { value: { type: 'period', period: 'last', unit: 'year' } },
+      ]}
+    />
+  ),
 };
 
 export const Sizes: Story = {
@@ -74,6 +98,13 @@ export const OpenWithTime: Story = {
   parameters: { layout: 'fullscreen' },
   decorators: stage,
   render: () => <DatePicker label="Maintenance starts" granularity="minute" defaultOpen defaultValue={parseDateTime('2026-03-18T22:30')} />,
+};
+
+export const OpenWithZone: Story = {
+  tags: ['!autodocs'],
+  parameters: { layout: 'fullscreen' },
+  decorators: stage,
+  render: () => <DatePicker label="Launch" granularity="minute" timeZones defaultOpen defaultValue={parseZonedDateTime('2026-03-18T13:30[Asia/Tokyo]')} />,
 };
 
 export const OpenRange: Story = {
@@ -138,5 +169,91 @@ export const PresetByKeyboard: Story = {
     await expect(within(choices).getByRole('radio', { name: 'Last 7 days' })).toBeChecked();
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(button).toHaveFocus());
+  },
+};
+
+const renewals = () => (
+  <I18nProvider locale="en-GB">
+    <form data-testid="form" onSubmit={(event) => { event.preventDefault(); event.currentTarget.dataset.sent = String(new FormData(event.currentTarget).get('renewal')); }}>
+      <DatePicker name="renewal" label="Renewal date" entry="text" isRequired description="Any way you like to write it." minValue={parseDate('2026-01-01')} maxValue={parseDate('2028-12-31')} isDateUnavailable={(date) => isWeekend(date, 'en-GB')} errorMessage="Renewals run from Monday to Friday, until 2028." />
+      <button type="submit">Save</button>
+    </form>
+  </I18nProvider>
+);
+
+/** Journey: send it empty, type nonsense, type a day that does not exist, then one that does. */
+export const FreeTextJourney: Story = {
+  tags: ['!autodocs'],
+  render: renewals,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('textbox', { name: /Renewal date/ });
+    const form = canvas.getByTestId('form');
+    await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
+    await canvas.findByText('Enter a date.');
+    await expect(input).toHaveFocus();
+    await userEvent.type(input, 'soonish{Enter}');
+    await canvas.findByText(/“soonish” is not a date we can read/);
+    await expect(input).toHaveValue('soonish');
+    await userEvent.clear(input);
+    await userEvent.type(input, '31 feb 2027{Enter}');
+    await canvas.findByText('February 2027 has 28 days.');
+    await userEvent.clear(input);
+    const field = canvas.getByRole('group', { name: /Renewal date/ });
+    const before = field.getBoundingClientRect();
+    await userEvent.type(input, '18/3/27');
+    // Read back before it is used.
+    await expect(canvas.getByText('Thu, 18 Mar 2027')).toBeVisible();
+    await expect(field.getBoundingClientRect().width).toBe(before.width);
+    await expect(field.getBoundingClientRect().height).toBe(before.height);
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect(input).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(input).toHaveValue('18 Mar 2027');
+    await expect(form.dataset.sent).toBeUndefined();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(form.dataset.sent).toBe('2027-03-18'));
+    // A Saturday is a real date, but not one we can use.
+    await userEvent.clear(input);
+    await userEvent.type(input, '20 March 2027');
+    await userEvent.tab();
+    await canvas.findByText(/Renewals run from Monday to Friday/);
+    // The calendar opens where the text left off, and replaces it.
+    await userEvent.keyboard('{Enter}');
+    const page = within(canvasElement.ownerDocument.body);
+    const dialog = await page.findByRole('dialog');
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: /20 March 2027/ })).toHaveFocus());
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{Enter}');
+    await waitFor(() => expect(input).toHaveValue('22 Mar 2027'));
+    await waitFor(() => expect(canvas.queryByText(/Renewals run from Monday to Friday/)).not.toBeInTheDocument());
+  },
+};
+
+/** Journey: move a launch from Tokyo to New York. The clock time stays; the instant moves, and the field says so. */
+export const ChangeZone: Story = {
+  tags: ['!autodocs'],
+  render: () => <I18nProvider locale="en-GB"><DatePicker label="Launch" granularity="minute" timeZones defaultValue={parseZonedDateTime('2026-03-18T13:30[Asia/Tokyo]')} /></I18nProvider>,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const zone = canvasElement.querySelector<HTMLElement>('.able-DatePicker-zone')!;
+    await expect(zone).toHaveTextContent('Tokyo time, GMT+9');
+    const { height } = zone.getBoundingClientRect();
+    const button = canvas.getByRole('button', { name: /Launch/ });
+    button.focus();
+    await userEvent.keyboard('{Enter}');
+    const box = await page.findByRole('combobox', { name: 'Time zone' });
+    await expect(box).toHaveValue('Tokyo, GMT+9');
+    await userEvent.clear(box);
+    await userEvent.type(box, 'new york');
+    await page.findByRole('option', { name: /New York/ });
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await waitFor(() => expect(zone).toHaveTextContent('New York time, GMT-4'));
+    await expect(zone.getBoundingClientRect().height).toBe(height);
+    await userEvent.click(page.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(button).toHaveFocus());
+    await expect(canvas.getByRole('group', { name: 'Launch' })).toHaveTextContent(/18\/03\/2026.*13:30/);
   },
 };

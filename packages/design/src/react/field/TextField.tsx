@@ -2,14 +2,13 @@
 
 import type { ReactNode } from 'react';
 import {
-  Group as AriaGroup,
   Input as AriaInput,
   TextArea as AriaTextArea,
   TextField as AriaTextField,
   type TextFieldProps as AriaTextFieldProps,
 } from 'react-aria-components';
 import { rx, type Size } from '../shared';
-import { FieldFrame, type FieldProps } from './Field';
+import { FieldControl, FieldFrame, type FieldProps } from './Field';
 
 export interface TextFieldProps extends Omit<AriaTextFieldProps, 'children'>, FieldProps {
   placeholder?: string;
@@ -34,6 +33,7 @@ export function TextField({
   description,
   errorMessage,
   necessityIndicator,
+  descriptionDisplay,
   placeholder,
   size = 'regular',
   prefix,
@@ -44,8 +44,8 @@ export function TextField({
 }: TextFieldProps) {
   return (
     <AriaTextField {...rest} className={rx('able-Field', className)} data-size={size}>
-      <FieldFrame label={label} description={description} errorMessage={errorMessage} necessityIndicator={necessityIndicator} isRequired={rest.isRequired}>
-        <AriaGroup className="able-Field-control" data-multiline={rows ? '' : undefined}>
+      <FieldFrame label={label} description={description} errorMessage={errorMessage} necessityIndicator={necessityIndicator} descriptionDisplay={descriptionDisplay} isRequired={rest.isRequired}>
+        <FieldControl data-multiline={rows ? '' : undefined}>
           {prefix != null && <span className="able-Field-adornment" data-slot="prefix">{prefix}</span>}
           {rows ? (
             <AriaTextArea className="able-Field-input" placeholder={placeholder} rows={rows} />
@@ -53,7 +53,7 @@ export function TextField({
             <AriaInput className="able-Field-input" placeholder={placeholder} />
           )}
           {suffix != null && <span className="able-Field-adornment" data-slot="suffix">{suffix}</span>}
-        </AriaGroup>
+        </FieldControl>
       </FieldFrame>
     </AriaTextField>
   );

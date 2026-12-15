@@ -1,7 +1,7 @@
 'use client';
 
 import { StableLabel } from '../layout/StableLabel';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AppShell,
   Avatar,
@@ -275,6 +275,9 @@ export function Workspace({ page, state = 'Ready' }: { page: Page; state?: strin
   const [sent, send] = useState<Record<string, string>>({});
   const heading = useRef<HTMLDivElement>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (previous) undoButton.current?.focus();
+  }, [previous]);
   useEffect(() => {
     const read = () => setUrl(route());
     window.addEventListener('popstate', read);
@@ -364,7 +367,6 @@ export function Workspace({ page, state = 'Ready' }: { page: Page; state?: strin
     ship([...new Set([...shipped, ...ids])]);
     go({ selected: [] });
     say(ids.length + ' marked in transit');
-    requestAnimationFrame(() => undoButton.current?.focus());
   }
   const failed =
     mode === 'Partial' ? (
@@ -937,7 +939,7 @@ export function Workspace({ page, state = 'Ready' }: { page: Page; state?: strin
         <Text role="headline" className="Harbour-mobile">
           Harbour
         </Text>
-        <CommandPalette
+        <CommandPalette trigger shortcut
           commands={[
             ...inboxCommands,
             ...all.map((o) => ({ id: o.id, label: 'Order #' + o.id + ' · ' + o.buyer, group: 'Orders' })),

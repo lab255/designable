@@ -10,9 +10,10 @@
   }
   .able-CodeBlock-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--able-space-md);
+    gap: 0 var(--able-space-md);
     padding-block: var(--able-space-xs);
     /* The button's own padding finishes the inset, so its word lines up with the code. */
     padding-inline: var(--able-space-lg) var(--able-space-xs);
@@ -23,6 +24,8 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0 var(--able-space-md);
+    /* A name shortens its line before the button leaves it, but is never squeezed to nothing. */
+    flex: 1 1 6rem;
     min-inline-size: 0;
     font: var(--able-text-footnote);
     letter-spacing: var(--able-text-footnote-tracking);
@@ -30,7 +33,7 @@
     overflow-wrap: anywhere;
   }
   .able-CodeBlock-title { font-family: var(--able-font-mono); letter-spacing: 0; color: var(--able-color-label); }
-  .able-CodeBlock-copy { flex: none; }
+  .able-CodeBlock-copy { flex: none; max-inline-size: 100%; margin-inline-start: auto; }
   @media (scripting: none) {
     .able-CodeBlock-copy { display: none; }
   }

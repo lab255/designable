@@ -36,8 +36,8 @@ export const Sizes: Story = {
 export const States: Story = {
   render: (args) => (
     <Stack gap="control">
-      <SearchField {...args} isDisabled defaultValue="bracket M8" />
-      <SearchField {...args} isReadOnly defaultValue="bracket M8" />
+      <SearchField {...args} aria-label={undefined} label="Disabled" isDisabled defaultValue="bracket M8" />
+      <SearchField {...args} aria-label={undefined} label="Read only" isReadOnly defaultValue="bracket M8" />
     </Stack>
   ),
 };

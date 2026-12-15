@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { Form } from '../form/Form';
 import { Icon } from '../icon/Icon';
-import { Stack } from '../layout/Layout';
+import { Inline, Stack } from '../layout/Layout';
 import { TextField } from './TextField';
 
 const meta = {
@@ -9,7 +10,8 @@ const meta = {
   component: TextField,
   args: { label: 'Email', placeholder: 'you@example.com' },
   argTypes: { size: { control: 'inline-radio', options: ['small', 'regular', 'large'] } },
-  decorators: [(Story) => <div style={{ inlineSize: 'min(20rem, 88vw)' }}><Story /></div>],
+  // A story that lays out its own form (`parameters.ownWidth`) skips the narrow column.
+  decorators: [(Story, { parameters }) => (parameters.ownWidth ? <Story /> : <div style={{ inlineSize: 'min(20rem, 88vw)' }}><Story /></div>)],
 } satisfies Meta<typeof TextField>;
 
 export default meta;
@@ -19,6 +21,65 @@ export const Default: Story = {};
 
 export const WithDescription: Story = {
   args: { description: 'We only use this to send receipts.' },
+};
+
+/**
+ * `descriptionDisplay="tip"` moves the help into a HelpTip after the label,
+ * for a dense form. The label row is as tall as one without a tip, the help is
+ * still the input's description, and an error always shows in place.
+ */
+export const HelpTip: Story = {
+  render: () => (
+    <Stack gap="group">
+      <Inline gap="md" align="start">
+        <TextField label="Tax ID" placeholder="GB123456789" />
+        <TextField label="VAT number" placeholder="GB123456789" descriptionDisplay="tip" description="Printed on your invoices. Leave it empty if your business is not VAT registered." />
+      </Inline>
+      <TextField
+        label="VAT number"
+        defaultValue="GB12345"
+        isInvalid
+        errorMessage="Enter all nine digits after GB."
+        descriptionDisplay="tip"
+        description="Printed on your invoices. Leave it empty if your business is not VAT registered."
+      />
+    </Stack>
+  ),
+};
+
+/** In a form's label column a label with a tip sits on the same line as one without, level with its field. */
+export const HelpTipInLabelColumn: Story = {
+  parameters: { ownWidth: true },
+  render: () => (
+    <Form layout="label-column" style={{ inlineSize: '100%', maxInlineSize: '36rem' }}>
+      <TextField label="Company" defaultValue="Northwind Ltd" />
+      <TextField label="VAT number" placeholder="GB123456789" descriptionDisplay="tip" description="Printed on your invoices. Leave it empty if your business is not VAT registered." />
+      <TextField label="Purchase order" descriptionDisplay="tip" description="Shown under the address on every invoice." isInvalid errorMessage="Use letters and numbers only." defaultValue="PO#17" />
+    </Form>
+  ),
+};
+
+/** Journey: Tab reaches the tip, which shows the help; Escape hides it; the next Tab reaches the input, whose description is the same help. */
+export const KeyboardHelpTip: Story = {
+  args: { label: 'VAT number', placeholder: 'GB123456789', descriptionDisplay: 'tip', description: 'Printed on your invoices. Leave it empty if your business is not VAT registered.' },
+  tags: ['!autodocs'],
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    const body = within(document.body);
+    const input = canvas.getByRole('textbox', { name: 'VAT number' });
+    await expect(input).toHaveAccessibleDescription('Printed on your invoices. Leave it empty if your business is not VAT registered.');
+    await userEvent.tab();
+    const tip = canvas.getByRole('button', { name: 'About VAT number' });
+    await expect(tip).toHaveFocus();
+    await body.findByRole('tooltip');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(body.queryByRole('tooltip')).toBeNull());
+    await expect(tip).toHaveFocus();
+    await userEvent.tab();
+    await expect(input).toHaveFocus();
+    await expect(body.queryByRole('tooltip')).toBeNull();
+  },
 };
 
 export const Adornments: Story = {

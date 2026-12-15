@@ -1,5 +1,9 @@
 'use client';
 
+import { useMessages } from '../../react/messages/Messages';
+import type { Strings } from '../../react/messages/catalogue';
+import { useMachineNumbers } from '../useMachineNumbers';
+import { useMemo } from 'react';
 import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 import { Icon } from '../../react/icon/Icon';
 import { cx } from '../../react/shared';
@@ -9,17 +13,22 @@ import { series, type SeriesProps } from '../series';
 import { Sparkline } from '../sparkline/Sparkline';
 
 export interface TrendChartProps extends SeriesProps {
+  strings?: Strings<'machineValue'>;
   /** Format the time axis and table. Defaults to UTC. */
   formatTime?: (timeMs: number) => string;
 }
 
-function utc(time: number) {
-  const date = new Date(time);
-  return Number.isFinite(date.getTime()) ? date.toISOString().slice(11, 19) : 'Unknown';
-}
-
 /** A time-proportional plot with limit bands. Open Samples with Space or Enter to read exact values. */
-export function TrendChart({ label, unit, samples, precision, limits, priority, formatTime = utc, className, ...rest }: TrendChartProps) {
+export function TrendChart({ label, unit, samples, precision, limits, priority, formatTime, className, strings, ...rest }: TrendChartProps) {
+  const m = useMessages('machineValue', strings);
+  const numbers = useMachineNumbers();
+  const clock = useMemo(() => new Intl.DateTimeFormat(numbers.locale, {
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'UTC',
+  }), [numbers.locale]);
+  function time(ms: number) {
+    if (formatTime) return formatTime(ms);
+    return Number.isFinite(new Date(ms).getTime()) ? clock.format(ms) : m.unknownTime;
+  }
   const data = series(samples, limits);
   const { display, issue } = measure(samples.at(-1)?.[1] ?? null, 'good', limits, precision);
   const divisions = [0, 0.25, 0.5, 0.75, 1];
@@ -31,48 +40,48 @@ export function TrendChart({ label, unit, samples, precision, limits, priority, 
         <span className="able-MachineLabel">{label}</span>
         <span aria-label={label} role="status" aria-live="polite" aria-atomic="true"
           className="able-TrendChart-current able-MachineSignal" data-priority={priority} data-issue={data && issue || undefined}>
-          {data && <Issue issue={issue} />}
-          <strong className="able-MachineValue">{data ? display : '—'}</strong> {unit}
+          {data && <Issue messages={m} issue={issue} />}
+          <span><strong className="able-MachineValue">{data ? numbers.display(display) : '—'}</strong> {unit}</span>
         </span>
       </div>
       {data ? <>
         <div className="able-TrendChart-plot able-MachineNote" dir="ltr">
           <div className="able-TrendChart-scale" aria-hidden="true">
-            {data.ticks.map(v => <span key={v}>{v}</span>)}
+            {data.ticks.map(v => <span key={v}>{numbers.display(v)}</span>)}
           </div>
           <div className="able-TrendChart-graph">
             {data.ticks.map(v => <span key={v} className="able-TrendChart-line" style={{ insetBlockStart: data.y(v) + '%' }} />)}
             {divisions.map(f => <span key={f} className="able-TrendChart-division" style={{ insetInlineStart: f * 100 + '%' }} />)}
-            <Sparkline {...{ label, unit, samples, limits, precision, priority }} />
+            <Sparkline {...{ strings, label, unit, samples, limits, precision, priority }} />
           </div>
           <div className="able-TrendChart-limits" aria-hidden="true">
-            {last && <strong className="able-TrendChart-endpoint able-MachineSignal" data-priority={priority} data-excursion={issue || undefined} style={{ insetBlockStart: last.y + '%' }}>{display}</strong>}
+            {last && <strong className="able-TrendChart-endpoint able-MachineSignal" data-priority={priority} data-excursion={issue || undefined} style={{ insetBlockStart: last.y + '%' }}>{numbers.display(display)}</strong>}
             {limits?.map((v, i) => {
               const crowded = data.y(limits[0]) - data.y(limits[1]) <= 15 || (last && Math.abs(data.y(v) - last.y) <= 14);
-              return <span key={i} style={{ insetBlockStart: data.y(v) + '%', visibility: crowded ? 'hidden' : undefined }}>{v}</span>;
+              return <span key={i} style={{ insetBlockStart: data.y(v) + '%', visibility: crowded ? 'hidden' : undefined }}>{numbers.display(v)}</span>;
             })}
           </div>
           <div className="able-TrendChart-time">
             {divisions.map(f => <span key={f} style={{ insetInlineStart: f * 100 + '%' }}>
-              {formatTime(data.start + f * (data.end - data.start))}
+              {time(data.start + f * (data.end - data.start))}
             </span>)}
           </div>
         </div>
-        {gap && <span className="able-MachineNote"><Icon name="offline" /> No data · {samples.length - data.count} missing</span>}
+        {gap && <span className="able-MachineNote"><Icon name="offline" /> {m.gap(samples.length - data.count, numbers.locale)}</span>}
         <Disclosure>
           <Heading className="able-MachineRow">
-            {limits && <span className="able-MachineNote">Limits <bdi dir="ltr">{limits[0]} – {limits[1]} {unit}</bdi></span>}
-            <Button slot="trigger" className="able-MachineKey" data-variant="quiet">Samples ({samples.length})<Icon name="chevron-down" /></Button>
+            {limits && <span className="able-MachineNote">{m.limits(numbers.display(limits[0]), numbers.display(limits[1]), unit)}</span>}
+            <Button slot="trigger" className="able-MachineKey" data-variant="quiet">{m.samples(samples.length, numbers.locale)}<Icon name="chevron-down" /></Button>
           </Heading>
           <DisclosurePanel>
-            <table aria-label={label + ' samples'}>
-              <thead><tr><th>Time{formatTime === utc && ' UTC'}</th><th>Value ({unit})</th></tr></thead>
-              <tbody>{samples.map(([t, v], i) => <tr key={i}><td>{formatTime(t)}</td>
-                <td>{v == null || !Number.isFinite(v) ? 'Missing' : format(v, precision)}</td></tr>)}</tbody>
+            <table aria-label={m.table(label)}>
+              <thead><tr><th>{formatTime ? m.time : m.timeUtc}</th><th>{m.value(unit)}</th></tr></thead>
+              <tbody>{samples.map(([t, v], i) => <tr key={i}><td>{time(t)}</td>
+                <td>{v == null || !Number.isFinite(v) ? m.missing : numbers.display(format(v, precision))}</td></tr>)}</tbody>
             </table>
           </DisclosurePanel>
         </Disclosure>
-      </> : <span className="able-MachineNote">No samples available</span>}
+      </> : <span className="able-MachineNote">{m.empty}</span>}
     </div>
   );
 }

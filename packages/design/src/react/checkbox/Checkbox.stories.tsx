@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent, within } from 'storybook/test';
-import { Inline, Stack } from '../layout/Layout';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { Grid, Inline, Stack } from '../layout/Layout';
+import { SettingList } from '../switch/SettingList';
+import { Switch } from '../switch/Switch';
+import { Heading } from '../text/Text';
 import { Checkbox, CheckboxGroup } from './Checkbox';
 
 const meta = {
@@ -82,6 +85,17 @@ export const Cards: Story = {
   ),
 };
 
+/** Cards with the box at the trailing edge, centred on the title and its help. */
+export const CardsControlAtEnd: Story = {
+  render: () => (
+    <CheckboxGroup label="Add to your plan" variant="card" defaultValue={['sso']} style={{ inlineSize: '100%', maxInlineSize: '24rem' }}>
+      <Checkbox value="sso" controlPosition="end" description="SAML and SCIM for your identity provider.">Single sign-on</Checkbox>
+      <Checkbox value="audit" controlPosition="end" description="Every change, kept for seven years.">Audit log</Checkbox>
+      <Checkbox value="support" controlPosition="end">Priority support</Checkbox>
+    </CheckboxGroup>
+  ),
+};
+
 /** A parent checkbox shows a dash while only some of its children are selected. */
 export const SelectAll: Story = {
   render: function SelectAllStory() {
@@ -132,6 +146,123 @@ export const Focus: Story = {
   play: async ({ canvasElement }) => {
     // Shows the state in every kit at once. The keyboard journeys test the real thing.
     canvasElement.querySelectorAll('.able-Checkbox-button').forEach((el) => el.setAttribute('data-focus-visible', 'true'));
+  },
+};
+
+/**
+ * In a wide column, the label and its help lead and the box sits at the far
+ * edge, centred on both. The whole row is the target.
+ */
+export const ControlAtEnd: Story = {
+  render: () => (
+    <CheckboxGroup label="Email me when" defaultValue={['comments']} style={{ inlineSize: '100%', maxInlineSize: '30rem' }}>
+      <Checkbox value="comments" controlPosition="end" description="Replies to your comments and posts that mention you.">Someone comments</Checkbox>
+      <Checkbox value="follows" controlPosition="end">Someone follows you</Checkbox>
+      <Checkbox value="digest" controlPosition="end" description="A summary of the week’s most-read posts, every Monday morning.">Weekly digest</Checkbox>
+      <Checkbox value="product" controlPosition="end" isDisabled description="Required while your trial is active.">Product updates</Checkbox>
+    </CheckboxGroup>
+  ),
+};
+
+/**
+ * A settings column mixing switches (take effect now) and checkboxes (wait
+ * for Save). Every row is on one rhythm, and every control is centred on one
+ * line at the trailing edge, whatever its width.
+ */
+export const SettingsColumn: Story = {
+  render: () => (
+    <Stack gap="sm" style={{ inlineSize: '100%', maxInlineSize: '30rem' }}>
+      <Heading level={3} role="headline" id="notify-heading">Notifications</Heading>
+      <SettingList aria-labelledby="notify-heading">
+        <Switch controlPosition="end" defaultSelected description="Banners and sounds on this device.">Push notifications</Switch>
+        <Checkbox controlPosition="end" defaultSelected>Include message previews</Checkbox>
+        <Checkbox controlPosition="end" description="Off between 10 pm and 7 am, unless someone marks it urgent.">Quiet hours</Checkbox>
+        <Switch controlPosition="end">Badge the app icon</Switch>
+        <Checkbox controlPosition="end" isDisabled defaultSelected description="Managed by your organisation.">Security alerts</Checkbox>
+      </SettingList>
+    </Stack>
+  ),
+};
+
+/**
+ * The same choices with help under each option, and with the help in tips.
+ * With tips every row is one height: the dense alternative for long lists.
+ */
+export const DescriptionsAsTips: Story = {
+  render: () => {
+    const options = (display: 'inline' | 'tip') => [
+      <Checkbox key="analytics" value="analytics" descriptionDisplay={display} description="Pages you visit and features you use, without your name.">Usage analytics</Checkbox>,
+      <Checkbox key="crash" value="crash" descriptionDisplay={display}>Crash reports</Checkbox>,
+      <Checkbox key="personal" value="personal" descriptionDisplay={display} description="Suggestions based on what you have read and saved.">Personalised recommendations</Checkbox>,
+      <Checkbox key="partners" value="partners" descriptionDisplay={display} description="Shared with advertising partners to measure campaigns.">Partner measurement</Checkbox>,
+    ];
+    return (
+      <Grid minColumnWidth="15rem" gap="xl" style={{ inlineSize: '100%', maxInlineSize: '44rem' }}>
+        <CheckboxGroup label="Help under each option" defaultValue={['crash']}>{options('inline')}</CheckboxGroup>
+        <CheckboxGroup label="Help in tips" defaultValue={['crash']}>{options('tip')}</CheckboxGroup>
+      </Grid>
+    );
+  },
+};
+
+/** A group's own help can live in a tip beside its label too. Errors always show in place. */
+export const GroupTip: Story = {
+  render: () => (
+    <CheckboxGroup
+      label="Share with"
+      descriptionDisplay="tip"
+      description="People you share with can see the file, comment and download a copy."
+      isInvalid
+      errorMessage="Choose at least one team."
+      style={{ inlineSize: '100%', maxInlineSize: '24rem' }}
+    >
+      <Checkbox value="design">Design</Checkbox>
+      <Checkbox value="research">Research</Checkbox>
+    </CheckboxGroup>
+  ),
+};
+
+/** Journey: a row with the box at the end is one tab stop; Space toggles it, and its help is its description. */
+export const KeyboardControlAtEnd: Story = {
+  args: { controlPosition: 'end', description: 'A summary of the week’s most-read posts, every Monday morning.', children: 'Weekly digest' },
+  tags: ['!autodocs'],
+  render: (args) => <div style={{ inlineSize: '100%', maxInlineSize: '30rem' }}><Checkbox {...args} /></div>,
+  play: async ({ canvasElement, args, globals }) => {
+    if (globals.kits === 'all') return;
+    const box = within(canvasElement).getByRole('checkbox', { name: 'Weekly digest' });
+    await expect(box).toHaveAccessibleDescription('A summary of the week’s most-read posts, every Monday morning.');
+    await userEvent.tab();
+    await expect(box).toHaveFocus();
+    await userEvent.keyboard(' ');
+    await expect(box).toBeChecked();
+    await expect(args.onChange).toHaveBeenLastCalledWith(true);
+    // The help is part of the target: what a press on it lands on is the checkbox's label.
+    const help = canvasElement.querySelector('.able-Checkbox-description')!.getBoundingClientRect();
+    const hit = document.elementFromPoint(help.left + help.width / 2, help.top + help.height / 2) as HTMLElement;
+    await expect(hit.closest('.able-Checkbox-button')).not.toBeNull();
+    await userEvent.click(hit);
+    await expect(box).not.toBeChecked();
+  },
+};
+
+/** Journey: a tip is its own tab stop after the checkbox; pressing it shows the help and does not toggle the box. */
+export const KeyboardTip: Story = {
+  args: { descriptionDisplay: 'tip', description: 'Suggestions based on what you have read and saved.', children: 'Personalised recommendations' },
+  tags: ['!autodocs'],
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    const box = canvas.getByRole('checkbox', { name: 'Personalised recommendations' });
+    await expect(box).toHaveAccessibleDescription('Suggestions based on what you have read and saved.');
+    const tip = canvas.getByRole('button', { name: 'About Personalised recommendations' });
+    await userEvent.tab();
+    await expect(box).toHaveFocus();
+    await userEvent.tab();
+    await expect(tip).toHaveFocus();
+    await within(document.body).findByRole('tooltip');
+    await userEvent.click(tip);
+    await expect(box).not.toBeChecked();
+    await waitFor(() => expect(within(document.body).getByRole('tooltip')).toBeVisible());
   },
 };
 

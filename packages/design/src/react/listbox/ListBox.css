@@ -38,6 +38,17 @@
 
   /* Marks and icons centre on the label's first line, however many lines follow. */
   .able-ListBoxItem-icon { display: inline-flex; align-items: center; flex: none; block-size: 1lh; color: var(--able-color-secondary-label); }
+  /*
+   * A portrait is wider than a glyph and reads as the row's subject, so it
+   * centres on the label and description together rather than the first line.
+   * Its size is the checkbox's rhythm plus a step, never the row's full height.
+   */
+  .able-ListBoxItem-media:has(> .able-Avatar) { align-self: center; block-size: auto; }
+  .able-ListBoxItem-media > .able-Avatar[data-size] {
+    inline-size: round(calc(var(--able-text-body-line) + var(--able-space-xs)), 2px);
+    font-size: var(--able-text-caption-size);
+  }
+  .able-ListBoxItem:has(.able-ListBoxItem-media > .able-Avatar) { align-items: center; }
   .able-ListBoxItem-text { display: flex; flex: 1; flex-direction: column; min-inline-size: 0; }
   .able-ListBoxItem-label { overflow-wrap: anywhere; }
   .able-ListBoxItem-description {
@@ -91,6 +102,39 @@
   }
   .able-ListBoxItem[data-selected] .able-ListBoxItem-box { border-color: transparent; background-color: var(--able-color-accent); }
   .able-ListBoxItem[data-selected] .able-ListBoxItem-box > svg { opacity: 1; }
+
+  /* Join the inset edges across the hairline gap, without changing row geometry.
+     Sections always stack their own options, even in a horizontal list. */
+  .able-ListBoxItem[data-selected]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border: var(--able-stroke-regular) solid var(--able-color-selected-edge);
+    border-radius: inherit;
+  }
+  :is(.able-ListBox:not([data-orientation='horizontal']), .able-ListBoxSection) > .able-ListBoxItem[data-selected] + .able-ListBoxItem[data-selected]::after {
+    border-block-start: 0;
+    border-start-start-radius: var(--able-radius-none);
+    border-start-end-radius: var(--able-radius-none);
+  }
+  :is(.able-ListBox:not([data-orientation='horizontal']), .able-ListBoxSection) > .able-ListBoxItem[data-selected]:has(+ .able-ListBoxItem[data-selected])::after {
+    inset-block-end: calc(-1 * var(--able-stroke-hairline));
+    border-block-end: 0;
+    border-end-start-radius: var(--able-radius-none);
+    border-end-end-radius: var(--able-radius-none);
+  }
+  .able-ListBox[data-orientation='horizontal'] > .able-ListBoxItem[data-selected] + .able-ListBoxItem[data-selected]::after {
+    border-inline-start: 0;
+    border-start-start-radius: var(--able-radius-none);
+    border-end-start-radius: var(--able-radius-none);
+  }
+  .able-ListBox[data-orientation='horizontal'] > .able-ListBoxItem[data-selected]:has(+ .able-ListBoxItem[data-selected])::after {
+    inset-inline-end: calc(-1 * var(--able-stroke-hairline));
+    border-inline-end: 0;
+    border-start-end-radius: var(--able-radius-none);
+    border-end-end-radius: var(--able-radius-none);
+  }
 
   @media (forced-colors: none) {
     /* A list that stays on the page is content, so a chosen row is tinted too. In a popover the mark is enough. */
@@ -178,12 +222,16 @@
   }
 
   @media (forced-colors: active) {
+    .able-ListBoxItem[data-selected]::after { border-color: Highlight; }
     .able-ListBoxItem { forced-color-adjust: none; color: ButtonText; transition: none; }
     .able-ListBoxItem:is([data-hovered], [data-focused]) { background-color: ButtonText; color: ButtonFace; }
     .able-ListBoxItem:is([data-hovered], [data-focused]) .able-ListBoxItem-description { color: ButtonFace; }
     .able-ListBoxItem-check { stroke: currentColor; }
     .able-ListBoxItem-box { border-color: currentColor; background-color: ButtonFace; color: ButtonText; }
     .able-ListBoxItem[data-selected] .able-ListBoxItem-box { border-color: ButtonText; background-color: Highlight; color: HighlightText; }
+    .able-ListBoxItem[data-selected]:is([data-focused], [data-hovered]) .able-ListBoxItem-box {
+      border-color: HighlightText;
+    }
     .able-ListBoxItem[data-disabled],
     .able-ListBoxItem[data-disabled] :is(.able-ListBoxItem-icon, .able-ListBoxItem-description) { color: GrayText; }
     .able-ListBoxItem[data-disabled] .able-ListBoxItem-box { border-color: GrayText; background-color: ButtonFace; color: GrayText; }

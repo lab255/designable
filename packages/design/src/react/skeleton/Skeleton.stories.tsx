@@ -16,8 +16,14 @@ function WorkflowExample() {
   const [updated, setUpdated] = useState(false);
   return (
     <Stack align="start">
-      <div role="status" aria-busy={!updated} style={{ inlineSize: '12rem', minBlockSize: '1lh' }}>{updated ? 'June Park' : <Skeleton />}</div>
-      <Button onPress={() => setUpdated(!updated)}><StableLabel alternate={updated ? 'Show reviewer' : 'Reload reviewer'}>{updated ? 'Reload reviewer' : 'Show reviewer'}</StableLabel></Button>
+      <div role="status" aria-busy={!updated} style={{ inlineSize: '12rem', minBlockSize: '1lh' }}>
+        {updated ? 'June Park' : <Skeleton />}
+      </div>
+      <Button onPress={() => setUpdated(!updated)}>
+        <StableLabel alternate={updated ? 'Show reviewer' : 'Reload reviewer'}>
+          {updated ? 'Reload reviewer' : 'Show reviewer'}
+        </StableLabel>
+      </Button>
     </Stack>
   );
 }
@@ -52,4 +58,21 @@ export const Keyboard: Story = {
     await expect(canvas.getByRole('status')).toHaveTextContent('June Park');
     await expect(button).toHaveFocus();
   },
+};
+
+export const Animations: Story = {
+  render: () => (
+    <Stack gap="lg" style={{ inlineSize: 'min(21rem, 100%)' }}>
+      {(['pulse', 'wave', 'stagger', 'none'] as const).map((animation, i) => (
+        <Stack key={animation} gap="sm" aria-busy="true">
+          <strong>{['Order summary', 'Delivery address', 'Packing list', 'Payment details'][i]}</strong>
+          <Stack gap="sm">
+            {[94, 100, 68].map((width) => (
+              <Skeleton key={width} animation={animation} style={{ inlineSize: width + '%' }} />
+            ))}
+          </Stack>
+        </Stack>
+      ))}
+    </Stack>
+  ),
 };

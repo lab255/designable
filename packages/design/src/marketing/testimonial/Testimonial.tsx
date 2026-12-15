@@ -1,6 +1,8 @@
 'use client';
 
 import { useId, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { useMessages } from '../../react/messages/Messages';
+import type { Strings } from '../../react/messages/catalogue';
 import { cx } from '../../react/shared';
 import { Reveal, RevealGroup } from '../reveal/Reveal';
 import { Section, SectionHeader, type SectionProps } from '../section/Section';
@@ -54,12 +56,15 @@ export function Quote({ children, author, role, avatar, logo, size = 'card', cla
 export interface TestimonialProps extends Omit<SectionProps, 'children' | 'role'>, QuoteOwnProps {
   /** Names the section for assistive technology. */
   label?: string;
+  /** Translate what this one says itself. For a whole app, pass `messages` to the `DesignProvider`. */
+  strings?: Strings<'testimonial'>;
 }
 
 /** One customer's words, large, in a section of their own. */
-export function Testimonial({ children, author, role, avatar, logo, label = 'Testimonial', width = 'narrow', className, ...rest }: TestimonialProps) {
+export function Testimonial({ children, author, role, avatar, logo, label, strings, width = 'narrow', className, ...rest }: TestimonialProps) {
+  const m = useMessages('testimonial', strings);
   return (
-    <Section {...rest} width={width} aria-label={label} className={cx('able-Testimonial', className)}>
+    <Section {...rest} width={width} aria-label={label ?? m.one} className={cx('able-Testimonial', className)}>
       <Reveal>
         <Quote size="featured" author={author} role={role} avatar={avatar} logo={logo}>{children}</Quote>
       </Reveal>
@@ -72,16 +77,19 @@ export interface TestimonialsProps extends Omit<SectionProps, 'title'>, Partial<
   children: ReactNode[];
   /** Names the section when there is no visible title. */
   label?: string;
+  /** Translate what this one says itself. For a whole app, pass `messages` to the `DesignProvider`. */
+  strings?: Strings<'testimonial'>;
 }
 
 /** Several customers' words, as a wall of cards that flows into as many columns as fit. */
-export function Testimonials({ overline, index, title, lead, align, label = 'Testimonials', className, children, ...rest }: TestimonialsProps) {
+export function Testimonials({ overline, index, title, lead, align, label, strings, className, children, ...rest }: TestimonialsProps) {
+  const m = useMessages('testimonial', strings);
   const titleId = useId();
   return (
     <Section
       {...rest}
       aria-labelledby={title != null ? titleId : undefined}
-      aria-label={title == null ? label : undefined}
+      aria-label={title == null ? label ?? m.many : undefined}
       className={cx('able-Testimonials', className)}
     >
       {title != null && <SectionHeader titleId={titleId} overline={overline} index={index} title={title} lead={lead} align={align} />}

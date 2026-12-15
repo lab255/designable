@@ -2,13 +2,15 @@
 
 import { useId, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
 import {
-  Group as AriaGroup,
   Input as AriaInput,
   TextField as AriaTextField,
+  useLocale,
   type TextFieldProps as AriaTextFieldProps,
 } from 'react-aria-components';
-import { FieldDescription, FieldError, FieldLabel, necessityOf, type FieldProps } from '../field/Field';
+import { FieldControl, FieldError, FieldHelp, FieldLabelRow, necessityOf, type FieldProps } from '../field/Field';
 import { useLiveRegion } from '../live-region/useLiveRegion';
+import type { Strings } from '../messages/catalogue';
+import { useMessages } from '../messages/Messages';
 import { rx, type Size } from '../shared';
 import { Tag, TagGroup } from '../tag/Tag';
 
@@ -24,6 +26,8 @@ export interface TagFieldProps extends Omit<AriaTextFieldProps, 'children' | 'va
   validateTag?: (tag: string) => ReactNode | null | undefined;
   /** The most tags allowed. */
   maxTags?: number;
+  /** Replaces the field's built-in words. */
+  strings?: Strings<'tagField'>;
 }
 
 /**
@@ -36,10 +40,13 @@ export interface TagFieldProps extends Omit<AriaTextFieldProps, 'children' | 'va
  * added or removed is announced.
  */
 export function TagField({
-  label, description, errorMessage, necessityIndicator, placeholder, size = 'regular',
-  value, defaultValue = [], onChange, name, validateTag, maxTags = Infinity,
+  label, description, errorMessage, necessityIndicator, descriptionDisplay = 'inline', placeholder, size = 'regular',
+  value, defaultValue = [], onChange, name, validateTag, maxTags = Infinity, strings,
   className, isRequired, isInvalid, isDisabled, isReadOnly, onBlur, ...rest
 }: TagFieldProps) {
+  const m = useMessages('tagField', strings);
+  const { locale } = useLocale();
+  const display = label != null ? descriptionDisplay : 'inline';
   const [inner, setInner] = useState(defaultValue);
   const [draft, setDraft] = useState('');
   const [problem, setProblem] = useState<ReactNode>(null);
@@ -63,9 +70,9 @@ export function TagField({
       const tag = raw.trim();
       if (!tag) continue;
       const wrong = next.some((other) => other.toLowerCase() === tag.toLowerCase())
-        ? `${tag} is already in the list.`
+        ? m.duplicate(tag)
         : next.length >= maxTags
-          ? `You can add up to ${maxTags}. Remove one to add another.`
+          ? m.full(maxTags, locale)
           : validateTag?.(tag);
       if (wrong) {
         refused.push(tag);
@@ -77,7 +84,7 @@ export function TagField({
     }
     if (added.length > 0) {
       change(next);
-      announce(`Added ${added.join(', ')}`);
+      announce(m.added(added));
     }
     setProblem(reason);
     setDraft(refused.join(', '));
@@ -88,7 +95,7 @@ export function TagField({
     const next = tags.filter((tag) => !gone.includes(tag));
     change(next);
     setProblem(null);
-    announce(`Removed ${gone.join(', ')}`);
+    announce(m.removed(gone));
     if (next.length === 0) input.current?.focus();
   };
 
@@ -125,12 +132,12 @@ export function TagField({
       className={rx('able-Field able-TagField', className)}
       data-size={size}
     >
-      {label != null && <FieldLabel id={labelId} necessity={necessityOf(necessityIndicator, isRequired)}>{label}</FieldLabel>}
-      <AriaGroup className="able-Field-control able-TagField-control" data-multiline="">
+      {label != null && <FieldLabelRow id={labelId} necessity={necessityOf(necessityIndicator, isRequired)} tip={display === 'tip' ? description : undefined}>{label}</FieldLabelRow>}
+      <FieldControl className="able-TagField-control" data-multiline="">
         {tags.length > 0 && (
           <TagGroup
             className="able-TagField-tags"
-            aria-label={typeof label === 'string' ? `${label}, added` : rest['aria-label'] ?? 'Added'}
+            aria-label={typeof label === 'string' ? m.list(label) : rest['aria-label'] ?? m.listUnlabelled}
             onRemove={canEdit ? (keys) => remove([...keys].map(String)) : undefined}
             disabledKeys={isDisabled ? tags : undefined}
           >
@@ -145,8 +152,8 @@ export function TagField({
           onPaste={onPaste}
           enterKeyHint="enter"
         />
-      </AriaGroup>
-      {description != null && <FieldDescription>{description}</FieldDescription>}
+      </FieldControl>
+      {description != null && <FieldHelp display={display}>{description}</FieldHelp>}
       <FieldError>{problem ?? errorMessage}</FieldError>
       {name && tags.map((tag) => <input key={tag} type="hidden" name={name} value={tag} disabled={isDisabled} />)}
       {live}

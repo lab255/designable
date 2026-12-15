@@ -89,9 +89,14 @@ describe('token contract', () => {
     const offenders = files
       .filter((file) => !file.endsWith(join('styles', 'base.css')))
       .flatMap((file) =>
-        [...readFileSync(file, 'utf8').matchAll(/corner-shape:\s*([^;}]+)/g)]
-          .filter(([, value]) => !['round', 'var(--able-control-corner-shape)'].includes(value!.trim()))
-          .map(([all]) => `${all} in ${relative(src, file)}`),
+        rules(file).flatMap(([selector, body]) =>
+          [...body.matchAll(/corner-shape:\s*([^;}]+)/g)]
+            .map(([, value]) => value!.trim())
+            .filter((value) => !['round', 'var(--able-control-corner-shape)'].includes(value))
+            // A layer that takes its parent's radius takes its corner too.
+            .filter((value) => !(value === 'inherit' && /border-radius:\s*inherit\s*(?:;|$)/.test(body)))
+            .map((value) => `corner-shape: ${value}: ${selector} in ${relative(src, file)}`),
+        ),
       );
     expect(offenders).toEqual([]);
   });

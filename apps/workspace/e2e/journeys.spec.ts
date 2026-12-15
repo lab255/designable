@@ -94,7 +94,9 @@ test('find and fix a failing order', async ({ page }) => {
   const postcode = page.getByRole('textbox', { name: /Postcode/ });
   await expect(postcode).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('This postcode is incomplete. Enter it in full, like BS1 4DJ.')).toBeVisible();
+  // The summary above the form says the same words, so look for the field's own message.
+  const postcodeField = page.locator('.able-Field').filter({ has: postcode });
+  await expect(postcodeField.getByText('This postcode is incomplete. Enter it in full, like BS1 4DJ.')).toBeVisible();
   await expect(postcode, 'a refused save returns to the field').toBeFocused();
   await scan(page, 'order form with an error');
   await page.keyboard.press('End');

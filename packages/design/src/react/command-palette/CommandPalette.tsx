@@ -1,8 +1,26 @@
 'use client';
-import { useEffect, useState, type ComponentPropsWithRef } from 'react';
-import { Autocomplete, Dialog, Modal, ModalOverlay } from 'react-aria-components';
+import {
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+  type ComponentPropsWithRef,
+} from 'react';
+import { useMessages } from '../messages/Messages';
+import type { Strings } from '../messages/catalogue';
+import {
+  useLocale,
+  Autocomplete,
+  AutocompleteStateContext,
+  Dialog,
+  Modal,
+  ModalOverlay,
+} from 'react-aria-components';
 import { Menu, MenuSection, MenuItem, MenuHeader } from '../menu/Menu';
 import { SearchField } from '../search-field/SearchField';
+import { Avatar } from '../avatar/Avatar';
+import { Badge } from '../badge/Badge';
 import { Button } from '../button/Button';
 import { useKitScope } from '../provider/DesignProvider';
 import { cx } from '../shared';
@@ -11,48 +29,123 @@ export interface Command {
   label: string;
   group: string;
   shortcut?: string;
+  /** Decorative icon or avatar beside the title. */
+  leading?: ReactNode;
+  /** Portrait with a decorative monogram fallback. */
+  avatar?: { initials: string; src?: string };
+  description?: string;
+  tags?: readonly string[];
+  /** A short, non-interactive snippet. Keep essential details in the description. */
+  preview?: ReactNode;
 }
 export interface CommandPaletteProps extends Omit<ComponentPropsWithRef<'div'>, 'onSelect'> {
+  strings?: Strings<'commandPalette'>;
+  /** Uncontrolled palettes show a Search button. Controlled palettes omit it unless requested.
+   * A custom trigger receives props to spread onto a system Button. */
+  trigger?:
+    | boolean
+    | null
+    | ((props: { onPress: () => void; 'aria-haspopup': 'dialog'; 'aria-keyshortcuts'?: string }) => ReactNode);
+  /** Off by default. True registers Command+K on Apple platforms and Control+K elsewhere. */
+  shortcut?: boolean | { key?: string; allowInEditable?: boolean };
   commands: readonly Command[];
+  /** Reserve a preview pane for results from an asynchronous source. */
+  showPreview?: boolean;
   recent?: readonly string[];
   search?: (query: string, signal: AbortSignal) => Promise<readonly Command[]>;
   onSelect: (command: Command) => void;
   isOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
-/** Mount once per app. Command or Control + K opens search. Arrows preview results and Enter opens the destination. */
+function Preview({ items, hovered, label }: { label: string; items: Command[]; hovered?: string }) {
+  // Autocomplete keeps DOM focus in the search field while its active descendant changes.
+  const focused = useContext(AutocompleteStateContext)?.focusedNodeId;
+  const [key, setKey] = useState<string>();
+  useLayoutEffect(() => {
+    setKey(focused ? document.getElementById(focused)?.dataset.command : undefined);
+  }, [focused]);
+  const item = items.find((c) => c.id === (hovered ?? key)) ?? items[0];
+  return (
+    <div className="able-CommandPalette-preview" tabIndex={0} role="group" aria-label={label}>
+      {item && (
+        <div key={item.id}>
+          <strong>{item.label}</strong>
+          {item.preview ?? item.description}
+        </div>
+      )}
+    </div>
+  );
+}
+/** Mount once per app. Opt into a shortcut or control opening from your own navigation. Arrows preview results and Enter opens the destination. */
 export function CommandPalette({
   commands,
   recent = [],
+  showPreview = commands.some((c) => c.preview != null),
   search,
   onSelect,
   isOpen,
   onOpenChange,
   className,
+  trigger = isOpen === undefined,
+  shortcut,
+  strings,
   ...rest
 }: CommandPaletteProps) {
+  const m = useMessages('commandPalette', strings);
+  const { locale } = useLocale();
+  const [apple, setApple] = useState<boolean>();
+
+  const key = shortcut ? (typeof shortcut === 'object' ? (shortcut.key ?? 'k') : 'k').toLowerCase() : '';
+  const allowInEditable = typeof shortcut === 'object' && shortcut.allowInEditable;
   const [local, setLocal] = useState(false);
   const open = isOpen ?? local;
+  const [hovered, setHovered] = useState<string>();
   const [input, setInput] = useState('');
   const [history, remember] = useState(recent);
   const [results, setResults] = useState<{ query: string; items: readonly Command[]; failed?: boolean }>();
   const q = input.trim();
   function change(next: boolean) {
-    setLocal(next);
+    if (isOpen === undefined) setLocal(next);
     onOpenChange?.(next);
   }
-  useEffect(() => {
-    function key(e: KeyboardEvent) {
-      if (!e.defaultPrevented && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        change(!open);
-      }
+  useLayoutEffect(() => {
+    if (!key) return;
+    const isApple = /Mac|iPhone|iPad|iPod/.test(navigator.platform);
+    setApple(isApple);
+    function handleShortcut(e: KeyboardEvent) {
+      if (
+        e.defaultPrevented ||
+        e.repeat ||
+        e.isComposing ||
+        e.shiftKey ||
+        e.altKey ||
+        (isApple ? !e.metaKey || e.ctrlKey : !e.ctrlKey || e.metaKey) ||
+        e.key.toLowerCase() !== key
+      )
+        return;
+      if (
+        !allowInEditable &&
+        e
+          .composedPath()
+          .some(
+            (node) =>
+              node instanceof HTMLElement &&
+              (node.isContentEditable ||
+                node.matches(
+                  'input,textarea,select,[role="textbox"],[role="searchbox"],[role="combobox"],[role="spinbutton"]',
+                )),
+          )
+      )
+        return;
+      e.preventDefault();
+      change(!open);
     }
-    document.addEventListener('keydown', key);
-    return () => document.removeEventListener('keydown', key);
-  });
+    document.addEventListener('keydown', handleShortcut);
+    return () => document.removeEventListener('keydown', handleShortcut);
+  }, [key, allowInEditable, open, onOpenChange, isOpen]);
   useEffect(() => {
     if (!open) {
+      setHovered(undefined);
       setInput('');
       setResults(undefined);
       return;
@@ -76,20 +169,43 @@ export function CommandPalette({
       ? pending
         ? []
         : (results?.items ?? [])
-      : commands.filter((c) => c.label.toLowerCase().includes(q.toLowerCase()));
+      : commands.filter((c) =>
+          [c.label, c.description, ...(c.tags ?? [])].join(' ').toLowerCase().includes(q.toLowerCase()),
+        );
   const groups = new Map<string, Command[]>();
   const latest = history.flatMap((id) => items.filter((c) => c.id === id));
-  if (!q && latest.length) groups.set('Recent', latest);
+  if (!q && latest.length) groups.set(m.recent, latest);
   for (const c of items) {
     if (!q && latest.includes(c)) continue;
     if (!groups.has(c.group)) groups.set(c.group, []);
     groups.get(c.group)!.push(c);
   }
+  const triggerProps = {
+    'aria-keyshortcuts': key && apple !== undefined ? (apple ? 'Meta+' : 'Control+') + key : undefined,
+    'aria-haspopup': 'dialog' as const,
+    onPress: () => change(true),
+  };
   return (
-    <div {...rest} className={cx('able-CommandPalette', className)}>
-      <Button aria-keyshortcuts="Meta+k Control+k" aria-haspopup="dialog" onPress={() => change(true)}>
-        Search <kbd aria-hidden="true">⌘ K</kbd>
-      </Button>
+    <>
+      {trigger && (
+        <div {...rest} className={cx('able-CommandPalette', className)}>
+          {typeof trigger === 'function' ? (
+            trigger(triggerProps)
+          ) : (
+            <Button
+              {...triggerProps}
+              render={(props) => <button {...props} aria-keyshortcuts={triggerProps['aria-keyshortcuts']} />}
+            >
+              {m.search}
+              {key && apple !== undefined && (
+                <kbd aria-hidden="true">
+                  {apple ? '⌘' : m.control} {key.toUpperCase()}
+                </kbd>
+              )}
+            </Button>
+          )}
+        </div>
+      )}
       <ModalOverlay
         {...useKitScope()}
         className="able-ModalOverlay"
@@ -97,48 +213,102 @@ export function CommandPalette({
         isOpen={open}
         onOpenChange={change}
       >
-        <Modal className="able-Modal">
-          <Dialog aria-label="Command palette" className="able-CommandPalette-dialog">
+        <Modal className="able-Modal able-CommandPalette-modal" data-preview={showPreview || undefined}>
+          <Dialog aria-label={m.title} className="able-CommandPalette-dialog">
             <Autocomplete inputValue={input} onInputChange={setInput}>
-              <SearchField autoFocus aria-label="Search commands" placeholder="Find a page or action" />
+              <div onKeyDownCapture={() => setHovered(undefined)}>
+                <SearchField
+                  autoFocus
+                  aria-label={m.input}
+                  placeholder={m.placeholder}
+                  clearLabel={m.clearSearch}
+                />
+              </div>
               <div role="status">
                 {pending
-                  ? 'Searching…'
+                  ? m.searching
                   : q && results?.failed
-                    ? 'Search failed. Try again.'
+                    ? m.failed
                     : items.length
-                      ? items.length + (items.length === 1 ? ' result' : ' results')
-                      : 'No results. Try a different name.'}
+                      ? m.resultCount(items.length, locale)
+                      : m.empty}
               </div>
-              <Menu
-                aria-label="Commands"
-                onAction={(id) => {
-                  const c = items.find((c) => c.id === id);
-                  if (c) {
-                    remember([c.id, ...history.filter((i) => i !== id)].slice(0, 5));
-                    change(false);
-                    onSelect(c);
-                  }
-                }}
-              >
-                {Array.from(groups, ([name, entries]) => (
-                  <MenuSection key={name}>
-                    <MenuHeader>{name}</MenuHeader>
-                    {entries.map((c) => (
-                      <MenuItem key={c.id} id={c.id} shortcut={c.shortcut}>
-                        {c.label}
-                      </MenuItem>
+              <div className="able-CommandPalette-results">
+                <div className="able-CommandPalette-scroll" tabIndex={0} role="region" aria-label={m.results}>
+                  <Menu
+                    aria-label={m.commands}
+                    onAction={(id) => {
+                      const c = items.find((c) => c.id === id);
+                      if (c) {
+                        remember([c.id, ...history.filter((i) => i !== id)].slice(0, 5));
+                        change(false);
+                        onSelect(c);
+                      }
+                    }}
+                  >
+                    {Array.from(groups, ([name, entries]) => (
+                      <MenuSection key={name}>
+                        <MenuHeader>{name}</MenuHeader>
+                        {entries.map((c) => (
+                          <MenuItem
+                            key={c.id}
+                            id={c.id}
+                            data-command={c.id}
+                            onHoverStart={() => setHovered(c.id)}
+                            onHoverEnd={() => setHovered(undefined)}
+                            shortcut={c.shortcut}
+                            textValue={c.label}
+                            iconStart={
+                              c.avatar ? (
+                                <Avatar
+                                  name={c.label}
+                                  src={c.avatar.src}
+                                  decorative
+                                  size="small"
+                                  initials=""
+                                  data-monogram={c.avatar.initials}
+                                />
+                              ) : (
+                                c.leading && (
+                                  <span className="able-CommandPalette-leading" aria-hidden>
+                                    {c.leading}
+                                  </span>
+                                )
+                              )
+                            }
+                          >
+                            <span className="able-CommandPalette-caption">
+                              <span>
+                                {c.label}
+                                {c.description && (
+                                  <span className="able-MenuItem-description">{c.description}</span>
+                                )}
+                              </span>
+                              {c.tags?.length ? (
+                                <span className="able-CommandPalette-tags">
+                                  {c.tags.map((tag) => (
+                                    <Badge key={tag}>{tag}</Badge>
+                                  ))}
+                                </span>
+                              ) : null}
+                            </span>
+                          </MenuItem>
+                        ))}
+                      </MenuSection>
                     ))}
-                  </MenuSection>
-                ))}
-              </Menu>
+                  </Menu>
+                </div>
+                {showPreview && (
+                  <Preview label={m.preview} hovered={hovered} items={Array.from(groups.values()).flat()} />
+                )}
+              </div>
             </Autocomplete>
             <Button slot="close" variant="ghost">
-              Close
+              {m.close}
             </Button>
           </Dialog>
         </Modal>
       </ModalOverlay>
-    </div>
+    </>
   );
 }

@@ -56,6 +56,20 @@ test('overlay content may appear, but scroll lock cannot move the page behind it
   assert.equal(classify(rest, after, 'click', '/frame/trigger')[0].kind, 'inline');
 });
 
+test('opening a portal cannot add or remove a line even if every existing box stays put', () => {
+  const open = { ...rest, '/portal': { ...box(4, 0), overlay: true } };
+  for (const action of ['hover', 'focus', 'click', 'type']) {
+    for (const dy of [-18, 18]) {
+      assert.deepEqual(classify(rest, open, action, '/frame/trigger', [920, 920 + dy]), [
+        { kind: 'overlay', path: '/document', element: 'html', delta: [0, 0, 0, dy] },
+      ]);
+    }
+  }
+  assert.deepEqual(classify(rest, open, 'click', '/frame/trigger', [920, 920]), []);
+  // A disclosure can grow the page while a pre-existing toast stays on screen.
+  assert.deepEqual(classify(open, open, 'click', '/frame/trigger', [920, 960]), []);
+});
+
 test('load and hover catch vertical movement even after the trigger', () => {
   const patch = { '/frame/body': { y: 100 } };
   assert.deepEqual(changes('hover', patch), ['sibling']);
@@ -95,4 +109,90 @@ test('closing a toast keeps the stack bottom fixed', () => {
   assert.deepEqual(classify(before, after, 'click', trigger), []);
   after[region].y++;
   assert.equal(classify(before, after, 'click', trigger)[0].kind, 'before');
+});
+
+test('select all and clear selection keep the grid body fixed even when the trigger disappears', () => {
+  for (const key of ['checkbox', 'clear']) {
+    const before = { ...rest, [key]: { ...box(2, 40), gridSelection: true } };
+    const after = { ...rest, '/frame/body': box(3, 81) };
+    assert.deepEqual(classify(before, after, 'click', key).map(v => v.kind), ['sibling']);
+    assert.deepEqual(classify(before, rest, 'click', key), []);
+  }
+});
+
+test('selection keeps virtual list position and extent stable', () => {
+  const spacer = '/able-List[0]/presentation[0]';
+  const before = { trigger: { ...box(0, 0), gridSelection: true }, [spacer]: box(1, 40) };
+  const after = { [spacer]: { ...box(1, 40), h: 80 } };
+  assert.equal(classify(before, after, 'click', 'trigger')[0].kind, 'sibling');
+  after[spacer] = box(1, 41);
+  assert.equal(classify(before, after, 'click', 'trigger')[0].kind, 'sibling');
+});
+
+test('a multi-value field grows only by the lines its pills gained', () => {
+  const field = '/able-Field[0]/able-Field-control[1]';
+  const before = {
+    '/able-Field[0]': { ...box(0, 0), h: 60 },
+    '/able-Field[0]/label': { ...box(1, 0), h: 20 },
+    [field]: { ...box(2, 20), pills: { count: 1, extent: 28, line: 28 } },
+    [field + '/able-TagGroup[0]/able-Tag[0]']: box(3, 24),
+    [field + '/able-TagField-input[1]']: { ...box(4, 24), tagInput: true },
+    [field + '/able-Field-button[2]']: box(5, 24),
+    '/next': box(6, 80),
+    '/list': { ...box(7, 66), layer: '/list' },
+    '/list/option[0]': { ...box(8, 70), layer: '/list' },
+  };
+  const option = '/list/option[0]';
+  const kinds = (after, target = option) => classify(before, after, 'click', target).map((v) => v.kind);
+  const grown = (count, lines, by) => {
+    const after = structuredClone(before);
+    after[field].pills = { count, extent: count && lines * 28 + (lines - 1) * 4, line: count && 28 };
+    after[field].h += by;
+    after['/able-Field[0]'].h += by;
+    for (const path of ['/next', '/list', option]) after[path].y += by;
+    after[field + '/able-TagField-input[1]'].x += 60;
+    return after;
+  };
+  // Another pill on the same line changes nothing around it; one that wraps adds exactly a line.
+  assert.deepEqual(kinds(grown(2, 1, 0)), []);
+  assert.deepEqual(kinds(grown(2, 2, 32)), []);
+  // Taller without a new line of pills, or by the wrong amount, is a shift.
+  assert.ok(kinds(grown(2, 1, 32)).includes('wrap'));
+  assert.ok(kinds(grown(2, 2, 40)).includes('wrap'));
+  // So is a new line that takes the pills but not the height.
+  assert.ok(kinds(grown(2, 2, 0)).includes('wrap'));
+  // A name too long for one line makes its own line of pills taller, and the field by as much.
+  const long = grown(2, 2, 50);
+  long[field].pills.extent = 28 + 4 + 46;
+  assert.deepEqual(kinds(long), []);
+  // Pressing the remove button inside the field is held to the same rule.
+  assert.ok(kinds(grown(0, 1, -4), field + '/able-TagGroup[0]/able-Tag[0]').includes('wrap'));
+  // The line grows down: nothing above moves, nothing changes width, and the chevron stays put.
+  for (const [path, axis] of [['/able-Field[0]/label', 'y'], [field, 'w'], [field, 'x'], [field + '/able-Field-button[2]', 'y']]) {
+    const after = grown(2, 2, 32);
+    after[path][axis] += 3;
+    assert.ok(kinds(after).length > 0, path + ' ' + axis);
+  }
+  // The list keeps its distance from the field.
+  const late = grown(2, 2, 32);
+  late['/list'].y -= 32;
+  late[option].y -= 32;
+  late['/list'].h += 4;
+  late[option].y += 4;
+  assert.ok(kinds(late).length > 0);
+});
+
+test('choosing from a searched list may bring its other options back, but not move the list', () => {
+  const list = '/popover/able-ListBox[0]';
+  const item = (key, order, y) => ({ [list + '/able-ListBoxItem[' + key + ']']: { ...box(order, y), name: 'able-ListBoxItem' } });
+  const field = (count) => ({ '/field': { ...box(0, 0), pills: { count, extent: count && 28, line: count && 28 } } });
+  const target = list + '/able-ListBoxItem[b]';
+  const before = { ...field(1), '/popover': box(1, 50), [list]: { ...box(2, 50), name: 'able-ListBox' }, ...item('b', 3, 50) };
+  const after = { ...field(2), '/popover': box(1, 50), [list]: { ...box(2, 50), name: 'able-ListBox', h: 80 }, ...item('a', 3, 50), ...item('b', 4, 90) };
+  assert.deepEqual(classify(before, after, 'click', target), []);
+  after['/popover'].y += 4;
+  assert.ok(classify(before, after, 'click', target).length > 0);
+  // With the same options before and after, none of them may move.
+  const same = { ...before, ...field(2), ...item('b', 3, 54) };
+  assert.deepEqual(classify(before, same, 'click', target).map((v) => v.kind), ['target']);
 });

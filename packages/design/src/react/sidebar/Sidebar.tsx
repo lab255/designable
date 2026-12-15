@@ -2,14 +2,19 @@
 
 import { createContext, useContext, type ComponentPropsWithRef } from 'react';
 import { Link as AriaLink } from 'react-aria-components';
+import type { Strings } from '../messages/catalogue';
+import { useMessages } from '../messages/Messages';
 import { cx, rx } from '../shared';
 
 export const SidebarDismiss = createContext<(() => void) | undefined>(undefined);
-export type SidebarProps = ComponentPropsWithRef<'nav'>;
+export interface SidebarProps extends ComponentPropsWithRef<'nav'> {
+  strings?: Strings<'sidebar'>;
+}
 
 /** A navigation landmark for a section of the app. Label separate sidebars distinctly. */
-export function Sidebar({ className, ...rest }: SidebarProps) {
-  return <nav aria-label="Navigation" {...rest} className={cx('able-Sidebar', className)} />;
+export function Sidebar({ className, strings, ...rest }: SidebarProps) {
+  const m = useMessages('sidebar', strings);
+  return <nav aria-label={m.label} {...rest} className={cx('able-Sidebar', className)} />;
 }
 
 export interface SidebarItemProps extends ComponentPropsWithRef<typeof AriaLink> {

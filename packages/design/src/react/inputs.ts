@@ -6,12 +6,22 @@ export type { DateValue, TimeValue } from 'react-aria-components';
 
 export { Calendar, RangeCalendar } from './calendar/Calendar';
 export type { CalendarProps, RangeCalendarProps } from './calendar/Calendar';
+export { CalendarGrid, CalendarHeader, CalendarPanel, MonthGrid, YearGrid } from './calendar/parts';
+export type { CalendarGridProps, CalendarHeaderProps } from './calendar/parts';
 
 export { DateField, TimeField } from './date-field/DateField';
 export type { DateFieldProps, TimeFieldProps } from './date-field/DateField';
 
 export { DatePicker, DateRangePicker, rangePresets } from './date-picker/DatePicker';
-export type { DatePickerProps, DatePreset, DateRangePickerProps, DateRangeValue } from './date-picker/DatePicker';
+export type { DatePickerProps, DatePreset, DateRangePickerProps } from './date-picker/DatePicker';
+export { DateRangeFilter } from './date-picker/DateRangeFilter';
+export type { DateRangeFilterProps } from './date-picker/DateRangeFilter';
+export { PresetList } from './date-picker/PresetList';
+export type { PresetListItem, PresetListProps } from './date-picker/PresetList';
+export { parseDateText } from './date-picker/parseDate';
+export type { ParsedDate, ParseDateOptions } from './date-picker/parseDate';
+export { describeRange, formatRange, isRelativeRange, parseRange, resolveRange, stringifyRange } from './date-picker/range';
+export type { AbsoluteRange, DateRangeValue, DateSelection, PeriodRange, RangeUnit, RelativeRange, ResolveRangeOptions, RollingRange } from './date-picker/range';
 
 export { TextArea } from './text-area/TextArea';
 export type { TextAreaProps } from './text-area/TextArea';

@@ -37,3 +37,36 @@ test('a play exception fails even when storyFinished reports success',()=>{
   const bad={...rows[4],error:'expected a focused dialog'};
   assert.deepEqual(gate([...rows,bad]),[1,[{key:bad.key,issue:'story',n:1,previous:0}]]);
 });
+
+test('incomplete contrast stays visible separately from violations',()=>{
+  const contrastReview=[{id:'color-contrast',nodes:[{target:['.label'],reasons:['Pseudo-element']}] }];
+  assert.deepEqual(gate([...rows,{...rows[0],contrastReview}]),[0,[]]);
+  assert.deepEqual(JSON.parse(readFileSync(join(root,'contrast-review.json'))),[
+    {key:rows[0].key,rules:contrastReview}
+  ]);
+  assert.match(readFileSync(join(root,'summary.txt'),'utf8'),/1 cases, 1 nodes/);
+});
+
+test('a readable label can identify a control with a decorative edge only at ordinary contrast',()=>{
+  const b={id:'action',border:1.7,inset:null,fill:1,label:'text',ink:4.5,essential:false};
+  const testEdges=(boundaries,highEdges=[])=>gate([...rows,{...rows[0],boundaries,highEdges}]);
+  assert.deepEqual(testEdges([b,{...b,label:'icon',ink:3}]),[0,[]]);
+  assert.equal(JSON.parse(readFileSync(join(root,'review.json')))[0].review.length,2);
+  const field={...b,essential:true,readonlyInk:4.5};
+  const checked={...b,essential:true,checkInk:3};
+  const day={...b,essential:true,range:{end:false,marked:true,ink:4.5,distinct:true,both:false}};
+  assert.deepEqual(testEdges([field,checked,day,{...day,range:{end:true,marked:true,contrast:3}}]),[0,[]]);
+  assert.equal(JSON.parse(readFileSync(join(root,'review.json')))[0].review.length,3);
+  for(const bad of [{...field,readonlyInk:4.499},{...checked,checkInk:2.99},
+    {...day,range:{...day.range,distinct:false}},{...day,range:{...day.range,marked:false}},
+    {...day,range:{end:true,marked:true,contrast:2.999}}]) assert.equal(testEdges([bad])[0],1);
+  assert.equal(testEdges([],[field,checked])[0],1);
+  assert.equal(testEdges([],[{...b,high:true,requiresEdge:true,border:null}])[0],1);
+  assert.deepEqual(testEdges([],[{...b,high:true,ghostRest:true}]),[0,[]]);
+  const [status,issues]=testEdges([
+    {...b,ink:4.499},{...b,label:'icon',ink:2.999},{...b,essential:true},
+    {...b,high:true},{...b,label:undefined},{...b,border:3}
+  ],[b]);
+  assert.equal(status,1);
+  assert.deepEqual(issues.map(i=>[i.issue,i.n]),[['edge action',3],['essential/edge action',1],['high/edge action',2]]);
+});

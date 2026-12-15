@@ -3,6 +3,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within, waitFor } from 'storybook/test';
 import { Button } from '../button/Button';
+import { TextField } from '../field/TextField';
 import { AlertDialog, DialogTrigger } from '../overlays';
 
 export default { title: 'Components/AlertDialog', component: AlertDialog } satisfies Meta<typeof AlertDialog>;
@@ -54,5 +55,35 @@ export const Open: Story = {
     if (globals.kits === 'all') return;
     await userEvent.tab();
     await userEvent.keyboard('{Enter}');
+  },
+};
+
+/** A destructive request can fail. Cancel wins even when a field requests focus. */
+export const FailedDelete: Story = {
+  render: () => (
+    <DialogTrigger>
+      <Button tone="danger">Delete project</Button>
+      <AlertDialog title="Delete North Pier?" description="This removes the project and its drawings for everyone."
+        strings={{ failed: 'Project locked. Ask the owner to unlock it.' }}
+        actions={[
+          { role: 'cancel', label: 'Cancel' },
+          { role: 'destructive', label: 'Delete', onPress: async () => false },
+        ]}>
+        <TextField label="Reason for deletion" defaultValue="Duplicate project" autoFocus />
+      </AlertDialog>
+    </DialogTrigger>
+  ),
+  parameters: { layout: 'fullscreen' },
+  decorators: [Story => <div style={{ display: 'grid', placeItems: 'center', minBlockSize: '100dvh' }}><Story /></div>],
+  play: async ({ globals }) => {
+    if (globals.kits === 'all') return;
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+    const dialog = await within(document.body).findByRole('alertdialog', { name: 'Delete North Pier?' });
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus());
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+    await expect(await within(dialog).findByRole('alert')).toHaveTextContent('Project locked.');
+    await expect(within(dialog).getByRole('button', { name: 'Delete' })).toHaveFocus();
   },
 };

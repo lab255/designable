@@ -27,6 +27,10 @@
   .able-Prose > :is(h3, h4, h5, h6, .able-ProseHeading:not([data-level='2'])):not(:first-child) { margin-block-start: var(--able-space-xxl); }
   .able-Prose > :is(h2, h3, h4, h5, h6, .able-ProseHeading) + * { margin-block-start: var(--able-space-md); }
 
+  /* A long compound breaks where its language allows, with a hyphen. Shorter words, and browsers that cannot tell them apart, are left whole. */
+  @supports (hyphenate-limit-chars: 14) {
+    .able-ProseHeading, .able-Prose :where(h2, h3, h4):where(:not([class*='able-'])) { hyphens: auto; hyphenate-limit-chars: 14 5 5; }
+  }
   .able-ProseHeading { display: flex; align-items: flex-start; gap: var(--able-space-sm); }
   .able-ProseHeading > :first-child { min-inline-size: 0; }
   .able-ProseHeading-link {
@@ -68,6 +72,7 @@
   /* Lists */
   .able-Prose :where(ul, ol):where(:not([class*='able-'])) { padding-inline-start: var(--able-space-xl); }
   .able-Prose :where(ul):where(:not([class*='able-'])) { list-style-type: disc; }
+  .able-Prose :where(ol):where(:not([class*='able-'])) { list-style-type: decimal; }
   @container style(--able-structure: 1) {
     .able-Prose :where(ul):where(:not([class*='able-'])) { list-style-type: square; }
   }
@@ -174,6 +179,7 @@
 
   /* Footnotes */
   .able-FootnoteRef {
+    vertical-align: super;
     font-size: 0.75em;
     line-height: 0;
     font-variant-numeric: tabular-nums;
@@ -212,8 +218,10 @@
   }
   .able-Footnotes > .able-Footnotes-list { list-style: decimal; padding-inline-start: var(--able-space-xl); }
   .able-Footnotes .able-Footnote { padding-inline-start: var(--able-space-xs); text-wrap: pretty; }
-  .able-Footnote + .able-Footnote { margin-block-start: var(--able-space-sm); }
+  /* One-line notes stand a target apart, so the arrows that end them never share a place to press. */
+  .able-Footnote + .able-Footnote { margin-block-start: max(var(--able-space-sm), var(--able-hit-target) - var(--able-text-callout-line)); }
   .able-Footnote-back {
+    position: relative;
     display: inline-grid;
     place-items: center;
     min-inline-size: 24px;
@@ -223,6 +231,17 @@
     color: var(--able-color-link);
     vertical-align: middle;
   }
+  /* The kit's whole target, around the arrow and outside the line: the writing does not make room for it. */
+  .able-Footnote-back::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: max(100%, var(--able-hit-target));
+    block-size: max(100%, var(--able-hit-target));
+    translate: -50% -50%;
+  }
+  /* The arrow's target can reach back over the end of the note: a link there stays on top. */
+  .able-Footnote a:not(.able-Footnote-back) { position: relative; z-index: 1; }
   /* Where you landed, for a moment's reading: the note or the mark just linked to. */
   .able-Footnote:target { color: var(--able-color-label); }
 

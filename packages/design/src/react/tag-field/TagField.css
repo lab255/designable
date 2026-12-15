@@ -1,18 +1,33 @@
 @layer able.components {
   .able-Field-control.able-TagField-control {
-    /* The tags keep an even margin to the field's edge, whatever the kit's heights. */
-    --able-_inset: max(3px, calc((var(--able-_height) - var(--able-_tag)) / 2 - var(--able-stroke-regular)));
-    --able-_tag: max(var(--able-control-height-small), var(--able-hit-target));
+    /*
+     * One line of tags fits the height every field has, so the first tag, and any
+     * that fits beside it, changes nothing around it. The margin to the edge is
+     * even, and the field grows by a whole line only when the tags wrap.
+     */
+    --able-_line: var(--able-_height);
+    --able-_text: var(--able-text-body-line);
+    --able-_tag: max(
+      var(--able-_text) + var(--able-stroke-regular) * 2,
+      min(max(var(--able-control-height-small), var(--able-hit-target)), var(--able-_line) - (3px + var(--able-stroke-regular)) * 2)
+    );
+    --able-_inset: calc((var(--able-_line) - var(--able-_tag)) / 2 - var(--able-stroke-regular));
+    /* The least room to type in. The last tag keeps it beside itself, so the text never wraps to a line of its own. */
+    --able-_room: clamp(2.5rem, 25%, 8rem);
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--able-space-xs);
+    /* Lines are at least one target apart, so a pill's target never reaches into the next line's. */
+    --able-_gap: max(var(--able-space-xs), var(--able-hit-target) - var(--able-_tag));
+    gap: var(--able-_gap) var(--able-space-xs);
     padding: var(--able-_inset);
     /* Never rounder than one line of it: a deeper curve would cut across the first tag when tags wrap. */
     border-radius: min(var(--able-radius-control), var(--able-radius-large), calc(var(--able-_height) / 2));
   }
+  .able-Field[data-size='small'] > .able-TagField-control { --able-_text: var(--able-text-footnote-line); }
   .able-TagField-tags, .able-TagField-tags .able-TagGroup-list { display: contents; }
   .able-TagField-control .able-Tag {
-    max-inline-size: 100%;
+    /* However long, it leaves the room to type beside it: a tag alone on a line must not push the text off it. */
+    max-inline-size: calc(100% - var(--able-_room) - var(--able-space-xs));
     block-size: auto;
     min-block-size: var(--able-_tag);
     background-color: var(--able-color-fill-hover);
@@ -25,12 +40,31 @@
   /* A long entry wraps inside its tag; cutting an address short would hide the part that differs. */
   .able-TagField-text { min-inline-size: 0; overflow-wrap: anywhere; white-space: normal; text-align: start; }
   .able-TagField-control .able-Field-input {
-    flex: 1 1 8rem;
+    flex: 1 1 var(--able-_room);
+    align-self: auto;
+    margin: calc(min(0px, var(--able-_tag) - var(--able-hit-target)) / 2) 0;
+    padding-block: 0;
+    border: 0;
     inline-size: auto;
-    min-block-size: var(--able-_tag);
+    min-block-size: max(var(--able-_tag), var(--able-hit-target));
     padding-inline: calc(var(--able-control-padding-x) - var(--able-_inset));
   }
-  .able-TagField-tags + .able-Field-input { padding-inline-start: var(--able-space-xs); }
+  /* A tag is drawn to fit the line; it and its remove button are pressed at the kit's full target. */
+  .able-TagField-control :is(.able-Tag, .able-Tag-remove) { position: relative; }
+  /* The name gives way before its button does. */
+  .able-TagField-control .able-Tag-remove { flex: none; align-self: stretch; min-block-size: 0; }
+  .able-TagField-control :is(.able-Tag, .able-Tag-remove)::before {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    block-size: max(100%, var(--able-hit-target));
+    translate: 0 -50%;
+  }
+  .able-TagField-tags:not(:has(+ .able-Field-input:is(:disabled, :read-only))) .able-Tag:last-child {
+    flex-shrink: 0;
+    margin-inline-end: calc(var(--able-_room) + var(--able-space-xs));
+  }
+  .able-TagField-tags + .able-Field-input { margin-inline-start: calc((var(--able-_room) + var(--able-space-xs)) * -1); padding-inline-start: var(--able-space-xs); }
   /* Nothing can be added, so no empty line is kept for it. */
   .able-TagField-tags + .able-Field-input:is(:disabled, :read-only) { display: none; }
   /* A tag or its remove button shows its own ring. */

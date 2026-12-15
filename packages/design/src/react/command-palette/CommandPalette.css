@@ -3,18 +3,100 @@
     margin-inline-start: var(--able-space-xs);
     font: var(--able-text-footnote);
   }
+  .able-Modal.able-CommandPalette-modal {
+    container-type: inline-size;
+    inline-size: min(100%, 34rem);
+    scrollbar-gutter: stable;
+  }
+  .able-Modal.able-CommandPalette-modal[data-preview] {
+    inline-size: min(100%, 56rem);
+  }
+  .able-CommandPalette-results {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    block-size: clamp(8rem, 48dvh, 26rem);
+    min-inline-size: 0;
+  }
+  .able-CommandPalette-preview {
+    display: none;
+  }
+  @container (width >= 44rem) {
+    [data-preview] .able-CommandPalette-results {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+    .able-CommandPalette-preview {
+      display: block;
+      border-inline-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+      padding: var(--able-space-lg);
+      overflow: auto;
+      scrollbar-gutter: stable;
+      overflow-wrap: anywhere;
+      background: var(--able-color-group-background);
+    }
+    .able-CommandPalette-preview > div {
+      display: grid;
+      gap: var(--able-space-md);
+      font: var(--able-text-callout);
+    }
+    .able-CommandPalette-preview strong {
+      font: var(--able-text-headline);
+    }
+  }
+  .able-CommandPalette-dialog [data-monogram]::before {
+    content: attr(data-monogram);
+  }
+  .able-CommandPalette-leading {
+    display: grid;
+    place-items: center;
+    min-inline-size: var(--able-control-height-small);
+  }
+  .able-CommandPalette-caption,
+  .able-CommandPalette-tags {
+    display: flex;
+    gap: var(--able-space-xs);
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .able-CommandPalette-caption {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .able-CommandPalette-dialog .able-MenuItem-label {
+    min-inline-size: 0;
+    gap: var(--able-space-xs);
+  }
+  .able-CommandPalette-dialog .able-MenuItem-label > span {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .able-CommandPalette-tags .able-Badge {
+    white-space: normal;
+  }
+  .able-CommandPalette-dialog .able-MenuItem-shortcut {
+    margin-inline-start: 0;
+  }
   .able-CommandPalette-dialog {
     padding: var(--able-space-md);
     display: grid;
     gap: var(--able-space-sm);
     grid-template-columns: minmax(0, 1fr);
   }
+  .able-CommandPalette-dialog :is(.able-CommandPalette-scroll, .able-CommandPalette-preview):focus-visible {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(-1 * var(--able-focus-width));
+  }
   .able-CommandPalette-dialog .able-Menu {
     min-inline-size: 0;
-    max-block-size: 48dvh;
+  }
+  .able-CommandPalette-scroll {
+    min-inline-size: 0;
+    block-size: 100%;
+    scrollbar-gutter: stable;
     overflow: auto;
   }
   .able-CommandPalette-dialog [role='status'] {
+    min-block-size: 2lh;
     font: var(--able-text-footnote);
     color: var(--able-color-secondary-label);
   }

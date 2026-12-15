@@ -71,8 +71,8 @@ export const MobileMenuByKeyboard: Story = {
     await userEvent.tab();
     await expect(links[0]).toHaveFocus();
 
-    // The actions came with it.
-    await expect(menu.getByRole('link', { name: 'Start building' })).toBeVisible();
+    // The actions came with it, once the sheet has faded in.
+    await waitFor(() => expect(menu.getByRole('link', { name: 'Start building' })).toBeVisible());
 
     // Focus is held inside: Shift+Tab from the first control wraps to the last.
     await userEvent.tab({ shift: true });

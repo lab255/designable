@@ -67,3 +67,30 @@ export const Default: Story = {
     await expect(canvas.getByRole('table', { name: 'Retention by kind' })).toBeVisible();
   },
 };
+
+/** Short notes one under the other: each arrow has the kit's whole target, and none reaches into the next. */
+export const ShortFootnotes: Story = {
+  render: () => (
+    <Prose>
+      <p>A plan is refused<FootnoteRef id="short-1" number={1} /> before anything turns<FootnoteRef id="short-2" number={2} /> and the reason is kept.<FootnoteRef id="short-3" number={3} /></p>
+      <Footnotes>
+        <Footnote id="short-1">Never clipped.</Footnote>
+        <Footnote id="short-2">Not even creep.</Footnote>
+        <Footnote id="short-3">For thirteen months.</Footnote>
+      </Footnotes>
+    </Prose>
+  ),
+  play: async ({ canvasElement }) => {
+    const arrows = [...canvasElement.querySelectorAll<HTMLElement>('.able-Footnote-back')].map((arrow) => {
+      const box = arrow.getBoundingClientRect();
+      const style = getComputedStyle(arrow);
+      const size = parseFloat(getComputedStyle(arrow, '::before').blockSize);
+      return { list: arrow.closest('ol'), middle: box.top + box.height / 2, size, wanted: parseFloat(style.getPropertyValue('--able-hit-target')) };
+    });
+    for (const [at, arrow] of arrows.entries()) {
+      await expect(arrow.size).toBeGreaterThanOrEqual(arrow.wanted);
+      const before = arrows[at - 1];
+      if (before && before.list === arrow.list) await expect(arrow.middle - before.middle).toBeGreaterThanOrEqual(arrow.size - 0.5);
+    }
+  },
+};

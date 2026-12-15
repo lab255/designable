@@ -96,9 +96,7 @@
   .able-Chart-ring text {
     font: var(--able-text-caption);
     fill: var(--able-color-label);
-    stroke: var(--able-color-group-background);
-    paint-order: stroke;
-    stroke-width: 0.3em;
+    font-weight: var(--able-control-weight);
   }
   .able-Chart[data-kind='donut'] .able-Chart-point {
     justify-content: start;
@@ -119,6 +117,76 @@
   }
   .able-Chart th:first-child {
     text-align: start;
+  }
+  .able-Chart-tip.able-Tooltip {
+    display: grid;
+    gap: var(--able-space-xs);
+    padding: var(--able-space-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .able-Chart-key {
+    padding-inline: var(--able-space-xs);
+  }
+  .able-Chart-reading {
+    display: grid;
+    align-items: center;
+    grid-template-columns: auto 1fr auto;
+    gap: var(--able-space-sm);
+    padding: var(--able-space-xxs) var(--able-space-xs);
+  }
+  .able-Chart-reading[data-current] {
+    font-weight: bold;
+    outline: var(--able-stroke-hairline) solid currentColor;
+    border-radius: var(--able-radius-small);
+  }
+  .able-Chart-chip {
+    display: grid;
+    place-items: center;
+    background: var(--able-color-group-background);
+    inline-size: 1.4em;
+    block-size: 1.4em;
+  }
+  .able-ChartGrid {
+    inline-size: 100%;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .able-ChartGrid-key {
+    padding-block: var(--able-space-sm);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--able-space-sm);
+    border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
+    font: var(--able-text-callout);
+  }
+  .able-ChartGrid[data-align='sticky'] .able-ChartGrid-key {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: var(--able-color-group-background);
+    padding-inline: var(--able-space-sm);
+  }
+  .able-ChartGrid-panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    gap: var(--able-space-lg);
+    margin-block-start: var(--able-space-lg);
+  }
+  .able-ChartGrid-panels .able-Chart {
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    align-items: start;
+    scroll-margin-block-start: var(--able-space-5xl);
+  }
+  .able-ChartGrid-panels .able-Chart-scroll {
+    scroll-margin-block-start: var(--able-space-5xl);
+  }
+  .able-ChartGrid-panels figcaption {
+    align-self: end;
+  }
+  .able-ChartGrid-panels .able-Chart-plot {
+    block-size: 12rem;
   }
   @media (forced-colors: active) {
     .able-Chart-swatch {

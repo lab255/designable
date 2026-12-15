@@ -1,9 +1,5 @@
-/* @able.online/design — source stylesheet.
-   Layer order is the cascade contract: an app's unlayered CSS always wins. */
-@layer able.reset, able.tokens, able.base, able.components, able.patterns, able.utilities;
-
-@import './reset.css';
-@import './base.css';
+/* @able.online/design — everything: the sum of core, react, marketing and machine. */
+@import './core.css';
 @import '../react/styles.css';
 @import '../marketing/styles.css';
 @import '../machine/styles.css';
