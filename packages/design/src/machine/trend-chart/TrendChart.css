@@ -63,7 +63,14 @@
     .able-TrendChart-time span:not(:first-child, :last-child) { display: none; }
   }
   @container (width < 18rem) {
-    .able-TrendChart-time { grid-column: 1 / -1; }
+    .able-TrendChart-time {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: var(--able-space-xs);
+    }
+    .able-TrendChart-time span:is(:first-child, :last-child) { position: static; translate: none; }
+    .able-TrendChart-time span:last-child { margin-inline-start: auto; }
     .able-TrendChart-limits span { display: none; }
   }
   @media (forced-colors: active) { .able-TrendChart-line { border-color: CanvasText; } }

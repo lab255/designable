@@ -116,6 +116,17 @@
     outline-offset: var(--able-focus-offset);
   }
 
+  /*
+   * A checkbox, radio, switch, segment or slider keeps focus on a hidden input
+   * a pixel tall. The browser scrolls only that pixel into view, so the control
+   * drawn around it could stay below the fold: ask for a whole target's room.
+   * Only for the keyboard: a press must not move the page under the pointer,
+   * and a press is focused from script, so it can match `:focus-visible` too.
+   */
+  :where([data-able-kit], [data-able-tokens] [class*='able-']) input:where([type='checkbox'], [type='radio'], [type='range']):where(:focus-visible:not(label:hover input)) {
+    scroll-margin-block: calc(var(--able-hit-target) + var(--able-space-md));
+  }
+
   @media (prefers-reduced-motion: reduce) {
     :where(html)[data-able-kit] { scroll-behavior: auto; }
   }

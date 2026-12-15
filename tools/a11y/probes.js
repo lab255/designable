@@ -17,6 +17,14 @@
     }
     return false;
   }
+  // React Aria gives reading rows a tabindex for arrow navigation. Its
+  // useSelectableItem adds press props even for a collection-level action.
+  // Unknown widgets may delegate events, so require the RAC item signature.
+  function readingRow(el) {
+    return el.matches(':is([role=row],[role=listitem],li:not([role]))[data-rac][data-collection][data-key]') &&
+      !el.matches('[data-react-aria-pressable],[data-pressable],[aria-selected],[data-selected],[data-selection-mode]:not([data-selection-mode=none]),[aria-checked],[href],[data-href],[aria-expanded],[data-expanded],[aria-haspopup],[popovertarget],[draggable=true],[data-allows-dragging],[onclick],[ondblclick]') &&
+      !el.onclick && !el.ondblclick && !el.onpointerdown && !el.onpointerup;
+  }
   function proxy(el) {
     if (el.matches('.able-PinInput-input')) return el.closest('.able-PinInput-control');
     if (el.matches('input[type=radio],input[type=checkbox],input[type=range]'))
@@ -122,7 +130,7 @@
   function edgeLabel(el) {
     // A passing accessible name alone is insufficient. Measure visible copy
     // or the actual icon ink and keep state-bearing edges separate.
-    const essential=el.matches('input,textarea,select,[contenteditable=true],[role=textbox],[role=combobox],[role=searchbox],[role=spinbutton],[role=checkbox],[role=radio],[role=switch],[role=slider],[role=menuitemcheckbox],[role=menuitemradio],.able-Field-control,.able-PinInput-cell,.able-Checkbox-box,.able-Radio-box,.able-Switch-track,.able-Slider-thumb,.able-Segment-button') ||
+    const essential=el.matches('input,textarea,select,[contenteditable=true],[role=textbox],[role=combobox],[role=searchbox],[role=spinbutton],[role=checkbox],[role=radio]:not(.able-Button),[role=switch],[role=slider],[role=menuitemcheckbox],[role=menuitemradio],.able-Field-control,.able-PinInput-cell,.able-Checkbox-box,.able-Radio-box,.able-Switch-track,.able-Slider-thumb,.able-Segment-button') ||
       !!el.querySelector('input,textarea,select') ||
       el.matches('[data-selected],[aria-selected=true],[aria-pressed=true],[data-checked],[aria-checked=true],[aria-current]:not([aria-current=false]),[data-invalid],[aria-invalid=true],[data-expanded]');
     const text=[el,...el.querySelectorAll('*')].filter(n=>directText(n)&&visible(n)&&
@@ -264,23 +272,32 @@
         const t=proxy(el);
         if (visible(t) && !seen.has(t)) {
           seen.add(t);
-          const r=t.getBoundingClientRect();
-          let w=r.width,h=r.height;
-          for (const part of [t,t.querySelector('.able-Checkbox-box,.able-Radio-box')].filter(Boolean)) {
-            for (const pseudo of ['::before','::after']) {
-              const p=css(part,pseudo);
-              if (p.content==='none'||p.position!=='absolute'||p.pointerEvents==='none') continue;
-              w=Math.max(w,parseFloat(p.width)||0);
-              h=Math.max(h,parseFloat(p.height)||0);
+          if (!readingRow(t)) {
+            const r=t.getBoundingClientRect();
+            let w=r.width,h=r.height;
+            for (const part of [t,t.querySelector('.able-Checkbox-box,.able-Radio-box')].filter(Boolean)) {
+              for (const pseudo of ['::before','::after']) {
+                const p=css(part,pseudo);
+                if (p.content==='none'||p.position!=='absolute'||p.pointerEvents==='none') continue;
+                w=Math.max(w,parseFloat(p.width)||0);
+                h=Math.max(h,parseFloat(p.height)||0);
+              }
             }
+            const kit=parseFloat(css(t).getPropertyValue('--able-hit-target'));
+            const datePart=t.matches('.able-Field-control :is(.able-DateSegment,.able-DateTextInput-input)');
+            // HelpTip expands asymmetrically when an adjacent field limits its reach.
+            let y=r.top+r.height/2;
+            if(t.matches('.able-HelpTip')) {
+              const tip=css(t,'::before');
+              if(tip.content!=='none' && tip.pointerEvents!=='none' && Number.isFinite(parseFloat(tip.top)))
+                y=r.top+t.clientTop+parseFloat(tip.top)+h/2;
+            }
+            geometry.push({node:t,x:r.left+r.width/2,y,w,h});
+            targets.push({id:id(t),datePart, name:t.getAttribute('aria-label')||t.innerText?.slice(0,60), disabled:disabled(el),
+              box:[round(r.width),round(r.height)], w:round(w),h:round(h),kit, aa:Math.min(w,h)>=24,
+              embedded:t.matches('.able-Field-control :is(button,[role=button]),.able-TagField-control :is(.able-Tag,.able-Field-input)'),inlineLink:inlineLink(t), kitOK:Math.min(w,h)>=kit, ink:t.matches('.able-Slider-thumb') ? ratio(bg(t),bg(t.parentElement)) :
+                contrast(css(t).color,bg(t))});
           }
-          const kit=parseFloat(css(t).getPropertyValue('--able-hit-target'));
-          const datePart=t.matches('.able-Field-control :is(.able-DateSegment,.able-DateTextInput-input)');
-          geometry.push({node:t,x:r.left+r.width/2,y:r.top+r.height/2,w,h});
-          targets.push({id:id(t),datePart, name:t.getAttribute('aria-label')||t.innerText?.slice(0,60), disabled:disabled(el),
-            box:[round(r.width),round(r.height)], w:round(w),h:round(h),kit, aa:Math.min(w,h)>=24,
-            embedded:t.matches('.able-Field-control :is(button,[role=button]),.able-TagField-control :is(.able-Tag,.able-Field-input)'),inlineLink:inlineLink(t), kitOK:Math.min(w,h)>=kit, ink:t.matches('.able-Slider-thumb') ? ratio(bg(t),bg(t.parentElement)) :
-              contrast(css(t).color,bg(t))});
         }
       }
       if (!visible(el)) continue;
@@ -307,7 +324,7 @@
         const border=edge ? ratio(over(rgb(edge.borderTopColor),fill),back) : null;
         const shadow=paints.findLast(p=>p.boxShadow.includes('inset'))?.boxShadow.match(/rgba?\([^)]+\)/)?.[0];
         const kit=el.closest('[data-able-kit]');
-        const outline=el.matches('[data-focus-visible]:not([data-selected],[aria-selected=true])') &&
+        const outline=el.matches('[data-focus-visible]:not([data-selected],[aria-selected=true],[aria-checked=true],[aria-pressed=true])') &&
           !edge && s.outlineStyle!=='none' && parseFloat(s.outlineWidth)>0
           ? contrast(s.outlineColor,parseFloat(s.outlineOffset)<0?fill:back):null;
         const high=matchMedia('(prefers-contrast: more)').matches ||
@@ -322,7 +339,8 @@
         const peers=el.matches('.able-SidebarItem[aria-current=page]') ?
           [...el.parentElement.querySelectorAll(':scope > .able-SidebarItem:not([aria-current])')].filter(visible):[];
         const heavier=peers.length>0 && peers.every(n=>Number(s.fontWeight)>Number(css(n).fontWeight));
-        const requiresEdge=high && (row&&selected || el.matches('.able-Button:is([data-variant=solid],[data-variant=soft],[data-variant=outline]),.able-Button[data-variant=ghost]:is([data-hovered],[data-pressed])'));
+        const selectedToggle=el.matches('.able-Button:is([role=radio],.able-ToggleButton):is([aria-checked=true],[aria-pressed=true],[data-selected])');
+        const requiresEdge=selectedToggle || high && (row&&selected || el.matches('.able-Button:is([data-variant=solid],[data-variant=soft],[data-variant=outline]),.able-Button[data-variant=ghost]:is([data-hovered],[data-pressed])'));
         if(!restingRow) boundaries.push({id:id(el),disabled:disabled(el),requiresEdge,heavier,border,fill:ratio(fill,back),high,outline,run,embedded,ghostRest,
           ...edgeLabel(el),...selectionEvidence(el),
           inset:shadow && rgb(shadow)[3] ? contrast(shadow,back) : null});
@@ -348,6 +366,34 @@
           });
         }
       }
+    }
+    // A shorter tip still needs an independent hit area. Check all targets,
+    // including controls below a label, without counting the same action twice.
+    for(const [i,tip] of geometry.entries()) {
+      if(!tip.node.matches('.able-HelpTip') || targets[i].disabled) continue;
+      const clash=geometry.find((other,j)=>{
+        if(i===j||targets[j].disabled||other.node.contains(tip.node)||tip.node.contains(other.node)) return false;
+        const intersects=(x,y,w,h)=>Math.abs(tip.x-x)<(tip.w+w)/2-.01 &&
+          Math.abs(tip.y-y)<(tip.h+h)/2-.01;
+        if(!intersects(other.x,other.y,other.w,other.h)) return false;
+        // End controls span the row, but column two belongs to the tip.
+        // Check the actual title and indicator and sample pointer ownership.
+        if(other.node.parentElement!==tip.node.parentElement ||
+          !css(other.node).gridTemplateColumns.startsWith('subgrid') ||
+          css(tip.node).gridColumnStart!=='2') return true;
+        const parts=[...other.node.children].filter(n=>['1','4'].includes(css(n).gridColumnStart));
+        if(parts.length!==2 || parts.some(n=>{
+          const r=n.getBoundingClientRect();
+          return intersects(r.left+r.width/2,r.top+r.height/2,r.width,r.height);
+        })) return true;
+        for(const x of [tip.x-tip.w/2+1,tip.x,tip.x+tip.w/2-1])
+          for(const y of [tip.y-tip.h/2+1,tip.y,tip.y+tip.h/2-1]) {
+            const hit=document.elementFromPoint(x,y);
+            if(hit && other.node.contains(hit)) return true;
+          }
+        return false;
+      });
+      if(clash) targets[i].overlap=id(clash.node);
     }
     // WCAG 2.5.8 spacing. A 24px circle around a small date segment must
     // clear both neighbouring targets and circles around other small targets.
@@ -506,5 +552,11 @@
         proxy(el)!==el))) return null;
     return marked || el.matches(':focus-visible') ? focus(true) : null;
   }
-  window.probes={inspect,layout,focus,openingFocus,stickyCover,hashCover};
+  async function tabFocus(reset) {
+    // React Aria may scroll a newly focused row on the next frame.
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    return focus(reset);
+  }
+  window.probes={inspect,layout,focus,tabFocus,openingFocus,stickyCover,hashCover};
 })();

@@ -119,6 +119,10 @@
     padding-block: var(--able-space-md);
     border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
   }
+  /* Whatever Tab lands on stops above the save bar, with room for its focus ring. */
+  .Harbour :is(.able-AppShell-main, .Harbour-page):has(.Harbour-submit) {
+    scroll-padding-block-end: calc(max(var(--able-control-height-regular), var(--able-hit-target)) + var(--able-space-md) * 2 + var(--able-space-xs));
+  }
   .Harbour-page .able-List {
     max-block-size: calc(100dvh - 15rem);
     min-block-size: 12rem;
@@ -234,6 +238,10 @@
       overflow: auto;
       inline-size: 100%;
       scroll-padding-block: var(--able-space-3xl);
+    }
+    /* Here the save bar's two buttons can stack. */
+    .Harbour .Harbour-page:has(.Harbour-submit) {
+      scroll-padding-block-end: calc(max(var(--able-control-height-regular), var(--able-hit-target)) * 2 + var(--able-space-md) * 3 + var(--able-space-xs));
     }
     .Harbour-top .able-Breadcrumbs {
       display: none;

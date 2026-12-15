@@ -127,6 +127,9 @@
     font: var(--able-text-body);
     margin-block-start: calc(var(--able-_pad) + (var(--able-_track-h) - 1.25em) / 2);
     margin-inline-start: max(var(--able-space-xs), calc((var(--able-hit-target) - 1.25em) / 2));
+    /* A row is as tall as the target, so the tip has all of it. */
+    --able-_tip-up: calc(var(--able-hit-target) / 2);
+    --able-_tip-down: calc(var(--able-hit-target) / 2);
   }
 
   .able-Switch-button[data-hovered] .able-Switch-track { background-color: var(--able-color-fill-track-hover); }

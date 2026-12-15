@@ -39,9 +39,19 @@ export const Keyboard: Story = {
     await expect(canvas.getByRole('alert')).toHaveTextContent('Melt pressure high');
     await userEvent.tab();
     await expect(button).toHaveFocus();
+    await canvasElement.ownerDocument.fonts.ready;
+    const checkLabel = async (label: string) => {
+      const key = button.getBoundingClientRect();
+      const text = within(button).getByText(label).getBoundingClientRect();
+      await expect(Math.abs(text.left + text.width / 2 - key.left - key.width / 2)).toBeLessThanOrEqual(0.5);
+      await expect(Math.abs(text.top + text.height / 2 - key.top - key.height / 2)).toBeLessThanOrEqual(0.5);
+      return [key.width, key.height];
+    };
+    const size = await checkLabel('Acknowledge');
     await userEvent.keyboard('{Enter}');
     await expect(args.onAcknowledge).toHaveBeenCalledWith('A1');
     await expect(canvas.getByRole('status')).toHaveTextContent('Acknowledged');
+    await expect(await checkLabel('Acknowledged')).toEqual(size);
     await userEvent.tab();
     await userEvent.keyboard(' ');
     await expect(canvas.getByRole('status')).toHaveTextContent('Shelved until');

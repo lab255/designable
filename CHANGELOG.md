@@ -157,6 +157,8 @@ These apply under `prefers-contrast: more`, and always in kits with `contrast: '
 
 ### Fixed
 
+- **Breaking:** `TrendChart` wraps its start and end times onto separate lines when they would overlap. Mixer screens stack the chart and editor when text is enlarged.
+- **Breaking:** `AlarmBanner`, `AlarmList` and `ModeSelector` keep labels centred as check marks appear. At narrow widths, modes stack so their names stay legible.
 - A utility class could not override the reset when Tailwind was loaded before Able: `px-4` on a plain button had no effect. Import `layers.css` first.
 - Popovers, menus, selects, combo boxes, date pickers and tooltips take their `z-index` from `--able-layer-overlay`. React Aria's own inline value, 100000, had put them above toasts, and the kit's level had no effect.
 - A tooltip inside a dialog closed as soon as the pointer moved onto it.
@@ -171,4 +173,6 @@ These apply under `prefers-contrast: more`, and always in kits with `contrast: '
 - A selected `List` row had only a faint tint in high contrast. It now has the same solid edge as `Table` and `DataGrid`.
 - The outline of a read-only `Checkbox` or `Radio` was below 3:1. It is now dashed and at full strength.
 - An empty `ListBox` showed no focus ring.
+- A chart's reading could cover the chart's title on a narrow screen. It now opens over the plot.
+- On a narrow screen, moving to a chart point out of view with the arrow keys showed no reading.
 - Live numbers in `Gauge` and `TankLevel` changed width as their digits changed.

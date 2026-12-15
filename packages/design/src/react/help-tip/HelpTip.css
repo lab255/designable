@@ -6,6 +6,15 @@
    */
   .able-HelpTip {
     --able-_size: 1.25em;
+    /*
+     * How far the press area may reach above and below the middle of the line.
+     * On its own a tip takes half the usual gap between blocks on either side,
+     * so it never reaches into what is above or below. A row or a field knows
+     * its own room and sets these.
+     */
+    --able-_tip-up: max(0.75rem, 1lh / 2 + var(--able-space-md) / 2);
+    --able-_tip-down: var(--able-_tip-up);
+    --able-_tip-across: var(--able-hit-target);
     position: relative;
     display: inline-grid;
     place-items: center;
@@ -31,17 +40,31 @@
   /* The glyph's circle fills most of the box: about the height of a capital and a descender. */
   .able-HelpTip-icon { inline-size: 100%; block-size: 100%; vertical-align: top; }
 
-  /* The target grows to the kit's minimum across, and to 24px down, without touching the line around it. */
+  /*
+   * The target grows to the kit's minimum, as far as there is room, without
+   * touching the line around it. Short of room on one side, it takes more on
+   * the other: it need not be centred on the glyph.
+   */
   .able-HelpTip::before {
+    --able-_half: calc(var(--able-hit-target) / 2);
     content: '';
     position: absolute;
-    inset: 50% auto auto 50%;
-    inline-size: max(100%, var(--able-hit-target));
-    block-size: max(100%, 1.5rem);
-    translate: -50% -50%;
+    inset-inline-start: 50%;
+    inset-block-start: calc(50% - min(var(--able-_tip-up), max(var(--able-_half), var(--able-hit-target) - var(--able-_tip-down))));
+    inset-block-end: calc(50% - min(var(--able-_tip-down), max(var(--able-_half), var(--able-hit-target) - var(--able-_tip-up))));
+    inline-size: max(100%, var(--able-_tip-across));
+    translate: -50% 0;
+  }
+  [dir='rtl'] .able-HelpTip::before { translate: 50% 0; }
+  /* In text with links or other tips the next line is a neighbour, so it keeps to its own: 24px each way. */
+  :where(:has(> :is(a, .able-Link, .able-HelpTip ~ .able-HelpTip))) > .able-HelpTip {
+    --able-_tip-up: 0.75rem;
+    --able-_tip-across: 1.5rem;
   }
 
   .able-HelpTip[data-hovered] { color: var(--able-color-label); }
+  /* In high contrast a wash is not enough: the glyph's circle gets heavier, inside the same box. */
+  .able-HelpTip:is([data-hovered], [data-pinned], [data-pressed]) { box-shadow: inset 0 0 0 var(--able-stroke-regular) var(--able-color-hover-edge); }
   /* Pinned open, or held: the glyph sits in a soft disc, so it reads as on. */
   .able-HelpTip:is([data-pinned], [data-pressed]) {
     background-color: var(--able-color-fill-pressed);

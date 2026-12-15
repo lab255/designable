@@ -17,10 +17,10 @@ export function AlarmControls({ messages: m, alarm, onAcknowledge, onShelve, onU
       {isDisabled && <span className="able-MachineNote"><Icon name="lock" /> {m.viewOnly}</span>}
       {!isDisabled && (onAcknowledge || (shelvedUntil ? onUnshelve : onShelve)) &&
         <div className="able-MachineRow">
-          {onAcknowledge && <Button className="able-MachineKey" data-variant={acknowledged ? 'quiet' : 'solid'}
+          {onAcknowledge && <Button className="able-MachineKey able-AlarmControls-ack" data-variant={acknowledged ? 'quiet' : 'solid'}
             aria-disabled={acknowledged || isDisabled || undefined} aria-label={m.actionName(acknowledgement, source, message)}
             onPress={() => { if (!acknowledged) onAcknowledge(id); }}>
-            <Icon name="check" style={{ visibility: acknowledged ? undefined : 'hidden' }} />
+            <Icon name="check" size="small" />
             <StableLabel alternate={acknowledged ? m.acknowledge : m.acknowledged}>{acknowledgement}</StableLabel>
           </Button>}
           {shelvedUntil ? onUnshelve && <Button className="able-MachineKey" data-variant="quiet"

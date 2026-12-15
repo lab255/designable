@@ -63,6 +63,9 @@
     color: var(--able-color-label);
   }
 
+  /* Fields here stand a whole group apart, so a tip beside a label has that much room above it. */
+  :is(.able-Form, .able-Fieldset:not([data-variant='group'])) > .able-Field > .able-Field-labelRow > .able-HelpTip { --able-_tip-room: var(--able-space-group); }
+
   /* Label column ------------------------------------------------------- */
 
   /*
@@ -105,6 +108,12 @@
     .able-Form[data-layout='label-column'] > .able-Fieldset[data-variant='section'] > .able-Field > .able-Field-label {
       grid-area: 1 / 1;
       padding-block-start: max(0px, calc((var(--able-_height) - 1lh) / 2));
+    }
+    /* Beside its control the label has the whole row, so its tip gets the full target. */
+    .able-Form[data-layout='label-column'] > .able-Field > .able-Field-labelRow > .able-HelpTip,
+    .able-Form[data-layout='label-column'] > .able-Fieldset[data-variant='section'] > .able-Field > .able-Field-labelRow > .able-HelpTip {
+      --able-_tip-up: calc(var(--able-hit-target) / 2);
+      --able-_tip-down: calc(var(--able-hit-target) / 2);
     }
     /* A slider's value moves to the end of its track; in a column of sliders the tracks stay one length. */
     .able-Form[data-layout='label-column'] > .able-Field.able-Slider > .able-Slider-output,

@@ -29,7 +29,14 @@
     color: inherit;
   }
   /* Far enough from the label that the tip's widened target never covers its last letters. */
-  .able-Field-labelRow > .able-HelpTip { margin-inline-start: max(var(--able-space-xs), calc((var(--able-hit-target) - 1.25em) / 2)); }
+  .able-Field-labelRow > .able-HelpTip {
+    margin-inline-start: max(var(--able-space-xs), calc((var(--able-hit-target) - 1.25em) / 2));
+    /* Down to the control and no further; up into the gap above the label, less what a small field there presses beyond its box. */
+    --able-_tip-down: calc(1lh / 2 + var(--able-space-related));
+    --able-_tip-up: calc(1lh / 2 + max(0px, var(--able-_tip-room, var(--able-space-md)) - max(0px, var(--able-hit-target) - var(--able-_height)) / 2));
+    /* Above the press area of a small field, which reaches over its own label. */
+    z-index: 1;
+  }
 
   /* The marker is punctuation, not part of the label: the same quiet glyph in every kit, mono labels included. */
   .able-Field-necessity {

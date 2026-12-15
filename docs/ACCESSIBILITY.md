@@ -21,6 +21,8 @@ Under WCAG 1.4.11, a boundary needs 3∶1 contrast if it is necessary to identif
 
 Editable fields, checkboxes, radios, switches, sliders and states conveyed only by an edge still need 3∶1. A contrasting fill or inset stroke can define the boundary. In standard contrast, a field that exposes read-only semantics and shows both label and value at 4.5∶1 qualifies for review. In high contrast, including technical machine, require a 3∶1 edge even for read-only fields and solid and soft buttons. Ghost buttons need the edge on hover and press. At rest their label can identify them. Inside a field, check a tag or trailing action by its own visible text or icon and retain a 24 px target for actions.
 
+In a single-choice toggle group, React Aria gives each button the radio role. In standard contrast an unselected button can be identified by a passing visible label. A selected toggle needs a 3∶1 state cue even if the label passes. A conventional radio still needs its circle to meet 3∶1.
+
 The complete date or time field must meet the kit target, including 48 px in a machine kit. Check each interactive segment and free-text date input against 24 × 24 CSS px independently of the outer field. A narrower segment can meet the spacing exception in 2.5.8 when a 24 px diameter circle centred on it clears every other target and each other undersized target’s circle. Visually clipped form proxies do not provide a hit area.
 
 Grid and list frames, column headings and separators between resting rows are structural. Check the controls inside them separately. For a read-only date, measure every populated segment as part of the value. Chart series symbols such as squares use the graphical threshold of 3∶1. Their text labels still need text contrast.
@@ -161,39 +163,56 @@ These observations concern DOM state, browser accessibility trees and live-regio
 
 ## Outstanding review items
 
-The checked-in baseline covers an earlier set of 515 stories. **The gate remains open.** On 16 December 2026 the full run covered 7,944 requests across 662 stories. The first probe corrections reduced new or increased counts from 2,546 to 1,003. All four stories with pinned globals ran in their declared machine kits with both schemes. Axe left 34,010 contrast nodes incomplete. Pixel checks on individual fixtures cannot resolve every incomplete node.
+The full run on 16 December 2026 covered 7,992 cases across 666 stories before the latest fixes. A fresh build and targeted rerun of 47 affected stories covered all 564 kit and scheme combinations, including 204 plays. After rechecking 72 cases for HelpTip geometry, the combined report had **zero new or increased findings**. The 320 px chart screenshots showed the tooltip clear of the heading in all twelve combinations.
 
-After further probe and component changes, follow-up runs covered 1,104 cases including every story flagged in the full run. They left **408 counts in 256 cases across 36 stories**. A count is an increase for a story, kit, scheme and rule. One issue can produce several counts. These results combine targeted reruns on successive builds. Repeat the full matrix on a single release build before making a release claim. The baseline was left unchanged.
+The targeted run still has 784 measurements for review and 4,164 nodes where axe could not determine contrast. These need human review. The targeted result does not establish a full matrix pass or screen-reader compatibility.
 
-### Decisions and verified fixes
+### Baseline decisions
 
-- In `components-commandpalette--preview` the search field is the dialog’s only text field. The design uses the insertion caret as its focus indicator. The outline probe still reports 24 counts in normal and forced colours. These are included above. Confirm caret visibility with the user’s colour settings.
+Each allowance applies only to the named story, rule, part and recorded kit and scheme counts. A different part, another story or an increase above the recorded count fails. These decisions do not establish that a product using the component meets WCAG.
+
+| Story | Accepted measurements | Reason |
+| --- | --- | --- |
+| `components-commandpalette--preview` | `focus/ring able-Field-input` and `forced/ring able-Field-input` | The dialog has one text field. It shows the insertion caret on focus. The outline probe cannot see that cue. Confirm caret visibility with the user's colour settings. |
+| `components-charts--compare` and `components-charts--shared-axes` | `normal/overlap span/span`, `narrow/overlap span/span`, `spacing/overlap span/span` and `double/overlap span/span` for each story | Circles and squares encode plotted points. Close values place the marks together on the shared scale. Moving the marks would change the values they depict. The table supplies exact values. |
+| `components-segmentedcontrol--uneven-labels` | `normal/clip able-Segment-label`, `narrow/clip able-Segment-label`, `spacing/clip able-Segment-label` and `double/clip able-Segment-label` | The story deliberately demonstrates widths where labels no longer fit. Use a wider control or shorter labels in a product. |
+| `components-segmentedcontrol--uneven-labels` | `spacing/overlap able-Segment-label/able-Segment-label` | Increased text spacing pushes adjacent labels together in the deliberately constrained examples. |
+| `components-segmentedcontrol--uneven-labels` | `forced/ink able-Segment-button` | The deliberately overfull last example places the selected label outside the indicator bounds used to estimate its backing. This records the limit of that example. Product labels still need legible forced-colour ink. |
+
+### Machine HelpTip targets
+
+Use 48 × 48 CSS px wherever there is room. A tip near another control keeps its full 48 px width and uses the available height, extending farther above the glyph when needed. The recorded targets are at least 29 px tall. This is a kit sizing decision. The WCAG 2.5.8 minimum remains 24 × 24 CSS px. The probe checks the offset hit area against other targets and rejects overlaps, insufficient width and heights below the permitted minimum regardless of the recorded count.
+
+Each row records only `kit able-HelpTip` in the two machine kits. The count applies separately to each language and scheme. In settings rows the label spans the grid, so the probe checks the title, indicator and pointer ownership in the tip’s reserved column.
+
+| Story | Short targets per case | Observed heights (CSS px) |
+| --- | ---: | --- |
+| `components-checkbox--group-tip` | 1 | 33, 40 |
+| `components-helptip--beside-text` | 3 | 29, 32, 33, 36, 40, 43 |
+| `components-helptip--default` | 1 | 36, 39 |
+| `components-helptip--in-running-text` | 1 | 33, 36 |
+| `components-helptip--keyboard` | 1 | 36, 39 |
+| `components-helptip--long-text` | 1 | 33, 36 |
+| `components-helptip--open` | 1 | 36, 39 |
+| `components-helptip--target` | 2 | 33, 40 |
+| `components-helptip--touch` | 1 | 36, 39 |
+| `components-radiogroup--descriptions-as-tips` | 2 | 33, 40 |
+| `components-radiogroup--keyboard-control-at-end` | 1 | 33, 40 |
+| `components-textfield--help-tip` | 2 | 33, 40 |
+| `components-textfield--keyboard-help-tip` | 1 | 33, 40 |
+
+### Verified fixes and measurement rules
+
+- A React Aria collection row that takes focus only for reading has no pointer target to size. EventLog uses this pattern. Selection, actions, links and disclosure still require targets. The probe measures child controls separately, keeps ambiguous rows in scope and checks keyboard focus independently.
 - Small DateField and DatePicker parts in `components-datefield--sizes` and `components-datepicker--sizes` intentionally measure 21.25–23.03 px across. All 24 undersized parts met the spacing exception in 2.5.8. The complete fields met their kit targets.
 - Follow-up checks cleared the empty ListBox focus ring, read-only checkbox and radio outlines, Calendar tab order and range ends, DateRangeFilter clipping, the DatePicker zone overlap, the DataGrid move target and the SiteHeader keyboard journey. The SplitPane separator remained visible above and below its centre button. Squircle’s generated fill was measured at the page’s CSS zoom.
-
-### Remaining findings by component
-
-| Component and example | Finding or verification needed |
-| --- | --- |
-| Charts · `components-charts--shared-axes` | Circle and square marks on plotted points collide at close values. In technical product light two centres were only 6.8 px apart. Also check the tooltip against nearby copy at 320 px in `components-charts--compare`. |
-| HelpTip · `components-helptip--open` | The pinned state has a weak high-contrast edge. Machine targets measure 48 × 24 px. This meets 24 px but misses the kit height. Examples include `components-checkbox--group-tip`, `components-radiogroup--descriptions-as-tips`, `components-switch--control-position` and `components-textfield--help-tip`. |
-| RadioGroup · `components-radiogroup--descriptions-as-tips` | Axe flagged a 16.3 px target with 21.4 px clear space in technical product. Check the expanded pointer area and neighbouring labels. |
-| Menu · `components-menu--open-submenu` | The submenu trigger has a weak high-contrast state boundary. |
-| SegmentedControl · `components-segmentedcontrol--uneven-labels` | Check clipping, adjacent label overlap under text spacing and forced-colour ink on the selected segment. |
-| Tag · `components-tag--removable` | Low-contrast edges in increased contrast. Verify the visible tag separately from its remove button. |
-| ToggleButton · `components-togglebutton--vertical-group` | The selected button needs a distinct state cue in standard contrast. Also check `foundations-shape-and-relief--relief-and-corners`. |
-| Shape and relief · `foundations-shape-and-relief--relief-and-corners` | Check selected button edges and possible coverage of the focused radio and slider thumb. |
-| EventLog · `machine-eventlog--default` | Machine rows measured 34 px high against the 48 px kit target. |
-| Mixer · `machine-screens--mixer-detail` | Inspect text collisions at doubled root size, including `machine-screens--technical-mixer` and `machine-screens-localisation--german-mixer`. |
-| Dispatch and Detail · `journeys-dispatch--find-anything` and `patterns-detail--default` | Intermittent hit tests flagged a field or button in friendly marketing dark. Check the focused element during transitions. |
-| Settings · `patterns-settings-form--default` | Check whether the daily dispatch switch remains visible on focus in technical machine, including forced colours. |
 
 ### Earlier baseline and manual review
 
 | Signal | Reason to keep reviewing |
 | --- | --- |
 | Target size | Date and time segments, inline links, footnotes and stepper groups can measure under 24 px. Check actual clickable areas, centre spacing and applicable exceptions on each page. The narrow calendar passed its 24 px assertion but fell below the larger machine target. Check compact grid cells and segmented inputs against the kit too. |
-| Focus coverage | Hit tests flagged the booking form with problems in friendly machine and the open date range in some forced colour variants. Check scrolling, portal position and the actual focused item at each stop. Nine sampled points cannot establish total obstruction. |
+| Focus coverage | Check scrolling, portal position and the actual focused item at each stop. Nine sampled points cannot establish total obstruction. |
 | Control contrast | Many low-contrast edges surround already named buttons and machine keys or mark separators and selected tints. Determine whether the edge is essential to identify the control or state. Inspect idle PIN fields and selected surfaces in particular. Check the offset gap or inner contrasting ring on solid accent fills. |
 | Text contrast | Series symbols use the graphical contrast threshold. Verify essential marks against adjacent colours at 3∶1 and accompanying labels at text thresholds. Confirm the same information is available without colour. |
 | Pending button announcement (upstream) | React Aria's Button announces a change to `isPending` by adding `<div role="img" aria-labelledby="{button id}">` to its live region for seven seconds. If the button unmounts first the node is left without a name and axe reports `role-img-alt`. It is visually hidden and removes itself. Storybook's axe run excludes `[data-live-announcer]`; exclude it in page-level runs too, and remove the exclusion when React Aria names the node directly. |

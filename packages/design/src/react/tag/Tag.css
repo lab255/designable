@@ -26,6 +26,8 @@
     background-image: var(--able-control-sheen-pressed);
     box-shadow: var(--able-shadow-control-pressed);
   }
+  /* One that can be chosen or removed is a control, so high contrast outlines it. `:where` lets a field draw its own. */
+  .able-Tag:where(:is([data-selection-mode], [data-allows-removing]):not([data-disabled])) { border-color: var(--able-color-hover-edge); }
   .able-Tag[data-selected] {
     background-color: var(--able-color-accent-subtle);
     border-color: var(--able-color-accent-indicator);

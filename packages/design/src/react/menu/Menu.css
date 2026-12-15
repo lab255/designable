@@ -79,6 +79,8 @@
   .able-MenuItem-mark { display: flex; inline-size: 1.25em; color: var(--able-color-accent-text); }
   .able-MenuItem[data-tone='danger'] { color: var(--able-color-danger-text); }
   .able-MenuItem:is([data-hovered], [data-focused], [data-open]) { background-color: var(--able-color-fill-hover); }
+  /* The row a submenu came from. In high contrast a wash is not enough, so it is outlined. */
+  .able-MenuItem[data-open] { box-shadow: inset 0 0 0 var(--able-stroke-regular) var(--able-color-hover-edge); }
   .able-MenuItem[data-pressed] { background-color: var(--able-color-fill-pressed); }
   .able-MenuItem[data-disabled] { color: var(--able-color-tertiary-label); }
   .able-MenuItem[data-focus-visible] {
@@ -89,6 +91,7 @@
     .able-MenuItem[data-selected]::after { border-color: Highlight; }
     .able-MenuItem[data-selected] .able-MenuItem-box { border-color: ButtonText; }
     .able-MenuItem[data-disabled] { color: GrayText; }
+    .able-MenuItem[data-open]:not([data-focus-visible]) { outline: var(--able-stroke-regular) solid CanvasText; outline-offset: calc(var(--able-stroke-regular) * -1); }
     .able-MenuItem[data-focus-visible] { outline-color: Highlight; }
   }
 }

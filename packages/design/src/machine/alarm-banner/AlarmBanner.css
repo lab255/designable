@@ -1,13 +1,16 @@
 @layer able.components {
   .able-AlarmBanner {
+    --able-_stripe-inset: clamp(var(--able-space-xxs), 100% - 14rem, var(--able-space-sm));
+    container-type: inline-size;
     position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--able-space-md);
-    padding: var(--able-space-md) var(--able-space-lg);
+    padding-block: var(--able-space-md);
+    padding-inline-start: calc(var(--able-_stripe-inset) + clamp(2 * var(--able-space-xs), 100% - 14rem, var(--able-space-lg)));
+    padding-inline-end: clamp(var(--able-space-xxs), 100% - 14rem, var(--able-space-lg));
     border: var(--able-stroke-hairline) solid var(--able-color-border);
-    padding-inline-start: calc(var(--able-space-lg) + var(--able-space-sm));
     border-radius: var(--able-radius-group);
     background: var(--able-color-group-background);
     font-variant-numeric: tabular-nums;
@@ -16,7 +19,7 @@
   .able-AlarmBanner::before {
     content: '';
     position: absolute;
-    inset-inline-start: var(--able-space-sm);
+    inset-inline-start: var(--able-_stripe-inset);
     inset-block: var(--able-space-md);
     inline-size: var(--able-stroke-hairline);
     border-radius: var(--able-radius-toggle);
@@ -45,6 +48,27 @@
   }
   .able-AlarmBanner-priority .able-Icon { font: var(--able-text-body); }
   .able-AlarmBanner > .able-MachineRow { justify-content: start; }
+  /* Banner and list share these controls. Split the original icon and gap
+     between both edges so the label stays on the button's centre line. */
+  .able-AlarmControls-ack {
+    --able-_ack-gutter: calc(var(--able-space-md) + (1.25em + var(--able-space-sm)) / 2);
+    padding-inline: var(--able-_ack-gutter);
+    text-align: center;
+  }
+  .able-AlarmControls-ack .able-Icon {
+    position: absolute;
+    inset-inline-start: calc((var(--able-_ack-gutter) - 1em) / 2);
+  }
+  .able-AlarmControls-ack:not([aria-disabled='true']) .able-Icon { visibility: hidden; }
+  @container (width < 11rem) {
+    .able-AlarmControls-ack {
+      padding: calc(1em + var(--able-space-xxs)) var(--able-space-xxs);
+    }
+    .able-AlarmControls-ack .able-Icon {
+      inset-inline-start: auto;
+      inset-block-start: var(--able-space-xxs);
+    }
+  }
   @media (forced-colors: active) {
     .able-AlarmBanner { border-color: CanvasText; }
     .able-AlarmBanner::before { forced-color-adjust: none; background: CanvasText; }

@@ -1,10 +1,11 @@
 @layer able.components {
   .able-MachineScreen {
+    container: machine-screen / inline-size;
     block-size: 100dvh;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
-    padding-inline: var(--able-space-window-margin);
+    padding-inline: clamp(var(--able-space-xxs), 100vi - 16rem, var(--able-space-window-margin));
     padding-block-end: var(--able-space-md);
     gap: var(--able-space-md);
   }
@@ -99,6 +100,64 @@
   }
   @media (max-width: 32rem) {
     .able-MachineScreen .able-SoftKeyBar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  /* Media queries use the browser's initial font size. Stack the editor
+     below the chart when larger text leaves too little room for both. */
+  @container machine-screen (width < 48rem) {
+    .able-MachineScreen-detail { grid-template-columns: minmax(0, 1fr); }
+  }
+  @container machine-screen (width < 15rem) {
+    .able-MachineScreen .able-StatusBar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--able-space-xs);
+      padding-block: var(--able-space-xs);
+    }
+    .able-MachineScreen .able-StatusBar > .able-MachineRow { gap: var(--able-space-xs); }
+    .able-MachineScreen .able-SoftKeyBar {
+      grid-template-columns: auto auto;
+      gap: max(8px, var(--able-space-xs));
+      padding-block-start: var(--able-space-xs);
+    }
+    .able-MachineScreen .able-SoftKeyBar:has(> :nth-child(2):last-child) {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .able-MachineScreen .able-SoftKeyBar .able-MachineKey {
+      flex: 1 0 auto;
+      max-inline-size: 100%;
+      padding: var(--able-space-xxs);
+      min-block-size: max(48px, var(--able-hit-target));
+      overflow-wrap: anywhere;
+    }
+    .able-MachineScreen .able-MachinePanel { padding-inline: var(--able-space-xxs); }
+    .able-MachineScreen .able-MachineKey {
+      gap: var(--able-space-xs);
+      padding-inline: var(--able-space-xs);
+    }
+    .able-MachineScreen .able-AlarmBanner-text strong { text-wrap: balance; }
+    .able-MachineScreen .able-AlarmBanner > .able-MachineRow { inline-size: 100%; }
+    .able-MachineScreen .able-AlarmBanner .able-MachineKey {
+      inline-size: 100%;
+      padding-inline: var(--able-space-xxs);
+      flex-wrap: wrap;
+    }
+    .able-MachineScreen .able-HoldToConfirm .able-MachineKey { flex-direction: column; }
+    .able-MachineScreen-detail .able-SetpointEditor-step { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .able-MachineScreen-detail .able-SetpointEditor-step input { grid-area: 1 / 1 / auto / -1; }
+    /* Three digits per row, then two equal editing keys. */
+    .able-MachineScreen-detail .able-NumericKeypad-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: max(12px, var(--able-space-xs));
+    }
+    .able-MachineScreen-detail .able-NumericKeypad-grid .able-MachineKey {
+      grid-column: span 2;
+      padding-inline: var(--able-space-xxs);
+    }
+    .able-MachineScreen-detail .able-NumericKeypad[data-layout='numeric'] :is([data-key='Clear'], [data-key='Backspace']) {
+      grid-column: span 3;
+      flex-direction: column;
+    }
   }
   @media (forced-colors: active) {
     .able-MachineScreen-confirm { border-color: CanvasText; }

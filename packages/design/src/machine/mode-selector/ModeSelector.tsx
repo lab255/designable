@@ -29,9 +29,9 @@ export function ModeSelector({ label, disabledModes, disabledReason, onChange, c
       <div className="able-ModeSelector-rail">
         {(['off', 'manual', 'auto'] as const).map(mode =>
           <Radio key={mode} value={mode} className="able-MachineKey" isDisabled={disabledModes?.includes(mode)}>
-            {({ isSelected, isDisabled }) => <>
-              {m[mode]}
-              {isSelected && <Icon name={isDisabled ? 'lock' : 'check'} size="small" />}
+            {({ isDisabled }) => <>
+              <span>{m[mode]}</span>
+              <Icon name={isDisabled ? 'lock' : 'check'} size="small" />
             </>}
           </Radio>)}
       </div>

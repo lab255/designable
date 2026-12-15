@@ -493,3 +493,116 @@ test('date spacing checks neighbouring circles and the actual edge of a larger t
     assert.deepEqual(await read(), [false, false]);
   });
 });
+
+test('React Aria reading rows keep focus while action-only, link and selectable rows count', async () => {
+  const { createRequire } = await import('node:module');
+  const fromDesign = createRequire(new URL('../../packages/design/package.json', import.meta.url));
+  const { createElement: h } = fromDesign('react');
+  const { renderToStaticMarkup } = fromDesign('react-dom/server');
+  const { GridList, GridListItem } = fromDesign('react-aria-components');
+  const render = (name, list, item) => renderToStaticMarkup(
+    h(GridList, { 'aria-label': 'Records', ...list },
+      h(GridListItem, { id: name, textValue: name, ...item }, name)),
+    { identifierPrefix: name },
+  );
+  const rows = [
+    render('Reading'),
+    render('Action', {}, { onAction() {} }),
+    render('Delegated', { onAction() {} }),
+    render('Selectable', { selectionMode: 'single' }),
+    render('Link', {}, { href: '#details' }),
+  ];
+  await fixture('<style>[role=row]{height:18px;outline:2px solid black}</style>' + rows.join(''), async page => {
+    const result = await page.evaluate(() => {
+      document.querySelector('[role=row]').focus();
+      const data = probes.inspect();
+      return {
+        names: data.targets.filter(t => t.id === 'row').map(t => [t.name,t.aa]),
+        focus: probes.focus(true)?.name,
+      };
+    });
+    assert.equal(result.focus, 'Reading');
+    assert.deepEqual(result.names, ['Action','Delegated','Selectable','Link'].map(name => [name,false]));
+  });
+});
+
+test('a child action is measured independently and ambiguous rows stay in scope', async () => {
+  const item = 'role="listitem" data-rac data-collection="items" data-key="one" tabindex="-1"';
+  await fixture(`<div ${item}>Read<button>Details</button></div>
+    <div ${item} aria-expanded="false">Open</div>
+    <div ${item} aria-selected="false">Select</div>
+    <div ${item} data-href="#next">Next</div>
+    <div ${item} id="action">Edit</div>
+    <div role="row" tabindex="0">Unknown</div>`, async page => {
+    const targets = await page.evaluate(() => {
+      document.getElementById('action').onclick = () => {};
+      return probes.inspect().targets.map(t => t.name);
+    });
+    assert.deepEqual(targets, ['Details','Open','Select','Next','Edit','Unknown']);
+  });
+});
+
+test('grouped toggle labels identify unselected buttons, never the selected state or a radio box', async () => {
+  await fixture(`<style>button { color:black; background:white; border:none }</style>
+    <div role="radiogroup">
+      <button class="able-Button able-ToggleButton" role="radio" aria-checked="false">Day</button>
+      <button class="able-Button able-ToggleButton" role="radio" aria-checked="true">Week</button>
+    </div><button class="able-Radio-box" role="radio" aria-checked="false">Month</button>`, async page => {
+    const [off, on, radio] = await page.evaluate(() => probes.inspect().boundaries);
+    assert.ok(!off.essential && off.ink >= 4.5);
+    assert.ok(on.essential && on.requiresEdge && on.fill === 1 && !on.border);
+    assert.ok(radio.essential);
+  });
+});
+
+test('Tab waits for a deferred scroll and still detects permanent coverage', async () => {
+  await fixture(`<style>
+    button { position:absolute; top:0; width:80px; height:32px; outline:2px solid black }
+    #cover { position:fixed; inset:0 0 auto; height:50px; background:white }
+  </style>
+  <button id="late">First</button><button>Second</button><div id="cover"></div>`, async page => {
+    await page.evaluate(() => {
+      const late = document.getElementById('late');
+      late.onfocus = () => requestAnimationFrame(() => requestAnimationFrame(() => { late.style.top = '80px'; }));
+    });
+    await page.keyboard.press('Tab');
+    assert.equal((await page.evaluate(() => probes.tabFocus(true))).obscured, false);
+    await page.keyboard.press('Tab');
+    assert.equal((await page.evaluate(() => probes.tabFocus(false))).obscured, true);
+  });
+});
+
+test('an asymmetric HelpTip hit area may touch but never cover a neighbouring target', async () => {
+  await fixture(`<style>
+    button { position:absolute; left:60px; padding:0; border:none; width:48px; height:48px }
+    .able-HelpTip { top:60px; width:16px; height:16px; --able-hit-target:48px }
+    .able-HelpTip::before { content:""; position:absolute; top:-10px; left:-16px; width:48px; height:39px }
+    #next { top:89px }
+  </style><button class="able-HelpTip">?</button><button id="next">Next</button>`, async page => {
+    const read = () => page.evaluate(() => probes.inspect().targets[0]);
+    const tip = await read();
+    assert.deepEqual([tip.w,tip.h,tip.overlap], [48,39,undefined]);
+    await page.evaluate(() => { document.getElementById('next').style.top = '88px'; });
+    assert.equal((await read()).overlap, 'button');
+  });
+});
+
+test('a tip may own a subgrid column but cannot obscure the title or lose its hit area', async () => {
+  await fixture(`<style>
+    section { display:grid; grid-template-columns:60px 48px 30px 48px }
+    button { padding:0; border:none; height:48px; grid-row:1 }
+    #row { display:grid; grid-template-columns:subgrid; grid-column:1/-1 }
+    span { grid-column:1 }
+    b { grid-column:4 }
+    .able-HelpTip { grid-column:2; position:relative }
+  </style><section><button id="row"><span>Mail</span><b>On</b></button>
+    <button class="able-HelpTip">?</button></section>`, async page => {
+    const clash = () => page.evaluate(() => probes.inspect().targets.find(t=>t.id==='able-HelpTip').overlap);
+    assert.equal(await clash(), undefined);
+    await page.locator('span').evaluate(n=>n.style.width='61px');
+    assert.equal(await clash(), 'button');
+    await page.locator('span').evaluate(n=>n.style.width='60px');
+    await page.locator('#row').evaluate(n=>n.style.zIndex='2');
+    assert.equal(await clash(), 'button');
+  });
+});

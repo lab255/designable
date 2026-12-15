@@ -90,6 +90,9 @@
     font: var(--able-text-body);
     margin-block-start: calc(var(--able-_pad) + (var(--able-_row) - 1.25em) / 2);
     margin-inline-start: max(var(--able-space-xs), calc((var(--able-hit-target) - 1.25em) / 2));
+    /* A row is as tall as the target, so the tip has all of it. */
+    --able-_tip-up: calc(var(--able-hit-target) / 2);
+    --able-_tip-down: calc(var(--able-hit-target) / 2);
   }
 
   /* Control at the end ------------------------------------------------- */
@@ -240,6 +243,10 @@
   .able-ChoiceGroup:has(> .able-ChoiceGroup-items > * > .able-Field-description:not(.able-visually-hidden)) {
     --able-_step: max(var(--able-space-xs), calc(var(--able-space-md) - 2 * (var(--able-_pad) + var(--able-_lift))));
   }
+
+  /* The first option is a target of its own: 24px around a tip beside the group's label has to clear it. */
+  .able-ChoiceGroup > .able-Field-label { margin-block-end: max(0px, calc((1.5rem - 1lh) / 2 - var(--able-space-related))); }
+  .able-ChoiceGroup > .able-Field-labelRow > .able-HelpTip { --able-_tip-down: max(0.75rem, calc(1lh / 2 + var(--able-space-related))); }
 
   .able-ChoiceGroup-items {
     display: flex;

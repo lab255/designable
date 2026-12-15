@@ -18,7 +18,7 @@ const baseline = new URL('baseline.json',import.meta.url);
 const known = JSON.parse(readFileSync(baseline));
 const current={}, totals={}, regressions=[];
 const blockingIssue=issue=>issue==='runtime'||issue==='story'||issue.endsWith('/aria-hidden-focus')||
-  issue.startsWith('high/edge ')||issue.startsWith('essential/edge ');
+  issue.startsWith('high/edge ')||issue.startsWith('essential/edge ')||issue.startsWith('tip/');
 // Store one vector per story and rule. Each slot corresponds to a single kit/scheme.
 function record(job,issues) {
   const [id,...variant]=job;
@@ -54,10 +54,7 @@ async function tab(page, openingStop) {
   const stops=initial?[initial]:[];
   for(let i=0;i<300;i++) {
     await page.keyboard.press('Tab');
-    const stop=await page.evaluate(async reset=>{
-      if(document.activeElement===document.body) await new Promise(requestAnimationFrame);
-      return window.probes.focus(reset);
-    },i===0);
+    const stop=await page.evaluate(reset=>window.probes.tabFocus(reset),i===0);
     if(!stop) return stops;
     if(i!==0 || initial?.id!==stop.id || initial?.name!==stop.name) stops.push(stop);
   }
@@ -145,7 +142,12 @@ function findings(r) {
     if(r.error || (r.status!=='success' && !r.addon.length)) flag('story');
     for(const v of r.addon) flag('addon/'+v.id,'',v.targets.length);
     for(const v of r.violations) flag('axe/'+v.id,'',v.nodes.length);
-    for(const t of r.targets) if(!t.disabled && !t.kitOK) {
+    for(const t of r.targets) if(!t.disabled) {
+      if(t.id==='able-HelpTip') {
+        if(t.overlap) flag('tip/overlap',t.id);
+        if(!t.aa || t.w<t.kit || t.h<Math.min(29,t.kit)) flag('tip/target',t.id);
+      }
+      if(t.kitOK) continue;
       if(t.datePart&&t.spaced) r.review.push({rule:'date-spacing',...t});
       else if(t.inlineLink||(t.datePart||t.embedded)&&t.aa)
         r.review.push({rule:t.inlineLink?'inline':t.datePart?'date-part':'embedded',...t});

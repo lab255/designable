@@ -119,3 +119,27 @@ export const KeyboardTip: Story = {
     await expect(args.onChange).toHaveBeenCalledTimes(1);
   },
 };
+
+/** Journey: Tab brings the whole control into view, focus ring included, not just the hidden input inside it. */
+export const KeyboardBelowFold: Story = {
+  tags: ['!autodocs'],
+  render: () => (
+    <div data-scroller style={{ blockSize: '12rem', inlineSize: '18rem', overflow: 'auto', padding: '0.5rem' }}>
+      {['Arrivals', 'Departures', 'Delays', 'Gate changes', 'Cancellations', 'Lost property', 'Lounge', 'Parking'].map((name) => (
+        <Switch key={name}>{name}</Switch>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const scroller = canvasElement.querySelector('[data-scroller]')!;
+    for (const input of within(canvasElement).getAllByRole('switch')) {
+      await userEvent.tab();
+      await expect(input).toHaveFocus();
+      const view = scroller.getBoundingClientRect();
+      const track = input.closest('.able-Switch')!.querySelector('.able-Switch-track')!.getBoundingClientRect();
+      await expect(track.top).toBeGreaterThanOrEqual(view.top);
+      await expect(track.bottom).toBeLessThanOrEqual(view.bottom);
+    }
+  },
+};

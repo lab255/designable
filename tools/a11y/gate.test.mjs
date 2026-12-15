@@ -9,7 +9,6 @@ import { tmpdir } from 'node:os';
 const root=mkdtempSync(join(tmpdir(),'able-audit-'));
 const fixture=join(root,'rows.jsonl');
 const id='fixture--gate';
-writeFileSync(join(root,'index.json'),JSON.stringify({entries:{[id]:{id,type:'story'}}}));
 const layout={overflow:0,clip:[],overlap:[]};
 const clean={
   status:'success',addon:[],violations:[],text:[],targets:[],boundaries:[],motion:[],focus:[],
@@ -18,7 +17,8 @@ const clean={
 const rows=['technical','friendly'].flatMap(l=>['marketing','product','machine']
   .flatMap(p=>['light','dark'].map(s=>({...clean,key:[id,l,p,s].join('/')}))));
 
-function gate(records) {
+function gate(records,story=id) {
+  writeFileSync(join(root,'index.json'),JSON.stringify({entries:{[story]:{id:story,type:'story'}}}));
   writeFileSync(fixture,records.map(r=>JSON.stringify(r)).join('\n'));
   const result=spawnSync(process.execPath,['tools/a11y/run.mjs','--static',root,'--out',root,'--replay',fixture],{encoding:'utf8'});
   assert.equal(result.stderr,'');
@@ -85,4 +85,39 @@ test('a readable label can identify a control with a decorative edge only at ord
   ],[b]);
   assert.equal(status,1);
   assert.deepEqual(issues.map(i=>[i.issue,i.n]),[['edge action',3],['essential/edge action',1],['high/edge action',2]]);
+});
+
+test('chart decisions are bounded by story, part, variant and count',()=>{
+  const run=(story,part,n,index=0)=>gate(rows.map((row,i)=>({
+    ...row,key:row.key.replace(id,story),
+    narrow:{...layout,overlap:i===index?Array(n).fill(part):[]}
+  })),story);
+  const story='components-charts--compare';
+  assert.deepEqual(run(story,'span/span',3),[0,[]]);
+  assert.equal(run(story,'span/span',4)[1][0].previous,3);
+  assert.equal(run(story,'span/span',3,2)[1][0].previous,2);
+  assert.equal(run(story,'able-Text/able-Chart-key',1)[0],1);
+  assert.equal(run('components-charts--another','span/span',1)[0],1);
+});
+
+test('selected toggles need a cue even when the button has no edge at all',()=>{
+  const off={id:'able-Button',label:'text',ink:7,essential:false,fill:1,border:1.5,inset:null};
+  const on={...off,essential:true,requiresEdge:true,border:null};
+  const run=b=>gate([...rows,{...rows[0],boundaries:[b]}]);
+  assert.deepEqual(run(off),[0,[]]);
+  assert.equal(run(on)[1][0].issue,'essential/edge able-Button');
+  assert.equal(run({...on,fill:2.99})[0],1);
+  assert.deepEqual(run({...on,fill:3}),[0,[]]);
+  assert.equal(run({...off,id:'able-Radio-box',essential:true})[0],1);
+});
+
+test('a recorded HelpTip shortfall never allows a smaller or overlapping target',()=>{
+  const story='components-helptip--target';
+  const base={id:'able-HelpTip',w:48,h:33,kit:48,kitOK:false,aa:true};
+  const run=t=>gate(rows.map((r,i)=>({
+    ...r,key:r.key.replace(id,story),targets:i===4?[t]:[],forced:{targets:i===4?[t]:[],focus:[]}
+  })),story);
+  assert.deepEqual(run(base),[0,[]]);
+  for(const bad of [{h:23,aa:false},{h:28},{w:47},{overlap:'button'}])
+    assert.ok(run({...base,...bad})[1].some(r=>r.issue.startsWith('tip/')));
 });

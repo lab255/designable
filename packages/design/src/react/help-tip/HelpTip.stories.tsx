@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { TextField } from '../field/TextField';
 import { Stack } from '../layout/Layout';
+import { Radio, RadioGroup } from '../radio/Radio';
 import { Heading, Text } from '../text/Text';
 import { HelpTip } from './HelpTip';
 
@@ -133,5 +135,51 @@ export const Touch: Story = {
     await body.findByRole('tooltip');
     await userEvent.pointer({ keys: '[TouchA]', target: canvasElement });
     await waitFor(() => expect(body.queryByRole('tooltip')).toBeNull());
+  },
+};
+
+/**
+ * The pressable area is larger than the glyph, and stops where something else
+ * begins: all of its own row beside an option, down to the control beside a
+ * field's label.
+ */
+export const Target: Story = {
+  tags: ['!autodocs'],
+  render: () => (
+    <Stack gap="lg" style={{ inlineSize: 'min(100%, 20rem)' }}>
+      <RadioGroup label="Shipping" description="Printed on the label." descriptionDisplay="tip" defaultValue="standard">
+        <Radio value="standard" description="Three to five working days." descriptionDisplay="tip">Standard</Radio>
+        <Radio value="express" description="The next working day." descriptionDisplay="tip">Express</Radio>
+      </RadioGroup>
+      <TextField label="VAT number" description="Two letters, then digits." descriptionDisplay="tip" />
+    </Stack>
+  ),
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const at = (x: number, y: number) => document.elementFromPoint(x, y);
+    const tips = within(canvasElement).getAllByRole('button');
+    await expect(tips).toHaveLength(4);
+    for (const tip of tips) {
+      const target = parseFloat(getComputedStyle(tip).getPropertyValue('--able-hit-target'));
+      const box = tip.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      const reach = (step: number) => {
+        let n = 0;
+        while (n < 60 && tip.contains(at(x, y + n * step))) n += 0.5;
+        return n;
+      };
+      const tall = reach(-1) + reach(1);
+      await expect(tall).toBeGreaterThanOrEqual(24);
+      if (tip.closest('.able-Radio')) await expect(tall).toBeGreaterThanOrEqual(target - 0.5);
+    }
+    // Nothing of the first option or the field is lost to the tip above it.
+    for (const [tip, below] of [
+      [tips[0]!, canvasElement.querySelector('.able-Radio-button')!],
+      [tips[3]!, canvasElement.querySelector('.able-Field-control')!],
+    ] as const) {
+      const { left, width } = tip.getBoundingClientRect();
+      await expect(tip.contains(at(left + width / 2, below.getBoundingClientRect().top + 1))).toBe(false);
+    }
   },
 };

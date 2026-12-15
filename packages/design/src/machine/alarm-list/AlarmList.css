@@ -1,5 +1,9 @@
 @layer able.components {
-  .able-AlarmList { container-type: inline-size; gap: var(--able-space-sm); }
+  .able-AlarmList {
+    container-type: inline-size;
+    gap: var(--able-space-sm);
+    padding-inline: clamp(var(--able-space-xs), 100% - 14rem, var(--able-space-lg));
+  }
   .able-AlarmList-row {
     display: grid;
     align-items: center;
@@ -36,6 +40,9 @@
     .able-AlarmList-reading { grid-template-columns: minmax(0, 1fr) auto; }
     .able-AlarmList-reading strong, .able-AlarmList-reading .able-MachineNote { grid-column: 1 / -1; }
     .able-AlarmList-tag { grid-column: 1 / -1; }
+  }
+  @container (width < 12rem) {
+    .able-AlarmList-row, .able-AlarmList-reading { grid-template-columns: minmax(0, 1fr); }
   }
   @media (forced-colors: active) { .able-AlarmList-row { border-color: CanvasText; } }
 }

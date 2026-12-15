@@ -134,6 +134,18 @@ export function ChartGrid({
     </div>
   );
 }
+/**
+ * Scrolling closes a tooltip. When the next point is out of view, scroll to it
+ * first and focus it once that scroll has been reported, two frames at most.
+ */
+function focusPoint(point?: HTMLElement) {
+  if (!point) return;
+  const { x, y } = point.getBoundingClientRect();
+  point.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+  const now = point.getBoundingClientRect();
+  if (now.x === x && now.y === y) point.focus({ preventScroll: true });
+  else requestAnimationFrame(() => requestAnimationFrame(() => point.focus({ preventScroll: true })));
+}
 function formatter(locale: string, format?: ChartProps['formatValue'], unit?: string) {
   return (
     format ??
@@ -184,6 +196,9 @@ function Chart({
   const y = (v: number) => (labelBars ? 98 : 90) - (80 * (v - low)) / (high - low);
   const x = (i: number, j: number) =>
     ((i + (kind === 'bar' ? (j + 0.5) / series.length : 0.5)) * 100) / labels.length;
+  // A reading opens over the plot, not over the title: below a high point,
+  // above a low one. Below a bar are the labels, so a high bar's goes beside it.
+  const beside = (v: number) => (ring || v < (low + high) / 2 ? 'top' : kind === 'bar' ? 'end' : 'bottom');
   function point(i: number, j: number, style?: CSSProperties) {
     const index = j * labels.length + i;
     const value = formatted[j]![i]!;
@@ -226,7 +241,7 @@ function Chart({
                 return;
             }
             e.preventDefault();
-            refs.current.get((next + count) % count)?.focus();
+            focusPoint(refs.current.get((next + count) % count));
           }}
         >
           {ring ? (
@@ -240,7 +255,7 @@ function Chart({
             <span style={{ color: ink(j) }}>{symbols[j]}</span>
           )}
         </Point>
-        <Tooltip className="able-Chart-tip">
+        <Tooltip className="able-Chart-tip" placement={beside(series[j]!.values[i]!)}>
           <span className="able-Chart-key">{labels[i]}</span>
           {series.map((s, k) => (
             <span className="able-Chart-reading" key={s.name} data-current={j === k || undefined}>

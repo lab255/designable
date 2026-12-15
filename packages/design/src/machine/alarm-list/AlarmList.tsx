@@ -5,6 +5,7 @@ import type { MessageCatalogue, Strings } from '../../react/messages/catalogue';
 import { useRef, useState } from 'react';
 import { Button, useLocale } from 'react-aria-components';
 import { Icon } from '../../react/icon/Icon';
+import { StableLabel } from '../../react/layout/StableLabel';
 import { cx } from '../../react/shared';
 import type { AlarmActions, Alarm } from '../alarm-banner/AlarmBanner';
 import { AlarmControls } from '../alarm-banner/AlarmControls';
@@ -44,7 +45,9 @@ function AlarmRow({ messages: m, alarm, open, toggle, actions }: {
         <span className="able-AlarmList-tag">{source}</span>
         <strong>{message}</strong>
         <span className="able-MachineNote">{shelvedUntil ? m.shelvedUntil(shelvedUntil) :
-          acknowledged ? m.acknowledged : m.unacknowledged}</span>
+          <StableLabel alternate={acknowledged ? m.unacknowledged : m.acknowledged}>
+            {acknowledged ? m.acknowledged : m.unacknowledged}
+          </StableLabel>}</span>
       </div>
       {canAct && <Button ref={key} className="able-MachineKey" data-variant="quiet" aria-expanded={open}
         aria-label={m.actions(source, message)} onPress={toggle}>

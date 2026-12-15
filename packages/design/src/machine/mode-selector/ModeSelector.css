@@ -1,6 +1,7 @@
 @layer able.components {
   .able-ModeSelector { display: grid; gap: var(--able-space-related); }
   .able-ModeSelector-rail {
+    container-type: inline-size;
     display: grid;
     grid-template-columns: repeat(3, minmax(48px, 1fr));
     gap: max(12px, var(--able-space-sm));
@@ -9,7 +10,13 @@
     box-shadow: var(--able-shadow-inset);
     padding: var(--able-space-sm);
   }
-  .able-ModeSelector-rail .able-MachineKey { padding-inline: var(--able-space-xxs); }
+  .able-ModeSelector-rail .able-MachineKey {
+    padding-inline: calc(1em + var(--able-space-xs));
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .able-ModeSelector-rail .able-Icon { position: absolute; inset-inline-end: var(--able-space-xxs); }
+  .able-ModeSelector-rail .able-MachineKey:not([data-selected]) .able-Icon { visibility: hidden; }
   .able-ModeSelector-rail [data-selected] {
     color: var(--able-color-inverse-label);
     background-color: var(--able-color-inverse-background);
@@ -22,7 +29,13 @@
     color: var(--able-color-label);
     border-color: currentColor;
   }
-  .able-ModeSelector-rail .able-MachineKey { flex-wrap: wrap; gap: var(--able-space-xs); }
+  @container (14rem <= width < 23rem) {
+    .able-ModeSelector-rail .able-MachineKey { padding: calc(1em + var(--able-space-xxs)) var(--able-space-xxs); }
+    .able-ModeSelector-rail .able-Icon { inset-inline-end: auto; inset-block-end: var(--able-space-xxs); }
+  }
+  @container (width < 14rem) {
+    .able-ModeSelector-rail .able-MachineKey { grid-column: 1 / -1; }
+  }
   @media (forced-colors: active) {
     .able-ModeSelector-rail [data-selected] { forced-color-adjust: none; color: HighlightText; background-color: Highlight; }
   }
