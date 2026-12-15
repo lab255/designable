@@ -1,0 +1,74 @@
+@layer able.components {
+  .able-SplitPane {
+    container-type: inline-size;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+  .able-SplitPane-track {
+    display: grid;
+    gap: var(--able-space-sm);
+    overflow-wrap: anywhere;
+  }
+  .able-SplitPane-track > div {
+    min-inline-size: 0;
+  }
+  .able-SplitPane-tools {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    justify-items: center;
+  }
+  .able-SplitPane-size {
+    grid-area: 2 / 1;
+    align-self: center;
+  }
+  .able-SplitPane-size .able-Icon {
+    rotate: 90deg;
+  }
+  .able-SplitPane-tools .able-Button[data-icon-only] {
+    min-inline-size: var(--able-hit-target);
+    min-block-size: var(--able-hit-target);
+  }
+  .able-SplitPane-tools [role='separator'] {
+    display: grid;
+    justify-items: center;
+    grid-area: 2 / 1;
+    grid-template-rows: 1fr 1fr;
+    row-gap: max(var(--able-control-height-small), var(--able-hit-target));
+    touch-action: none;
+    cursor: col-resize;
+    min-inline-size: var(--able-hit-target);
+    min-block-size: calc(var(--able-hit-target) + max(var(--able-control-height-small), var(--able-hit-target)));
+  }
+  .able-SplitPane-tools [role='separator']::before,
+  .able-SplitPane-tools [role='separator']::after {
+    content: '';
+    border-inline-start: var(--able-stroke-regular) solid var(--able-color-strong-border);
+  }
+  .able-SplitPane-tools [role='separator']:focus-visible {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+  @container (width < 45rem) {
+    .able-SplitPane-track {
+      display: flex;
+      flex-direction: column;
+    }
+    .able-SplitPane-tools {
+      order: -1;
+      justify-items: start;
+    }
+    .able-SplitPane-tools [role='separator'],
+    .able-SplitPane-tools .able-SplitPane-size {
+      display: none;
+    }
+    .able-SplitPane-tools .able-Icon {
+      rotate: 90deg;
+    }
+  }
+  @media (forced-colors: active) {
+    .able-SplitPane-tools [role='separator']:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

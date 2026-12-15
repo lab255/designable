@@ -1,0 +1,23 @@
+@layer able.components {
+  .able-StatusIndicator {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--able-space-xs);
+    font: var(--able-text-callout);
+    font-weight: var(--able-control-weight);
+  }
+  .able-StatusIndicator svg {
+    inline-size: 1.4em;
+    block-size: 1.4em;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--able-icon-stroke);
+    stroke-linecap: var(--able-icon-cap);
+    stroke-linejoin: var(--able-icon-join);
+  }
+  .able-StatusIndicator:is([data-state='stopped'], [data-state='offline']) { color: var(--able-color-secondary-label); }
+  .able-StatusIndicator[data-state='fault'] { color: var(--able-color-danger-text); }
+  .able-StatusIndicator[data-state='interlocked'] { color: var(--able-color-warning-text); }
+  @media (forced-colors: active) { .able-StatusIndicator svg { stroke: CanvasText; } }
+}

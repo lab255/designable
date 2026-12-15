@@ -1,0 +1,56 @@
+@layer able.components {
+  /* A preferred measure for shrink-wrapping parents. Leave hidden=until-found
+     alone so browser find can reveal matches in closed answers. */
+  .able-Disclosure {
+    inline-size: 100%;
+    contain: inline-size;
+    contain-intrinsic-inline-size: 26rem;
+    overflow-wrap: anywhere;
+  }
+  summary.able-Disclosure-trigger { list-style: none; cursor: pointer; }
+  summary.able-Disclosure-trigger::-webkit-details-marker { display: none; }
+  details[open] > .able-Disclosure-trigger .able-Disclosure-indicator { rotate: .5turn; }
+  .able-Disclosure-trigger {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    inline-size: 100%;
+    min-block-size: max(var(--able-control-height-regular), var(--able-hit-target));
+    padding: var(--able-space-sm);
+    gap: var(--able-space-sm);
+    text-align: start;
+    font: var(--able-text-headline);
+    border-radius: min(var(--able-radius-medium), var(--able-radius-large));
+    transition: background-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-Disclosure:where(:not(.able-Accordion > *)) {
+    border: calc(var(--able-stroke-hairline) * var(--able-structure)) solid var(--able-color-separator);
+    border-radius: min(var(--able-radius-medium), var(--able-radius-large));
+    background-color: var(--able-color-group-background);
+    /* A raised piece in a kit with relief; only its edge in a flat one. */
+    box-shadow: var(--able-shadow-piece);
+  }
+  .able-Disclosure-trigger[data-disabled] .able-Disclosure-indicator { opacity: var(--able-opacity-disabled); }
+  .able-Disclosure-trigger[data-hovered] { background-color: var(--able-color-fill-hover); }
+  .able-Disclosure-trigger[data-pressed] { background-color: var(--able-color-fill-pressed); }
+  .able-Disclosure-trigger[data-disabled] { color: var(--able-color-tertiary-label); }
+  .able-Disclosure-trigger[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+  .able-Disclosure-indicator { transition: rotate var(--able-duration-short) var(--able-ease); }
+  .able-Disclosure-trigger[aria-expanded='true'] .able-Disclosure-indicator { rotate: .5turn; }
+  .able-Disclosure-panel {
+    block-size: var(--disclosure-panel-height);
+    overflow: clip;
+    transition: block-size var(--able-duration-short) var(--able-ease-in);
+  }
+  .able-Disclosure[data-expanded] > .able-Disclosure-panel {
+    transition: block-size var(--able-duration-medium) var(--able-ease-out);
+  }
+  .able-Disclosure-body { text-wrap: pretty; padding: var(--able-space-sm) var(--able-space-sm) var(--able-space-md); }
+  @media (forced-colors: active) {
+    .able-Disclosure-trigger[data-disabled] { color: GrayText; }
+    .able-Disclosure-trigger[data-focus-visible] { outline-color: Highlight; }
+  }
+}

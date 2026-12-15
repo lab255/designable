@@ -1,0 +1,48 @@
+@layer able.components {
+  .able-AppShell {
+    container: able-shell / inline-size;
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    min-inline-size: 0;
+    background-color: var(--able-color-window-background);
+  }
+  .able-AppShell-tools { display: none; }
+  .able-AppShell-split { display: flex; flex: 1; min-block-size: 0; }
+  .able-AppShell-sidebar, .able-AppShell-inspector {
+    flex: 0 0 min(var(--able-sidebar-width), 24%);
+    overflow: auto;
+    scrollbar-width: thin;
+    background-color: var(--able-color-sidebar-background);
+  }
+  .able-AppShell-sidebar { border-inline-end: var(--able-stroke-hairline) solid var(--able-color-separator); }
+  .able-AppShell-sidebar > .able-Sidebar { background-color: transparent; border: none; border-radius: var(--able-radius-none); }
+  .able-AppShell-inspector { border-inline-start: var(--able-stroke-hairline) solid var(--able-color-separator); padding: var(--able-space-md); }
+  .able-AppShell-main { flex: 1; min-inline-size: 0; overflow: auto; scrollbar-gutter: stable; padding: var(--able-space-window-margin); }
+  @container able-shell (inline-size < 45rem) {
+    .able-AppShell-tools {
+      display: flex;
+      align-items: center;
+      gap: var(--able-space-control);
+      padding: var(--able-space-sm) var(--able-space-window-margin);
+      border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
+    }
+    .able-AppShell-title {
+      flex: 1;
+      text-align: center;
+      font: var(--able-text-headline);
+      overflow-wrap: anywhere;
+    }
+    .able-AppShell-tools > .able-Button {
+      --able-_inset: max(0px, calc((var(--able-control-height-regular) - 1.25em) / 2));
+      border-color: color-mix(in srgb, var(--able-color-border) calc(100% * var(--able-structure)), transparent);
+    }
+    .able-AppShell-tools > .able-Button:first-child { margin-inline-start: calc(-1 * var(--able-_inset)); }
+    .able-AppShell-tools > .able-Button:last-child { margin-inline-end: calc(-1 * var(--able-_inset)); }
+    .able-AppShell-title:last-child { text-align: start; }
+    .able-AppShell-sidebar, .able-AppShell-inspector { display: none; }
+  }
+  @media (forced-colors: active) {
+    .able-AppShell-sidebar, .able-AppShell-inspector, .able-AppShell-tools { border-color: CanvasText; }
+  }
+}

@@ -1,0 +1,89 @@
+@layer able.patterns {
+  .able-FeatureStory-chapters {
+    display: flex;
+    flex-direction: column;
+    /* Ruled kits divide the chapters with a line; soft kits with room. */
+    gap: calc(var(--able-space-5xl) * (1 - var(--able-structure)));
+  }
+
+  .able-StoryChapter {
+    display: grid;
+    gap: var(--able-space-xxl);
+    align-items: center;
+    padding-block: calc(var(--able-space-4xl) * var(--able-structure));
+    border-block-start: var(--able-_guide) solid var(--able-color-separator);
+  }
+  .able-StoryChapter:last-child { padding-block-end: 0; }
+
+  .able-StoryChapter-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--able-space-md);
+    max-inline-size: 34rem;
+  }
+  .able-StoryChapter-overline {
+    display: flex;
+    align-items: baseline;
+    font: var(--able-text-overline);
+    letter-spacing: var(--able-text-overline-tracking);
+    text-transform: var(--able-label-case);
+    color: var(--able-color-accent-text);
+  }
+  .able-StoryChapter-overline:not(:has(> span:nth-child(2))) { display: none; }
+  @container style(--able-structure: 1) {
+    .able-StoryChapter-overline:not(:has(> span:nth-child(2))) { display: flex; }
+  }
+  .able-StoryChapter-index {
+    display: inline-block;
+    max-inline-size: calc(4em * var(--able-structure));
+    margin-inline-end: calc(var(--able-space-md) * var(--able-structure));
+    overflow: hidden;
+    color: var(--able-color-tertiary-label);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    opacity: var(--able-structure);
+  }
+
+  .able-StoryChapter-points {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-sm);
+    margin: var(--able-space-sm) 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--able-color-label);
+  }
+  .able-StoryChapter-points > li {
+    position: relative;
+    padding-inline-start: var(--able-space-xl);
+  }
+  /* The bullet is a short rule: square-ended or round, as the kit's toggles are. */
+  .able-StoryChapter-points > li::before {
+    content: '';
+    position: absolute;
+    inset-block-start: calc(var(--able-text-body-line) / 2 - var(--able-stroke-strong) / 2);
+    inset-inline-start: 0;
+    inline-size: var(--able-space-md);
+    block-size: var(--able-stroke-strong);
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    background-color: var(--able-color-accent);
+  }
+  .able-StoryChapter-action { margin-block-start: var(--able-space-sm); }
+  .able-StoryChapter-media { min-inline-size: 0; }
+
+  @container able-section (min-width: 56rem) {
+    .able-StoryChapter {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      gap: var(--able-space-5xl);
+    }
+    .able-StoryChapter[data-flipped] { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+    .able-StoryChapter[data-flipped] > .able-StoryChapter-copy { order: 1; }
+  }
+
+  @media (forced-colors: active) {
+    .able-StoryChapter { border-block-start-color: CanvasText; }
+    .able-StoryChapter-points > li::before { background-color: CanvasText; }
+  }
+}

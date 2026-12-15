@@ -1,0 +1,247 @@
+@layer able.components {
+  .Harbour {
+    block-size: 100dvh;
+  }
+  .Harbour .able-AppShell-main {
+    padding: 0;
+    scroll-padding-block: var(--able-space-xxl);
+  }
+  .Harbour-nav {
+    min-block-size: 100%;
+    padding: var(--able-space-md);
+    gap: var(--able-space-xl);
+  }
+  .Harbour-nav .able-Stack > .able-Text[data-role='overline'],
+  .Harbour-brand,
+  .Harbour-account > .able-Inline {
+    padding-inline: var(--able-space-row-inset-x);
+  }
+  .Harbour-nav .able-Stack > .able-Text[data-role='overline'] {
+    padding-block-end: var(--able-space-xs);
+  }
+  .Harbour-brand {
+    min-block-size: var(--able-control-height-regular);
+  }
+  .Harbour-brand .able-Icon {
+    color: var(--able-color-accent-text);
+  }
+  .Harbour-account {
+    margin-block-start: auto;
+  }
+  .Harbour .Harbour-top {
+    padding: var(--able-space-sm) var(--able-space-xl);
+    border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
+    min-block-size: var(--able-space-3xl);
+  }
+  .Harbour-top .able-CommandPalette .able-Button {
+    min-inline-size: 13rem;
+    justify-content: start;
+    background: var(--able-color-group-background);
+  }
+  .Harbour-top .able-CommandPalette .able-Button-label {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .Harbour-page {
+    padding: var(--able-space-xl);
+    max-inline-size: 86rem;
+    margin-inline: auto;
+    container: harbour / inline-size;
+    overflow-wrap: anywhere;
+  }
+  .Harbour-page .able-FilterBar-applied {
+    flex-basis: 100%;
+  }
+  .Harbour-page .able-PageHeader:focus-visible {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-space-xs);
+  }
+  .Harbour-page .Harbour-columns {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: start;
+  }
+  .Harbour-columns > * {
+    grid-column: span 4;
+    min-inline-size: 0;
+  }
+  .Harbour-columns > :first-child {
+    grid-column: span 8;
+  }
+  .Harbour-reverse > :first-child {
+    grid-column: span 4;
+  }
+  .Harbour-reverse > :last-child {
+    grid-column: span 8;
+  }
+  .Harbour-page .Harbour-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .Harbour-kpis .able-StatCard .able-Text[data-role='large-title'] {
+    font: var(--able-text-title1);
+  }
+  .Harbour-kpis .able-StatCard {
+    padding: var(--able-space-md);
+  }
+  .Harbour-trend {
+    inline-size: 100%;
+    block-size: 1.65rem;
+    margin-block-start: var(--able-space-xs);
+  }
+  .Harbour-volume .able-Chart {
+    gap: var(--able-space-xs);
+    padding-block-start: var(--able-space-sm);
+  }
+  .Harbour-volume .able-Chart-plot {
+    block-size: clamp(10rem, 18cqi, 13rem);
+  }
+  .Harbour-volume .able-Chart figcaption .able-Text {
+    font: var(--able-text-footnote);
+    color: var(--able-color-secondary-label);
+  }
+  .Harbour-volume .able-Chart > .able-Inline {
+    display: none;
+  }
+  .Harbour-page .Harbour-settings {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: var(--able-space-xl);
+  }
+  .Harbour-page .Harbour-items :is(th, td):not(:first-child) {
+    text-align: end;
+  }
+  .Harbour-page .Harbour-items :is(th, td) {
+    padding-inline: var(--able-space-xs);
+    padding-block: var(--able-space-sm);
+  }
+  .Harbour-page .Harbour-submit {
+    position: sticky;
+    inset-block-end: 0;
+    background: var(--able-color-window-background);
+    padding-block: var(--able-space-md);
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+  .Harbour-page .able-List {
+    max-block-size: calc(100dvh - 15rem);
+    min-block-size: 12rem;
+  }
+  .Harbour-page .able-ListItem {
+    padding-block: var(--able-space-md);
+  }
+  .Harbour-page .able-ListItem .able-Stack {
+    flex: 1;
+    inline-size: 100%;
+  }
+  .Harbour-page .able-ListItem[data-selected] .able-Text {
+    color: inherit;
+  }
+  .Harbour-page .able-ListItem .able-Text {
+    overflow-wrap: anywhere;
+  }
+  .Harbour-page .able-SplitPane-tools {
+    max-block-size: calc(100dvh - 15rem);
+  }
+  .Harbour-page .able-FilterBar .able-SearchField {
+    flex: 1 1 15rem;
+  }
+
+  .Harbour-page .Harbour-empty {
+    padding-block: var(--able-space-4xl);
+  }
+  .Harbour-page .Harbour-paper {
+    padding: clamp(var(--able-space-lg), 4cqi, var(--able-space-3xl));
+  }
+  .Harbour-page .able-Text {
+    overflow-wrap: anywhere;
+  }
+  .Harbour-page .able-PropertyList > div {
+    padding-block: var(--able-space-xs);
+  }
+  .Harbour-page .able-PropertyList dd:has(.able-Button) {
+    gap: var(--able-space-xxs);
+  }
+  .Harbour-page .able-PropertyList .able-Button {
+    padding-inline: var(--able-space-xs);
+  }
+  .Harbour-page .able-DataGrid .able-List {
+    max-block-size: none;
+  }
+  .Harbour-page .able-DataGrid-scroll {
+    max-block-size: 70dvh;
+  }
+  @container harbour (width < 59rem) {
+    .Harbour-page .Harbour-kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .Harbour-page .Harbour-columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .Harbour-page .Harbour-columns > * {
+      grid-column: span 1;
+    }
+  }
+  @container harbour (width < 40rem) {
+    .Harbour-page .Harbour-settings {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--able-space-md);
+    }
+    .Harbour-page .able-List:not(.able-DataGrid .able-List) {
+      max-block-size: 17rem;
+    }
+    .Harbour-page .able-FilterBar .able-SearchField {
+      flex-basis: 100%;
+    }
+    .Harbour-page .able-FilterBar .able-Button {
+      padding-inline: var(--able-space-sm);
+    }
+    .Harbour-page .able-StatCard {
+      padding: var(--able-space-sm);
+    }
+    .Harbour-page .able-Surface:not(.able-StatCard) {
+      padding: var(--able-space-md);
+    }
+  }
+  @container harbour (width < 19rem) {
+    .Harbour-page .Harbour-kpis {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @container able-shell (width < 60rem) {
+    .Harbour .able-AppShell-tools {
+      position: absolute;
+      inset-inline-start: var(--able-space-sm);
+      inset-block-start: var(--able-space-sm);
+      padding: 0;
+      border: none;
+      z-index: 1;
+    }
+    .Harbour .able-AppShell-main {
+      display: flex;
+      flex-direction: column;
+      overflow: visible;
+      min-block-size: 0;
+    }
+    .Harbour .Harbour-top {
+      flex: none;
+      padding-inline: calc(var(--able-control-height-regular) + var(--able-space-lg)) var(--able-space-md);
+    }
+    .Harbour-top .able-CommandPalette .able-Button {
+      min-inline-size: 0;
+    }
+    .Harbour-top .able-CommandPalette kbd {
+      display: none;
+    }
+    .Harbour .Harbour-page {
+      padding: var(--able-space-md);
+      overflow: auto;
+      inline-size: 100%;
+      scroll-padding-block: var(--able-space-3xl);
+    }
+    .Harbour-top .able-Breadcrumbs {
+      display: none;
+    }
+  }
+  @container able-shell (width >= 60rem) {
+    .Harbour-top > .Harbour-mobile {
+      display: none;
+    }
+  }
+}

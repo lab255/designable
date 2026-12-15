@@ -1,0 +1,138 @@
+@layer able.components {
+  .able-Form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-group);
+    min-inline-size: 0;
+  }
+
+  .able-Form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--able-space-button);
+    padding-block-start: var(--able-space-xs);
+  }
+  .able-Form-actions[data-align='end'] { justify-content: flex-end; }
+  .able-Form-actions[data-align='between'] { justify-content: space-between; }
+  /* One action, as wide as the form: for a narrow column or a hand that does not aim. */
+  .able-Form-actions[data-align='fill'] > * { flex: 1 1 10rem; }
+
+  /* Groups ----------------------------------------------------------- */
+
+  .able-Fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-group);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .able-Fieldset-header { display: flex; flex-direction: column; gap: var(--able-space-xxs); }
+  .able-Fieldset-description {
+    font: var(--able-text-footnote);
+    letter-spacing: var(--able-text-footnote-tracking);
+    color: var(--able-color-secondary-label);
+    text-wrap: pretty;
+  }
+
+  /*
+   * A section: a heading a step above anything inside it, and a rule between
+   * it and the section before. The first field always stands one group away
+   * from the header, with or without a description; sections stand further
+   * apart than the fields within them.
+   */
+  .able-Fieldset[data-variant='section'] .able-Fieldset-title {
+    font: var(--able-text-title3);
+    letter-spacing: var(--able-text-title3-tracking);
+    color: var(--able-color-label);
+    text-wrap: balance;
+  }
+  .able-Fieldset[data-variant='section'] + .able-Fieldset[data-variant='section'] {
+    margin-block-start: calc(var(--able-space-xxl) - var(--able-space-group));
+    padding-block-start: var(--able-space-xxl);
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+
+  /* A fieldset: fields that belong together sit closer than unrelated ones, under a legend that outranks their labels. */
+  .able-Fieldset[data-variant='group'] { gap: var(--able-space-md); }
+  .able-Fieldset[data-variant='group'] .able-Fieldset-title {
+    font: var(--able-text-headline);
+    letter-spacing: var(--able-text-headline-tracking);
+    color: var(--able-color-label);
+  }
+
+  /* Label column ------------------------------------------------------- */
+
+  /*
+   * The form owns three columns (label, control, and a trailing readout such
+   * as a slider's value); every field borrows them, so all labels share one
+   * width and all controls one edge.
+   */
+  .able-Form[data-layout='label-column'] {
+    --able-_gutter: var(--able-space-xl);
+    display: grid;
+    grid-template-columns: fit-content(40%) minmax(0, 1fr) auto;
+    column-gap: var(--able-_gutter);
+    container-type: inline-size;
+  }
+  .able-Form[data-layout='label-column'] > * { grid-column: 1 / -1; }
+
+  /*
+   * Only fields that sit directly in the form or one of its sections join the columns.
+   * A field inside a fieldset, or a layout of its own (two side by side, say), keeps its
+   * label on top: there the label column belongs to the legend.
+   */
+  @container (min-inline-size: 30rem) {
+    /* A subgrid with a gap of its own shifts its tracks, so every level repeats the form's gutter. */
+    .able-Form[data-layout='label-column'] > .able-Fieldset,
+    .able-Form[data-layout='label-column'] > .able-Fieldset[data-variant='section'] > .able-Fieldset,
+    .able-Form[data-layout='label-column'] > .able-Field,
+    .able-Form[data-layout='label-column'] > .able-Fieldset[data-variant='section'] > .able-Field {
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-column: 1 / -1;
+      column-gap: var(--able-_gutter);
+    }
+    .able-Form[data-layout='label-column'] .able-Fieldset > * { grid-column: 1 / -1; }
+    .able-Form[data-layout='label-column'] > .able-Field,
+    .able-Form[data-layout='label-column'] > .able-Fieldset[data-variant='section'] > .able-Field { align-items: start; row-gap: var(--able-space-related); }
+    .able-Form[data-layout='label-column'] > .able-Field > *,
+    .able-Form[data-layout='label-column'] > .able-Fieldset[data-variant='section'] > .able-Field > * { grid-column: 2 / -1; }
+    /* The label centres on the first line of its control, whatever the control's height. */
+    .able-Form[data-layout='label-column'] > .able-Field > .able-Field-label,
+    .able-Form[data-layout='label-column'] > .able-Fieldset[data-variant='section'] > .able-Field > .able-Field-label {
+      grid-area: 1 / 1;
+      padding-block-start: max(0px, calc((var(--able-_height) - 1lh) / 2));
+    }
+    /* A slider's value moves to the end of its track; in a column of sliders the tracks stay one length. */
+    .able-Form[data-layout='label-column'] > .able-Field.able-Slider > .able-Slider-output,
+    .able-Form[data-layout='label-column'] > .able-Fieldset[data-variant='section'] > .able-Field.able-Slider > .able-Slider-output {
+      grid-area: 1 / 3;
+      align-self: center;
+      margin-inline-start: calc(var(--able-space-md) - var(--able-_gutter));
+    }
+    .able-Form[data-layout='label-column'] > .able-Field.able-Slider > .able-Slider-output ~ .able-Slider-track,
+    .able-Form[data-layout='label-column'] > .able-Fieldset[data-variant='section'] > .able-Field.able-Slider > .able-Slider-output ~ .able-Slider-track { grid-column: 2; }
+    /* Whatever has no label of its own (a lone checkbox, a switch, the buttons) lines up with the controls. */
+    .able-Form[data-layout='label-column'] > :not(.able-Field, .able-Fieldset),
+    .able-Form[data-layout='label-column'] .able-Fieldset > :not(.able-Field, .able-Fieldset, .able-Fieldset-header) {
+      grid-column: 2 / -1;
+    }
+    .able-Form[data-layout='label-column'] .able-Fieldset[data-variant='group'] > .able-Field { grid-column: 2 / -1; }
+    /* A fieldset's legend takes the label column, level with the first label beside it. */
+    .able-Form[data-layout='label-column'] .able-Fieldset[data-variant='group'] > .able-Fieldset-header { grid-area: 1 / 1; margin-block-end: 0; }
+    .able-Form[data-layout='label-column'] .able-Fieldset[data-variant='group'] > .able-Fieldset-header + * { grid-row: 1; }
+    .able-Form[data-layout='label-column'] .able-Fieldset[data-variant='group'] .able-Fieldset-title {
+      /* In the label column it is a label, so it looks like one. */
+      font: var(--able-text-label);
+      letter-spacing: var(--able-label-tracking);
+      text-transform: var(--able-label-case);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .able-Fieldset[data-variant='section'] + .able-Fieldset[data-variant='section'] { border-color: CanvasText; }
+  }
+}

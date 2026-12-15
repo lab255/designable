@@ -1,0 +1,46 @@
+/* Scoped to a kit: the system never restyles a page it was not asked to. */
+@layer able.reset {
+  :where([data-able-kit]),
+  :where([data-able-kit]) :where(*, ::before, ::after) {
+    box-sizing: border-box;
+  }
+
+  :where([data-able-kit]) :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, ul, ol) {
+    margin: 0;
+  }
+
+  :where([data-able-kit]) :where(ul, ol)[role='list'],
+  :where([data-able-kit]) :where(ul, ol)[class^='able-'] {
+    list-style: none;
+    padding: 0;
+  }
+
+  :where([data-able-kit]) :where(img, picture, video, canvas, svg) {
+    display: block;
+    max-inline-size: 100%;
+  }
+
+  :where([data-able-kit]) :where(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+
+  :where([data-able-kit]) :where(button) {
+    appearance: none;
+    background: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+
+  :where([data-able-kit]) :where(a) {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  :where([data-able-kit]) :where(table) {
+    border-collapse: collapse;
+    border-spacing: 0;
+  }
+}

@@ -1,0 +1,164 @@
+@layer able.patterns {
+  .able-Section {
+    /* The ground, for anything on it that needs to match it. */
+    --able-_surface: var(--able-color-window-background);
+    --able-_pad: var(--able-space-section);
+    /* The grid the guide lines trace: the page's regular measure, half a gutter
+       outside the content. It is the same in every section, whatever the width
+       of the content inside, so the lines run unbroken down the page. */
+    --able-_measure: 72rem;
+    --able-_guide: calc(var(--able-stroke-hairline) * var(--able-structure));
+    --able-_mark: calc(var(--able-space-sm) * var(--able-structure));
+    --able-_frame: min(100% - var(--able-space-gutter), var(--able-_measure) + var(--able-space-gutter));
+
+    position: relative;
+    container: able-section / inline-size;
+    /* What arrives from the side must not widen the page. Clipped, not hidden: sticky children still stick to the page. */
+    overflow-x: clip;
+    border-block-start: var(--able-_guide) solid var(--able-color-separator);
+    background-color: var(--able-_surface);
+    color: var(--able-color-label);
+  }
+  .able-Section[data-width='full'] { --able-_frame: calc(100% - var(--able-space-gutter)); }
+  .able-Section[data-padding='compact'] { --able-_pad: calc(var(--able-space-section) / 2); }
+  .able-Section[data-padding='none'] { --able-_pad: 0px; }
+
+  .able-Section[data-tone='muted'] { --able-_surface: var(--able-color-group-background); }
+  /* Inverse is always the dark scheme: every token under it re-resolves, so
+     buttons, text and borders stay legible without a second set of rules. */
+  .able-Section[data-tone='inverse'] {
+    color-scheme: dark;
+    --able-_surface: var(--able-color-group-background);
+  }
+
+  /* Structure, drawn only where the kit asks for it: guide lines down the
+     edges of the grid… */
+  .able-Section::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 50%;
+    inline-size: var(--able-_frame);
+    translate: -50% 0;
+    border-inline: var(--able-_guide) solid var(--able-color-separator);
+    pointer-events: none;
+  }
+  [dir='rtl'] .able-Section::before,
+  [dir='rtl'] .able-Section::after { translate: 50% 0; }
+
+  /* …and a crop mark where they cross the rule at the top. */
+  .able-Section::after {
+    --able-_ink: var(--able-color-tertiary-label);
+    content: '';
+    position: absolute;
+    inset-block-start: calc((var(--able-_mark) + var(--able-_guide)) / -2);
+    inset-inline-start: 50%;
+    inline-size: calc(var(--able-_frame) + var(--able-_mark) - var(--able-_guide));
+    block-size: var(--able-_mark);
+    translate: -50% 0;
+    background:
+      linear-gradient(var(--able-_ink), var(--able-_ink)) left center / var(--able-_mark) var(--able-_guide) no-repeat,
+      linear-gradient(var(--able-_ink), var(--able-_ink)) left calc(var(--able-_mark) / 2 - var(--able-_guide) / 2) top / var(--able-_guide) 100% no-repeat,
+      linear-gradient(var(--able-_ink), var(--able-_ink)) right center / var(--able-_mark) var(--able-_guide) no-repeat,
+      linear-gradient(var(--able-_ink), var(--able-_ink)) right calc(var(--able-_mark) / 2 - var(--able-_guide) / 2) top / var(--able-_guide) 100% no-repeat;
+    pointer-events: none;
+  }
+
+  /* The rhythm is on the content, not the section: an element is never its own
+     query container, so only a child can take its padding from the section's
+     own width. */
+  .able-Section-inner { position: relative; padding-block: var(--able-_pad); }
+
+  /* Header ----------------------------------------------------------- */
+
+  .able-SectionHeader {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--able-space-md);
+    max-inline-size: 46rem;
+    margin-block-end: var(--able-space-3xl);
+  }
+  .able-SectionHeader:last-child { margin-block-end: 0; }
+  .able-SectionHeader[data-align='center'] {
+    align-items: center;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .able-SectionHeader-overline {
+    display: flex;
+    align-items: baseline;
+    font: var(--able-text-overline);
+    letter-spacing: var(--able-text-overline-tracking);
+    text-transform: var(--able-label-case);
+    color: var(--able-color-accent-text);
+  }
+  /* The index numeral belongs to technical kits: elsewhere it takes no room at all. */
+  .able-SectionHeader-index {
+    display: inline-block;
+    max-inline-size: calc(4em * var(--able-structure));
+    margin-inline-end: calc(var(--able-space-md) * var(--able-structure));
+    overflow: hidden;
+    color: var(--able-color-tertiary-label);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    opacity: var(--able-structure);
+  }
+
+  .able-SectionHeader-title { max-inline-size: 22ch; }
+  .able-SectionHeader-lead { max-inline-size: 38rem; }
+  .able-SectionHeader[data-align='center'] .able-SectionHeader-title { max-inline-size: 24ch; }
+
+  .able-SectionHeader-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--able-space-control) var(--able-space-md);
+    margin-block-start: var(--able-space-sm);
+  }
+  .able-SectionHeader[data-align='center'] .able-SectionHeader-actions { justify-content: center; }
+
+  /* Cells ------------------------------------------------------------ */
+
+  /* One grid, two characters. A technical kit rules it: cells share
+     hairlines and there is no gap. A friendly kit separates it: cells are
+     cards with space between them. Sections lay their items out on this. */
+  .able-Cells {
+    --able-_cell-gap: var(--able-space-lg);
+    display: grid;
+    gap: calc(var(--able-_cell-gap) * (1 - var(--able-structure)));
+    border-block-start: var(--able-_guide) solid var(--able-color-separator);
+    border-inline-start: var(--able-_guide) solid var(--able-color-separator);
+  }
+  .able-Cell {
+    --able-_soft: calc(var(--able-stroke-hairline) * (1 - var(--able-structure)));
+    position: relative;
+    min-inline-size: 0;
+    border: solid var(--able-color-raised-border);
+    border-block-width: var(--able-_soft) var(--able-stroke-hairline);
+    border-inline-width: var(--able-_soft) var(--able-stroke-hairline);
+    border-radius: var(--able-radius-group);
+    background-color: color-mix(in srgb, var(--able-surface-raised) calc(var(--able-depth) * 100%), transparent);
+    box-shadow: var(--able-shadow-raised);
+  }
+  /* Ruled cells take the guide colour, so the grid reads as one drawing. */
+  @container style(--able-structure: 1) {
+    .able-Cell { border-color: var(--able-color-separator); }
+  }
+  /* Items that are not cards in any kit: figures, logos. */
+  .able-Cells[data-plain] > .able-Cell {
+    border-block-width: 0 var(--able-_guide);
+    border-inline-width: 0 var(--able-_guide);
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  @media (forced-colors: active) {
+    .able-Section { border-block-start-color: CanvasText; }
+    .able-Section::before { border-inline-color: CanvasText; }
+  }
+  @media print {
+    .able-Section::before, .able-Section::after { display: none; }
+  }
+}

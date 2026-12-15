@@ -1,0 +1,39 @@
+@layer able.components {
+  .able-StatusBar {
+    container-type: inline-size;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--able-space-md);
+    padding-block: var(--able-space-md);
+    border-block-end: var(--able-stroke-regular) solid var(--able-color-border);
+  }
+  .able-StatusBar > .able-MachineRow { flex-wrap: nowrap; min-inline-size: 0; gap: var(--able-space-lg); }
+  .able-StatusBar > .able-MachineRow:first-child { flex: 1; justify-content: flex-start; }
+  .able-StatusBar strong { font: var(--able-text-title2); letter-spacing: var(--able-text-title2-tracking); }
+  .able-StatusBar strong, .able-StatusBar-user span {
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .able-StatusBar-time { font-family: var(--able-font-mono); font-variant-numeric: tabular-nums; }
+  .able-StatusBar-user, .able-StatusBar-link { display: inline-flex; align-items: center; gap: var(--able-space-xs); }
+  .able-StatusBar-user { min-inline-size: 0; max-inline-size: 22cqi; }
+  .able-StatusBar-link svg { stroke: currentColor; stroke-width: var(--able-stroke-strong); inline-size: 1.25em; }
+  @container (width < 40rem) {
+    .able-StatusBar strong { font: var(--able-text-headline); }
+    .able-StatusBar > .able-MachineRow { gap: var(--able-space-sm); }
+    .able-StatusBar-link > span { position: absolute; clip-path: inset(50%); inline-size: 1px; overflow: hidden; }
+  }
+  @container (width < 29rem) {
+    .able-StatusBar-user > span { position: absolute; clip-path: inset(50%); inline-size: 1px; overflow: hidden; }
+  }
+  @container (width < 26rem) {
+    .able-StatusBar-user { position: absolute; clip-path: inset(50%); inline-size: 1px; overflow: hidden; }
+  }
+  @container (width < 23rem) {
+    .able-StatusBar > .able-MachineRow:first-child { flex-wrap: wrap; }
+    .able-StatusBar strong { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; }
+  }
+  @media (forced-colors: active) { .able-StatusBar { border-color: CanvasText; } }
+}

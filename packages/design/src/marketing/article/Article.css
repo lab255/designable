@@ -1,0 +1,53 @@
+@layer able.patterns {
+  .able-Article { container: able-article / inline-size; min-inline-size: 0; }
+  .able-Article-grid {
+    --able-_measure: 42rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-inline-size: var(--able-_measure);
+    margin-inline: auto;
+    padding-block: var(--able-space-4xl) var(--able-space-5xl);
+  }
+  .able-Article[data-width='wide'] > .able-Article-grid { max-inline-size: none; margin-inline: 0; }
+  .able-Article-header { max-inline-size: var(--able-_measure); display: flex; flex-direction: column; gap: var(--able-space-md); }
+  .able-Article-overline {
+    font: var(--able-text-overline);
+    letter-spacing: var(--able-text-overline-tracking);
+    text-transform: var(--able-label-case);
+    color: var(--able-color-accent-text);
+  }
+  .able-Article-contents { min-inline-size: 0; margin-block-start: var(--able-space-xl); }
+  .able-Article-body { min-inline-size: 0; margin-block-start: var(--able-space-3xl); }
+  .able-Article-body > .able-Prose { max-inline-size: none; }
+  .able-Article-footer {
+    min-inline-size: 0;
+    margin-block-start: var(--able-space-4xl);
+    padding-block-start: var(--able-space-xl);
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+
+  @container able-article (min-width: 58rem) {
+    .able-Article-grid:has(> .able-Article-contents) {
+      grid-template-columns: minmax(0, var(--able-_measure)) minmax(12rem, 15rem);
+      column-gap: var(--able-space-4xl);
+      justify-content: space-between;
+      max-inline-size: none;
+    }
+    .able-Article-grid > :not(.able-Article-contents) { grid-column: 1; }
+    /* Beside the writing from its first line, and in view until its last. */
+    .able-Article-contents {
+      grid-column: 2;
+      grid-row: 2;
+      margin-block-start: var(--able-space-3xl);
+    }
+    .able-Article-grid > .able-Article-body { grid-row: 2; }
+    .able-Article-contents > .able-Contents {
+      position: sticky;
+      inset-block-start: calc(var(--able-space-3xl) + var(--able-space-xl));
+      max-block-size: calc(100dvh - var(--able-space-3xl) - var(--able-space-xl) * 2);
+      overflow-y: auto;
+    }
+  }
+  @media (forced-colors: active) { .able-Article-footer { border-color: CanvasText; } }
+  @media print { .able-Article-contents { display: none; } }
+}

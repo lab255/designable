@@ -1,0 +1,268 @@
+# The able design language
+
+`@able.online/design` is one design system with two dials. A **kit** — about a
+dozen parameters — is turned into tokens, and every component is written
+against tokens only. Turning a dial never touches a component.
+
+It shares its parameter model with [Aluminium](https://github.com/lab255/aluminium)'s
+`DesignKit`, so the same kit themes a website and a native app.
+
+## 1. The two dials
+
+| Dial | Values | What it moves |
+|---|---|---|
+| **Language** | `technical` (square) · `friendly` (rounded) | Corner radius, stroke strength, elevation (flat vs shadow), neutral tint, easing (crisp vs spring), label style (mono, uppercase, tracked vs plain), heading weight and tracking. |
+| **Purpose** | `marketing` · `product` · `machine` | Density, type base and ratio, control height, hit target, motion expression (expressive / functional / still), contrast, display ramp. |
+
+```ts
+import { createKit } from '@able.online/design';
+
+const kit = createKit({ language: 'technical', purpose: 'machine' });
+const site = createKit({ language: 'friendly', purpose: 'marketing', accent: '#E8590C' });
+```
+
+The six combinations are all first-class. Every story and sample is expected
+to hold together under all six, in light and dark.
+
+| | marketing | product | machine |
+|---|---|---|---|
+| **technical** | Engineering brand site: sharp grid, mono overlines, precise motion. | Pro tool: dense, flat, hairlines. | Equipment HMI: dark-first, high contrast, touch-safe, still. |
+| **friendly** | Consumer site: soft corners, depth, spring, parallax. | Everyday app: roomy, rounded, gentle. | Appliance / kiosk panel: big rounded targets, calm status. |
+
+Dials are shorthand for parameters. Any parameter can be set directly, and a
+kit can be handed to Aluminium unchanged (`toAluminiumToml(kit)`).
+
+### Shape and relief parameters
+
+Three parameters sit beside the dials and work with any of the six kits:
+
+| Parameter | Values | What it does |
+| --- | --- | --- |
+| `radius` | a number of px, `'pill'`, or `{ base, style }` | The corner radius of a control; the whole radius scale follows it. Maps to Aluminium's `radius`. |
+| `corners` | `'round'` · `'squircle'` · a superellipse exponent | Corner geometry. A squircle is a true superellipse drawn with CSS `corner-shape`; radii grow by about 1.6× so it keeps the optical roundness of the arc it replaces. Browsers without `corner-shape` draw the arc at the original radius. Web only. |
+| `relief` | `'inset'` · `'flat'` · `'pop'` | How controls sit on the surface: recessed wells, no depth, or raised with a highlight, shade and contact shadow. Defaults to `pop` when the kit's elevation is `shadow`, otherwise `flat`. Web only. |
+
+```ts
+createKit({ language: 'friendly', purpose: 'product', radius: 14, corners: 'squircle', relief: 'pop' });
+```
+
+Tokens: `--able-corner-shape`; `--able-relief` (`-1`, `0`, `1`); `--able-shadow-control` and `--able-shadow-control-pressed` (a control at rest and held); `--able-shadow-inset` (wells: fields, tracks, troughs); `--able-shadow-thumb`; `--able-control-sheen` and `--able-control-sheen-pressed` (a `background-image` layered over a filled control). Every one is a complete value that composes in a list, and is empty in a flat kit.
+
+Rules for components:
+
+- Never set `corner-shape` except to keep a true circle or pill: any element whose radius is `--able-radius-full`, `--able-radius-toggle` or `50%` declares `corner-shape: round` beside it.
+- Relief is never the only carrier of state. Pressed, selected and disabled must still read in a flat kit and in forced colours.
+- Light comes from above, in both schemes.
+
+## 2. Principles
+
+1. **Tokens, never values.** A component may not contain a colour, a font
+   size, a radius or a duration. If a token is missing, add the token.
+2. **Deference.** Chrome recedes; content and state lead. One accent. Colour
+   means something (selection, status, a single call to action) or it is absent.
+3. **Legible by construction.** Colours are solved for contrast in OKLCH, not
+   picked. Body text meets 4.5:1 on every surface it can sit on, in both
+   schemes; high contrast meets 7:1.
+4. **Motion explains.** Motion shows where something came from, what changed,
+   or how far you have scrolled. It is interruptible, it never blocks input,
+   and it disappears under `prefers-reduced-motion` and in `still` kits.
+5. **State is never colour alone.** Status pairs colour with a glyph, a label
+   or a shape. This is a hard rule for machine interfaces.
+6. **Every state is designed.** Rest, hover, pressed, focus-visible, disabled,
+   selected, invalid, loading, empty. A component without all that apply is
+   not done.
+7. **The keyboard is a first-class pointer.** Everything reachable, visible
+   focus always, roving focus inside composites, Escape closes, focus returns.
+8. **Idiom follows the platform; look follows the kit.** On the web that means
+   respecting user font size (rem), colour scheme, contrast, reduced motion,
+   forced colours, and RTL (logical properties only).
+
+## 3. Token contract
+
+All custom properties are prefixed `--able-`. Components read these and only
+these. Names in the colour group are Aluminium's `ColorToken`s in kebab case.
+
+### Colour — `--able-color-*`
+
+| Group | Tokens |
+|---|---|
+| Text | `label` `secondary-label` `tertiary-label` `placeholder` `link` |
+| Accent | `accent` `on-accent` `accent-text` `focus-ring` |
+| Selection | `selected-background` `selected-label` |
+| Surfaces | `window-background` `control-background` `elevated-background` `group-background` `sidebar-background` `scrim` |
+| Lines | `separator` `border` `strong-border` `group-border` |
+| Fills | `fill-hover` `fill-pressed` `fill-disabled` |
+| Status | `danger` `warning` `success` `info` and `*-background` for each |
+| Web-derived | `accent-hover` `accent-pressed` `accent-subtle` `on-accent-subtle` `on-fill-hover` `on-fill-pressed` `fill-track` `fill-track-hover` `track-border` `thumb` `raised-border` `control-border` (the 3:1 boundary of an input; use it for fields, checkboxes, radios and tracks) `disabled-border` `overlay-border` (popover, menu, tooltip, dialog edge: strong in flat kits) `skeleton` `control-raised` `on-danger` `on-success` `on-warning` `on-info` `danger-text` `success-text` `warning-text` `info-text` `inverse-background` `inverse-label` |
+| Charts | `chart-1` … `chart-6`: categorical series. `chart-1` is the accent; each is solved to 3:1 on every surface (4.5:1 in high contrast). Always pair with a shape, pattern or direct label |
+
+`accent` is a **fill** (3:1 against the window). `accent-text` is the accent
+**as text** (4.5:1). Never use `accent` for text or `accent-text` for a fill.
+The same split holds for status: `danger` fills, `danger-text` reads.
+
+Every colour is emitted as `light-dark(<light>, <dark>)`; the scheme is chosen
+with `color-scheme` on the scope. High-contrast overrides are emitted under
+`@media (prefers-contrast: more)`.
+
+### Space — `--able-space-*`
+
+Scale: `xxs` `xs` `sm` `md` `lg` `xl` `xxl` (a 4px grid × density), extended
+for pages with `3xl` `4xl` `5xl` `6xl`.
+Semantic: `control` (between sibling controls) · `related` (label to control)
+· `group` (between groups) · `section-header` · `button` · `row-inset-x`
+`row-inset-y` · `window-margin` · `gutter` (fluid page gutter) · `section`
+(fluid vertical rhythm between page sections).
+
+Prefer semantic space. Use the scale for bespoke layout.
+
+The gutter, section spacing and display type sizes are fluid in `cqi`: they follow the nearest query container, or the viewport when there is none, so a section in a narrow pane scales to the pane. An element is never its own query container: put gutter or section padding on a child of the container, not on the container itself.
+
+### Shape — `--able-radius-*`, `--able-stroke-*`
+
+Radii: `none` `small` `medium` `large` `xl` `full` `group`, plus `control`
+(what a button or field uses: `medium`, or `full` in a pill kit) and `toggle`
+(switch tracks, chips, badges: fully round, or square in a sharp kit).
+Strokes: `hairline` `regular` `strong`.
+
+### Type
+
+Families: `--able-font-sans` `--able-font-mono` `--able-font-display`.
+Roles, each with `-size` `-line` `-weight` `-tracking` and a `font` shorthand
+at `--able-text-<role>`:
+
+`large-title` `title1` `title2` `title3` `headline` `body` `callout`
+`footnote` `caption` — Aluminium's nine roles — plus the web roles
+`display1` `display2` `display3` (fluid, for heroes), `lead` (large body)
+and `overline` (a small label above a heading).
+
+Sizes are `rem`. Display roles are fluid (`clamp()`).
+
+Language details: `--able-label-case` (`uppercase` | `none`),
+`--able-label-tracking`, `--able-label-font` (mono in technical kits),
+`--able-numeric` (`tabular-nums` in technical and machine kits), and
+`--able-text-label` (the font of a field or group label).
+
+`--able-text-readout` (with `-size`, `-line`, `-weight`, `-tracking`) is the role for a live value read at a distance: fixed in rem, largest in machine kits (3rem), and independent of the display scale. Set `font-variant-numeric: tabular-nums` with it.
+
+### Controls
+
+`--able-control-height-{small,regular,large}` · `--able-control-padding-x`
+· `--able-control-weight` · `--able-press-scale` · `--able-row-height`
+· `--able-icon-stroke` `--able-icon-cap` `--able-icon-join`
+· `--able-hit-target` (minimum interactive extent: 24 fine, 44 coarse, 48
+machine) · `--able-focus-width` `--able-focus-offset`.
+
+### Elevation
+
+`--able-shadow-{raised,overlay,dialog,drag}`, the small control shadows
+`--able-shadow-{control,inset,thumb}`, and
+`--able-surface-{raised,overlay,dialog}`. In a flat kit shadows are an empty shadow (`0 0 0 0 transparent`, never
+`none`, so a shadow token is always safe inside a `box-shadow` list)
+and separation comes from strokes; in a tinted kit surfaces step in
+lightness.
+
+### Motion
+
+`--able-duration-{short,medium,long}` · `--able-ease` (standard)
+`--able-ease-out` `--able-ease-in` `--able-ease-emphasis` (spring in friendly
+kits, a crisp decelerate in technical ones) · `--able-expression` (`0` still,
+`0.5` functional, `1` expressive: multiply travel, parallax depth and zoom by
+it) · `--able-motion-distance` (how far a reveal travels).
+
+### Layers — `--able-layer-*`
+
+`sticky` (10), `header` (20), `progress` (30), `overlay` (1000: popovers, menus, tooltips, dialogs and sheets, which stack by document order so a menu opened from a dialog sits above it), `toast` (1100). Never write a literal `z-index` above 3; use a layer.
+
+### Character
+
+The language dial as numbers, for patterns that draw ornament:
+`--able-structure` (`1` technical, `0` friendly: multiply guide-line widths,
+crop marks and index numerals by it) and `--able-depth` (`1` shadow, `0.5`
+tinted, `0` flat: multiply decorative lift, tilt and glow by it).
+
+Under reduced motion every duration is `0.01ms` and `--able-expression` is `0`.
+
+## 4. Component anatomy
+
+- Root class `able-<Name>`; parts `able-<Name>-<part>`.
+- Variants as data attributes: `data-variant`, `data-size`, `data-tone`.
+- States from React Aria: `[data-hovered]` `[data-pressed]`
+  `[data-focus-visible]` `[data-disabled]` `[data-selected]` `[data-invalid]`.
+  Never `:hover` (it sticks on touch) and never `:focus` (use focus-visible).
+- All rules live in `@layer able.components` so an app's own CSS wins without
+  specificity fights.
+- Logical properties only (`padding-inline`, `inset-block-start`, …).
+- Transitions list properties explicitly and use the motion tokens.
+- Focus: `outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+  outline-offset: var(--able-focus-offset)`. Never remove an outline without
+  replacing it. Keep a visible indicator in `forced-colors`.
+- Minimum hit target: a control smaller than `--able-hit-target` extends its
+  hit area with a pseudo-element; it does not shrink the target.
+- Every component accepts `className`, `style`, a `ref`, and spreads the rest.
+
+## 5. Variants shared by all controls
+
+| Prop | Values |
+|---|---|
+| `variant` | `solid` (the one primary action) · `soft` (tinted) · `outline` · `ghost` · `link` |
+| `tone` | `accent` · `neutral` · `danger` |
+| `size` | `small` · `regular` · `large` |
+
+A view has at most one `solid` `accent` control.
+
+### Selection and current
+
+- **Single selection** uses a trailing check. **Multiple selection** uses a leading checkbox, with select-all only for non-empty tables.
+- Full content rows in lists and tables also put `accent-subtle` behind selected rows and keep primary text.
+- Options in transient pickers (select, combo box, menu) use the mark alone.
+- **Current navigation** is not selection: it uses a neutral fill, weight and `aria-current`, never the accent wash.
+
+### Layout stability
+
+A state change never moves or resizes anything the person did not ask to change. Hover, focus, press, selected, checked, invalid, disabled, pending and loading all keep a control's border box exactly where it was, and keep its siblings where they were.
+
+- **Reserve, never insert.** Check marks, spinners, sort arrows, clear buttons, counters and validation icons own a slot of fixed size that exists in every state. Show them with `visibility` or opacity, not by mounting them.
+- **Constant edges.** A border never changes width between states. Draw the thicker selected, focused or invalid edge with `outline` or an inset `box-shadow`.
+- **Constant text width.** If selected or current text gets heavier, reserve the heavier width (a hidden duplicate of the label in the heavy weight, in the same grid cell) so neighbours stay put. The same holds for a label that changes ("Save" to "Saving…"): size the control to its widest label.
+- **Press feedback is paint.** Use colour, shadow or a `transform`; never padding, margin, border or size.
+- **Disclosure grows on the block axis only.** Accordion, Disclosure, Tree rows, expanding table rows and inline messages hold their inline size whether open or closed, in any container, including one that shrink-wraps. Opening pushes content below; nothing above or beside moves.
+- **Messages have a home.** Help text and error text share one slot under the field. Where a form row must not grow (dense tables, operator screens, toolbars), reserve the line.
+- **Overlays do not touch the page.** Opening a popover, menu, dialog or toast leaves the page behind it where it was, including when the scrollbar is locked (`scrollbar-gutter: stable` or compensation).
+- **Scrollbars have a reserved place.** The page and every content pane that scrolls vertically set `scrollbar-gutter: stable`, so content keeps its width whether or not there is anything to scroll. Navigation columns do not: an empty gutter beside a short menu reads as a mistake, so they take a thin scrollbar only when they overflow. A list that can be short or long keeps the pane; only the rows change.
+- **Selecting is not disclosing.** Choosing a row in a tree or list never opens or closes a branch. Only the disclosure control does, and it never closes a sibling the person opened.
+- **Loading keeps the shape.** A skeleton has the dimensions of what replaces it; numbers that update use tabular figures and a width fixed to the widest expected value.
+
+`tools/layout-shift` checks this for every story.
+
+## 6. Motion rules
+
+| Kind | Duration | Easing | Notes |
+|---|---|---|---|
+| State change (hover, press, toggle) | short | standard | Press responds on pointer-down. |
+| Enter (popover, dialog, toast) | medium | emphasis | Origin-aware: grows from its trigger. |
+| Exit | short | in | Exits are faster than entrances. |
+| Page reveal on scroll | long | out | Once. Opacity plus ≤ `--able-motion-distance`. Staggers ≤ 60ms, ≤ 6 items. |
+| Parallax / zoom | scroll-linked | linear | Transform and opacity only. Depth × `--able-expression`. |
+
+Scroll-linked effects use CSS scroll timelines where available and fall back
+to a rAF hook; they never run layout. Nothing moves more than the user did.
+
+## 7. Machine interfaces
+
+- **Dark first, high contrast, still.** No decorative motion; state changes
+  are immediate (≤ short) so the display never lags the machine.
+- **Alarm colours are reserved.** `danger` `warning` `success` `info` appear
+  only for live state. The accent is never red, amber or green.
+- **Priority is a shape, a glyph, a word and a colour**, in that order of
+  robustness. Unacknowledged alarms may blink at ≤ 2Hz; acknowledged do not.
+- **Values are data.** Numerals are tabular, units are secondary, stale or
+  bad-quality values are visibly marked, never silently shown.
+- **Consequential actions are deliberate.** Hold-to-confirm or arm-then-act;
+  never a single tap for something physical and irreversible.
+- **Targets are 48px** with 8px separation; nothing depends on hover.
+
+## 8. Accessibility bar
+
+WCAG 2.2 AA throughout, AAA contrast in high-contrast mode. Each component
+ships with: keyboard map, roles and names, focus management, a reduced-motion
+path, a forced-colours check, RTL check, and a story that passes axe.

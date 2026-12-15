@@ -1,0 +1,36 @@
+@layer able.components {
+  .able-ArmedAction { display: grid; gap: max(12px, var(--able-space-sm)); }
+  .able-ArmedAction .able-MachineKey { flex: 1 1 6rem; padding-inline: var(--able-space-xs); gap: var(--able-space-xs); }
+  .able-ArmedAction > .able-MachineRow { align-items: stretch; }
+  .able-ArmedAction-state {
+    display: flex;
+    align-items: center;
+    gap: var(--able-space-md);
+    font: var(--able-text-callout);
+    color: var(--able-color-secondary-label);
+    min-block-size: var(--able-text-body-line);
+  }
+  .able-ArmedAction [role='status'] { inline-size: min(11em, 100%); display: inline-flex; align-items: center; gap: var(--able-space-xs); }
+  .able-ArmedAction[data-armed] .able-ArmedAction-state { color: var(--able-color-label); font-weight: var(--able-text-headline-weight); }
+  .able-ArmedAction-countdown {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: var(--able-space-sm);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .able-ArmedAction-countdown > span {
+    background: var(--able-well-sheen) var(--able-color-fill-track);
+    box-shadow: var(--able-shadow-inset);
+    block-size: var(--able-space-sm);
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    overflow: hidden;
+  }
+  .able-ArmedAction-countdown > span > span { display: block; block-size: 100%; background: currentColor; }
+  @media (forced-colors: active) {
+    .able-ArmedAction-countdown > span > span { forced-color-adjust: none; background: Highlight; }
+  }
+}

@@ -1,0 +1,135 @@
+'use client';
+
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { isWeekend, parseDate, type CalendarDate } from '@internationalized/date';
+import { useState } from 'react';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { Inline, Stack } from '../layout/Layout';
+import { Text } from '../text/Text';
+import { I18nProvider } from '../inputs';
+import { Calendar, RangeCalendar } from './Calendar';
+
+const meta = {
+  title: 'Components/Calendar',
+  component: Calendar,
+  subcomponents: { RangeCalendar },
+} satisfies Meta<typeof Calendar>;
+
+export default meta;
+type Story = StoryObj;
+
+const march = parseDate('2026-03-18');
+
+export const Default: Story = {
+  render: () => <Calendar aria-label="Delivery day" defaultValue={march} />,
+};
+
+/** Closed on weekends and full on the 12th: struck through, but still reachable and announced. */
+export const Availability: Story = {
+  render: () => (
+    <Calendar
+      aria-label="Appointment"
+      defaultFocusedValue={march}
+      minValue={parseDate('2026-03-05')}
+      maxValue={parseDate('2026-04-10')}
+      isDateUnavailable={(date) => isWeekend(date, 'en-GB') || date.day === 12}
+    />
+  ),
+};
+
+export const Range: Story = {
+  render: () => <RangeCalendar aria-label="Stay" defaultValue={{ start: parseDate('2026-03-11'), end: parseDate('2026-03-24') }} />,
+};
+
+/** Side by side when there is room, one at a time when there is not. */
+export const TwoMonths: Story = {
+  parameters: { layout: 'fullscreen' },
+  decorators: [(Story) => <div style={{ display: 'grid', placeItems: 'start center', minBlockSize: '100dvh', padding: 'var(--able-space-md)' }}><Story /></div>],
+  render: () => <RangeCalendar aria-label="Stay" visibleMonths={2} defaultValue={{ start: parseDate('2026-03-26'), end: parseDate('2026-04-08') }} />,
+};
+
+/** For a date far from today: choose the year, then the month, then the day. */
+export const MonthAndYear: Story = {
+  render: () => <Calendar aria-label="Date of birth" showMonthYearPicker defaultValue={parseDate('1988-07-04')} maxValue={parseDate('2026-03-18')} />,
+};
+
+/** The first day of the week, the numerals, the direction and the calendar system come from the locale. */
+export const Locales: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <Inline gap="xl" align="start" justify="center" style={{ padding: 'var(--able-space-xl)' }}>
+      {[
+        ['en-US', 'United States'],
+        ['de-DE', 'Germany'],
+        ['ar-EG', 'Egypt'],
+        ['th-TH-u-ca-buddhist', 'Thailand'],
+        ['ja-JP', 'Japan'],
+      ].map(([locale, name]) => (
+        <Stack key={locale} gap="xs" style={{ maxInlineSize: '100%' }}>
+          <Text role="footnote" tone="secondary">{name}</Text>
+          <div dir={locale!.startsWith('ar') ? 'rtl' : 'ltr'} lang={locale!.slice(0, 2)} style={{ maxInlineSize: '100%' }}>
+            <I18nProvider locale={locale}><Calendar aria-label="Date" defaultValue={march} showMonthYearPicker={locale === 'ja-JP'} /></I18nProvider>
+          </div>
+        </Stack>
+      ))}
+    </Inline>
+  ),
+};
+
+function Invalid() {
+  const [value, setValue] = useState<CalendarDate>(parseDate('2026-03-14'));
+  const closed = isWeekend(value, 'en-GB');
+  return <Calendar aria-label="Collection day" value={value} onChange={setValue} isInvalid={closed} errorMessage="The depot is closed at weekends. Choose a weekday." />;
+}
+
+export const States: Story = {
+  render: () => (
+    <Stack gap="xl">
+      <Invalid />
+      <Calendar aria-label="Delivery day" isDisabled defaultValue={march} />
+    </Stack>
+  ),
+};
+
+/** A phone, or a desktop page at 400%: the columns narrow, nothing scrolls sideways and no target drops under 24px. */
+export const Narrow: Story = {
+  tags: ['!autodocs'],
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <div style={{ inlineSize: 240, paddingBlock: 'var(--able-space-md)' }}>
+      <RangeCalendar aria-label="Stay" visibleMonths={2} defaultValue={{ start: parseDate('2026-03-11'), end: parseDate('2026-03-24') }} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const calendar = canvasElement.querySelector<HTMLElement>('.able-Calendar')!;
+    await expect(calendar.getBoundingClientRect().width).toBeLessThanOrEqual(240);
+    for (const target of calendar.querySelectorAll('.able-Calendar-cell, .able-Calendar-header button')) {
+      const { width, height } = target.getBoundingClientRect();
+      await expect(Math.min(width, height)).toBeGreaterThanOrEqual(24);
+    }
+  },
+};
+
+const onChange = fn();
+
+/** Journey: page to the next month and choose a day without the mouse. */
+export const KeyboardChoose: Story = {
+  tags: ['!autodocs'],
+  render: () => <Calendar aria-label="Delivery day" defaultValue={march} onChange={onChange} />,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    onChange.mockClear();
+    const canvas = within(canvasElement);
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: 'Previous' })).toHaveFocus();
+    await userEvent.tab();
+    await expect(canvas.getAllByRole('button', { name: 'Next' })[0]).toHaveFocus();
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: /Wednesday, 18 March 2026|Wednesday, March 18, 2026/ })).toHaveFocus();
+    await userEvent.keyboard('{PageDown}{ArrowRight}{ArrowDown}');
+    await waitFor(() => expect(canvas.getByRole('button', { name: /April 26, 2026|26 April 2026/ })).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    await expect(String(onChange.mock.lastCall?.[0])).toBe('2026-04-26');
+    await expect(canvas.getByRole('button', { name: /April 26, 2026 selected|26 April 2026 selected/ })).toBeVisible();
+  },
+};

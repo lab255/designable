@@ -1,0 +1,97 @@
+@layer able.components {
+  .able-FileUpload-zone {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--able-space-sm) var(--able-space-control);
+    min-block-size: calc(var(--able-_height) * 2.25);
+    padding: var(--able-space-md);
+    /* Dashed says "put something here". Every other box in the system is solid. */
+    border: var(--able-stroke-regular) dashed var(--able-color-strong-border);
+    border-radius: min(var(--able-radius-control), var(--able-radius-large));
+    background-color: var(--able-color-control-background);
+    background-image: var(--able-well-sheen);
+    background-origin: border-box;
+    box-shadow: var(--able-shadow-inset);
+    color: var(--able-color-secondary-label);
+    font: var(--able-text-body);
+    transition:
+      background-color var(--able-duration-short) var(--able-ease),
+      border-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-FileUpload-glyph { translate: 0 0; transition: translate var(--able-duration-medium) var(--able-ease-emphasis); }
+  .able-FileUpload-zone[data-drop-target] {
+    border-style: solid;
+    border-color: var(--able-color-accent);
+    background-color: var(--able-color-accent-subtle);
+    color: var(--able-color-on-accent-subtle);
+    outline: var(--able-stroke-regular) solid var(--able-color-accent);
+  }
+  .able-FileUpload-zone[data-drop-target] .able-FileUpload-glyph { translate: 0 calc(-4px * var(--able-expression)); }
+  .able-FileUpload[data-invalid] > .able-FileUpload-zone {
+    border-color: var(--able-color-danger);
+    border-width: var(--able-stroke-strong);
+    padding: calc(var(--able-space-md) + var(--able-stroke-regular) - var(--able-stroke-strong));
+  }
+  .able-FileUpload[data-disabled] > .able-FileUpload-zone {
+    border-color: var(--able-color-disabled-border);
+    background-color: var(--able-color-fill-disabled);
+    background-image: none;
+    box-shadow: none;
+    color: var(--able-color-tertiary-label);
+  }
+  .able-FileUpload-zone[data-full] { min-block-size: var(--able-control-height-large); border-color: var(--able-color-border); background-color: transparent; background-image: none; box-shadow: none; }
+  .able-FileUpload-zone[data-full] .able-FileUpload-glyph { display: none; }
+  .able-FileUpload-refusal { display: block; overflow-wrap: anywhere; }
+
+  .able-FileUpload-list {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    margin-block-start: var(--able-space-xs);
+  }
+  .able-FileUpload-file {
+    --able-_thumb: max(var(--able-control-height-regular), 2.25rem);
+    display: grid;
+    grid-template-columns: var(--able-_thumb) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--able-space-sm) var(--able-space-md);
+    padding-block: var(--able-space-sm);
+  }
+  .able-FileUpload-file + .able-FileUpload-file { border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator); }
+  .able-FileUpload-thumb {
+    display: grid;
+    place-items: center;
+    inline-size: var(--able-_thumb);
+    block-size: var(--able-_thumb);
+    border-radius: min(var(--able-radius-small), 25%);
+    background-color: var(--able-color-fill-hover);
+    color: var(--able-color-secondary-label);
+    overflow: hidden;
+  }
+  .able-FileUpload-thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .able-FileUpload-info { display: flex; flex-direction: column; min-inline-size: 0; }
+  .able-FileUpload-name { font: var(--able-text-body); overflow-wrap: anywhere; }
+  .able-FileUpload-meta {
+    font: var(--able-text-footnote);
+    letter-spacing: var(--able-text-footnote-tracking);
+    font-variant-numeric: tabular-nums;
+    color: var(--able-color-secondary-label);
+  }
+  .able-FileUpload-info > .able-ProgressBar { margin-block-start: var(--able-space-xxs); }
+  .able-FileUpload-file[data-status='done'] .able-FileUpload-meta .able-Icon { color: var(--able-color-success-text); }
+  .able-FileUpload-file[data-status='error'] .able-FileUpload-meta { color: var(--able-color-danger-text); }
+  .able-FileUpload-actions { display: flex; gap: var(--able-space-xxs); color: var(--able-color-secondary-label); }
+
+  /* Narrow: the words need the room more than the picture does. */
+  @container (max-width: 18rem) {
+    .able-FileUpload-file { grid-template-columns: minmax(0, 1fr) auto; }
+    .able-FileUpload-thumb { display: none; }
+  }
+
+  @media (forced-colors: active) {
+    .able-FileUpload-zone { border-color: CanvasText; }
+    .able-FileUpload-zone[data-drop-target] { border-color: Highlight; outline-color: Highlight; }
+  }
+}

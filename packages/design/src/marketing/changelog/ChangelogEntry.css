@@ -1,0 +1,56 @@
+@layer able.patterns {
+  .able-ChangelogEntry { container: able-entry / inline-size; }
+  .able-ChangelogEntry + .able-ChangelogEntry { border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator); }
+  .able-ChangelogEntry-grid { display: grid; gap: var(--able-space-sm) var(--able-space-3xl); padding-block: var(--able-space-3xl); }
+  .able-ChangelogEntry:first-child > .able-ChangelogEntry-grid { padding-block-start: 0; }
+  .able-ChangelogEntry-when {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-self: start;
+    gap: var(--able-space-xs) var(--able-space-md);
+    color: var(--able-color-secondary-label);
+    font: var(--able-text-callout);
+    letter-spacing: var(--able-text-callout-tracking);
+  }
+  .able-ChangelogEntry-version {
+    font-family: var(--able-font-mono);
+    letter-spacing: 0;
+    color: var(--able-color-label);
+    font-variant-numeric: tabular-nums;
+  }
+  .able-ChangelogEntry-what {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-lg);
+    min-inline-size: 0;
+    max-inline-size: 42rem;
+  }
+  .able-ChangelogEntry-heading > :first-child {
+    font: var(--able-text-title1);
+    letter-spacing: var(--able-text-title1-tracking);
+    text-wrap: balance;
+    scroll-margin-block-start: var(--able-space-3xl);
+  }
+  .able-ChangelogEntry-changes { display: flex; flex-direction: column; gap: var(--able-space-md); margin-block-start: var(--able-space-sm); }
+  .able-ChangelogEntry-change { display: grid; gap: var(--able-space-xs); text-wrap: pretty; }
+  .able-ChangelogEntry-change > div { min-inline-size: 0; }
+
+  @container able-entry (min-width: 34rem) {
+    /* The kinds share a column, and each badge is centred on its change's first line. */
+    .able-ChangelogEntry-change { grid-template-columns: 7.5rem minmax(0, 1fr); column-gap: var(--able-space-lg); }
+    .able-ChangelogEntry-change > span { display: flex; align-items: center; block-size: var(--able-text-body-line); }
+  }
+  @container able-entry (min-width: 52rem) {
+    .able-ChangelogEntry-grid { grid-template-columns: 11rem minmax(0, 1fr); }
+    .able-ChangelogEntry-when {
+      flex-direction: column;
+      align-items: flex-start;
+      position: sticky;
+      inset-block-start: calc(var(--able-space-3xl) + var(--able-space-xl));
+      /* The version sits on the heading's first line. */
+      padding-block-start: calc((var(--able-text-title1-line) - var(--able-text-callout-line)) / 2);
+    }
+  }
+  @media (forced-colors: active) { .able-ChangelogEntry { border-color: CanvasText; } }
+}

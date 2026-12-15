@@ -1,0 +1,229 @@
+@layer able.components {
+  .able-Button {
+    /* Private knobs: each variant sets these; states derive from them. */
+    --able-_bg: transparent;
+    --able-_fg: var(--able-color-label);
+    --able-_border: transparent;
+    --able-_overlay: transparent;
+    --able-_height: var(--able-control-height-regular);
+    /* Depth: a cast shadow and a shading over the fill. Both are empty in a flat kit, and for ghost and link. */
+    --able-_relief: 0 0 0 0 transparent;
+    --able-_sheen: none;
+
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--able-space-xs);
+    flex: none;
+    box-sizing: border-box;
+    min-inline-size: var(--able-_height);
+    min-block-size: var(--able-_height);
+    padding-inline: var(--able-control-padding-x);
+    border: var(--able-stroke-regular) solid var(--able-_border);
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+    background-color: var(--able-_bg);
+    /* Hover and press are a wash over the base colour, so one rule serves every variant. */
+    background-image: linear-gradient(var(--able-_overlay), var(--able-_overlay)), var(--able-_sheen);
+    background-origin: border-box;
+    box-shadow: var(--able-_relief);
+    color: var(--able-_fg);
+    font: var(--able-text-body);
+    font-weight: var(--able-control-weight);
+    letter-spacing: var(--able-text-body-tracking);
+    line-height: 1;
+    max-inline-size: 100%;
+    white-space: normal;
+    text-decoration: none;
+    cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    outline: 0 solid transparent;
+    transition:
+      background-color var(--able-duration-short) var(--able-ease),
+      border-color var(--able-duration-short) var(--able-ease),
+      color var(--able-duration-short) var(--able-ease),
+      box-shadow var(--able-duration-short) var(--able-ease),
+      scale var(--able-duration-short) var(--able-ease-emphasis);
+  }
+
+  /* The hit area never drops below the kit's minimum, whatever the visual size. */
+  .able-Button::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: max(100%, var(--able-hit-target));
+    block-size: max(100%, var(--able-hit-target));
+    translate: -50% -50%;
+  }
+
+  .able-Button[data-size='small'] {
+    --able-_height: var(--able-control-height-small);
+    padding-inline: calc(var(--able-control-padding-x) * 0.75);
+    font: var(--able-text-footnote);
+    font-weight: var(--able-control-weight);
+    line-height: 1;
+  }
+  .able-Button[data-size='large'] {
+    --able-_height: var(--able-control-height-large);
+    padding-inline: calc(var(--able-control-padding-x) * 1.25);
+    gap: var(--able-space-sm);
+  }
+
+  .able-Button[data-full-width] { display: flex; inline-size: 100%; }
+  .able-Button[data-icon-only] { inline-size: var(--able-_height); padding-inline: 0; }
+
+  .able-Button-label {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    /* Trim so the label is optically centred whatever the font's metrics. */
+    padding-block: 0.25em;
+  }
+  .able-Button-icon { display: inline-flex; flex: none; }
+  .able-Button:not([data-icon-only]) .able-Button-icon[data-slot='start'] { margin-inline-start: calc(var(--able-space-xxs) * -1); }
+  .able-Button:not([data-icon-only]) .able-Button-icon[data-slot='end'] { margin-inline-end: calc(var(--able-space-xxs) * -1); }
+
+  /* Anything with a body has depth, where the kit has any. Held down, it sinks. */
+  .able-Button:not([data-variant='ghost'], [data-variant='link']) {
+    --able-_relief: var(--able-shadow-control);
+    --able-_sheen: var(--able-control-sheen);
+  }
+  .able-Button:not([data-variant='ghost'], [data-variant='link'])[data-pressed] {
+    --able-_relief: var(--able-shadow-control-pressed);
+    --able-_sheen: var(--able-control-sheen-pressed);
+  }
+
+  /* Variants × tones ------------------------------------------------- */
+
+  /* A filled control's own edge: without it the shading stops a hair inside the fill. */
+  .able-Button:is([data-variant='solid'], [data-variant='soft']) { --able-_border: var(--able-control-rim); }
+
+  .able-Button[data-variant='solid'] {
+    --able-_bg: var(--able-color-accent);
+    --able-_fg: var(--able-color-on-accent);
+  }
+  .able-Button[data-variant='solid'][data-tone='neutral'] {
+    --able-_bg: var(--able-color-inverse-background);
+    --able-_fg: var(--able-color-inverse-label);
+  }
+  .able-Button[data-variant='solid'][data-tone='danger'] {
+    --able-_bg: var(--able-color-danger);
+    --able-_fg: var(--able-color-on-danger);
+  }
+
+  .able-Button[data-variant='soft'] {
+    --able-_bg: var(--able-color-accent-subtle);
+    --able-_fg: var(--able-color-on-accent-subtle);
+  }
+  .able-Button[data-variant='soft'][data-tone='neutral'] {
+    --able-_bg: var(--able-color-fill-hover);
+    --able-_fg: var(--able-color-label);
+  }
+  .able-Button[data-variant='soft'][data-tone='danger'] {
+    --able-_bg: var(--able-color-danger-background);
+    --able-_fg: var(--able-color-danger-text);
+  }
+
+  .able-Button[data-variant='outline'] {
+    --able-_bg: var(--able-color-control-background);
+    --able-_border: var(--able-color-border);
+    --able-_fg: var(--able-color-label);
+  }
+  .able-Button[data-variant='outline'][data-tone='accent'] { --able-_fg: var(--able-color-accent-text); }
+  .able-Button[data-variant='outline'][data-tone='danger'] { --able-_fg: var(--able-color-danger-text); }
+
+  .able-Button[data-variant='ghost'] { --able-_fg: var(--able-color-label); }
+  .able-Button[data-variant='ghost'][data-tone='accent'] { --able-_fg: var(--able-color-accent-text); }
+  .able-Button[data-variant='ghost'][data-tone='danger'] { --able-_fg: var(--able-color-danger-text); }
+
+  .able-Button[data-variant='link'] {
+    --able-_fg: var(--able-color-accent-text);
+    --able-_height: auto;
+    min-inline-size: 0;
+    padding-inline: 0;
+    border-radius: var(--able-radius-small);
+    cursor: pointer;
+  }
+  .able-Button[data-variant='link'][data-tone='neutral'] { --able-_fg: var(--able-color-label); }
+  .able-Button[data-variant='link'][data-tone='danger'] { --able-_fg: var(--able-color-danger-text); }
+  .able-Button[data-variant='link'] .able-Button-label {
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: var(--able-stroke-regular);
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color var(--able-duration-short) var(--able-ease);
+  }
+  a.able-Button { cursor: pointer; }
+
+  /* States ----------------------------------------------------------- */
+
+  .able-Button[data-hovered] { --able-_overlay: var(--able-color-fill-hover); }
+  .able-Button[data-pressed] {
+    --able-_overlay: var(--able-color-fill-pressed);
+    scale: var(--able-press-scale);
+    transition-duration: 0s, 0s, 0s, 0s, var(--able-duration-short);
+  }
+  .able-Button[data-variant='solid'][data-tone='accent'][data-hovered] { --able-_bg: var(--able-color-accent-hover); --able-_overlay: transparent; }
+  .able-Button[data-variant='solid'][data-tone='accent'][data-pressed] { --able-_bg: var(--able-color-accent-pressed); --able-_overlay: transparent; }
+  .able-Button[data-variant='solid']:not([data-tone='accent'])[data-hovered] { --able-_overlay: var(--able-color-on-fill-hover); }
+  .able-Button[data-variant='solid']:not([data-tone='accent'])[data-pressed] { --able-_overlay: var(--able-color-on-fill-pressed); }
+  .able-Button[data-variant='outline'][data-hovered] { --able-_border: var(--able-color-strong-border); }
+  .able-Button[data-variant='link']:is([data-hovered], [data-pressed]) { --able-_overlay: transparent; scale: 1; }
+  .able-Button[data-variant='link'][data-hovered] .able-Button-label { text-decoration-color: currentColor; }
+
+  .able-Button[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+
+  .able-Button.able-Button[data-disabled] {
+    --able-_relief: 0 0 0 0 transparent;
+    --able-_sheen: none;
+  }
+  .able-Button[data-disabled] {
+    --able-_fg: var(--able-color-tertiary-label);
+    --able-_overlay: transparent;
+    cursor: not-allowed;
+  }
+  /* Each variant keeps its own weight when disabled, one step down: filled, tinted, outlined, bare. */
+  .able-Button.able-Button[data-disabled][data-variant='solid'] { --able-_bg: var(--able-color-fill-track); }
+  .able-Button[data-disabled][data-variant='soft'] { --able-_bg: var(--able-color-fill-disabled); }
+  .able-Button[data-disabled]:is([data-variant='solid'], [data-variant='soft']) { --able-_border: transparent; }
+  .able-Button[data-disabled][data-variant='outline'] { --able-_bg: transparent; --able-_border: var(--able-color-disabled-border); }
+
+  /* Pending: the label keeps its space so the button does not change width. */
+  .able-Button[data-pending] { cursor: progress; }
+  .able-Button[data-pending] > :not(.able-Button-spinner) { opacity: 0; }
+  .able-Button-spinner {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: 1.125em;
+    block-size: 1.125em;
+    translate: -50% -50%;
+    border: var(--able-stroke-strong) solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: var(--able-radius-full);
+    corner-shape: round;
+    animation: able-spin 0.7s linear infinite;
+  }
+
+  [data-able-expression='still'] .able-Button-spinner { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .able-Button-spinner { animation: none; }
+  }
+
+  @media (forced-colors: active) {
+    .able-Button { border-color: ButtonText; }
+    .able-Button[data-variant='solid'] { background-color: ButtonText; color: ButtonFace; forced-color-adjust: none; }
+    .able-Button[data-disabled] { border-color: GrayText; color: GrayText; }
+    .able-Button[data-focus-visible] { outline-color: Highlight; }
+  }
+}
+
+@keyframes able-spin {
+  to { rotate: 1turn; }
+}

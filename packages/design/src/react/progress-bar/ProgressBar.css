@@ -1,0 +1,40 @@
+@layer able.components {
+  .able-ProgressBar { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--able-space-related); }
+  .able-ProgressBar-label { font: var(--able-text-label); letter-spacing: var(--able-label-tracking); text-transform: var(--able-label-case); }
+  .able-ProgressBar-value { margin-inline-start: auto; font: var(--able-text-footnote); font-variant-numeric: tabular-nums; }
+  .able-ProgressBar-track {
+    flex: 0 0 100%;
+    block-size: max(var(--able-space-xs), var(--able-stroke-strong));
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    background-color: var(--able-color-fill-track);
+    background-image: var(--able-well-sheen);
+    box-shadow: var(--able-shadow-inset);
+    overflow: hidden;
+  }
+  .able-ProgressBar-fill {
+    block-size: 100%;
+    background-color: var(--able-color-accent);
+    border-radius: inherit;
+    transition: inline-size var(--able-duration-medium) var(--able-ease-out);
+  }
+  .able-ProgressBar-fill[data-indeterminate] {
+    mask-image: repeating-linear-gradient(115deg, currentColor 0 var(--able-space-sm), transparent var(--able-space-sm) calc(var(--able-space-sm) + var(--able-stroke-strong)));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .able-ProgressBar-fill[data-indeterminate]:not([data-able-expression='still'] *) {
+      mask-image: none;
+      inline-size: 36%;
+      margin-inline: auto;
+      animation: able-progress calc(2 * var(--able-duration-long)) var(--able-ease) infinite alternate;
+    }
+  }
+  @keyframes able-progress {
+    from { translate: -88% 0; }
+    to { translate: 88% 0; }
+  }
+  @media (forced-colors: active) {
+    .able-ProgressBar-track { outline: var(--able-stroke-regular) solid CanvasText; }
+    .able-ProgressBar-fill { background-color: Highlight; forced-color-adjust: none; }
+  }
+}

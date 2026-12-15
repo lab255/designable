@@ -1,0 +1,37 @@
+@layer able.components {
+  .able-ProgressCircle {
+    display: inline-flex;
+    flex: none;
+    inline-size: var(--able-control-height-regular);
+    aspect-ratio: 1;
+    color: var(--able-color-accent);
+    stroke-width: 3;
+    stroke-linecap: var(--able-icon-cap);
+    stroke-linejoin: var(--able-icon-join);
+  }
+  .able-ProgressCircle[data-size='small'] { inline-size: var(--able-control-height-small); }
+  .able-ProgressCircle[data-size='large'] { inline-size: var(--able-control-height-large); }
+  .able-ProgressCircle-track { stroke: var(--able-color-fill-track); }
+  .able-ProgressCircle-value {
+    stroke: currentColor;
+    transition: stroke-dashoffset var(--able-duration-medium) var(--able-ease-out);
+  }
+  .able-ProgressCircle[data-indeterminate] .able-ProgressCircle-value {
+    stroke-dasharray: 6 6.5;
+    stroke-dashoffset: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .able-ProgressCircle[data-indeterminate]:not([data-able-expression='still'] *) {
+      animation: able-turn calc(3 * var(--able-duration-long)) linear infinite;
+    }
+    .able-ProgressCircle[data-indeterminate]:not([data-able-expression='still'] *) .able-ProgressCircle-value {
+      stroke-dasharray: 100;
+      stroke-dashoffset: 32;
+    }
+  }
+  @keyframes able-turn { to { rotate: 1turn; } }
+  @media (forced-colors: active) {
+    .able-ProgressCircle-value { stroke: Highlight; }
+    .able-ProgressCircle-track { stroke: GrayText; }
+  }
+}

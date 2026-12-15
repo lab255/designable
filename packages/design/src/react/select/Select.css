@@ -1,0 +1,49 @@
+@layer able.components {
+  /* The trigger is a field box that happens to be a button: same height, border and ring as a text field. */
+  .able-Select-trigger {
+    inline-size: 100%;
+    padding-block: 0;
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+    text-align: start;
+    cursor: default;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  /* It is pressed, not typed in, so with relief it stands up like a button and sinks while held or open. */
+  .able-Field-control.able-Select-trigger:not([data-disabled]) {
+    --able-_depth: var(--able-shadow-control);
+    --able-_shade: var(--able-control-sheen);
+  }
+  .able-Field-control.able-Select-trigger[data-pressed]:not([data-disabled]),
+  .able-Select[data-open] > .able-Field-control.able-Select-trigger {
+    --able-_depth: var(--able-shadow-control-pressed);
+    --able-_shade: var(--able-control-sheen-pressed);
+  }
+  .able-Field[data-size='small'] .able-Select-trigger { font: var(--able-text-footnote); }
+
+  .able-Select-value {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--able-space-sm);
+    min-inline-size: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  /* Without an icon the value is a run of text, so several choices read as a sentence: "North line and East line". */
+  .able-Select-value:not(:has(.able-ListBoxItem-icon)) { display: block; }
+  .able-Select-value[data-placeholder] { color: var(--able-color-placeholder); }
+
+  /* The chosen option is shown as it appears in the list, minus its second line and its tick. */
+  .able-Select-value :is(.able-ListBoxItem-description, .able-ListBoxItem-check, .able-ListBoxItem-box) { display: none; }
+  .able-Select-value .able-ListBoxItem-text { display: block; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+  .able-Select-value:not(:has(.able-ListBoxItem-icon)) .able-ListBoxItem-text { display: inline; }
+  .able-Select-value .able-ListBoxItem-label { overflow-wrap: normal; }
+
+  /* Open: the field stays "held" while its list is showing. */
+  .able-Select[data-open] > .able-Select-trigger { border-color: var(--able-color-secondary-label); }
+  .able-Select-trigger[data-disabled] .able-Select-value { color: var(--able-color-tertiary-label); }
+}

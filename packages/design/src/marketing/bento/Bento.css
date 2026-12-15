@@ -1,0 +1,56 @@
+@layer able.patterns {
+  .able-Bento-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(18rem, auto);
+  }
+  @container able-section (min-width: 40rem) {
+    .able-Bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .able-BentoCell:is([data-span='4'], [data-span='6']) { grid-column: span 2; }
+  }
+  @container able-section (min-width: 64rem) {
+    .able-Bento-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(20rem, auto); }
+    .able-BentoCell { grid-column: span 2; }
+    .able-BentoCell[data-span='3'] { grid-column: span 3; }
+    .able-BentoCell[data-span='4'] { grid-column: span 4; }
+    .able-BentoCell[data-span='6'] { grid-column: span 6; }
+    .able-BentoCell[data-rows='2'] { grid-row: span 2; }
+  }
+
+  .able-BentoCell {
+    display: flex;
+    flex-direction: column;
+    overflow: clip;
+  }
+  .able-BentoCell-copy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-xs);
+    padding: var(--able-space-xl) var(--able-space-xl) var(--able-space-lg);
+  }
+  .able-BentoCell-copy > .able-Text { max-inline-size: 30rem; }
+  .able-BentoCell-overline {
+    margin-block-end: var(--able-space-xs);
+    font: var(--able-text-overline);
+    letter-spacing: var(--able-text-overline-tracking);
+    text-transform: var(--able-label-case);
+    color: var(--able-color-accent-text);
+  }
+  /* The picture is inset from the sides and runs off the bottom edge, like a sheet in a tray. */
+  .able-BentoCell-media {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-block-size: 9rem;
+    margin-block-start: auto;
+    padding-inline: var(--able-space-xl);
+  }
+  .able-BentoCell-media > * {
+    flex: 1;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    border-block-end-width: 0;
+  }
+  .able-BentoCell-media > .able-Artwork { aspect-ratio: auto; min-block-size: 9rem; }
+}

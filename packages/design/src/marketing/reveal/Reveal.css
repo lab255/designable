@@ -1,0 +1,83 @@
+@layer able.components {
+  /* The knobs. Travel comes pre-multiplied by the kit's expression; the fade
+     is all or nothing, so a functional kit gets a short rise, not a half-fade. */
+  .able-Reveal,
+  .able-RevealGroup {
+    --able-_dx: 0px;
+    --able-_dy: var(--able-motion-distance);
+    --able-_scale: 1;
+    --able-_rtl: 1;
+    --able-_fade: calc(1 - min(1, var(--able-expression) * 4));
+    --able-_time: calc(var(--able-duration-long) * 2);
+    --able-_stagger: calc(var(--able-duration-long) / 6);
+  }
+  .able-Reveal { --able-_i: 0; }
+  [dir='rtl'] :is(.able-Reveal, .able-RevealGroup) { --able-_rtl: -1; }
+
+  :is(.able-Reveal, .able-RevealGroup)[data-from='down'] { --able-_dy: calc(var(--able-motion-distance) * -1); }
+  :is(.able-Reveal, .able-RevealGroup)[data-from='start'] { --able-_dx: calc(var(--able-motion-distance) * -1 * var(--able-_rtl)); --able-_dy: 0px; }
+  :is(.able-Reveal, .able-RevealGroup)[data-from='end'] { --able-_dx: calc(var(--able-motion-distance) * var(--able-_rtl)); --able-_dy: 0px; }
+  :is(.able-Reveal, .able-RevealGroup)[data-from='scale'] { --able-_dy: 0px; --able-_scale: calc(1 - 0.04 * var(--able-expression)); }
+  :is(.able-Reveal, .able-RevealGroup)[data-from='fade'] { --able-_dy: 0px; }
+
+  /* A narrow page is one column, with no side to arrive from and no room to
+     start outside of: there it rises like the rest. */
+  @media (max-width: 48rem) {
+    :is(.able-Reveal, .able-RevealGroup):is([data-from='start'], [data-from='end']) { --able-_dx: 0px; --able-_dy: var(--able-motion-distance); }
+  }
+
+  .able-RevealGroup > * { --able-_i: 0; }
+  .able-RevealGroup > :nth-child(2) { --able-_i: 1; }
+  .able-RevealGroup > :nth-child(3) { --able-_i: 2; }
+  .able-RevealGroup > :nth-child(4) { --able-_i: 3; }
+  .able-RevealGroup > :nth-child(5) { --able-_i: 4; }
+  .able-RevealGroup > :nth-child(n + 6) { --able-_i: 5; }
+
+  /* Armed: below the fold, out of sight. Only ever set from script. */
+  .able-Reveal[data-reveal='hidden'],
+  .able-RevealGroup[data-reveal='hidden'] > * {
+    opacity: var(--able-_fade);
+    translate: var(--able-_dx) var(--able-_dy);
+    scale: var(--able-_scale);
+  }
+
+  /* A ruled group draws its own edge: that waits with the cells it belongs to. */
+  .able-RevealGroup[data-reveal='hidden'] { border-color: color-mix(in srgb, transparent calc((1 - var(--able-_fade)) * 100%), var(--able-color-separator)); }
+  .able-RevealGroup[data-reveal='shown'] { transition: border-color var(--able-_time) var(--able-ease-out); }
+
+  /* Arriving. The transition exists only for the entrance, then gets out of
+     the way of whatever the content does on its own (hover, press). */
+  .able-Reveal[data-reveal='shown'],
+  .able-RevealGroup[data-reveal='shown'] > * {
+    transition:
+      opacity var(--able-_time) var(--able-ease-out),
+      translate var(--able-_time) var(--able-ease-emphasis),
+      scale var(--able-_time) var(--able-ease-emphasis);
+    transition-delay: calc(var(--able-_stagger) * var(--able-_i));
+  }
+
+  /* On first paint: an animation, so it runs without script and ends where the page rests. */
+  .able-Reveal[data-reveal='load'],
+  .able-RevealGroup[data-reveal='load'] > * {
+    animation: able-reveal var(--able-_time) var(--able-ease-emphasis) backwards;
+    animation-delay: calc(var(--able-_stagger) * var(--able-_i));
+  }
+
+  @media print {
+    .able-Reveal[data-reveal],
+    .able-RevealGroup[data-reveal] > * {
+      opacity: 1;
+      translate: none;
+      scale: none;
+      animation: none;
+    }
+  }
+}
+
+@keyframes able-reveal {
+  from {
+    opacity: var(--able-_fade);
+    translate: var(--able-_dx) var(--able-_dy);
+    scale: var(--able-_scale);
+  }
+}

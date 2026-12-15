@@ -1,0 +1,114 @@
+@layer able.components {
+  .able-Marquee {
+    --able-_gap: var(--able-space-3xl);
+    /* Until the content is measured: slow, and on the kit's clock. */
+    --able-_duration: calc(var(--able-duration-long) * 100);
+    /* The row dissolves at its edges: widely in friendly kits, just enough to soften the cut in technical ones. */
+    --able-_soft: calc(14% - 8% * var(--able-structure));
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--able-space-md);
+  }
+
+  .able-Marquee-viewport {
+    flex: 1;
+    min-inline-size: 0;
+    container-type: inline-size;
+    /* Hidden, not clipped: a link that receives focus while it is off the edge is scrolled into view. */
+    overflow: hidden;
+    mask-image: linear-gradient(to right, transparent, black var(--able-_soft), black calc(100% - var(--able-_soft)), transparent);
+  }
+
+  .able-Marquee-track {
+    display: flex;
+    inline-size: max-content;
+    animation: able-marquee calc(var(--able-_duration) / max(var(--able-expression), 0.01)) linear infinite;
+  }
+  .able-Marquee[data-direction='end'] .able-Marquee-track { animation-direction: reverse; }
+  [dir='rtl'] .able-Marquee-track { animation-name: able-marquee-rtl; }
+
+  .able-Marquee-set {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-around;
+    gap: min(var(--able-_gap), 11cqi);
+    /* At least the width of the window, so two copies always cover it. */
+    min-inline-size: 100cqi;
+    padding-inline-end: min(var(--able-_gap), 11cqi);
+  }
+
+  /* Stoppable three ways: the button, the pointer, the keyboard. */
+  .able-Marquee[data-paused] .able-Marquee-track,
+  .able-Marquee-viewport:has(:focus-visible) .able-Marquee-track {
+    animation-play-state: paused;
+  }
+  @media (hover: hover) {
+    .able-Marquee-viewport:hover .able-Marquee-track { animation-play-state: paused; }
+  }
+
+  /* Beside the row, never over it: the control does not cover what it controls. */
+  .able-Marquee-toggle {
+    position: relative;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--able-control-height-small);
+    block-size: var(--able-control-height-small);
+    border: 0;
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    background-color: var(--able-_surface, var(--able-color-window-background));
+    background-image: linear-gradient(var(--able-_overlay, transparent), var(--able-_overlay, transparent));
+    color: var(--able-color-secondary-label);
+    cursor: default;
+    outline: 0 solid transparent;
+    touch-action: manipulation;
+    transition:
+      color var(--able-duration-short) var(--able-ease),
+      scale var(--able-duration-short) var(--able-ease-emphasis);
+  }
+  .able-Marquee-toggle::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: max(100%, var(--able-hit-target));
+    block-size: max(100%, var(--able-hit-target));
+    translate: -50% -50%;
+  }
+  .able-Marquee-toggle[data-hovered] { --able-_overlay: var(--able-color-fill-hover); color: var(--able-color-label); }
+  .able-Marquee-toggle[data-pressed] { --able-_overlay: var(--able-color-fill-pressed); scale: var(--able-press-scale); }
+  .able-Marquee-toggle[data-selected] { color: var(--able-color-label); }
+  .able-Marquee-toggle[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+
+  /* Nothing to pause when nothing moves: a plain, wrapped row. */
+  [data-able-expression='still'] .able-Marquee-viewport { mask-image: none; }
+  [data-able-expression='still'] .able-Marquee-track { animation: none; inline-size: auto; }
+  [data-able-expression='still'] .able-Marquee-set { flex: 1; flex-wrap: wrap; justify-content: center; min-inline-size: 0; padding-inline-end: 0; row-gap: var(--able-space-lg); }
+  [data-able-expression='still'] .able-Marquee-set[aria-hidden],
+  [data-able-expression='still'] .able-Marquee-toggle { display: none; }
+  @media (prefers-reduced-motion: reduce), print {
+    .able-Marquee-viewport { mask-image: none; }
+    .able-Marquee-track { animation: none; inline-size: auto; }
+    .able-Marquee-set { flex: 1; flex-wrap: wrap; justify-content: center; min-inline-size: 0; padding-inline-end: 0; row-gap: var(--able-space-lg); }
+    .able-Marquee-set[aria-hidden],
+    .able-Marquee-toggle { display: none; }
+  }
+
+  @media (forced-colors: active) {
+    .able-Marquee-toggle { border: var(--able-stroke-regular) solid ButtonText; color: ButtonText; background-color: ButtonFace; }
+    .able-Marquee-toggle[data-focus-visible] { outline-color: Highlight; }
+  }
+}
+
+@keyframes able-marquee {
+  to { translate: -50% 0; }
+}
+
+@keyframes able-marquee-rtl {
+  to { translate: 50% 0; }
+}

@@ -1,0 +1,48 @@
+@layer able.components {
+  .able-TextReveal {
+    --able-_fade: calc(1 - min(1, var(--able-expression) * 4));
+    --able-_time: calc(var(--able-duration-long) * 2.5);
+    --able-_stagger: calc(var(--able-duration-long) / 4);
+    /* A full line of travel, so the text arrives from behind the line below it. */
+    --able-_rise: calc(125% * var(--able-expression));
+    position: relative;
+    display: block;
+  }
+
+  /* Each line, or each word of a measured line, is its own window. The clip
+     reaches a little past the box so descenders and accents are never cut. */
+  .able-TextReveal-line,
+  .able-TextReveal-word {
+    --able-_i: 0;
+    clip-path: inset(-0.14em -0.08em -0.2em);
+  }
+  .able-TextReveal-line { display: block; }
+  .able-TextReveal-word { display: inline-block; vertical-align: top; }
+  .able-TextReveal-ink { display: inline-block; }
+
+  .able-TextReveal[data-reveal='hidden'] .able-TextReveal-ink {
+    opacity: var(--able-_fade);
+    translate: 0 var(--able-_rise);
+  }
+  .able-TextReveal[data-reveal='shown'] .able-TextReveal-ink {
+    transition:
+      opacity var(--able-_time) var(--able-ease-out),
+      translate var(--able-_time) var(--able-ease-out);
+    transition-delay: calc(var(--able-_stagger) * var(--able-_i));
+  }
+  .able-TextReveal[data-reveal='load'] .able-TextReveal-ink {
+    animation: able-text-reveal var(--able-_time) var(--able-ease-out) backwards;
+    animation-delay: calc(var(--able-_stagger) * var(--able-_i));
+  }
+
+  @media print {
+    .able-TextReveal[data-reveal] .able-TextReveal-ink { opacity: 1; translate: none; animation: none; }
+  }
+}
+
+@keyframes able-text-reveal {
+  from {
+    opacity: var(--able-_fade);
+    translate: 0 var(--able-_rise);
+  }
+}

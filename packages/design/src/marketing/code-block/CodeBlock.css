@@ -1,0 +1,127 @@
+@layer able.patterns {
+  .able-CodeBlock {
+    position: relative;
+    min-inline-size: 0;
+    overflow: clip;
+    border: var(--able-stroke-hairline) solid var(--able-color-border);
+    border-radius: var(--able-radius-group);
+    background-color: var(--able-color-group-background);
+    color: var(--able-color-label);
+  }
+  .able-CodeBlock-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--able-space-md);
+    padding-block: var(--able-space-xs);
+    /* The button's own padding finishes the inset, so its word lines up with the code. */
+    padding-inline: var(--able-space-lg) var(--able-space-xs);
+    border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+  .able-CodeBlock-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--able-space-md);
+    min-inline-size: 0;
+    font: var(--able-text-footnote);
+    letter-spacing: var(--able-text-footnote-tracking);
+    color: var(--able-color-secondary-label);
+    overflow-wrap: anywhere;
+  }
+  .able-CodeBlock-title { font-family: var(--able-font-mono); letter-spacing: 0; color: var(--able-color-label); }
+  .able-CodeBlock-copy { flex: none; }
+  @media (scripting: none) {
+    .able-CodeBlock-copy { display: none; }
+  }
+  .able-CodeBlock-words { display: grid; }
+  .able-CodeBlock-words > span {
+    display: inline-flex;
+    grid-area: 1 / 1;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--able-space-xs);
+    opacity: 0;
+    transition: opacity var(--able-duration-short) var(--able-ease);
+  }
+  .able-CodeBlock-words > [data-shown] { opacity: 1; }
+
+  .able-CodeBlock-scroll {
+    margin: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    min-block-size: var(--able-hit-target);
+    padding-block: var(--able-space-md);
+    font: var(--able-text-callout);
+    font-family: var(--able-font-mono);
+    letter-spacing: 0;
+    font-variant-ligatures: none;
+    tab-size: 2;
+    text-align: start;
+    outline: 0 solid transparent;
+  }
+  /* Inside the edge: the block clips its corners, and would clip a ring outside them. */
+  .able-CodeBlock-scroll:focus-visible {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(var(--able-focus-width) * -1);
+  }
+  .able-CodeBlock-code { display: block; inline-size: max-content; min-inline-size: 100%; font: inherit; counter-reset: able-line; }
+  .able-CodeBlock-line {
+    position: relative;
+    display: block;
+    min-block-size: 1lh;
+    padding-inline: var(--able-space-lg);
+    counter-increment: able-line;
+  }
+  .able-CodeBlock[data-numbered] .able-CodeBlock-line::before {
+    content: counter(able-line);
+    display: inline-block;
+    inline-size: 2ch;
+    margin-inline-end: var(--able-space-lg);
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    color: var(--able-color-secondary-label);
+  }
+  /* A tint and a bar: the bar survives without colour. */
+  .able-CodeBlock-line[data-highlighted] { background-color: var(--able-color-accent-subtle); }
+  .able-CodeBlock-line[data-highlighted]::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: var(--able-stroke-strong);
+    background-color: var(--able-color-accent);
+  }
+
+  /* Weight, quiet and one accent. */
+  .able-CodeBlock-token[data-kind='keyword'] { font-weight: var(--able-text-headline-weight); }
+  .able-CodeBlock-token:is([data-kind='string'], [data-kind='number']) { color: var(--able-color-accent-text); }
+  .able-CodeBlock-token:is([data-kind='comment'], [data-kind='punctuation']) { color: var(--able-color-secondary-label); }
+  .able-CodeBlock-line[data-highlighted] .able-CodeBlock-token:is([data-kind='string'], [data-kind='number']) { color: var(--able-color-on-accent-subtle); }
+  .able-CodeBlock-line[data-highlighted] .able-CodeBlock-token:is([data-kind='comment'], [data-kind='punctuation']),
+  .able-CodeBlock[data-numbered] .able-CodeBlock-line[data-highlighted]::before { color: var(--able-color-label); }
+
+  .able-CodeBlock-help {
+    display: flex;
+    align-items: baseline;
+    gap: var(--able-space-sm);
+    padding: var(--able-space-sm) var(--able-space-lg);
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+    font: var(--able-text-footnote);
+    letter-spacing: var(--able-text-footnote-tracking);
+    color: var(--able-color-label);
+    text-wrap: pretty;
+  }
+
+  @media (forced-colors: active) {
+    .able-CodeBlock-words > span { justify-content: center; } /* the button has an edge here to be centred in */
+    .able-CodeBlock, .able-CodeBlock-bar { border-color: CanvasText; }
+    .able-CodeBlock-line[data-highlighted]::after { background-color: Highlight; inline-size: calc(var(--able-stroke-strong) * 2); }
+    .able-CodeBlock-scroll:focus-visible { outline-color: Highlight; }
+  }
+  @media print {
+    .able-CodeBlock-copy { display: none; }
+    .able-CodeBlock-scroll { overflow: visible; white-space: pre-wrap; }
+    .able-CodeBlock-code { inline-size: auto; }
+  }
+}

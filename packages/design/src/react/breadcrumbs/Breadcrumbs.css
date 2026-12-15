@@ -1,0 +1,31 @@
+@layer able.components {
+  .able-Breadcrumbs { min-block-size: max(1lh, var(--able-hit-target)); }
+  .able-Breadcrumbs, .able-Breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--able-space-sm);
+    font: var(--able-text-callout);
+    color: var(--able-color-secondary-label);
+  }
+  .able-Breadcrumb .able-Link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--able-hit-target);
+    min-inline-size: var(--able-hit-target);
+    color: inherit;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .able-Breadcrumb .able-Link:is([data-hovered], [data-focus-visible]):not([aria-current]) { text-decoration: underline; }
+  .able-Breadcrumb .able-Link[data-disabled]:not([aria-current]) { color: var(--able-color-tertiary-label); }
+  .able-Breadcrumb:has([data-disabled]) .able-Icon { opacity: var(--able-opacity-disabled); }
+  .able-Breadcrumb .able-Link[aria-current] {
+    color: var(--able-color-label);
+    font-weight: var(--able-control-weight);
+    cursor: default;
+  }
+  @media (forced-colors: active) {
+    .able-Breadcrumb .able-Link[aria-current] { color: CanvasText; }
+  }
+}

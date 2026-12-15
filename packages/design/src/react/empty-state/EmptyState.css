@@ -1,0 +1,20 @@
+@layer able.components {
+  .able-EmptyState {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-block-size: calc(3 * var(--able-hit-target));
+    align-items: center;
+    gap: var(--able-space-sm);
+    text-align: center;
+    text-wrap: balance;
+    padding: var(--able-space-xxl) var(--able-space-md);
+    color: var(--able-color-secondary-label);
+  }
+  .able-EmptyState-icon { font: var(--able-text-title1); }
+  .able-EmptyState-description { max-inline-size: 36ch; }
+  .able-EmptyState-action { margin-block-start: var(--able-space-sm); }
+  @media (forced-colors: active) {
+    .able-EmptyState { color: CanvasText; }
+  }
+}

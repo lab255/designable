@@ -1,0 +1,7 @@
+@layer able.components {
+  .able-Spinner .able-ProgressCircle-track { stroke: none; }
+
+  @media (forced-colors: active) {
+    .able-Spinner .able-ProgressCircle-value { stroke: CanvasText; }
+  }
+}

@@ -1,0 +1,29 @@
+@layer able.components {
+  .able-Sparkline {
+    direction: ltr;
+    position: relative;
+    min-inline-size: 0;
+    block-size: var(--able-space-3xl);
+    margin-inline: max(4px, var(--able-space-xs));
+    display: grid;
+    place-items: center;
+  }
+  .able-Sparkline svg { position: absolute; inline-size: 100%; block-size: 100%; overflow: visible; }
+  .able-Sparkline-bands { fill: var(--able-color-fill-track); }
+  .able-Sparkline path { fill: none; vector-effect: non-scaling-stroke; stroke: currentColor; }
+  .able-Sparkline-trace { stroke-width: var(--able-stroke-strong); stroke-linejoin: var(--able-icon-join); }
+  .able-Sparkline-limit { stroke-dasharray: 4 3; color: var(--able-color-secondary-label); }
+  .able-Sparkline [data-outside] { color: var(--able-_priority); }
+  .able-Sparkline-gap {
+    position: absolute;
+    inset-block: 0;
+    background: repeating-linear-gradient(-45deg, var(--able-color-control-border) 0 var(--able-stroke-hairline), transparent 0 var(--able-space-sm));
+    opacity: var(--able-opacity-disabled);
+  }
+  @media (forced-colors: active) {
+    .able-Sparkline svg { forced-color-adjust: none; color: CanvasText; }
+    .able-Sparkline .able-Sparkline-bands { fill: none; }
+    .able-Sparkline [data-outside] { color: Highlight; }
+    .able-Sparkline-gap { border-inline: var(--able-stroke-regular) dashed CanvasText; }
+  }
+}

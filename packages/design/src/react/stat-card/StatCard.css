@@ -1,0 +1,6 @@
+@layer able.components {
+  .able-StatCard .able-Text {
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+}

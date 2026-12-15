@@ -1,0 +1,180 @@
+@layer able.components {
+  .able-Slider {
+    /*
+     * The thumb is sized from the type and grows for touch; the rail from the spacing grid.
+     * An even size keeps half a thumb on the pixel grid, so thumb and rail ends meet exactly.
+     */
+    --able-_thumb: round(max(var(--able-text-body-line), calc(var(--able-hit-target) * 2 / 3)), 2px);
+    --able-_rail: max(var(--able-space-xs), calc(var(--able-hit-target) / 8));
+    --able-_fill: var(--able-color-accent);
+    /* What a label beside the slider centres on: the track row. */
+    --able-_height: max(var(--able-_thumb), var(--able-hit-target));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--able-space-md);
+    row-gap: var(--able-space-related);
+    align-items: baseline;
+    min-inline-size: 0;
+  }
+  .able-Slider > * { grid-column: 1 / -1; }
+  .able-Slider > .able-Field-label { grid-column: 1; }
+  .able-Slider > .able-Slider-output { grid-column: 2; grid-row: 1; justify-self: end; }
+
+  /* The value is data: it must not jitter as it changes. */
+  .able-Slider-output::before { content: attr(data-reserve); visibility: hidden; grid-area: 1 / 1; }
+  .able-Slider-output {
+    display: grid;
+    grid-template-rows: 0 auto;
+    text-align: end;
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+    font-variant-numeric: tabular-nums;
+    color: var(--able-color-secondary-label);
+  }
+
+  /* The track is inset by half a thumb so the thumb never overhangs; the rail is drawn back out to the full width. */
+  .able-Slider-track {
+    position: relative;
+    block-size: max(var(--able-_thumb), var(--able-hit-target));
+    margin-inline: calc(var(--able-_thumb) / 2);
+    cursor: default;
+    touch-action: none;
+  }
+  .able-Slider-track::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline: calc(var(--able-_thumb) / -2);
+    block-size: var(--able-_rail);
+    translate: 0 -50%;
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    background-color: var(--able-color-fill-track);
+    background-image: var(--able-well-sheen);
+    box-shadow: inset 0 0 0 var(--able-stroke-regular) var(--able-color-track-border), var(--able-shadow-inset);
+    transition: background-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-Slider-track[data-hovered]::before { background-color: var(--able-color-fill-track-hover); }
+
+  .able-Slider-fill { pointer-events: none; }
+  .able-Slider-fill::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline: 0;
+    block-size: var(--able-_rail);
+    translate: 0 -50%;
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    background-color: var(--able-_fill);
+  }
+  /* A single value fills from the very start of the rail, under the half-thumb inset. */
+  .able-Slider-track:not([data-range]) .able-Slider-fill::before { inset-inline-start: calc(var(--able-_thumb) / -2); }
+  /* At the minimum there is nothing to fill, and no sliver may show beside the thumb. */
+  .able-Slider-track[data-at-min] .able-Slider-fill { visibility: hidden; }
+
+  .able-Slider-thumb {
+    inset-block-start: 50%;
+    box-sizing: border-box;
+    inline-size: var(--able-_thumb);
+    block-size: var(--able-_thumb);
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    /* A hairline edge keeps the thumb legible on any surface, with or without a shadow. */
+    border: var(--able-stroke-regular) solid var(--able-color-track-border);
+    background-color: var(--able-color-thumb);
+    background-image: var(--able-piece-sheen);
+    background-origin: border-box;
+    box-shadow: var(--able-shadow-thumb);
+    outline: 0 solid transparent;
+    transition:
+      scale var(--able-duration-short) var(--able-ease-emphasis),
+      border-color var(--able-duration-short) var(--able-ease),
+      background-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-Slider-thumb::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: max(100%, var(--able-hit-target));
+    block-size: max(100%, var(--able-hit-target));
+    translate: -50% -50%;
+  }
+  /* Two thumbs can meet: each wears a gap of the page's colour, so they never merge into one shape. */
+  .able-Slider-track[data-range] .able-Slider-thumb { box-shadow: 0 0 0 var(--able-stroke-strong) var(--able-color-window-background), var(--able-shadow-thumb); }
+  /* Stacked at the far end, the lower thumb is the only one that can still move, so it is the one on top. */
+  .able-Slider-thumb[data-on-top] { z-index: 1; }
+  .able-Slider-thumb:is([data-dragging], [data-focus-visible]) { z-index: 2; }
+  .able-Slider-thumb[data-hovered] { border-color: var(--able-color-label); }
+  /* Held: the thumb swells toward the finger, as far as the kit allows movement at all. */
+  .able-Slider-thumb[data-dragging] {
+    scale: calc(1 + 0.12 * var(--able-expression));
+    border-color: var(--able-color-accent);
+  }
+  .able-Slider-thumb[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+
+  .able-Slider-ticks {
+    position: relative;
+    block-size: var(--able-space-xs);
+    margin-inline: calc(var(--able-_thumb) / 2);
+    /* Pulled up to the thumb's own edge: where the target is taller than the thumb, the scale stays with the rail. */
+    margin-block-start: calc(var(--able-space-xxs) - var(--able-space-related) - (max(var(--able-_thumb), var(--able-hit-target)) - var(--able-_thumb)) / 2);
+  }
+  .able-Slider-ticks[data-labelled] { block-size: calc(var(--able-space-xs) + var(--able-space-xxs) + var(--able-text-footnote-line)); }
+  .able-Slider-tick {
+    position: absolute;
+    inset-block-start: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--able-space-xxs);
+    inline-size: 0;
+  }
+  .able-Slider-tick::before {
+    content: '';
+    flex: none;
+    inline-size: var(--able-stroke-regular);
+    block-size: var(--able-space-xs);
+    background-color: var(--able-color-track-border);
+  }
+  /* The outermost labels centre under their ticks while they fit the thumb's width; a longer one ends where the rail ends. */
+  .able-Slider-tick[data-edge] > .able-Slider-tickLabel { min-inline-size: var(--able-_thumb); text-align: center; }
+  .able-Slider-tick[data-edge='start'] { align-items: flex-start; }
+  .able-Slider-tick[data-edge='start'] > .able-Slider-tickLabel { margin-inline-start: calc(var(--able-_thumb) / -2); }
+  .able-Slider-tick[data-edge='end'] { align-items: flex-end; }
+  .able-Slider-tick[data-edge='end'] > .able-Slider-tickLabel { margin-inline-end: calc(var(--able-_thumb) / -2); }
+  .able-Slider-tick[data-edge]::before { align-self: center; }
+  .able-Slider-tickLabel {
+    font: var(--able-text-footnote);
+    letter-spacing: var(--able-text-footnote-tracking);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--able-color-secondary-label);
+  }
+
+  .able-Slider[data-disabled] { --able-_fill: var(--able-color-disabled-border); }
+  .able-Slider[data-disabled] :is(.able-Field-label, .able-Slider-output, .able-Slider-tickLabel, .able-Field-description) { color: var(--able-color-tertiary-label); }
+  .able-Slider[data-disabled] .able-Slider-track { cursor: not-allowed; }
+  .able-Slider[data-disabled] .able-Slider-track::before { background-color: var(--able-color-fill-disabled); background-image: none; box-shadow: inset 0 0 0 var(--able-stroke-regular) var(--able-color-disabled-border); }
+  .able-Slider[data-disabled] .able-Slider-tick::before { background-color: var(--able-color-disabled-border); }
+  .able-Slider[data-disabled] .able-Slider-track .able-Slider-thumb {
+    /* Solid, so the rail does not show through, and dimmer than at rest, never a hole. */
+    border-color: var(--able-color-disabled-border);
+    background-color: color-mix(in srgb, var(--able-color-thumb) calc(var(--able-opacity-disabled) * 100%), var(--able-color-window-background));
+    background-image: none;
+    box-shadow: none;
+  }
+
+  @media (forced-colors: active) {
+    .able-Slider-track::before { background-color: ButtonFace; box-shadow: none; border: 1px solid ButtonText; box-sizing: border-box; }
+    .able-Slider-fill::before { background-color: Highlight; forced-color-adjust: none; }
+    .able-Slider-thumb { border-color: ButtonText; background-color: ButtonText; box-shadow: none; forced-color-adjust: none; }
+    .able-Slider-thumb[data-focus-visible] { outline-color: Highlight; }
+    .able-Slider[data-disabled] .able-Slider-track .able-Slider-thumb { border-color: GrayText; background-color: GrayText; }
+    .able-Slider[data-disabled] .able-Slider-fill::before { background-color: GrayText; }
+    .able-Slider-tick::before { background-color: CanvasText; }
+  }
+}

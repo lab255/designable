@@ -1,0 +1,210 @@
+@layer able.components {
+  /* The shared anatomy of a labelled control: label, control, help, error. */
+  .able-Field {
+    --able-_height: var(--able-control-height-regular);
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-related);
+    min-inline-size: 0;
+  }
+  .able-Field[data-size='small'] { --able-_height: var(--able-control-height-small); }
+  .able-Field[data-size='large'] { --able-_height: var(--able-control-height-large); }
+
+  .able-Field-label {
+    font: var(--able-text-label);
+    letter-spacing: var(--able-label-tracking);
+    text-transform: var(--able-label-case);
+    color: var(--able-color-label);
+    cursor: default;
+  }
+  /* The marker is punctuation, not part of the label: the same quiet glyph in every kit, mono labels included. */
+  .able-Field-necessity {
+    color: var(--able-color-secondary-label);
+    font-family: var(--able-font-sans);
+    font-weight: var(--able-text-body-weight);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .able-RequiredNote {
+    margin: 0;
+    font: var(--able-text-footnote);
+    letter-spacing: var(--able-text-footnote-tracking);
+    color: var(--able-color-secondary-label);
+  }
+
+  .able-Field-description,
+  .able-Field-error {
+    font: var(--able-text-footnote);
+    letter-spacing: var(--able-text-footnote-tracking);
+    color: var(--able-color-secondary-label);
+    text-wrap: pretty;
+  }
+  /* A glyph leads the message, so an error is never red text alone. It sits on the first line. */
+  .able-Field-error { display: flex; align-items: flex-start; gap: var(--able-space-xs); color: var(--able-color-danger-text); }
+  .able-Field-error > .able-Icon { margin-block-start: calc((1lh - 1.25em) / 2); }
+  .able-Field-errorText { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+  /* An error replaces the help text rather than stacking under it. With no message to show, the help stays. */
+  .able-Field[data-invalid]:has(> .able-Field-error) > .able-Field-description { display: none; }
+
+  /* The box: a group, so adornments sit inside the same focus ring as the input. */
+  .able-Field-control {
+    display: flex;
+    align-items: center;
+    gap: var(--able-space-xs);
+    min-block-size: max(var(--able-_height), var(--able-hit-target));
+    padding-inline: var(--able-control-padding-x);
+    border: var(--able-stroke-regular) solid var(--able-color-control-border);
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+    background-color: var(--able-color-control-background);
+    /* A field is a well: something goes in it. Both are empty in a flat kit. */
+    --able-_depth: var(--able-shadow-inset);
+    --able-_shade: var(--able-well-sheen);
+    background-image: var(--able-_shade);
+    background-origin: border-box;
+    box-shadow: var(--able-_depth);
+    color: var(--able-color-label);
+    cursor: text;
+    outline: 0 solid transparent;
+    transition:
+      border-color var(--able-duration-short) var(--able-ease),
+      background-color var(--able-duration-short) var(--able-ease),
+      box-shadow var(--able-duration-short) var(--able-ease),
+      outline-color var(--able-duration-short) var(--able-ease);
+  }
+  /* A pill is wrong for multi-line text: fall back to the kit's ordinary corner. */
+  .able-Field-control[data-multiline] {
+    align-items: stretch;
+    border-radius: min(var(--able-radius-control), var(--able-radius-large));
+    padding-block: calc((var(--able-_height) - var(--able-text-body-line)) / 2 - var(--able-stroke-regular));
+  }
+
+  .able-Field-input {
+    flex: 1;
+    min-block-size: var(--able-hit-target);
+    min-inline-size: 0;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+    outline: none;
+    resize: vertical;
+  }
+  .able-Field[data-size='small'] .able-Field-input { font: var(--able-text-footnote); }
+  .able-Field-input::placeholder { color: var(--able-color-placeholder); opacity: 1; }
+
+  .able-Field-adornment {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    color: var(--able-color-secondary-label);
+    font: var(--able-text-body);
+  }
+
+  /* Inside the box, after the value: a chevron that says "this opens". Decoration, not a target. */
+  .able-Field-indicator {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    margin-inline-end: calc(var(--able-space-xs) * -1);
+    color: var(--able-color-secondary-label);
+    transition: rotate var(--able-duration-short) var(--able-ease);
+  }
+
+  /* A small button inside the box: clear, open, step. It never takes a tab stop of its own. */
+  .able-Field-button {
+    --able-_inset: 3px;
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: calc(var(--able-_height) - (var(--able-_inset) + var(--able-stroke-regular)) * 2);
+    block-size: calc(var(--able-_height) - (var(--able-_inset) + var(--able-stroke-regular)) * 2);
+    margin-inline-end: calc(var(--able-_inset) - var(--able-control-padding-x));
+    border-radius: max(0px, calc(var(--able-radius-control) - (var(--able-_inset) + var(--able-stroke-regular)) * var(--able-corner-nest)));
+    corner-shape: var(--able-control-corner-shape);
+    background-color: transparent;
+    color: var(--able-color-secondary-label);
+    font: var(--able-text-body);
+    cursor: default;
+    outline: 0 solid transparent;
+    touch-action: manipulation;
+    transition:
+      background-color var(--able-duration-short) var(--able-ease),
+      color var(--able-duration-short) var(--able-ease);
+  }
+  .able-Field[data-size='small'] .able-Field-button { font: var(--able-text-footnote); }
+  .able-Field-button::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: max(100%, var(--able-hit-target));
+    block-size: max(100%, var(--able-hit-target));
+    translate: -50% -50%;
+  }
+  .able-Field-button[data-hovered] { background-color: var(--able-color-fill-hover); color: var(--able-color-label); }
+  .able-Field-button[data-pressed] { background-color: var(--able-color-fill-pressed); color: var(--able-color-label); transition-duration: 0s; }
+  .able-Field-button[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(var(--able-focus-width) * -1);
+  }
+  .able-Field-button[data-disabled] { color: var(--able-color-tertiary-label); cursor: not-allowed; }
+
+  .able-Field-control[data-hovered] { border-color: var(--able-color-secondary-label); }
+  .able-Field-control:is([data-focus-within], [data-focus-visible]) {
+    border-color: var(--able-color-focus-ring);
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    /* The ring hugs the field: it replaces the border rather than floating away from it. */
+    outline-offset: calc(var(--able-stroke-regular) * -1);
+  }
+  /* Invalid is heavier as well as red: the edge doubles inward, so nothing around it moves. */
+  :is(.able-Field-control[data-invalid], .able-Field[data-invalid] > .able-Field-control) {
+    border-color: var(--able-color-danger);
+    box-shadow: inset 0 0 0 calc(var(--able-stroke-strong) - var(--able-stroke-regular)) var(--able-color-danger), var(--able-_depth);
+  }
+  /* Focus stands outside the red edge in its own colour: the two states add up instead of one hiding the other. */
+  :is(.able-Field-control[data-invalid], .able-Field[data-invalid] > .able-Field-control):is([data-focus-within], [data-focus-visible]) {
+    border-color: var(--able-color-danger);
+    outline-offset: var(--able-focus-offset);
+  }
+
+  /* Read-only: a value to read and copy, not a box to fill. The edge goes; the text keeps its full strength. */
+  .able-Field[data-readonly] > .able-Field-control {
+    border-color: transparent;
+    background-color: var(--able-color-fill-hover);
+    background-image: none;
+    box-shadow: none;
+  }
+  .able-Field[data-readonly] > .able-Field-control:is([data-focus-within], [data-focus-visible]) { border-color: var(--able-color-focus-ring); }
+
+  /* Disabled: the box keeps its shape and edge, and everything in it steps back together. */
+  .able-Field[data-disabled] > :is(.able-Field-label, .able-Field-description) { color: var(--able-color-tertiary-label); }
+  .able-Field-control[data-disabled] {
+    background-color: var(--able-color-fill-disabled);
+    border-color: var(--able-color-disabled-border);
+    background-image: none;
+    box-shadow: none;
+    color: var(--able-color-tertiary-label);
+    cursor: not-allowed;
+  }
+  .able-Field-control[data-disabled] .able-Field-input { cursor: not-allowed; }
+  /* A placeholder in a disabled field reads as a value that cannot be changed. There is nothing to prompt for. */
+  .able-Field-control[data-disabled] .able-Field-input::placeholder { opacity: 0; }
+  .able-Field-control[data-disabled] .able-Field-adornment { color: var(--able-color-tertiary-label); }
+  .able-Field-control[data-disabled] .able-Icon { opacity: var(--able-opacity-disabled); }
+
+  @media (forced-colors: active) {
+    .able-Field-control { border-color: FieldText; }
+    .able-Field-control:is([data-focus-within], [data-focus-visible]) { outline-color: Highlight; }
+    .able-Field[data-readonly] > .able-Field-control { border-color: GrayText; }
+    :is(.able-Field-control[data-invalid], .able-Field[data-invalid] > .able-Field-control) { border-width: var(--able-stroke-strong); }
+    .able-Field-control[data-disabled] { border-color: GrayText; }
+    .able-Field-control[data-disabled] .able-Icon { opacity: 1; }
+    .able-Field-button[data-focus-visible] { outline-color: Highlight; }
+    .able-Field-button[data-disabled] { color: GrayText; }
+  }
+}

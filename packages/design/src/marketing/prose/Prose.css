@@ -1,0 +1,239 @@
+/* In the components layer, below patterns: whatever sits between paragraphs
+   keeps its own styles. The `able-` test leaves every system component alone. */
+@layer able.components {
+  .able-Prose {
+    --able-_flow: var(--able-space-lg);
+    max-inline-size: 68ch;
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+    color: var(--able-color-label);
+    overflow-wrap: break-word;
+  }
+  .able-Prose > * + * { margin-block-start: var(--able-_flow); }
+  /* Set-apart things get a little more air than paragraphs give each other. */
+  .able-Prose > :is(figure, blockquote, .able-Callout),
+  .able-Prose > :is(figure, blockquote, .able-Callout) + * { margin-block-start: var(--able-space-xl); }
+  .able-Prose :where(p, li, dd, figcaption, blockquote):where(:not([class*='able-'])) { text-wrap: pretty; }
+
+  /* Headings: more room above than below, so each belongs to what follows. */
+  .able-Prose :where(h2, h3, h4, h5, h6):where(:not([class*='able-'])) {
+    text-wrap: balance;
+    scroll-margin-block-start: var(--able-space-xl);
+  }
+  .able-Prose :where(h2):where(:not([class*='able-'])) { font: var(--able-text-title1); letter-spacing: var(--able-text-title1-tracking); }
+  .able-Prose :where(h3):where(:not([class*='able-'])) { font: var(--able-text-title3); letter-spacing: var(--able-text-title3-tracking); }
+  .able-Prose :where(h4, h5, h6):where(:not([class*='able-'])) { font: var(--able-text-headline); letter-spacing: var(--able-text-headline-tracking); }
+  .able-Prose > :is(h2, .able-ProseHeading[data-level='2']):not(:first-child) { margin-block-start: var(--able-space-3xl); }
+  .able-Prose > :is(h3, h4, h5, h6, .able-ProseHeading:not([data-level='2'])):not(:first-child) { margin-block-start: var(--able-space-xxl); }
+  .able-Prose > :is(h2, h3, h4, h5, h6, .able-ProseHeading) + * { margin-block-start: var(--able-space-md); }
+
+  .able-ProseHeading { display: flex; align-items: flex-start; gap: var(--able-space-sm); }
+  .able-ProseHeading > :first-child { min-inline-size: 0; }
+  .able-ProseHeading-link {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: max(var(--able-_heading-line), var(--able-hit-target));
+    block-size: var(--able-_heading-line);
+    position: relative;
+    border-radius: var(--able-radius-small);
+    color: var(--able-color-secondary-label);
+    transition: opacity var(--able-duration-short) var(--able-ease);
+  }
+  .able-ProseHeading[data-level='2'] { --able-_heading-line: var(--able-text-title1-line); }
+  .able-ProseHeading[data-level='3'] { --able-_heading-line: var(--able-text-title3-line); }
+  .able-ProseHeading[data-level='4'] { --able-_heading-line: var(--able-text-headline-line); }
+  .able-ProseHeading-link::before {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    block-size: max(100%, var(--able-hit-target));
+    translate: 0 -50%;
+  }
+  @media (hover: hover) {
+    .able-ProseHeading-link:not(:focus-visible) { opacity: 0; }
+    .able-ProseHeading:hover .able-ProseHeading-link { opacity: 1; }
+  }
+
+  /* Links are underlined: in a paragraph, colour alone is not enough. */
+  .able-Prose :where(a:not([class*='able-'])) {
+    border-radius: var(--able-radius-small);
+    color: var(--able-color-link);
+    text-decoration: underline;
+    text-decoration-thickness: var(--able-stroke-regular);
+    text-underline-offset: 0.2em;
+  }
+  .able-Prose :where(strong, b) { font-weight: var(--able-text-headline-weight); }
+
+  /* Lists */
+  .able-Prose :where(ul, ol):where(:not([class*='able-'])) { padding-inline-start: var(--able-space-xl); }
+  .able-Prose :where(ul):where(:not([class*='able-'])) { list-style-type: disc; }
+  @container style(--able-structure: 1) {
+    .able-Prose :where(ul):where(:not([class*='able-'])) { list-style-type: square; }
+  }
+  .able-Prose :where(li):where(:not([class*='able-'])) { padding-inline-start: var(--able-space-xs); }
+  .able-Prose :where(li + li, li > ul, li > ol, li > p + p):where(:not([class*='able-'])) { margin-block-start: var(--able-space-sm); }
+  .able-Prose :where(li)::marker { color: var(--able-color-secondary-label); font-variant-numeric: tabular-nums; }
+  .able-Prose :where(dl:not([class*='able-'])) > :where(dt) { font: var(--able-text-headline); letter-spacing: var(--able-text-headline-tracking); }
+  .able-Prose :where(dl:not([class*='able-'])) > :where(dd) { color: var(--able-color-secondary-label); }
+  .able-Prose :where(dl:not([class*='able-'])) > :where(dd + dt) { margin-block-start: var(--able-space-lg); }
+
+  /* Quotes */
+  .able-Prose :where(blockquote:not([class*='able-'])) {
+    padding-inline-start: var(--able-space-lg);
+    border-inline-start: var(--able-stroke-strong) solid var(--able-color-strong-border);
+  }
+  .able-Prose :where(blockquote:not([class*='able-'])) > :where(* + *) { margin-block-start: var(--able-space-sm); }
+  .able-Prose :where(blockquote:not([class*='able-'])) > :where(footer) {
+    font: var(--able-text-callout);
+    letter-spacing: var(--able-text-callout-tracking);
+    color: var(--able-color-secondary-label);
+  }
+  .able-Prose :where(cite) { font-style: normal; }
+  /* A quote with a name under it is a figure; the rule then runs beside both. */
+  .able-Prose :where(figure:not([class*='able-'])):has(> blockquote) {
+    padding-inline-start: var(--able-space-lg);
+    border-inline-start: var(--able-stroke-strong) solid var(--able-color-strong-border);
+  }
+  .able-Prose :where(figure:not([class*='able-'])) > :where(blockquote:not([class*='able-'])) { padding-inline-start: 0; border-inline-start: 0; }
+
+  /* Figures */
+  .able-Prose :where(img, video):where(:not([class*='able-'])) { border-radius: var(--able-radius-group); block-size: auto; }
+  .able-Prose :where(figure:not([class*='able-'])) > :where(figcaption) {
+    margin-block-start: var(--able-space-md);
+    font: var(--able-text-callout);
+    letter-spacing: var(--able-text-callout-tracking);
+    color: var(--able-color-secondary-label);
+  }
+  .able-Prose :where(figure:not([class*='able-'])) > :where(blockquote + figcaption) { margin-block-start: var(--able-space-sm); }
+  .able-Prose :where(hr:not([class*='able-'])) {
+    margin-block: var(--able-space-3xl);
+    border: 0;
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+
+  /* Code and keys, sized with the text they sit in. */
+  .able-Prose :where(code, kbd, samp):where(:not([class*='able-'])) {
+    font-family: var(--able-font-mono);
+    font-size: 0.9em;
+    letter-spacing: 0;
+  }
+  .able-Prose :where(code:not([class*='able-'])) {
+    padding: 0.1em 0.35em;
+    border-radius: var(--able-radius-small);
+    background-color: var(--able-color-fill-hover);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    overflow-wrap: anywhere;
+  }
+  .able-Prose :where(a > code) { color: inherit; }
+  .able-Prose :where(kbd:not([class*='able-'])) {
+    display: inline-block;
+    min-inline-size: 1.7em;
+    padding: 0 0.4em;
+    border: var(--able-stroke-hairline) solid var(--able-color-strong-border);
+    border-block-end-width: var(--able-stroke-strong);
+    border-radius: var(--able-radius-small);
+    background-color: var(--able-color-control-background);
+    line-height: 1.25;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* Tables */
+  .able-ProseTable-caption {
+    margin-block-end: var(--able-space-sm);
+    font: var(--able-text-label);
+    letter-spacing: var(--able-label-tracking);
+    text-transform: var(--able-label-case);
+    color: var(--able-color-secondary-label);
+  }
+  .able-ProseTable-scroll { overflow-x: auto; }
+  .able-ProseTable-scroll:focus-visible {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+  .able-Prose :where(table:not([class*='able-'])) {
+    inline-size: 100%;
+    font: var(--able-text-callout);
+    letter-spacing: var(--able-text-callout-tracking);
+    font-variant-numeric: tabular-nums;
+    border-block-start: var(--able-stroke-regular) solid var(--able-color-border);
+  }
+  .able-Prose :where(table:not([class*='able-'])) :where(th, td) {
+    padding-block: var(--able-space-sm);
+    padding-inline: 0 var(--able-space-lg);
+    border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
+    text-align: start;
+    vertical-align: baseline;
+    overflow-wrap: normal;
+  }
+  .able-Prose :where(table:not([class*='able-'])) :where(th) { font-weight: var(--able-text-headline-weight); }
+  .able-Prose :where(table:not([class*='able-'])) :where(td code) { white-space: nowrap; }
+  .able-Prose :where(table:not([class*='able-'])) :where(th, td):where(:last-child) { padding-inline-end: 0; }
+
+  /* Footnotes */
+  .able-FootnoteRef {
+    font-size: 0.75em;
+    line-height: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .able-FootnoteRef > a {
+    position: relative;
+    padding-inline: 0.1em;
+    border-radius: var(--able-radius-small);
+    color: var(--able-color-link);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    scroll-margin-block-start: var(--able-space-3xl);
+  }
+  .able-FootnoteRef > a::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: max(100%, 24px);
+    block-size: max(100%, 24px);
+    translate: -50% -50%;
+  }
+  .able-Prose > .able-Footnotes { margin-block-start: var(--able-space-4xl); }
+  .able-Footnotes {
+    padding-block-start: var(--able-space-xl);
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+    font: var(--able-text-callout);
+    letter-spacing: var(--able-text-callout-tracking);
+    color: var(--able-color-secondary-label);
+  }
+  .able-Footnotes-title {
+    margin-block-end: var(--able-space-md);
+    font: var(--able-text-label);
+    letter-spacing: var(--able-label-tracking);
+    text-transform: var(--able-label-case);
+    color: var(--able-color-label);
+  }
+  .able-Footnotes > .able-Footnotes-list { list-style: decimal; padding-inline-start: var(--able-space-xl); }
+  .able-Footnotes .able-Footnote { padding-inline-start: var(--able-space-xs); text-wrap: pretty; }
+  .able-Footnote + .able-Footnote { margin-block-start: var(--able-space-sm); }
+  .able-Footnote-back {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 24px;
+    min-block-size: 24px;
+    margin-block: -4px;
+    border-radius: var(--able-radius-small);
+    color: var(--able-color-link);
+    vertical-align: middle;
+  }
+  /* Where you landed, for a moment's reading: the note or the mark just linked to. */
+  .able-Footnote:target { color: var(--able-color-label); }
+
+  @media (forced-colors: active) {
+    .able-Prose :where(code:not([class*='able-'])) { border: var(--able-stroke-hairline) solid CanvasText; }
+    .able-Prose :where(blockquote:not([class*='able-'])) { border-inline-start-color: CanvasText; }
+    .able-Prose :where(table:not([class*='able-'])) :where(th, td) { border-color: CanvasText; }
+    .able-ProseTable-scroll:focus-visible { outline-color: Highlight; }
+  }
+  @media print {
+    .able-ProseHeading-link, .able-Footnote-back { display: none; }
+    .able-ProseTable-scroll { overflow: visible; }
+  }
+}

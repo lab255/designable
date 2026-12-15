@@ -1,0 +1,155 @@
+# Accessibility in @able.online/design
+
+The web target is [WCAG 2.2](https://www.w3.org/TR/WCAG22/) Level AA, including Level A. This is an implementation and test guide. Conformance depends on the **complete page and process**, including content, authentication, third parties, data and errors. A passing story or a clean regression run cannot certify a product. Aluminium shares design parameters. Its native accessibility APIs, focus navigation and assistive technology support need independent testing.
+
+## Release checklist
+
+Run the [layout stability gate](../tools/layout-shift/README.md) alongside accessibility checks to catch controls moving under the pointer or keyboard focus.
+
+1. Name the page and main landmark. Give it one descriptive h1, a skip link, logical headings, a current navigation item and an informative title. Distinguish multiple navigation landmarks. Check DOM order with CSS disabled. Move focus to the new heading on client-side navigation when appropriate.
+2. Prefer visible labels. Keep their exact wording at the start of accessible names. Name icon buttons with the action and object. Hide decorative icons. Describe images by purpose, supply a long equivalent for complex diagrams and use empty alt text for decoration. A placeholder, tooltip or colour cannot replace a label.
+3. Walk every route from a fresh load with Tab and Shift+Tab. Try arrows, Enter, Space, Escape and typeahead. Check the ring at each stop, including behind sticky chrome. Return to the opener on dismissal. After deletion focus the next item, previous item or a useful empty-state action. Preserve selection separately from focus.
+4. Design loading, empty, no matches, partial, error, offline, permission and busy states per [Patterns](PATTERNS.md). Mount an empty status region before changing its text. Announce one concise outcome, such as “Saved” or “12 results”. Use an alert only when interruption is warranted. Keep errors visible, associate a correction with the field, retain good values and focus a linked ErrorSummary on failed multi-field submissions. A busy control keeps its name and focus. Avoid announcing each progress tick.
+5. Check each kit and scheme, custom accents and nested backgrounds with real copy. Target 4.5∶1 for ordinary text, 3∶1 for large text and essential graphical cues. Pair state with words, shape or a glyph. Test Windows contrast themes and reduced motion. Remove travel and continuous motion, retain the final content and provide pause, stop or hide controls.
+6. Check 320 CSS px and a 256 CSS px high landscape view, 200% browser zoom, text enlargement, spacing overrides and long translations. Keep essential actions reachable. Reserve local two-dimensional scrolling for necessary comparisons, trend charts and process diagrams. Name that region and make it keyboard accessible. Preserve the same operations in mobile lists.
+7. For charts, state the finding, label series directly, distinguish them by shape or pattern and give access to equivalent tabular data with units, timestamps and missing values. Provide non-hover access to point details. On machine screens keep keys stable, show age and quality, and use shape, word and colour for alarms. Reserve 48 px targets with 12 px gaps for reach layouts. Provide deliberate alternatives to holds and drag gestures. Check timing with actual operators.
+8. Exercise forms with autofill, paste, password managers and recovery. Preserve earlier entries. Offer an accessible authentication path and avoid memory puzzles. For irreversible operations state the consequence, provide review or undo and keep the destructive action out of initial focus.
+
+## Criterion ledger
+
+Each row identifies support and an acceptance check. Product checks remain open until performed in the deployed flow. **Scan** means a partial signal from the [Chromium harness](../tools/a11y/README.md), **keys** a story or browser walk, **review** a human acceptance task. Neither review instructions nor available primitives imply a pass. [Understanding WCAG](https://www.w3.org/WAI/WCAG22/Understanding/) describes exceptions. The obsolete parsing criterion 4.1.1 is absent in 2.2.
+
+| Criterion | System support | Product responsibility and verification | Limits or gaps |
+| --- | --- | --- | --- |
+| 1.1.1 A · Non-text content | Icon, Avatar, chart labels | Scan names, review alternatives in context | Meaning needs review |
+| 1.2.1 A · Audio or video alone | MediaFrame hosts content | Review equivalent transcript or audio description | Media supplied by author |
+| 1.2.2 A · Recorded captions | Native media can carry tracks | Review synchronisation, speakers and sounds | No caption production |
+| 1.2.3 A · Recorded description or alternative | Content slots | Review description or time-based alternative | Content dependent |
+| 1.2.4 AA · Live captions | Embed support | Review real-time caption coverage | Live service untested |
+| 1.2.5 AA · Recorded audio description | Media slots | Review described soundtrack for essential visuals | Author supplied |
+| 1.3.1 A · Structure and relationships | Labels, groups, headings, grid headers | Scan and inspect tree for names and associations | Compositions can lose semantics |
+| 1.3.2 A · Meaningful sequence | Stack and Grid preserve DOM order | Review reading order after every reflow | Visual reordering needs review |
+| 1.3.3 A · Sensory cues | Named controls and status text | Review instructions without sight, position or sound | Copy dependent |
+| 1.3.4 AA · Orientation | Fluid layouts | Rotate a device in each workflow | Device locks untested |
+| 1.3.5 AA · Input purpose | Fields accept autocomplete | Review personal data tokens and autofill | Authors choose purpose |
+| 1.4.1 A · Colour | Marks, labels and pressed states | Review in grayscale and forced colours | Custom series and selections need review |
+| 1.4.2 A · Audio control | No default system audio | Review autoplay and independent mute or pause | Embedded media untested |
+| 1.4.3 AA · Text contrast | Solved foreground pairs | Scan and sample final pixels including placeholders | Gradients and imagery need review |
+| 1.4.4 AA · Resize text | rem type, wrapping labels | Scan doubled root size, review browser zoom | Fluid and fixed units differ |
+| 1.4.5 AA · Text in images | Live text and SVG | Review promotional art and diagrams | Supplied artwork untested |
+| 1.4.10 AA · Reflow | Responsive layouts and local grid scroll | Scan 320 px, review landscape and all actions | Local clipping and exceptions need review |
+| 1.4.11 AA · Non-text contrast | Strong borders, focus and choice marks | Scan edges, review essential states and icons | Decorative borders also flagged |
+| 1.4.12 AA · Text spacing | Flexible rows | Scan 1.5 line height, 2em paragraph, .12em letter and .16em word spacing | Ellipsis and visual collisions need review |
+| 1.4.13 AA · Hover or focus content | Tooltip and Popover dismissal | Keys and pointer review for dismissible, hoverable, persistent content | Custom overlays untested |
+| 2.1.1 A · Keyboard | React Aria controls | Keys through every action, including alternatives to gestures | Product shortcuts and custom canvas untested |
+| 2.1.2 A · Keyboard traps | Modal containment and Escape | Keys forward and back through nested controls, verify exit | Hosts and embeds need review |
+| 2.1.4 A · Character shortcuts | Focus-scoped typeahead | Review single-key commands for disable, remap or focus scope | Global bindings owned by app |
+| 2.2.1 A · Adjustable time | Persistent actionable toast, configurable arm window | Review warning, extension and alternatives | Machine limits require individual assessment |
+| 2.2.2 A · Pause or stop | Marquee pause, reduced motion | Keys and review updating feeds and movement beyond five seconds | Reduced motion alone is insufficient |
+| 2.3.1 A · Flashing | Restrained motion tokens | Review combined flashes and media against thresholds | No flash analysis |
+| 2.4.1 A · Bypass repeated blocks | AppShell and landmarks | Keys from page start to main and validate target | Page assembly dependent |
+| 2.4.2 A · Titles | Route naming convention | Review title on every route and state change | Host supplies title |
+| 2.4.3 A · Focus order | Composite navigation, return focus | Keys after open, close, delete, submit and reflow | Dynamic routing needs review |
+| 2.4.4 A · Link purpose | Link and ButtonLink | Scan names, review destination in context | Ambiguous copy needs review |
+| 2.4.5 AA · Multiple ways | Sidebar, breadcrumbs, command search | Review paths to non-process pages | Site map and coverage owned by app |
+| 2.4.6 AA · Headings and labels | Heading, Field and section titles | Review purpose and hierarchy | Wording needs review |
+| 2.4.7 AA · Visible focus | Token rings, forced-colour styles | Scan Tab stops and review roving items | Outline heuristic misses custom indicators |
+| 2.4.11 AA · Focus obscuration | Scroll margins and contained overlays | Scan hit points, review sticky regions, banners and virtual keyboard | Partial coverage requires inspection |
+| 2.5.1 A · Pointer gestures | Buttons and single-point choices | Review alternatives to multi-point and path gestures | Custom surfaces untested |
+| 2.5.2 A · Pointer cancellation | Press and release semantics | Review move-away, abort, undo and long press | Test physical devices |
+| 2.5.3 A · Label in name | Visible action text and labels | Scan, compare tree names with speech commands | Speech input untested |
+| 2.5.4 A · Motion actuation | No required device motion in controls | Review equivalent controls and disable gesture sensing | Hardware untested |
+| 2.5.7 AA · Dragging | Slider rail, switch press, keyboard reorder | Try single-pointer alternatives without dragging | Keyboard reorder alone is insufficient |
+| 2.5.8 AA · Minimum targets | Hit tokens, label targets, pseudo-elements | Scan against 24 CSS px and kit size, review spacing exceptions | Hit slop can overlap |
+| 3.1.1 A · Page language | Locale support | Set html lang and inspect rendered page | Story scope excludes host |
+| 3.1.2 AA · Language changes | Native lang attributes | Review mixed-language content | Translation dependent |
+| 3.2.1 A · On focus | Explicit actions | Keys through fields and automatic tabs, check context | App callbacks can navigate |
+| 3.2.2 A · On input | Form submit and manual activation | Review changes, warn before navigation | Callbacks owned by app |
+| 3.2.3 AA · Consistent navigation | Shell and sidebar | Review relative order across routes | Requires multiple pages |
+| 3.2.4 AA · Consistent identification | Shared labels and icons | Review same actions across views | Copy and icon choice vary |
+| 3.2.6 A · Consistent help | Header, sidebar and footer slots | Review recurring help in same relative order | Site-wide review needed |
+| 3.3.1 A · Identify errors | Invalid state, field message, ErrorSummary | Keys on blur and submit, inspect associations | Server errors must be mapped |
+| 3.3.2 A · Labels and instructions | Persistent labels and help | Review units, formats and required markers | Placeholders disappear |
+| 3.3.3 AA · Error suggestions | Field accepts corrective text | Review actionable fixes with safe examples | Domain and security dependent |
+| 3.3.4 AA · Error prevention | AlertDialog and undo patterns | Review legal, payment, data and test submissions for reversal, checks or confirmation | Persistence owned by app |
+| 3.3.7 A · Redundant entry | Controlled fields and autocomplete | Repeat process and verify earlier data is available to select or filled in | Workflow state owned by app |
+| 3.3.8 AA · Accessible authentication | PasswordField and PinInput | Review paste, manager support and an alternative to cognitive tests | Identity provider and recovery untested |
+| 4.1.2 A · Name, role and value | React Aria and native semantics | Scan, keys and tree snapshots before and after actions | Browser and AT combinations untested |
+| 4.1.3 AA · Status updates | Status, alert and live logs | Inspect mutations, then listen for timing and duplication | Speech output unverified |
+
+## Keyboard reference
+
+Use the [ARIA Authoring Practices patterns](https://www.w3.org/WAI/ARIA/apg/patterns/) as a review guide. The table describes intended operation and the stories to exercise. It is not a list of individually verified key combinations. Tab and Shift+Tab move between controls or composites. Horizontal arrows below assume left-to-right text. Test the reverse direction in context. Do not put positive tabindex values on wrappers.
+
+| Component | Keys and expected result |
+| --- | --- |
+| Button, ToggleButton, icon actions | Enter or Space activates. A toggle exposes pressed state. A pending action retains focus. |
+| Link, ButtonLink, Sidebar, Breadcrumbs, SiteFooter | Tab to each enabled link and Enter to follow. Expose the current location. |
+| Checkbox, CheckboxGroup, Switch | Tab to each, Space changes its state. Read-only values stay unchanged. |
+| RadioGroup, SegmentedControl, ModeSelector | Tab enters the current choice. Arrows move and select. Space chooses the focused option. |
+| ToggleButtonGroup, Toolbar, SoftKeyBar | Tab into the group, arrows along its orientation, Space or Enter activates. Skip disabled actions. |
+| TextField, TextArea, PasswordField, PinInput | Use native editing, selection and paste. Enter inserts a line in multiline fields. Tab to password visibility. Keep the code one editable value. |
+| NumberField, SetpointEditor | Up and Down step. Home and End reach defined bounds where supported. In the editor Escape discards, Tab to the commit action and Enter to apply. |
+| SearchField | Type, Enter to submit and Escape to clear. |
+| ComboBox | Type to filter, Down opens or moves the active option while input retains focus. Enter accepts and Escape closes. |
+| Select | Enter opens the list. Arrows move, Enter selects, Escape cancels and returns to the trigger. |
+| ListBox | Arrows, Home, End and typeahead move focus. Enter or Space chooses according to selection mode. |
+| Slider | Tab per thumb. Arrows step, Page Up and Page Down take larger steps, Home and End go to limits. Range thumbs cannot cross. |
+| DateField, TimeField | Type localised segments. Left and Right move between parts, Up and Down change values. |
+| Calendar, RangeCalendar | Arrows move by day or week, Page Up and Page Down change month, Enter selects. Select both endpoints for a range. |
+| DatePicker, DateRangePicker | Edit segments or Tab to the opener and Enter. Use calendar keys, Escape to dismiss. |
+| TagGroup, TagField | Arrows move between tags. Delete or Backspace removes and moves to a neighbour. In TagField type and Enter to add. |
+| FileUpload | Tab to the chooser and activate it. Reach retry and remove through the same keyboard path. Preserve a visible chooser alongside drop. |
+| InlineEdit | Enter starts and submits an edit. Escape discards. Check return to the edit button. |
+| Form, ErrorSummary | Submit with Enter or the submit button. Activate a summary link to focus its field. Plain native validation can focus the first invalid field directly. |
+| Menu, SubmenuTrigger | Down opens. Up and Down navigate, Right opens a submenu, Left returns, Enter invokes, Escape restores the opener. |
+| Tabs | Arrows move within the list. Manual activation waits for Enter or Space. Tab enters the panel or its first control. |
+| Disclosure, Accordion, FAQ | Enter or Space expands the heading button. Tab reaches newly exposed actions. |
+| Tooltip | Focus the trigger to read the description. Escape hides it without moving focus. Keep interactive content in a popover. |
+| Popover, Dialog, AlertDialog, Sheet | Activate the opener. Cycle Tab within modal content. Escape dismisses when allowed. Provide a visible exit and restore focus. Start destructive confirmations on Cancel. |
+| Toast | New notices leave focus in place. Tab to the notice, then Undo or Close. Restore meaningful focus when dismissed. Test F6 with the host browser. |
+| List, Table, DataGrid, EventLog | Tab enters a row or preceding scroll region. Arrows navigate rows and cells, Space selects where enabled. Enter on a sortable header requests a sort. EventLog accepts filter text and Escape clears. |
+| Tree | Treegrid rows use Up and Down, Right to expand and Left to collapse or reach a parent. Typeahead finds a row. Enter selects. For reorder, reach the handle, Enter to start, arrows to an insertion point, Enter to drop or Escape to cancel. The Reorder menu also offers single-click moves. |
+| SplitPane | Focus separator. Left and Right resize, Home and End reach bounds. Enter collapses and moves to the restore button. |
+| Charts, TrendChart | For interactive Charts use arrows and Home or End to inspect points. Reach the equivalent table button with Tab. Exercise TrendChart's pause and data controls separately. |
+| CommandPalette | Open via search or Ctrl/Command+K. Type to filter. Arrows and Enter choose. Escape clears or closes. |
+| Pagination, Stepper, FilterBar | Tab through enabled actions. Enter or Space invokes. At a page limit move focus off the newly disabled action. Identify the current step. |
+| SiteHeader, AppShell | Tab to navigation or menu opener. Enter opens compact navigation. Escape returns to the opener. |
+| PricingTable, ComparisonTable | Tab to the current billing or plan radio and use arrows to switch. Review updated prices, column headings and included feature descriptions. |
+| Article, Contents, PrevNext, ChangelogEntry, Prose | Tab to section links, footnotes or adjacent pages. Enter follows. Check that in-page links reach their headings and return links lead back. |
+| CodeBlock | Tab to Copy and Enter to copy. Announce success or offer manual selection if clipboard access fails. |
+| Marquee | When motion is enabled, Space on Pause toggles playback. Check still and reduced modes without a running loop. |
+| NumericKeypad | Type digits, decimal and Backspace, or navigate keys with arrows and activate with Space. |
+| ArmedAction | Enter arms, Tab to a separate action, Space confirms. Escape, leaving or expiry disarms. Default window is five seconds. |
+| HoldToConfirm | Hold then release, or use short Enter, Tab and Enter to confirm. Escape cancels. The alternative currently expires after ten seconds. |
+| AlarmBanner, AlarmList | Tab between named actions and activate with Enter or Space. Check the target tag, acknowledgment state and shelf duration. |
+| Banner, EmptyState, PageState, PageHeader, other layout and display components | Static content has no keyboard command. Give embedded links and actions their native keys. Expose progress with an accessible name and value. |
+
+## Review evidence and limits
+
+The [audit instructions](../tools/a11y/README.md) describe the reports, matrix and comparison rules. The baseline records outstanding review items. It does not waive a criterion.
+
+In Chromium with friendly product light, independent keyboard walks and accessibility snapshots showed the following.
+
+- Menu moved from Duplicate through Export to PDF, then back to Document. ComboBox kept input focus while pointing to Freya, accepted the selection and closed on Escape. ListBox typeahead selected Owner.
+- Automatic tabs selected Security on Right. Manual tabs retained Profile until Enter. Disclosure exposed Start a return. Toolbar skipped the disabled Remove file. Switch exposed checked and the Volume slider exposed the updated number.
+- Rename opened on Save and cycled through the input. Delete opened on Cancel. Escape restored both triggers. Removing June moved focus to Kai. Archive created an alert without taking focus and Undo returned to Archive.
+- The Projects grid exposed row headers, mixed select-all and selected rows. The live log named Project and the sort direction. DataGrid selected order 4218, announced the count and moved to the next row. Tree moved to a child and parent, found Archive by typing and moved North Pier after East Depot using keyboard drag and drop.
+- The form exposed required and invalid states, identified the missing @ and updated a mounted status to “Saved.” after correction. Both machine guard examples announced arming instructions and returned to their safe initial state on Escape.
+
+Single-click checks moved the Volume slider from 40 to 80 and toggled the switch. In a timed browser check ArmedAction disarmed after about five seconds with focus back on Arm. Undo was still available six seconds after archiving. A six-second observation does not establish indefinite persistence.
+
+These observations concern DOM state, browser accessibility trees and live-region mutations. **No real screen-reader testing was performed with VoiceOver, NVDA, JAWS or TalkBack.** Verify speech, interruption, repeated messages, browse mode and touch exploration with those tools. Test real high-contrast devices, voice control, magnification, touch, RTL, translated copy, timing, complete journeys and native Aluminium separately. Compare hover, pressed and animation frames visually as well as any state left visible by a story.
+
+## Outstanding review items
+
+The initial baseline combines 515 Storybook entries across six kits in both schemes. During parallel development the latest measurement for each case replaced earlier results. Run all 6,180 cases again on a single release build. No axe violation or horizontal page overflow at 320 CSS px was reported in the combined measurements. Incomplete axe checks, local clipping and interactive states still require review.
+
+| Signal | Reason to keep reviewing |
+| --- | --- |
+| Target size | Date and time segments, inline links, footnotes and stepper groups can measure under 24 px. Check actual clickable areas, centre spacing and applicable exceptions on each page. The narrow calendar passed its 24 px assertion but fell below the larger machine target. Check compact grid cells and segmented inputs against the kit too. |
+| Focus coverage | Hit tests flagged the booking form with problems in friendly machine and the open date range in some forced colour variants. Check scrolling, portal position and the actual focused item at each stop. Three sampled points cannot establish total obstruction. |
+| Control contrast | Many low-contrast edges surround already named buttons and machine keys or mark separators and selected tints. Determine whether the edge is essential to identify the control or state. Inspect idle PIN fields and selected surfaces in particular. Check the offset gap or inner contrasting ring on solid accent fills. |
+| Text contrast | The chart and overview warnings concern series symbols rendered as text. Verify essential marks against adjacent colours at 3∶1 and accompanying labels at text thresholds. Confirm the same information is available without colour. |
+| Pending button announcement (upstream) | React Aria's Button announces a change to `isPending` by adding `<div role="img" aria-labelledby="{button id}">` to its live region for seven seconds. If the button unmounts first the node is left without a name and axe reports `role-img-alt`. It is visually hidden and removes itself. Storybook's axe run excludes `[data-live-announcer]`; exclude it in page-level runs too, and remove the exclusion when React Aria names the node directly. |
+| Clipping and collisions | Check virtual DataGrid rows after scrolling and in forced colours, where the rendered count can change. Check truncated tags, calendar days with doubled text, comparison amounts, sticky headers over code, logos, counters, pattern examples and the type specimen. Inspect transient status text in upload, edit, password and tag journeys. Range intersections can include visually hidden live regions. Confirm visible content and controls remain available. |

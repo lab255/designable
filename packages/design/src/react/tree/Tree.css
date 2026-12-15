@@ -1,0 +1,43 @@
+@layer able.components {
+  /* Lazy descendants cannot determine the width of a collapsed tree. */
+  .able-Tree { contain: inline-size; contain-intrinsic-inline-size: 18rem; max-inline-size: 100%; }
+  .able-Tree-item {
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+    transition: background-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-Tree-line {
+    display: grid;
+    grid-template-columns: max(var(--able-hit-target), var(--able-control-height-small)) minmax(0, 1fr) auto auto;
+    align-items: center;
+    min-block-size: max(var(--able-hit-target), var(--able-row-height));
+    gap: var(--able-space-xs);
+    overflow-wrap: anywhere;
+  }
+  .able-Tree-line .able-Button[data-icon-only] {
+    min-inline-size: var(--able-hit-target);
+    min-block-size: var(--able-hit-target);
+  }
+  .able-Tree-item[data-hovered] {
+    background: var(--able-color-fill-hover);
+  }
+  .able-Tree-item[data-pressed] {
+    background: var(--able-color-fill-pressed);
+  }
+  .able-Tree-item[data-selected] {
+    background: var(--able-color-accent-subtle);
+    color: var(--able-color-on-accent-subtle);
+  }
+  .able-Tree :is([data-focus-visible], [data-drop-target]) {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(-1 * var(--able-focus-width));
+  }
+  .able-Tree .react-aria-DropIndicator[data-drop-target] {
+    border-block-start: var(--able-stroke-strong) solid var(--able-color-accent);
+  }
+  @media (forced-colors: active) {
+    .able-Tree [data-focus-visible] {
+      outline-color: Highlight;
+    }
+  }
+}

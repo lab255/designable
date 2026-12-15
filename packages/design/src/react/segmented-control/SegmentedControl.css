@@ -1,0 +1,144 @@
+@layer able.components {
+  .able-SegmentedControl {
+    --able-_height: var(--able-control-height-regular);
+    /* Round kits float the raised piece inside the trough; square kits seat it flush, so there is one outline, not two. */
+    --able-_inset: calc(var(--able-space-xxs) * (1 - var(--able-structure)));
+    --able-_pad: var(--able-control-padding-x);
+    display: inline-flex;
+    flex: none;
+    box-sizing: border-box;
+    min-block-size: var(--able-_height);
+    max-inline-size: 100%;
+    padding: var(--able-_inset);
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+    /* The trough sits below the page: shaded in light, barely lit in dark, so the raised piece is always the lighter one. */
+    background-color: light-dark(var(--able-color-fill-track), var(--able-color-fill-disabled));
+    background-image: var(--able-well-sheen);
+    box-shadow: inset 0 0 0 var(--able-stroke-hairline) var(--able-color-border), var(--able-shadow-inset);
+  }
+  .able-SegmentedControl[data-disabled] { background-color: var(--able-color-fill-disabled); background-image: none; box-shadow: inset 0 0 0 var(--able-stroke-hairline) var(--able-color-disabled-border); }
+  .able-SegmentedControl[data-size='small'] { --able-_height: var(--able-control-height-small); --able-_pad: calc(var(--able-control-padding-x) * 0.75); }
+  .able-SegmentedControl[data-size='large'] { --able-_height: var(--able-control-height-large); --able-_pad: calc(var(--able-control-padding-x) * 1.25); }
+  .able-SegmentedControl[data-full-width] { display: flex; inline-size: 100%; }
+  .able-SegmentedControl[data-full-width='equal'] .able-Segment { flex-basis: 0; }
+
+  /*
+   * Segments sized to their labels share one padding. Each starts from its label and
+   * the least padding, then takes an equal share of the space left over, so in a narrow
+   * place all the padding gives way together. Only when none is left to give do labels
+   * shorten. At full width segments are equal instead, until that would cut a label.
+   */
+  .able-Segment {
+    display: flex;
+    flex: 1 1 min-content;
+    min-inline-size: max(calc(var(--able-_height) - var(--able-_inset) * 2), var(--able-hit-target));
+  }
+
+  .able-Segment-button {
+    position: relative;
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding-inline: var(--able-space-xs);
+    border-radius: max(0px, calc(var(--able-radius-control) - var(--able-_inset) * var(--able-corner-nest)));
+    corner-shape: var(--able-control-corner-shape);
+    background-color: transparent;
+    color: light-dark(var(--able-color-secondary-label), var(--able-color-label));
+    font: var(--able-text-body);
+    font-weight: var(--able-control-weight);
+    letter-spacing: var(--able-text-body-tracking);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: default;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+    outline: 0 solid transparent;
+    transition:
+      color var(--able-duration-short) var(--able-ease),
+      background-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-SegmentedControl[data-size='small'] .able-Segment-button {
+    font: var(--able-text-footnote);
+    font-weight: var(--able-control-weight);
+    line-height: 1;
+  }
+
+  /* Vertical touch area: the trough's own padding belongs to the segment too. */
+  .able-Segment-button::before {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    block-size: max(100% + var(--able-_inset) * 2, var(--able-hit-target));
+    translate: 0 -50%;
+  }
+
+  .able-Segment-content {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 0;
+  }
+  /* The rest of the padding: wanted, not needed. Its least width is nothing, and it gives way long before the label does. */
+  .able-Segment-content::before,
+  .able-Segment-content::after {
+    content: '';
+    display: grid;
+    grid-template-columns: minmax(0, calc(var(--able-_pad) - var(--able-space-xs)));
+    flex: 0 1000000 auto;
+    min-inline-size: 0;
+  }
+  .able-Segment-label { min-inline-size: 0; padding-block: 0.25em; overflow: hidden; text-overflow: ellipsis; }
+  .able-Segment-icon { display: inline-flex; flex: none; }
+  .able-Segment-icon + .able-Segment-label { margin-inline-start: var(--able-space-xs); }
+
+  /* One indicator, shared by the group: it travels to the new selection rather than blinking between them. */
+  .able-Segment-indicator {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border: var(--able-stroke-hairline) solid var(--able-color-secondary-label);
+    border-radius: inherit;
+    corner-shape: var(--able-control-corner-shape);
+    background-color: var(--able-color-control-raised);
+    background-image: var(--able-piece-sheen);
+    background-origin: border-box;
+    box-shadow: var(--able-shadow-piece);
+    transition:
+      translate var(--able-duration-medium) var(--able-ease-emphasis),
+      width var(--able-duration-medium) var(--able-ease-emphasis),
+      scale var(--able-duration-short) var(--able-ease-emphasis),
+      background-color var(--able-duration-short) var(--able-ease);
+  }
+
+  .able-Segment-button[data-hovered] { color: var(--able-color-label); }
+  .able-Segment-button[data-hovered]:not([data-selected]) { background-color: var(--able-color-fill-hover); }
+  .able-Segment-button[data-pressed]:not([data-selected]) { background-color: var(--able-color-fill-pressed); transition-duration: 0s; }
+  .able-Segment-button[data-selected] { color: var(--able-color-label); }
+  .able-Segment-button[data-pressed] .able-Segment-indicator { scale: var(--able-press-scale); }
+
+  .able-Segment-button[data-focus-visible] {
+    z-index: 1;
+    outline: var(--able-focus-width) solid var(--able-color-label);
+    outline-offset: var(--able-focus-offset);
+  }
+
+  .able-Segment-button[data-disabled] { color: var(--able-color-tertiary-label); cursor: not-allowed; }
+  .able-Segment-button[data-disabled] .able-Segment-indicator { border-color: var(--able-color-disabled-border); background-color: var(--able-color-fill-disabled); background-image: none; box-shadow: none; }
+
+  @media (forced-colors: active) {
+    .able-SegmentedControl { box-shadow: none; border: 1px solid ButtonText; background-color: ButtonFace; }
+    .able-Segment-button { color: ButtonText; forced-color-adjust: none; }
+    .able-Segment-indicator { border-color: Highlight; background-color: Highlight; box-shadow: none; }
+    .able-Segment-button[data-selected] { color: HighlightText; }
+    .able-Segment-button[data-disabled] { color: GrayText; }
+    .able-Segment-button[data-disabled] .able-Segment-indicator { border-color: GrayText; background-color: GrayText; }
+    .able-Segment-button[data-disabled][data-selected] { color: ButtonFace; }
+    .able-Segment-button[data-focus-visible] { outline-color: ButtonText; }
+  }
+}

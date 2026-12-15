@@ -1,0 +1,29 @@
+@layer able.components {
+  .able-ModeSelector { display: grid; gap: var(--able-space-related); }
+  .able-ModeSelector-rail {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(48px, 1fr));
+    gap: max(12px, var(--able-space-sm));
+    border-radius: var(--able-radius-group);
+    background: var(--able-well-sheen) var(--able-color-fill-hover);
+    box-shadow: var(--able-shadow-inset);
+    padding: var(--able-space-sm);
+  }
+  .able-ModeSelector-rail .able-MachineKey { padding-inline: var(--able-space-xxs); }
+  .able-ModeSelector-rail [data-selected] {
+    color: var(--able-color-inverse-label);
+    background-color: var(--able-color-inverse-background);
+    border-color: transparent;
+    --able-_sheen: var(--able-piece-sheen);
+    --able-_relief: var(--able-shadow-piece);
+  }
+  .able-ModeSelector-rail [data-selected][data-disabled] {
+    background: var(--able-color-fill-track);
+    color: var(--able-color-label);
+    border-color: currentColor;
+  }
+  .able-ModeSelector-rail .able-MachineKey { flex-wrap: wrap; gap: var(--able-space-xs); }
+  @media (forced-colors: active) {
+    .able-ModeSelector-rail [data-selected] { forced-color-adjust: none; color: HighlightText; background-color: Highlight; }
+  }
+}

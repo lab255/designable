@@ -1,0 +1,13 @@
+@layer able.components {
+  .able-FilterBar [role='status'] {
+    font: var(--able-text-footnote);
+    color: var(--able-color-secondary-label);
+  }
+  .able-FilterBar .able-FilterBar-token {
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

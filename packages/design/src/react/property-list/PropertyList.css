@@ -1,0 +1,61 @@
+@layer able.components {
+  .able-PropertyList {
+    margin: 0;
+    inline-size: 100%;
+    min-inline-size: 0;
+    container-type: inline-size;
+    font-variant-numeric: tabular-nums;
+  }
+  .able-PropertyList > div {
+    display: grid;
+    grid-template-columns: 32% minmax(0, 1fr);
+    gap: var(--able-space-control);
+    align-items: baseline;
+    padding-block: var(--able-space-sm);
+    overflow-wrap: anywhere;
+  }
+  .able-PropertyList > div + div {
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+  .able-PropertyList dt,
+  .able-PropertyList [role='status'] {
+    color: var(--able-color-secondary-label);
+    font: var(--able-text-callout);
+  }
+  .able-PropertyList dd {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--able-space-xs);
+  }
+  .able-PropertyList dd > * {
+    min-inline-size: 0;
+  }
+  .able-PropertyList-copy {
+    display: flex;
+    align-items: baseline;
+    gap: var(--able-space-xs);
+  }
+  .able-PropertyList-copy > span {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    text-wrap: pretty;
+  }
+  .able-PropertyList [role='status']:empty {
+    position: absolute;
+  }
+  @container (width < 20rem) {
+    .able-PropertyList:has(.able-PropertyList-copy) > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--able-space-xs);
+    }
+  }
+  @container (width < 18rem) {
+    .able-PropertyList > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--able-space-xs);
+    }
+  }
+}

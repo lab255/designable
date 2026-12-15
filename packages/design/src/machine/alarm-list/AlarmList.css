@@ -1,0 +1,41 @@
+@layer able.components {
+  .able-AlarmList { container-type: inline-size; gap: var(--able-space-sm); }
+  .able-AlarmList-row {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: max(12px, var(--able-space-md));
+    padding-block: max(6px, var(--able-space-sm));
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+  .able-AlarmList-row > .able-MachineRow { grid-column: 1 / -1; justify-content: flex-end; }
+  .able-AlarmList-reading {
+    display: grid;
+    grid-template-columns: 7em 6em 7em 1fr 10em;
+    align-items: center;
+    gap: var(--able-space-sm);
+    font: var(--able-text-callout);
+  }
+  .able-AlarmList-reading strong { font-weight: var(--able-text-headline-weight); }
+  .able-AlarmList-time, .able-AlarmList-tag { font-family: var(--able-font-mono); }
+  .able-AlarmList-priority, .able-AlarmList-count {
+    color: var(--able-_priority);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--able-space-xs);
+  }
+  .able-AlarmList-count[data-empty] { color: var(--able-color-secondary-label); }
+  .able-AlarmList-empty { display: grid; justify-items: center; gap: var(--able-space-sm); padding-block: var(--able-space-xl); }
+  .able-AlarmList-row[data-open] > .able-MachineKey { background: var(--able-color-fill-hover); }
+  @container (width < 53rem) {
+    .able-AlarmList-reading { grid-template-columns: 6em 6em minmax(0, 1fr); }
+    .able-AlarmList-reading strong { grid-column: 1 / -1; }
+    .able-AlarmList-reading .able-MachineNote { grid-column: 1 / -1; }
+  }
+  @container (width < 23rem) {
+    .able-AlarmList-reading { grid-template-columns: minmax(0, 1fr) auto; }
+    .able-AlarmList-reading strong, .able-AlarmList-reading .able-MachineNote { grid-column: 1 / -1; }
+    .able-AlarmList-tag { grid-column: 1 / -1; }
+  }
+  @media (forced-colors: active) { .able-AlarmList-row { border-color: CanvasText; } }
+}

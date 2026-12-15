@@ -1,0 +1,42 @@
+@layer able.patterns {
+  .able-Callout {
+    --able-_ink: var(--able-color-secondary-label);
+    --able-_tint: var(--able-color-group-background);
+    --able-_edge: var(--able-color-border);
+    padding: var(--able-space-md) var(--able-space-lg) var(--able-space-lg);
+    border: var(--able-stroke-hairline) solid var(--able-_edge);
+    border-radius: var(--able-radius-group);
+    background-color: var(--able-_tint);
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+    color: var(--able-color-label);
+  }
+  .able-Callout[data-tone='tip'] {
+    --able-_ink: var(--able-color-on-accent-subtle);
+    --able-_tint: color-mix(in srgb, var(--able-color-accent-subtle) 60%, transparent);
+    --able-_edge: var(--able-color-accent-subtle);
+  }
+  .able-Callout[data-tone='warning'] {
+    --able-_ink: var(--able-color-warning-text);
+    --able-_tint: var(--able-color-warning-background);
+    --able-_edge: color-mix(in srgb, var(--able-color-warning) 40%, transparent);
+  }
+  /* Icon, word and title share a baseline; the body hangs from the same edge. */
+  .able-Callout-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--able-space-sm);
+    margin-block-end: var(--able-space-xs);
+    font: var(--able-text-headline);
+    letter-spacing: var(--able-text-headline-tracking);
+    color: var(--able-_ink);
+  }
+  .able-Callout-title { color: var(--able-color-label); }
+  .able-Callout-body { text-wrap: pretty; }
+  .able-Callout-body > * + * { margin-block-start: var(--able-space-sm); }
+  @media (forced-colors: active) {
+    .able-Callout { border: var(--able-stroke-regular) solid CanvasText; }
+    .able-Callout[data-tone='warning'] { border-width: var(--able-stroke-strong); }
+  }
+}

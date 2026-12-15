@@ -1,0 +1,238 @@
+@layer able.components {
+  .able-DataGrid {
+    inline-size: 100%;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    font-variant-numeric: tabular-nums;
+    --able-_pad: var(--able-space-row-inset-y);
+  }
+  .able-DataGrid-measure {
+    position: absolute;
+    visibility: hidden;
+    inline-size: calc(max(var(--able-hit-target), var(--able-text-body-line)) + 2 * var(--able-space-sm));
+    block-size: calc(max(1lh, var(--able-hit-target)) + 2 * var(--able-_pad) + var(--able-stroke-hairline));
+  }
+  .able-DataGrid [data-selected] .able-Button[data-variant='ghost']:not([data-hovered], [data-pressed]) {
+    color: var(--able-color-on-accent-subtle);
+  }
+  .able-DataGrid[data-able-density='compact'] {
+    --able-_pad: var(--able-space-xxs);
+    font: var(--able-text-callout);
+  }
+  .able-DataGrid-scroll,
+  .able-DataGrid .able-List {
+    max-block-size: 65dvh;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    isolation: isolate;
+    scroll-padding-block-start: 5rem;
+  }
+  .able-DataGrid-scroll {
+    border: var(--able-stroke-hairline) solid var(--able-color-group-border);
+    border-radius: var(--able-radius-group);
+  }
+  .able-DataGrid-table {
+    inline-size: 100%;
+    border-collapse: separate;
+    table-layout: fixed;
+    background: var(--able-color-group-background);
+  }
+  .able-DataGrid-table [role='row'] {
+    background: var(--able-color-group-background);
+    transition: background-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-DataGrid-table [role='row'][data-hovered] {
+    background: var(--able-color-fill-hover);
+  }
+  .able-DataGrid-table [role='row'][data-selected],
+  .able-DataGrid-bulk {
+    background: var(--able-color-accent-subtle);
+    color: var(--able-color-on-accent-subtle);
+  }
+  .able-DataGrid-table :is(th, td, [role='gridcell'], [role='rowheader'], [role='columnheader']) {
+    padding: var(--able-_pad) var(--able-space-sm);
+    border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
+    text-align: start;
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+  }
+  .able-DataGrid-table [data-number] {
+    text-align: end;
+  }
+  .able-DataGrid-head {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 3;
+  }
+  .able-DataGrid-table [role='columnheader'] {
+    position: relative;
+    background: var(--able-color-sidebar-background);
+    font: var(--able-text-label);
+    letter-spacing: var(--able-label-tracking);
+    text-transform: var(--able-label-case);
+    padding-inline-end: var(--able-hit-target);
+
+    min-block-size: var(--able-hit-target);
+  }
+  .able-DataGrid-table [aria-sort] {
+    cursor: pointer;
+  }
+  .able-DataGrid-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--able-space-xs);
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    padding: 0;
+    min-block-size: var(--able-hit-target);
+    cursor: pointer;
+  }
+  .able-DataGrid-sort[data-hovered] {
+    color: var(--able-color-accent-text);
+  }
+  .able-DataGrid-table [role='columnheader'] {
+    padding-block: var(--able-space-xs);
+  }
+  .able-DataGrid-table [role='columnheader']:first-child:has(.able-Checkbox) {
+    padding-inline-end: var(--able-space-xs);
+  }
+  .able-DataGrid-table [role='columnheader'] > span {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--able-hit-target);
+  }
+  .able-DataGrid-table [data-pin] {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    border-inline-end: var(--able-stroke-hairline) solid var(--able-color-border);
+  }
+  .able-DataGrid-table [role='rowheader'][data-pin] {
+    background: var(--able-color-group-background);
+  }
+  .able-DataGrid-table [data-selected] [data-pin] {
+    background:
+      linear-gradient(var(--able-color-accent-subtle), var(--able-color-accent-subtle)),
+      var(--able-color-group-background);
+  }
+  .able-DataGrid .react-aria-ColumnResizer {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: var(--able-hit-target);
+    display: grid;
+    align-items: stretch;
+    justify-items: end;
+    touch-action: none;
+  }
+  .able-DataGrid .react-aria-ColumnResizer::after {
+    content: '';
+    block-size: 100%;
+    border-inline-end: var(--able-stroke-regular) solid var(--able-color-strong-border);
+  }
+  .able-DataGrid .react-aria-ColumnResizer:is([data-resizing], [data-hovered])::after {
+    border-color: var(--able-color-accent);
+    block-size: 100%;
+  }
+  .able-DataGrid[data-virtual] .able-DataGrid-table [role='row'] {
+    block-size: 100%;
+  }
+  .able-DataGrid[data-virtual]
+    .able-DataGrid-table
+    :is([role='rowheader'], [role='gridcell'], [role='columnheader']) {
+    min-block-size: 100%;
+    align-content: center;
+  }
+  .able-DataGrid-tools {
+    border: var(--able-stroke-hairline) solid var(--able-color-group-border);
+    border-block-end: none;
+    padding: var(--able-space-xs) var(--able-space-sm);
+    background: var(--able-color-group-background);
+    font: var(--able-text-callout);
+    border-start-start-radius: var(--able-radius-group);
+    border-start-end-radius: var(--able-radius-group);
+  }
+  .able-DataGrid-tools + .able-DataGrid-scroll {
+    border-start-start-radius: var(--able-radius-none);
+    border-start-end-radius: var(--able-radius-none);
+  }
+  .able-DataGrid-table [role='columnheader'][data-pin] {
+    border-inline-end: none;
+  }
+  .able-DataGrid-table [role='columnheader']:last-child .react-aria-ColumnResizer::after {
+    border-color: transparent;
+  }
+  .able-DataGrid-table [role='columnheader'][data-number] {
+    padding-inline-end: var(--able-space-sm);
+  }
+  /* Expanded details grow below the primary line. Anchor neighbouring cells
+     to the start in both states, including the selection checkbox. */
+  .able-DataGrid[data-expandable] .able-DataGrid-table :is(td, [role='gridcell'], [role='rowheader']) {
+    vertical-align: top;
+  }
+  /* Match the expander’s first line without centring against its open panel. */
+  .able-DataGrid-value {
+    min-block-size: var(--able-hit-target);
+    display: grid;
+    align-content: center;
+    justify-items: start;
+  }
+  [data-number] > .able-DataGrid-value { justify-items: end; }
+  .able-DataGrid-table [data-number] .able-DataGrid-sort {
+    flex-direction: row-reverse;
+  }
+  .able-DataGrid-expand.able-Button {
+    padding-inline: 0;
+    border: none;
+    min-block-size: var(--able-hit-target);
+    gap: var(--able-space-xs);
+    font: inherit;
+    font-weight: var(--able-control-weight);
+  }
+  .able-DataGrid-expand.able-Button .able-Button-icon[data-slot='start'] {
+    margin-inline-start: 0;
+  }
+  .able-DataGrid-expand.able-Button .able-Button-label {
+    padding: 0;
+  }
+  .able-DataGrid[data-expandable] [data-first] > :is(.able-DataGrid-sort, span) {
+    margin-inline-start: calc(var(--able-text-body-size) * 1.25 + var(--able-space-xs));
+  }
+  .able-DataGrid .able-DataGrid-expand .able-Icon {
+    inline-size: calc(var(--able-text-body-size) * 1.25);
+  }
+  .able-DataGrid-table :is([role='gridcell'], [role='columnheader']):has(> .able-Checkbox) {
+    text-align: center;
+    padding-inline: 0;
+  }
+  .able-DataGrid-table .able-Checkbox {
+    vertical-align: middle;
+    inline-size: fit-content;
+    margin-inline: auto;
+  }
+  .able-DataGrid-bulk {
+    padding: var(--able-space-sm);
+  }
+  .able-DataGrid[data-bulk] .able-DataGrid-head {
+    visibility: collapse;
+  }
+  .able-DataGrid[data-expandable] .able-ListItem .able-Checkbox { align-self: flex-start; }
+  .able-DataGrid-summary {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .able-DataGrid :is([data-focus-visible], .able-DataGrid-scroll:focus-visible) {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(-1 * var(--able-focus-width));
+  }
+  @media (forced-colors: active) {
+    .able-DataGrid [data-focus-visible] {
+      outline-color: Highlight;
+    }
+  }
+}

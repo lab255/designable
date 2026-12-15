@@ -1,0 +1,12 @@
+@layer able.components {
+  /* The system draws its own clear button; the browser's would be a second one. */
+  .able-SearchField-input::-webkit-search-cancel-button,
+  .able-SearchField-input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+  .able-SearchField-input { -webkit-appearance: none; appearance: none; }
+
+  /* The magnifier sits a little inside the usual text inset, so the query, not the icon, takes the field's alignment. */
+  .able-SearchField .able-Field-adornment[data-slot='prefix'] { margin-inline-start: calc(var(--able-space-xs) * -1); }
+
+  /* Nothing to clear, nothing to press: the button leaves but keeps its place, so the text never reflows. */
+  .able-SearchField:is([data-empty], [data-disabled], [data-readonly]) .able-SearchField-clear { visibility: hidden; }
+}

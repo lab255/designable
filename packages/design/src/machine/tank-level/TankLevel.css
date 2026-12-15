@@ -1,0 +1,46 @@
+@layer able.components {
+  .able-TankLevel {
+    display: flex;
+    align-items: center;
+    gap: var(--able-space-md);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .able-TankLevel strong { font: var(--able-text-title1); }
+  .able-TankLevel-unit { font: var(--able-text-title3); color: var(--able-color-secondary-label); }
+  .able-TankLevel-scale { display: flex; flex: none; block-size: 8rem; margin-block: var(--able-space-sm); }
+  .able-TankLevel-vessel {
+    position: relative;
+    inline-size: 4rem;
+    border: var(--able-stroke-strong) solid var(--able-color-secondary-label);
+    border-radius: min(var(--able-radius-large), var(--able-space-md));
+    background-color: var(--able-color-fill-hover);
+    overflow: hidden;
+  }
+  .able-TankLevel-liquid {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    background: var(--able-color-secondary-label);
+  }
+  .able-TankLevel-ticks { display: grid; position: relative; }
+  .able-TankLevel-ticks span {
+    grid-area: 1 / 1;
+    position: relative;
+    align-self: end;
+    translate: 0 50%;
+    white-space: nowrap;
+  }
+  .able-TankLevel-ticks span::before {
+    content: '';
+    display: inline-block;
+    vertical-align: middle;
+    inline-size: var(--able-space-sm);
+    border-block-end: var(--able-stroke-regular) solid;
+    margin-inline-end: var(--able-space-xs);
+  }
+  @media (forced-colors: active) {
+    .able-TankLevel-liquid { forced-color-adjust: none; background: Highlight; }
+    .able-TankLevel-vessel { border-color: CanvasText; }
+  }
+}

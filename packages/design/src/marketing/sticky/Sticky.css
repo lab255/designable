@@ -1,0 +1,58 @@
+@layer able.components {
+  .able-StickySection {
+    position: relative;
+    view-timeline: --able-section block;
+  }
+
+  /* Out of flow, so it never adds a gap to a flex or grid parent. */
+  .able-StickyHeader-sentinel {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .able-StickyHeader {
+    position: sticky;
+    inset-block-start: var(--able-_offset, 0px);
+    z-index: var(--able-layer-sticky);
+    isolation: isolate;
+  }
+
+  /* The backdrop is its own layer, so becoming stuck only ever animates opacity. */
+  .able-StickyHeader::before,
+  .able-StickyHeader::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    transition: opacity var(--able-duration-short) var(--able-ease);
+  }
+  /* Always there, and invisible at rest because it is the colour of the page. */
+  .able-StickyHeader::before {
+    background-color: color-mix(in srgb, var(--able-color-window-background) 82%, transparent);
+    -webkit-backdrop-filter: saturate(1.6) blur(var(--able-space-md));
+    backdrop-filter: saturate(1.6) blur(var(--able-space-md));
+  }
+  /* Only when stuck: a rule under it, and a shadow where the kit has depth. */
+  .able-StickyHeader::after {
+    border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
+    box-shadow: var(--able-shadow-raised);
+    clip-path: inset(0 0 calc(var(--able-space-xl) * -1));
+    opacity: 0;
+  }
+  .able-StickyHeader[data-stuck]::after { opacity: 1; }
+
+  @media (prefers-contrast: more) {
+    .able-StickyHeader::before { background-color: var(--able-color-window-background); }
+  }
+  @media (forced-colors: active) {
+    .able-StickyHeader::before { background-color: Canvas; }
+    .able-StickyHeader::after { border-block-end-color: CanvasText; }
+  }
+  @media print {
+    .able-StickyHeader { position: static; }
+  }
+}

@@ -1,0 +1,27 @@
+@layer able.components {
+  .able-Link {
+    min-block-size: var(--able-hit-target);
+    min-inline-size: var(--able-hit-target);
+    align-content: center;
+    color: var(--able-color-accent-text);
+    text-decoration: underline;
+    text-decoration-thickness: var(--able-stroke-regular);
+    text-underline-offset: .2em;
+    border-radius: var(--able-radius-small);
+    cursor: pointer;
+    transition: background-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-Link[data-tone='neutral'] { color: var(--able-color-label); }
+  .able-Link[data-tone='danger'] { color: var(--able-color-danger-text); }
+  .able-Link[data-hovered] { text-decoration-thickness: var(--able-stroke-strong); }
+  .able-Link[data-pressed] { background-color: var(--able-color-fill-pressed); }
+  .able-Link[data-disabled] { color: var(--able-color-tertiary-label); text-decoration: none; cursor: not-allowed; }
+  .able-Link[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+  @media (forced-colors: active) {
+    .able-Link[data-disabled] { color: GrayText; }
+    .able-Link[data-focus-visible] { outline-color: Highlight; }
+  }
+}

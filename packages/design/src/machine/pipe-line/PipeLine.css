@@ -1,0 +1,52 @@
+@layer able.components {
+  .able-PipeLine { display: grid; justify-items: stretch; align-content: center; text-align: center; gap: var(--able-space-xs); }
+  .able-PipeLine-run {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    border-inline: var(--able-stroke-strong) solid currentColor;
+  }
+  .able-PipeLine-run::before {
+    position: absolute;
+    content: '';
+    inline-size: 100%;
+    block-size: 55%;
+    border-block: var(--able-stroke-regular) solid var(--able-color-control-border);
+    background-color: var(--able-color-fill-track);
+  }
+  .able-PipeLine[data-flow='stopped'] .able-PipeLine-run { color: var(--able-color-secondary-label); }
+  .able-PipeLine[data-flow='unknown'] .able-PipeLine-run { color: var(--able-color-warning-text); }
+  .able-PipeLine:is([data-flow='unknown'], [data-flow='stopped']) .able-PipeLine-run::before {
+    background: transparent;
+    border-style: dashed;
+    border-color: var(--able-color-disabled-border);
+  }
+  .able-PipeLine[data-orientation='vertical'] .able-PipeLine-run {
+    justify-self: center;
+    inline-size: 1.5em;
+    min-block-size: 6rem;
+    border-inline-width: 0;
+    border-block: var(--able-stroke-strong) solid currentColor;
+  }
+  .able-PipeLine[data-orientation='vertical'] .able-PipeLine-run::before {
+    block-size: 100%;
+    inline-size: 55%;
+    border-block-width: 0;
+    border-inline: var(--able-stroke-regular) solid var(--able-color-control-border);
+  }
+  .able-PipeLine svg {
+    position: relative;
+    inline-size: 1.5em;
+    block-size: 1.5em;
+    background: var(--able-color-label);
+    color: var(--able-color-window-background);
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+  }
+  .able-PipeLine[data-flow='unknown'] svg { background: var(--able-color-warning-text); }
+  .able-PipeLine[data-flow='reverse'] svg { rotate: 180deg; }
+  .able-PipeLine[data-orientation='vertical']:is([data-flow='forward'], [data-flow='reverse']) svg { transform: rotate(90deg); }
+  .able-PipeLine[data-orientation='horizontal']:dir(rtl) svg { transform: scaleX(-1); }
+  @media (forced-colors: active) { .able-PipeLine svg { color: CanvasText; background: Canvas; } }
+}

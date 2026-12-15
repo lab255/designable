@@ -1,0 +1,32 @@
+@layer able.components {
+  .able-NumericKeypad { display: grid; min-inline-size: 0; gap: max(12px, var(--able-space-sm)); }
+  .able-NumericKeypad-display {
+    display: flex;
+    gap: var(--able-space-sm);
+    justify-content: flex-end;
+    align-items: baseline;
+    font: var(--able-text-title1);
+    font-variant-numeric: tabular-nums;
+    background: var(--able-color-control-background);
+    border: var(--able-stroke-regular) solid var(--able-color-control-border);
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+    background-image: var(--able-well-sheen);
+    background-origin: border-box;
+    box-shadow: var(--able-shadow-inset);
+    padding: var(--able-space-md);
+    overflow-wrap: anywhere;
+  }
+  .able-NumericKeypad-display > bdi { flex: 1; text-align: end; }
+  .able-NumericKeypad-display > span { font: var(--able-text-body); color: var(--able-color-secondary-label); }
+  .able-NumericKeypad-display[data-invalid] { border-color: var(--able-color-danger); }
+  .able-NumericKeypad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(max(48px, var(--able-hit-target)), 1fr));
+    gap: max(12px, var(--able-space-sm));
+  }
+  .able-NumericKeypad-grid .able-MachineKey { font: var(--able-text-title3); padding-inline: var(--able-space-xs); }
+  .able-NumericKeypad :is([data-key='Clear'], [data-key='Backspace']) { font: var(--able-text-body); }
+  .able-NumericKeypad[data-layout='numeric'] [data-key='Backspace'] { grid-column: span 2; }
+  @media (forced-colors: active) { .able-NumericKeypad .able-MachineKey { border-color: ButtonText; } }
+}

@@ -1,0 +1,238 @@
+@layer able.components {
+  /* What Checkbox and Radio share: a box sized from the type, a label beside it, help beneath. */
+  :is(.able-Checkbox, .able-Radio) {
+    /* A little under the line height; where the kit is made for reach it grows with the target, not the text. */
+    --able-_box: round(max(calc(var(--able-text-body-line) - var(--able-space-xxs)), calc(var(--able-hit-target) * 0.6)), 2px);
+    --able-_row: max(var(--able-text-body-line), var(--able-_box));
+    --able-_gap: var(--able-space-sm);
+    --able-_pad: max(0px, calc((var(--able-hit-target) - var(--able-_row)) / 2));
+    --able-_overlay: transparent;
+    --able-_shade: var(--able-well-sheen);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    color: var(--able-color-label);
+  }
+
+  :is(.able-Checkbox-button, .able-Radio-button) {
+    position: relative;
+    display: inline-flex;
+    align-items: flex-start;
+    align-self: flex-start;
+    gap: var(--able-_gap);
+    box-sizing: border-box;
+    min-block-size: var(--able-hit-target);
+    max-inline-size: 100%;
+    padding-block: var(--able-_pad);
+    cursor: default;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  :is(.able-Checkbox-box, .able-Radio-box) {
+    position: relative;
+    flex: none;
+    box-sizing: border-box;
+    inline-size: var(--able-_box);
+    block-size: var(--able-_box);
+    margin-block: calc((var(--able-_row) - var(--able-_box)) / 2);
+    border: var(--able-stroke-regular) solid var(--able-color-track-border);
+    background-color: var(--able-color-control-background);
+    background-image: linear-gradient(var(--able-_overlay), var(--able-_overlay)), var(--able-_shade);
+    background-origin: border-box;
+    box-shadow: var(--able-shadow-inset);
+    color: var(--able-color-on-accent);
+    outline: 0 solid transparent;
+    transition:
+      background-color var(--able-duration-short) var(--able-ease),
+      border-color var(--able-duration-short) var(--able-ease),
+      scale var(--able-duration-short) var(--able-ease-emphasis);
+  }
+  /* Without a label the box is the whole target, so it carries the minimum hit area itself. */
+  :is(.able-Checkbox-box, .able-Radio-box)::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: max(100%, var(--able-hit-target));
+    block-size: max(100%, var(--able-hit-target));
+    translate: -50% -50%;
+  }
+
+  :is(.able-Checkbox-label, .able-Radio-label) {
+    min-inline-size: 0;
+    padding-block: calc((var(--able-_row) - var(--able-text-body-line)) / 2);
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+  }
+  /* Help and errors line up with the label, not the box. */
+  :is(.able-Checkbox, .able-Radio) > :is(.able-Field-description, .able-Field-error) {
+    margin-block-start: calc(var(--able-space-xxs) - var(--able-_pad));
+    padding-inline-start: calc(var(--able-_box) + var(--able-_gap));
+    padding-block-end: var(--able-_pad);
+  }
+  .able-Checkbox[data-invalid]:has(> .able-Field-error) > .able-Field-description { display: none; }
+
+  /* States shared by both ---------------------------------------------- */
+
+  :is(.able-Checkbox-button, .able-Radio-button)[data-hovered] { --able-_overlay: var(--able-color-fill-hover); }
+  :is(.able-Checkbox-button, .able-Radio-button)[data-pressed] { --able-_overlay: var(--able-color-fill-pressed); }
+  /* The press is a third of a button's travel in absolute terms: the box is small, so the ratio is larger. */
+  :is(.able-Checkbox-button, .able-Radio-button)[data-pressed] :is(.able-Checkbox-box, .able-Radio-box) {
+    scale: calc(1 - (1 - var(--able-press-scale)) * 3);
+    transition-duration: 0s, 0s, var(--able-duration-short);
+  }
+
+  :is(.able-Checkbox-button:is([data-selected], [data-indeterminate]), .able-Radio-button[data-selected]) :is(.able-Checkbox-box, .able-Radio-box) {
+    --able-_overlay: transparent;
+    --able-_shade: var(--able-control-sheen);
+    border-color: var(--able-control-rim);
+    background-color: var(--able-color-accent);
+    box-shadow: var(--able-shadow-control);
+  }
+  :is(.able-Checkbox-button:is([data-selected], [data-indeterminate]), .able-Radio-button[data-selected])[data-hovered] :is(.able-Checkbox-box, .able-Radio-box) {
+    background-color: var(--able-color-accent-hover);
+  }
+  :is(.able-Checkbox-button:is([data-selected], [data-indeterminate]), .able-Radio-button[data-selected])[data-pressed] :is(.able-Checkbox-box, .able-Radio-box) {
+    background-color: var(--able-color-accent-pressed);
+  }
+
+  :is(.able-Checkbox-button, .able-Radio-button)[data-invalid] :is(.able-Checkbox-box, .able-Radio-box) {
+    border-color: var(--able-color-danger);
+    /* Heavier as well as red, like an invalid field. */
+    box-shadow: inset 0 0 0 calc(var(--able-stroke-strong) - var(--able-stroke-regular)) var(--able-color-danger), var(--able-shadow-inset);
+  }
+  :is(.able-Checkbox-button:is([data-selected], [data-indeterminate]), .able-Radio-button[data-selected])[data-invalid] :is(.able-Checkbox-box, .able-Radio-box) {
+    border-color: var(--able-control-rim);
+    background-color: var(--able-color-danger);
+    color: var(--able-color-on-danger);
+  }
+
+  :is(.able-Checkbox-button, .able-Radio-button)[data-focus-visible] :is(.able-Checkbox-box, .able-Radio-box) {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+
+  /* Read-only: still legible, no longer an invitation. The accent is for choices you can change. */
+  :is(.able-Checkbox-button, .able-Radio-button)[data-readonly] { --able-_overlay: transparent; }
+  :is(.able-Checkbox-button, .able-Radio-button)[data-readonly] :is(.able-Checkbox-box, .able-Radio-box),
+  :is(.able-Checkbox-button, .able-Radio-button)[data-readonly]:is([data-selected], [data-indeterminate]) :is(.able-Checkbox-box, .able-Radio-box) {
+    border-color: var(--able-color-disabled-border);
+    --able-_shade: none;
+    background-color: var(--able-color-fill-hover);
+    box-shadow: none;
+    color: var(--able-color-label);
+    scale: 1;
+  }
+
+  :is(.able-Checkbox-button, .able-Radio-button)[data-disabled] {
+    --able-_overlay: transparent;
+    color: var(--able-color-tertiary-label);
+    cursor: not-allowed;
+  }
+  :is(.able-Checkbox, .able-Radio)[data-disabled] > .able-Field-description { color: var(--able-color-tertiary-label); }
+  :is(.able-Checkbox-button, .able-Radio-button)[data-disabled] :is(.able-Checkbox-box, .able-Radio-box),
+  :is(.able-Checkbox-button, .able-Radio-button)[data-disabled]:is([data-selected], [data-indeterminate]) :is(.able-Checkbox-box, .able-Radio-box) {
+    /* Dimmed, but still a box: its shape is what says checkbox or radio. */
+    --able-_shade: none;
+    border-color: var(--able-color-disabled-border);
+    background-color: var(--able-color-fill-disabled);
+    box-shadow: none;
+    color: var(--able-color-tertiary-label);
+  }
+
+  /* The group ------------------------------------------------------------ */
+
+  /* Beside its options (a form's label column), the group label centres on the first option. */
+  .able-ChoiceGroup { --able-_height: max(var(--able-hit-target), var(--able-text-body-line)); }
+
+  .able-ChoiceGroup-items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-xs);
+    min-inline-size: 0;
+  }
+  /* The group's own help stands a little apart, so it is not read as belonging to the last option. */
+  .able-ChoiceGroup > .able-ChoiceGroup-items ~ :is(.able-Field-description, .able-Field-error) { margin-block-start: var(--able-space-xs); }
+  .able-ChoiceGroup[data-orientation='horizontal'] .able-ChoiceGroup-items {
+    flex-flow: row wrap;
+    gap: var(--able-space-xs) var(--able-space-xl);
+  }
+
+  /* Cards: each option is a bordered row and the whole row is the target. */
+  .able-ChoiceGroup[data-variant='card'] { gap: var(--able-space-sm); }
+  .able-ChoiceGroup[data-variant='card'] .able-ChoiceGroup-items { gap: var(--able-space-control); }
+  .able-ChoiceGroup[data-variant='card'][data-orientation='horizontal'] .able-ChoiceGroup-items { gap: var(--able-space-control); }
+  .able-ChoiceGroup[data-variant='card'][data-orientation='horizontal'] :is(.able-Checkbox, .able-Radio) { flex: 1 1 0; }
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio) {
+    --able-_pad: 0px;
+    padding: var(--able-space-md) var(--able-space-lg);
+    border: var(--able-stroke-regular) solid var(--able-color-border);
+    border-radius: min(var(--able-radius-control), var(--able-radius-large));
+    background-color: var(--able-color-control-background);
+    /* A raised piece in a kit with relief; the box inside it is the well. */
+    box-shadow: var(--able-shadow-piece);
+    outline: 0 solid transparent;
+    transition:
+      border-color var(--able-duration-short) var(--able-ease),
+      box-shadow var(--able-duration-short) var(--able-ease),
+      background-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox-button, .able-Radio-button) {
+    position: static;
+    min-block-size: var(--able-_row);
+    align-self: stretch;
+  }
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox-button, .able-Radio-button)::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--able-stroke-regular) * -1);
+    border-radius: min(var(--able-radius-control), var(--able-radius-large));
+    transition: box-shadow var(--able-duration-short) var(--able-ease);
+  }
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox-label, .able-Radio-label) { font-weight: var(--able-control-weight); }
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio) > .able-Field-description { margin-block-start: var(--able-space-xxs); }
+
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio):has([data-hovered]) { border-color: var(--able-color-strong-border); }
+  /* Selected: the border doubles inward, drawn by the target overlay so the card's own shadow is left alone. */
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)[data-selected] { border-color: var(--able-color-accent); }
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox-button, .able-Radio-button)[data-selected]::after {
+    box-shadow: inset 0 0 0 calc(var(--able-stroke-regular) * 2) var(--able-color-accent);
+  }
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)[data-invalid] { border-color: var(--able-color-danger); }
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox-button, .able-Radio-button)[data-invalid][data-selected]::after {
+    box-shadow: inset 0 0 0 calc(var(--able-stroke-regular) * 2) var(--able-color-danger);
+  }
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio):has([data-focus-visible]) {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+  .able-ChoiceGroup[data-variant='card'] [data-focus-visible] :is(.able-Checkbox-box, .able-Radio-box) { outline-width: 0; }
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)[data-disabled] {
+    border-color: var(--able-color-disabled-border);
+    background-color: var(--able-color-fill-disabled);
+    box-shadow: none;
+  }
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox-button, .able-Radio-button)[data-disabled]::after { box-shadow: none; }
+
+  @media (forced-colors: active) {
+    :is(.able-Checkbox-box, .able-Radio-box) { border-color: ButtonText; background-color: ButtonFace; background-image: none; forced-color-adjust: none; }
+    :is(.able-Checkbox-button:is([data-selected], [data-indeterminate]), .able-Radio-button[data-selected]) :is(.able-Checkbox-box, .able-Radio-box) {
+      border-color: Highlight;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+    /* As specific as the authored state rules above, so system colours win in every state. Weight alone says invalid. */
+    :is(.able-Checkbox-button, .able-Radio-button)[data-invalid] :is(.able-Checkbox-box, .able-Radio-box) { border-color: ButtonText; box-shadow: inset 0 0 0 calc(var(--able-stroke-strong) - var(--able-stroke-regular)) ButtonText; }
+    :is(.able-Checkbox-button:is([data-selected], [data-indeterminate]), .able-Radio-button[data-selected])[data-invalid] :is(.able-Checkbox-box, .able-Radio-box) { background-color: Highlight; box-shadow: none; color: HighlightText; }
+    :is(.able-Checkbox-button, .able-Radio-button)[data-readonly] :is(.able-Checkbox-box, .able-Radio-box),
+    :is(.able-Checkbox-button, .able-Radio-button)[data-readonly]:is([data-selected], [data-indeterminate]) :is(.able-Checkbox-box, .able-Radio-box) { border-color: GrayText; background-color: ButtonFace; color: ButtonText; }
+    :is(.able-Checkbox-button, .able-Radio-button)[data-disabled] :is(.able-Checkbox-box, .able-Radio-box),
+    :is(.able-Checkbox-button, .able-Radio-button)[data-disabled]:is([data-selected], [data-indeterminate]) :is(.able-Checkbox-box, .able-Radio-box) { border-color: GrayText; background-color: ButtonFace; box-shadow: none; color: GrayText; }
+    :is(.able-Checkbox-button, .able-Radio-button)[data-focus-visible] :is(.able-Checkbox-box, .able-Radio-box) { outline-color: Highlight; }
+    .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio) { border-color: ButtonText; }
+    .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)[data-selected] { border-color: Highlight; box-shadow: inset 0 0 0 1px Highlight; }
+    .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio):has([data-focus-visible]) { outline-color: Highlight; }
+  }
+}

@@ -1,0 +1,55 @@
+@layer able.components {
+  .able-TagGroup-list { display: flex; flex-wrap: wrap; gap: var(--able-space-control); }
+  .able-Tag {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--able-color-fill-hover);
+    gap: var(--able-space-xs);
+    min-inline-size: var(--able-hit-target);
+    min-block-size: max(var(--able-control-height-small), var(--able-hit-target));
+    padding-inline: var(--able-space-sm);
+    border: var(--able-stroke-regular) solid transparent;
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    font: var(--able-text-callout);
+    cursor: default;
+    transition: background-color var(--able-duration-short) var(--able-ease);
+  }
+  /* A tag that can be chosen is a small toggle; one that only names something stays flat. */
+  .able-Tag[data-selection-mode]:not([data-disabled]) {
+    background-image: var(--able-control-sheen);
+    background-origin: border-box;
+    box-shadow: var(--able-shadow-control);
+  }
+  .able-Tag[data-selection-mode]:is([data-selected], [data-pressed]):not([data-disabled]) {
+    background-image: var(--able-control-sheen-pressed);
+    box-shadow: var(--able-shadow-control-pressed);
+  }
+  .able-Tag[data-selected] {
+    background-color: var(--able-color-accent-subtle);
+    border-color: var(--able-color-accent);
+    color: var(--able-color-on-accent-subtle);
+  }
+  .able-Tag-mark { display: flex; inline-size: 1em; flex: none; }
+  .able-Tag-remove {
+    display: grid;
+    place-items: center;
+    margin-inline-end: calc(-1 * var(--able-space-sm));
+    inline-size: var(--able-hit-target);
+    min-block-size: var(--able-hit-target);
+    border-radius: inherit;
+  }
+  :is(.able-Tag, .able-Tag-remove)[data-hovered] { border-color: var(--able-color-strong-border); }
+  :is(.able-Tag, .able-Tag-remove)[data-pressed] { background-color: var(--able-color-fill-pressed); }
+  .able-Tag[data-disabled] { background-color: var(--able-color-fill-disabled); color: var(--able-color-tertiary-label); }
+  :is(.able-Tag, .able-Tag-remove)[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+  @media (forced-colors: active) {
+    .able-Tag { border-color: ButtonText; }
+    .able-Tag[data-disabled] { background-color: var(--able-color-fill-disabled); color: GrayText; }
+    :is(.able-Tag, .able-Tag-remove)[data-focus-visible] { outline-color: Highlight; }
+  }
+}

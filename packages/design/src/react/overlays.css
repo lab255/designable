@@ -1,0 +1,66 @@
+@import './popover/Popover.css';
+@import './tooltip/Tooltip.css';
+@import './menu/Menu.css';
+@import './dialog/Dialog.css';
+@import './alert-dialog/AlertDialog.css';
+@import './sheet/Sheet.css';
+@import './toast/Toast.css';
+@import './tabs/Tabs.css';
+@import './breadcrumbs/Breadcrumbs.css';
+@import './disclosure/Disclosure.css';
+@import './accordion/Accordion.css';
+@import './link/Link.css';
+@import './badge/Badge.css';
+@import './tag/Tag.css';
+@import './avatar/Avatar.css';
+@import './banner/Banner.css';
+@import './progress-bar/ProgressBar.css';
+@import './progress-circle/ProgressCircle.css';
+@import './spinner/Spinner.css';
+@import './skeleton/Skeleton.css';
+@import './empty-state/EmptyState.css';
+@import './table/Table.css';
+@import './list/List.css';
+@import './toolbar/Toolbar.css';
+@import './sidebar/Sidebar.css';
+@import './app-shell/AppShell.css';
+@import './pagination/Pagination.css';
+
+@layer able.components {
+  /* Preserve system colours on SVG strokes. GrayText already expresses
+     disabled state, so do not dim it a second time. */
+  @media (forced-colors: active) {
+    :is(.able-Banner-icon, .able-Toast-icon[data-status], .able-Table-mark, .able-ListItem-mark,
+      .able-MenuItem-mark, .able-MenuItem-box, .able-Badge, .able-EmptyState-icon) { color: CanvasText; }
+    :is(.able-Disclosure-trigger, .able-Tab, .able-Toolbar, .able-Pagination, .able-Table, .able-AppShell-tools)
+      .able-Icon { color: ButtonText; stroke: currentColor; }
+    :is(.able-Disclosure-trigger, .able-Tab, .able-SidebarItem, .able-MenuItem, .able-ListItem)[data-disabled] .able-Icon,
+    :is(.able-Pagination, .able-Toolbar, .able-Table) .able-Button[data-disabled] .able-Icon,
+    .able-Table-row[data-disabled] .able-Icon,
+    .able-Breadcrumb:has([data-disabled]) .able-Icon,
+    .able-MenuItem[data-disabled] .able-MenuItem-box {
+      opacity: 1;
+      color: GrayText;
+    }
+  }
+
+  /* A portal can itself be the kit root. Disable loops as well as transitions. */
+  :is([data-able-expression='still'], [data-able-expression='still'] *):is(
+    .able-Popover, .able-Tooltip, .able-ModalOverlay, .able-Modal, .able-Toast,
+    .able-ProgressCircle, .able-ProgressBar-fill, .able-ProgressCircle-value, .able-Skeleton,
+    .able-Disclosure-indicator, .able-Disclosure-panel, .able-Tab, .able-Link, .able-Tag,
+    .able-SidebarItem, .able-MenuItem, .able-ListItem, .able-Table-row, .able-Disclosure-trigger
+  ) {
+    animation: none !important;
+    transition: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :is(.able-Popover, .able-Tooltip, .able-ModalOverlay, .able-Modal, .able-Toast,
+      .able-ProgressCircle, .able-ProgressBar-fill, .able-ProgressCircle-value, .able-Skeleton,
+      .able-Disclosure-indicator, .able-Disclosure-panel, .able-Tab, .able-Link, .able-Tag,
+      .able-SidebarItem, .able-MenuItem, .able-ListItem, .able-Table-row, .able-Disclosure-trigger) {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

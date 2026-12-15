@@ -1,0 +1,17 @@
+# Golden generator for the TypeScript port of Aluminium's DesignKit -> Theme
+# builder (packages/design/src/engine). Standalone: not part of any workspace.
+#
+#   ./regen.sh            regenerate packages/design/src/engine/__golden__/
+#   ./verify-toml.sh      check that TS-emitted TOML parses back to the same kits
+[package]
+name = "kit-golden"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+# The crate that owns `theme::kit`; `wire` enables serde + TOML for kits.
+aluminium-core = { path = "../../../aluminium/crates/aluminium-core", features = ["wire"] }
+serde_json = "1"

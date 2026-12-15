@@ -1,0 +1,211 @@
+@layer able.components {
+  .able-Calendar {
+    /* A day is as tall as a row, and never smaller than the kit's target: 48px on a machine. */
+    --able-_cell: max(var(--able-row-height), var(--able-hit-target));
+    --able-_rowGap: var(--able-space-xxs);
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-sm);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    color: var(--able-color-label);
+  }
+  /* Months that do not fit side by side stack at full size instead of squeezing. */
+  .able-Calendar-months { display: flex; flex-wrap: wrap; gap: var(--able-space-lg); min-inline-size: 0; }
+  .able-Calendar-month {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-xs);
+    min-inline-size: 0;
+  }
+
+  /* The title sits on the month's centre line whichever arrows are beside it. */
+  .able-Calendar-header {
+    display: grid;
+    /* These seven columns size the month: full targets when there is room, never under 24px when there is not. */
+    grid-template-columns: repeat(7, minmax(24px, var(--able-_cell)));
+    align-items: center;
+  }
+  .able-Calendar-previous, .able-Calendar-next {
+    inline-size: 100%;
+    block-size: var(--able-_cell);
+    min-inline-size: 0;
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+  }
+  .able-Calendar-previous { grid-area: 1 / 1; }
+  .able-Calendar-next { grid-area: 1 / 7; }
+  :is(.able-Calendar-title, .able-Calendar-pickers) { grid-area: 1 / 2 / auto / 7; min-inline-size: 0; }
+  .able-Calendar-title {
+    font: var(--able-text-headline);
+    letter-spacing: var(--able-text-headline-tracking);
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .able-Calendar-pickers { display: flex; justify-content: center; gap: var(--able-space-xxs); min-inline-size: 0; }
+  .able-Calendar-selectTrigger {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--able-space-xxs);
+    min-block-size: max(var(--able-control-height-small), var(--able-hit-target));
+    padding-inline: var(--able-space-sm) var(--able-space-xs);
+    border-radius: min(var(--able-radius-control), var(--able-radius-large));
+    font: var(--able-text-headline);
+    letter-spacing: var(--able-text-headline-tracking);
+    cursor: default;
+    outline: 0 solid transparent;
+    touch-action: manipulation;
+    transition: background-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-Calendar-selectTrigger .able-Icon { color: var(--able-color-secondary-label); }
+  .able-Calendar-selectTrigger[data-hovered] { background-color: var(--able-color-fill-hover); }
+  .able-Calendar-selectTrigger[data-pressed] { background-color: var(--able-color-fill-pressed); }
+  .able-Calendar-selectTrigger[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: 0;
+  }
+  .able-Calendar-selectTrigger[data-disabled] { color: var(--able-color-tertiary-label); cursor: not-allowed; }
+  .able-Popover.able-Calendar-selectList { max-block-size: min(20rem, 60dvb); }
+
+  .able-Calendar-frame { min-inline-size: 0; contain: inline-size; }
+  .able-Calendar-grid { inline-size: 100%; table-layout: fixed; }
+  .able-Calendar-grid :is(th, td) { padding: 0; }
+  .able-Calendar-weekday {
+    block-size: calc(var(--able-text-footnote-line) + var(--able-space-sm));
+    font: var(--able-text-caption);
+    letter-spacing: var(--able-text-caption-tracking);
+    text-align: center;
+    vertical-align: middle;
+    color: var(--able-color-secondary-label);
+    white-space: nowrap;
+  }
+
+  /*
+   * The cell is the target and the day is the mark. Cells touch, so there is
+   * no dead space between days and a range reads as one unbroken band.
+   */
+  .able-Calendar-cell {
+    position: relative;
+    display: grid;
+    margin-block: calc(var(--able-_rowGap) / 2);
+    block-size: var(--able-_cell);
+    cursor: default;
+    outline: 0 solid transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .able-Calendar-day {
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    font: var(--able-text-callout);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    outline: 0 solid transparent;
+    transition:
+      background-color var(--able-duration-short) var(--able-ease),
+      color var(--able-duration-short) var(--able-ease);
+  }
+  .able-Calendar-cell[data-hovered] .able-Calendar-day { background-color: var(--able-color-fill-hover); }
+  .able-Calendar-cell[data-pressed] .able-Calendar-day { background-color: var(--able-color-fill-pressed); transition-duration: 0s; }
+
+  /* Today: heavier, with a mark beneath, so it is not told by colour. */
+  .able-Calendar-cell[data-today] .able-Calendar-day { font-weight: var(--able-text-headline-weight); color: var(--able-color-accent-text); }
+  .able-Calendar-cell[data-today] .able-Calendar-day::after {
+    content: '';
+    position: absolute;
+    inset-block-end: 12%;
+    inset-inline-start: calc(50% - 2px);
+    inline-size: 4px;
+    block-size: 4px;
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    background-color: currentColor;
+  }
+
+  .able-Calendar-cell[data-selected] .able-Calendar-day {
+    background-color: var(--able-color-accent);
+    color: var(--able-color-on-accent);
+    font-weight: var(--able-text-headline-weight);
+  }
+  .able-Calendar-cell[data-selected][data-hovered] .able-Calendar-day { background-color: var(--able-color-accent-hover); }
+
+  /* A range: a tinted band between two solid ends. */
+  .able-RangeCalendar .able-Calendar-cell[data-selected] { background-color: var(--able-color-accent-subtle); }
+  .able-RangeCalendar .able-Calendar-cell[data-selected]:not([data-selection-start], [data-selection-end]) .able-Calendar-day {
+    background-color: transparent;
+    color: var(--able-color-on-accent-subtle);
+    font-weight: var(--able-text-callout-weight);
+  }
+  .able-RangeCalendar .able-Calendar-cell[data-selected][data-hovered]:not([data-selection-start], [data-selection-end]) .able-Calendar-day { background-color: var(--able-color-fill-hover); }
+  :is(.able-Calendar-cell[data-selection-start], td:first-child > .able-Calendar-cell) {
+    border-start-start-radius: var(--able-radius-toggle);
+    border-end-start-radius: var(--able-radius-toggle);
+    corner-shape: round;
+  }
+  :is(.able-Calendar-cell[data-selection-end], td:last-child > .able-Calendar-cell) {
+    border-start-end-radius: var(--able-radius-toggle);
+    border-end-end-radius: var(--able-radius-toggle);
+    corner-shape: round;
+  }
+
+  /* A selection the rules refuse: the fill changes and the message says why. */
+  .able-Calendar-cell[data-invalid] .able-Calendar-day { background-color: var(--able-color-danger); color: var(--able-color-on-danger); }
+  .able-RangeCalendar .able-Calendar-cell[data-invalid] { background-color: var(--able-color-danger-background); }
+  .able-RangeCalendar .able-Calendar-cell[data-invalid]:not([data-selection-start], [data-selection-end]) .able-Calendar-day {
+    background-color: transparent;
+    color: var(--able-color-danger-text);
+  }
+
+  .able-Calendar-cell[data-focus-visible] { z-index: 1; }
+  .able-Calendar-cell[data-focus-visible] .able-Calendar-day {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+
+  /* Taken: reachable and legible, struck through. Out of range: dimmed. Another month: not here. */
+  .able-Calendar-cell[data-unavailable] { cursor: not-allowed; }
+  .able-Calendar-cell[data-unavailable] .able-Calendar-day {
+    color: var(--able-color-secondary-label);
+    text-decoration: line-through;
+    text-decoration-thickness: var(--able-stroke-regular);
+  }
+  .able-Calendar-cell[data-disabled] { cursor: not-allowed; }
+  .able-Calendar-cell[data-disabled] .able-Calendar-day { color: var(--able-color-tertiary-label); }
+  .able-Calendar-cell[data-outside-month] { visibility: hidden; }
+
+  .able-Calendar-error {
+    /* The message wraps to the calendar; it does not widen it. */
+    contain: inline-size;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--able-space-xs);
+    font: var(--able-text-footnote);
+    letter-spacing: var(--able-text-footnote-tracking);
+    color: var(--able-color-danger-text);
+  }
+
+  .able-Calendar-error > .able-Icon { margin-block-start: calc((1lh - 1.25em) / 2); }
+
+  /* Floating over a page, the calendar keeps room for six weeks so paging never moves its edge. */
+  .able-Popover .able-Calendar-frame {
+    min-block-size: calc(var(--able-text-footnote-line) + var(--able-space-sm) + (var(--able-_cell) + var(--able-_rowGap)) * 6);
+  }
+
+  @media (forced-colors: active) {
+    .able-Calendar-cell[data-selected] .able-Calendar-day,
+    .able-RangeCalendar .able-Calendar-cell[data-selected]:not([data-selection-start], [data-selection-end]) .able-Calendar-day {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+    .able-Calendar-cell[data-disabled] .able-Calendar-day { color: GrayText; }
+    .able-Calendar-cell[data-focus-visible] .able-Calendar-day { outline-color: ButtonText; }
+    .able-Calendar-selectTrigger[data-focus-visible] { outline-color: Highlight; }
+  }
+}

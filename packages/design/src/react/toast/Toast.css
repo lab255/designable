@@ -1,0 +1,50 @@
+@layer able.components {
+  .able-ToastRegion {
+    z-index: var(--able-layer-toast);
+    position: fixed;
+    inset-inline-end: var(--able-space-window-margin);
+    inset-block-end: max(env(safe-area-inset-bottom), var(--able-space-window-margin));
+    inline-size: min(25rem, 100vi - 2 * var(--able-space-window-margin));
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--able-space-control);
+  }
+  .able-Toast {
+    display: flex;
+    align-items: center;
+    gap: var(--able-space-sm);
+    padding: var(--able-space-sm);
+    padding-inline-start: var(--able-space-md);
+    border: var(--able-stroke-hairline) solid var(--able-color-overlay-border);
+    border-radius: var(--able-radius-large);
+    background-color: var(--able-surface-overlay);
+    box-shadow: var(--able-shadow-overlay);
+    animation: able-toast-in var(--able-duration-medium) var(--able-ease-emphasis);
+  }
+  /* Keep all controls reachable in short landscape viewports. */
+  @media (max-height: 30rem) {
+    .able-ToastRegion {
+      max-block-size: calc(100dvb - 2 * var(--able-space-window-margin));
+      overflow: auto;
+      padding: var(--able-space-sm);
+    }
+    .able-Toast { flex: none; }
+  }
+  .able-Toast-content { flex: 1; display: grid; min-inline-size: 0; overflow-wrap: anywhere; font: var(--able-text-body); }
+  .able-Toast-description { color: var(--able-color-secondary-label); font: var(--able-text-footnote); }
+  .able-Toast-icon[data-status='info'] { color: var(--able-color-info-text); }
+  .able-Toast-icon[data-status='success'] { color: var(--able-color-success-text); }
+  .able-Toast-icon[data-status='warning'] { color: var(--able-color-warning-text); }
+  .able-Toast-icon[data-status='danger'] { color: var(--able-color-danger-text); }
+  .able-Toast[data-exiting] { animation: able-toast-out var(--able-duration-short) var(--able-ease-in); pointer-events: none; }
+  @keyframes able-toast-in { from { opacity: 0; translate: 0 var(--able-motion-distance); } }
+  @keyframes able-toast-out { to { opacity: 0; translate: 0 calc(var(--able-motion-distance) / 2); } }
+  :is(.able-Toast, .able-ToastRegion)[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(-1 * var(--able-focus-width));
+  }
+  @media (forced-colors: active) {
+    .able-Toast { border-color: CanvasText; }
+    :is(.able-Toast, .able-ToastRegion)[data-focus-visible] { outline-color: Highlight; }
+  }
+}

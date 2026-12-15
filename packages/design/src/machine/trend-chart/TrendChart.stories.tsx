@@ -1,0 +1,36 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, within } from 'storybook/test';
+import { TrendChart } from './TrendChart';
+
+const samples = Array.from({ length: 48 }, (_, i) =>
+  [36000000 + i * 10000, 58 + 4 * Math.sin(i / 4) + 2 * Math.cos(i) + i / 8] as const);
+
+const meta = {
+  title: 'Machine/TrendChart',
+  component: TrendChart,
+  args: { label: 'Return temperature', samples, unit: '°C', limits: [54, 68], precision: 1 },
+  decorators: [(Story) => <div style={{ inlineSize: 'min(34rem, 100%)', minInlineSize: 0 }}><Story /></div>],
+} satisfies Meta<typeof TrendChart>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+
+export const Empty: Story = { args: { samples: [] } };
+export const Missing: Story = { args: { samples: [...samples, [36480000, null]] } };
+export const Excursion: Story = { args: { limits: [51, 58] } };
+
+export const Keyboard: Story = {
+  tags: ['!autodocs'],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.querySelector<HTMLElement>('.sb-cell') ?? canvasElement);
+    const button = canvas.getByRole('button', { name: /Samples/ });
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    await userEvent.keyboard(' ');
+    await expect(canvas.getByRole('table', { name: /Return temperature/ })).toBeVisible();
+    await userEvent.keyboard('{Enter}');
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+  },
+};

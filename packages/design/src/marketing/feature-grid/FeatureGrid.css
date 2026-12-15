@@ -1,0 +1,37 @@
+@layer able.patterns {
+  .able-FeatureGrid-list { grid-template-columns: minmax(0, 1fr); }
+  @container able-section (min-width: 40rem) {
+    .able-FeatureGrid-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container able-section (min-width: 64rem) {
+    .able-FeatureGrid-list[data-columns='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .able-FeatureGrid-list[data-columns='4'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
+  .able-Feature {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--able-space-sm);
+    padding: var(--able-space-xl);
+  }
+  /* The icon sits in a tile: a tinted, rounded one where the kit is soft, an
+     outlined square where it is ruled. */
+  .able-Feature-icon {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--able-control-height-regular);
+    block-size: var(--able-control-height-regular);
+    margin-block-end: var(--able-space-md);
+    border: calc(var(--able-stroke-hairline) * var(--able-structure)) solid var(--able-color-border);
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+    background-color: color-mix(in srgb, var(--able-color-accent-subtle) calc((1 - var(--able-structure)) * 100%), transparent);
+    color: var(--able-color-on-accent-subtle);
+  }
+  .able-Feature-body { max-inline-size: 34rem; }
+
+  @media (forced-colors: active) {
+    .able-Feature-icon { border: 1px solid CanvasText; }
+  }
+}

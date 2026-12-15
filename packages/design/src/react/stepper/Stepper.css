@@ -1,0 +1,80 @@
+@layer able.components {
+  .able-Stepper,
+  .able-Wizard {
+    display: flex;
+    gap: var(--able-space-lg);
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+  }
+  .able-Wizard {
+    container-type: inline-size;
+    inline-size: 100%;
+    gap: var(--able-space-xl);
+    flex-direction: column;
+  }
+  .able-Wizard[data-orientation='vertical'] {
+    flex-direction: row;
+  }
+  .able-Wizard > .able-Stack {
+    flex: 1 1 16rem;
+    min-inline-size: 0;
+  }
+  .able-Stepper {
+    font: var(--able-text-callout);
+    color: var(--able-color-secondary-label);
+    list-style: none;
+  }
+  .able-Stepper[data-orientation='vertical'] {
+    flex-direction: column;
+  }
+  .able-Stepper li {
+    display: flex;
+    align-items: start;
+    gap: var(--able-space-sm);
+    overflow-wrap: anywhere;
+  }
+  .able-Stepper-index {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 2em;
+    min-block-size: 2em;
+    border: var(--able-stroke-regular) solid currentColor;
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+  }
+  .able-Stepper li strong {
+    display: grid;
+    align-content: center;
+    min-block-size: 2em;
+  }
+  .able-Stepper [aria-current] {
+    color: var(--able-color-label);
+    border-block-end: var(--able-stroke-strong) solid currentColor;
+    padding-block-end: var(--able-space-xs);
+  }
+  .able-Stepper [aria-current] .able-Stepper-index {
+    background: var(--able-color-accent);
+    color: var(--able-color-on-accent);
+    border-color: transparent;
+  }
+  .able-Stepper [data-error] {
+    color: var(--able-color-danger-text);
+  }
+  .able-Wizard [tabindex='-1']:focus-visible {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+  @container (width < 25rem) {
+    .able-Wizard .able-Stepper {
+      flex-direction: column;
+      gap: var(--able-space-sm);
+      align-items: start;
+    }
+  }
+  @media (forced-colors: active) {
+    .able-Stepper [aria-current] {
+      border-color: Highlight;
+    }
+  }
+}

@@ -1,0 +1,63 @@
+@layer able.patterns {
+  /* Whole rows only: one column, then two, then every figure in a single row. */
+  .able-StatBand-list {
+    --able-_cell-gap: var(--able-space-xl);
+    grid-template-columns: repeat(var(--able-_across, 1), minmax(0, 1fr));
+    /* Measured here, against the section. Each figure is a container of its own,
+       where the display sizes would otherwise answer to one narrow column. */
+    --able-_figure-min: var(--able-text-display3-size);
+    --able-_figure-max: var(--able-text-display2-size);
+  }
+  @container able-section (min-width: 30rem) {
+    .able-StatBand-list { --able-_across: 2; }
+    .able-StatBand-list:has(> :nth-child(3):last-child) { --able-_across: 1; }
+  }
+  @container able-section (min-width: 48rem) {
+    .able-StatBand-list:has(> :nth-child(3):last-child) { --able-_across: 3; }
+  }
+  @container able-section (min-width: 64rem) {
+    .able-StatBand-list { --able-_across: 4; }
+    .able-StatBand-list:has(> :nth-child(2):last-child) { --able-_across: 2; }
+    .able-StatBand-list:has(> :nth-child(3):last-child),
+    .able-StatBand-list:has(> :nth-child(6):last-child) { --able-_across: 3; }
+  }
+  /* The value leads visually; the label comes first in the markup, as the term. */
+  .able-Stat {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-xs);
+    padding-block: calc(var(--able-space-xl) * var(--able-structure));
+    padding-inline: calc(var(--able-space-xl) * var(--able-structure));
+    container-type: inline-size;
+  }
+  /* As large as the kit's display type allows, and never wider than its own column. */
+  .able-Stat-value {
+    order: -1;
+    font: var(--able-text-display2);
+    font-size: min(var(--able-_figure-max), max(var(--able-_figure-min), 18cqi));
+    letter-spacing: var(--able-text-display2-tracking);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--able-color-label);
+  }
+  .able-Stat-value .able-CountUp-unit { font-size: 0.56em; letter-spacing: -0.01em; }
+  /* Loose figures follow a centred title. In a ruled table they keep to the cell's corner. */
+  @container style(--able-structure: 0) {
+    :has(> .able-SectionHeader[data-align='center']) > .able-StatBand-list > .able-Stat { text-align: center; }
+  }
+  .able-Stat-label {
+    font: var(--able-text-label);
+    letter-spacing: var(--able-label-tracking);
+    text-transform: var(--able-label-case);
+    color: var(--able-color-label);
+  }
+  .able-Stat-description {
+    font: var(--able-text-footnote);
+    letter-spacing: var(--able-text-footnote-tracking);
+    color: var(--able-color-secondary-label);
+  }
+}
+
+/* Registered, so each computes to a length where it is set instead of where it is used. */
+@property --able-_figure-min { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --able-_figure-max { syntax: '<length>'; inherits: true; initial-value: 0px; }

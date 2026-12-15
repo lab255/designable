@@ -1,0 +1,87 @@
+@layer able.patterns {
+  .able-Contents { font: var(--able-text-callout); letter-spacing: var(--able-text-callout-tracking); }
+  .able-Contents-title {
+    margin-block-end: var(--able-space-sm);
+    font: var(--able-text-label);
+    letter-spacing: var(--able-label-tracking);
+    text-transform: var(--able-label-case);
+    color: var(--able-color-label);
+  }
+  .able-Contents-toggle { display: none; }
+
+  .able-Contents-list { border-inline-start: var(--able-stroke-hairline) solid var(--able-color-separator); }
+  .able-Contents-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-block-size: max(var(--able-hit-target), calc(var(--able-text-callout-line) + var(--able-space-sm)));
+    padding-block: var(--able-space-xs);
+    padding-inline-start: var(--able-space-lg);
+    border-radius: var(--able-radius-small);
+    color: var(--able-color-secondary-label);
+    cursor: pointer;
+    outline: 0 solid transparent;
+    transition: color var(--able-duration-short) var(--able-ease);
+  }
+  .able-Contents-list > [data-level='3'] > .able-Contents-link { padding-inline-start: calc(var(--able-space-lg) * 2); }
+  .able-Contents-link[data-hovered], .able-Contents-link[aria-current] { color: var(--able-color-label); }
+  .able-Contents-link[data-pressed] { color: var(--able-color-accent-text); }
+  /* Where you are: a bar on the list's own rule, so nothing shifts as it moves. */
+  .able-Contents-link::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc((var(--able-stroke-strong) + var(--able-stroke-hairline)) / -2);
+    inline-size: var(--able-stroke-strong);
+    background-color: var(--able-color-accent);
+    scale: 1 0;
+    transition: scale var(--able-duration-short) var(--able-ease);
+  }
+  .able-Contents-link[aria-current]::before { scale: 1 1; }
+  .able-Contents-link[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(var(--able-focus-width) * -1);
+  }
+
+  /* No room beside the writing: one line, opened on request. */
+  @container able-article (max-width: 57.99rem) {
+    .able-Contents { border-block: var(--able-stroke-hairline) solid var(--able-color-separator); }
+    .able-Contents-title { display: none; }
+    .able-Contents-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--able-space-md);
+      inline-size: 100%;
+      min-block-size: max(var(--able-control-height-large), var(--able-hit-target));
+      border-radius: var(--able-radius-small);
+      color: var(--able-color-label);
+      font: var(--able-text-headline);
+      letter-spacing: var(--able-text-headline-tracking);
+      text-align: start;
+      cursor: default;
+      outline: 0 solid transparent;
+      touch-action: manipulation;
+    }
+    .able-Contents-toggle[data-focus-visible] {
+      outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+      outline-offset: var(--able-focus-offset);
+    }
+    .able-Contents-chevron { color: var(--able-color-secondary-label); transition: rotate var(--able-duration-short) var(--able-ease); }
+    .able-Contents[data-open] .able-Contents-chevron { rotate: 0.5turn; }
+    .able-Contents-list { margin-block: var(--able-space-xs) var(--able-space-lg); }
+    .able-Contents:not([data-open]) .able-Contents-list { display: none; }
+    /* Nothing can open it without a script, so it is open. */
+    @media (scripting: none) {
+      .able-Contents-title { display: block; margin-block-start: var(--able-space-md); }
+      .able-Contents-toggle { display: none; }
+      .able-Contents:not([data-open]) .able-Contents-list { display: block; }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .able-Contents-list, .able-Contents { border-color: CanvasText; }
+    .able-Contents-link::before { background-color: Highlight; }
+    :is(.able-Contents-link, .able-Contents-toggle)[data-focus-visible] { outline-color: Highlight; }
+  }
+}

@@ -1,0 +1,71 @@
+@layer able.patterns {
+  .able-Quote {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-xl);
+    block-size: 100%;
+    margin: 0;
+  }
+  .able-Quote-text {
+    flex: 1;
+    margin: 0;
+    font: var(--able-text-lead);
+    letter-spacing: var(--able-text-lead-tracking);
+    color: var(--able-color-label);
+    text-wrap: pretty;
+  }
+  /* Hanging quotation marks: the text's edge stays straight. */
+  .able-Quote-text > p { position: relative; margin: 0; quotes: '\201C' '\201D' '\2018' '\2019'; }
+  .able-Quote-text > p::before { content: open-quote; position: absolute; inset-inline-end: 100%; padding-inline-end: 0.06em; }
+  /* Where the gutter is narrower than the mark, it would hang over the rail or the page's edge. */
+  @container able-section (max-width: 36rem) {
+    .able-Quote-text > p::before { position: static; padding-inline-end: 0; }
+  }
+  .able-Quote-text > p::after { content: close-quote; }
+
+  .able-Quote-caption {
+    display: flex;
+    align-items: center;
+    gap: var(--able-space-md);
+  }
+  .able-Quote-avatar {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--able-control-height-regular);
+    block-size: var(--able-control-height-regular);
+    overflow: clip;
+    border: var(--able-stroke-hairline) solid var(--able-color-border);
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    background-color: var(--able-color-fill-hover);
+    color: var(--able-color-secondary-label);
+    font: var(--able-text-label);
+    letter-spacing: var(--able-label-tracking);
+  }
+  .able-Quote-avatar > :where(img, svg) { inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .able-Quote-who { display: flex; flex-direction: column; min-inline-size: 0; }
+  .able-Quote-author { font: var(--able-text-headline); letter-spacing: var(--able-text-headline-tracking); color: var(--able-color-label); }
+  .able-Quote-role { font: var(--able-text-footnote); letter-spacing: var(--able-text-footnote-tracking); color: var(--able-color-secondary-label); }
+  .able-Quote-logo { margin-inline-start: auto; color: var(--able-color-secondary-label); }
+
+  .able-Quote[data-size='featured'] { gap: var(--able-space-xxl); }
+  .able-Quote[data-size='featured'] .able-Quote-text {
+    font: var(--able-text-display3);
+    letter-spacing: var(--able-text-display3-tracking);
+    text-wrap: balance;
+  }
+  /* The attribution hangs from a rule in ruled kits. */
+  .able-Quote[data-size='featured'] .able-Quote-caption {
+    padding-block-start: calc(var(--able-space-xl) * var(--able-structure));
+    border-block-start: calc(var(--able-stroke-hairline) * var(--able-structure)) solid var(--able-color-separator);
+  }
+
+  .able-Testimonials-list { grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); }
+  .able-Testimonials-item { padding: var(--able-space-xl); }
+  .able-Testimonials-item .able-Quote-text > p::before { position: static; padding: 0; }
+
+  @media (forced-colors: active) {
+    .able-Quote-avatar { border-color: CanvasText; }
+  }
+}

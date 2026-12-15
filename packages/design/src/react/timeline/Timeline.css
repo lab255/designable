@@ -1,0 +1,28 @@
+@layer able.components {
+  .able-Timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .able-Timeline > li {
+    display: grid;
+    grid-template-columns: 1.5em minmax(0, 1fr);
+    gap: var(--able-space-sm);
+    position: relative;
+    overflow-wrap: anywhere;
+  }
+  .able-Timeline > li > .able-Icon {
+    justify-self: center;
+    margin-block-start: var(--able-space-xxs);
+  }
+  .able-Timeline > li:not(:last-child) {
+    padding-block-end: var(--able-space-lg);
+  }
+  .able-Timeline > li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0.75em;
+    inset-block: 1.65em var(--able-space-xxs);
+    border-inline-start: var(--able-stroke-hairline) solid var(--able-color-border);
+  }
+}

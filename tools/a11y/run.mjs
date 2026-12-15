@@ -1,0 +1,213 @@
+import { withBook, viewport } from './browser.mjs';
+import { mkdirSync, readFileSync, writeFileSync, appendFileSync, realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { parseArgs } from 'node:util';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const { values: opt } = parseArgs({ options:{
+  static:{type:'string'}, out:{type:'string',default:'.cache/a11y'}, match:{type:'string',default:'.'},
+  workers:{type:'string',default:'6'}, update:{type:'boolean'}, replay:{type:'string',multiple:true}
+}});
+if (!opt.static || !/^[1-9]\d*$/.test(opt.workers) || opt.update && opt.match!=='.')
+  throw Error('Use --static DIR [--out DIR] [--workers N] [--match REGEX | --update]');
+const addon = realpathSync('packages/design/node_modules/@storybook/addon-a11y/package.json');
+const axe = createRequire(addon).resolve('axe-core/axe.min.js');
+const probes = fileURLToPath(new URL('probes.js',import.meta.url));
+const baseline = new URL('baseline.json',import.meta.url);
+const known = JSON.parse(readFileSync(baseline));
+const current={}, totals={}, regressions=[];
+// Store one vector per story and rule. Each slot corresponds to a single kit/scheme.
+function record(job,issues) {
+  const [id,...variant]=job;
+  const index=variants.findIndex(v=>v.join('/')===variant.join('/'));
+  for(const [issue,n] of Object.entries(issues)) {
+    const key=id+' '+issue;
+    const blocking = issue === 'runtime' || issue === 'story';
+    if (!blocking) (current[key] ??= Array(variants.length).fill(0))[index] = n;
+    const previous = known[key]?.[index] ?? 0;
+    if (blocking || n > previous) regressions.push({ key: job.join('/'), issue, n, previous });
+  }
+}
+mkdirSync(opt.out,{recursive:true});
+const report=join(opt.out,'report.jsonl');
+if (opt.replay?.some(file=>resolve(file)===resolve(report)))
+  throw Error('Use a separate --out when replaying reports');
+writeFileSync(report,'');
+const variants=['technical','friendly'].flatMap(l=>['marketing','product','machine'].flatMap(p=>['light','dark'].map(s=>[l,p,s])));
+async function tab(page, openingStop) {
+  const initial=await page.evaluate(async openingStop=>{
+    // Resizing and portals can reposition the focused control on the next paint.
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    const initial=openingStop===undefined
+      ? window.probes.openingFocus() : openingStop;
+    const start=document.createElement('span');
+    start.tabIndex=-1;
+    document.body.prepend(start);
+    start.focus();
+    start.remove();
+    return initial;
+  },openingStop);
+  const stops=initial?[initial]:[];
+  for(let i=0;i<300;i++) {
+    await page.keyboard.press('Tab');
+    const stop=await page.evaluate(async reset=>{
+      if(document.activeElement===document.body) await new Promise(requestAnimationFrame);
+      return window.probes.focus(reset);
+    },i===0);
+    if(!stop) return stops;
+    if(i!==0 || initial?.id!==stop.id || initial?.name!==stop.name) stops.push(stop);
+  }
+  throw Error('Tab limit reached');
+}
+// Allow media queries, ResizeObservers and virtualised rows to settle.
+async function layout(page) {
+  return page.evaluate(async()=>{
+    for(let i=0;i<3;i++) await new Promise(requestAnimationFrame);
+    return window.probes.layout();
+  });
+}
+async function scan(page,open,[id,...variant]) {
+  await page.setViewportSize(viewport);
+  await page.emulateMedia({forcedColors:'none',reducedMotion:'reduce',colorScheme:variant[2]});
+  const story=await open(page,id,...variant);
+  await page.addScriptTag({path:probes});
+  await page.addScriptTag({path:axe});
+  const data=await page.evaluate(async()=>{
+    const result=await window.axe.run({include:['#storybook-root','[data-able-kit]']},{
+      runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']},
+      resultTypes:['violations']
+    });
+    const violations=result.violations.map(({id,impact,helpUrl,nodes})=>({id,impact,helpUrl,
+      nodes:nodes.map(({target,failureSummary})=>({target,failureSummary}))}));
+    return {violations,opening:window.probes.openingFocus(),portal:!!document.querySelector('.able-Popover,.able-Modal,.able-Toast,.able-Sheet'),incomplete:result.incomplete.map(v=>v.id),...window.probes.inspect(),normal:window.probes.layout()};
+  });
+  await page.emulateMedia({forcedColors:'active'});
+  data.forced=await page.evaluate(async()=>{
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    return window.probes.inspect(true);
+  });
+  await page.emulateMedia({forcedColors:'none'});
+  await page.setViewportSize({width:320,height:900});
+  data.narrow=await layout(page);
+  await page.setViewportSize(viewport);
+  for(const [key,content] of Object.entries({
+    spacing:'*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-block-end:2em!important}',
+    double:'html{font-size:200%!important}'
+  })) {
+    const tag=await page.addStyleTag({content});
+    data[key]=await layout(page);
+    await tag.evaluate(el=>el.remove());
+  }
+  data.focus=await tab(page,data.opening);
+  await page.emulateMedia({forcedColors:'active'});
+  if(story.play && data.portal) {
+    await open(page,id,...variant);
+    await page.addScriptTag({path:probes});
+  }
+  data.forced.focus=await tab(page);
+  return {...story,...data};
+}
+
+function findings(r) {
+  const counts={};
+  function flag(rule,part='',n=1) {
+    const key=rule+(part?' '+part:'');
+    counts[key]=(counts[key]||0)+n;
+    totals[rule]=(totals[rule]||0)+n;
+  }
+  if(r.failure) flag('runtime');
+  else {
+    if(r.error || (r.status!=='success' && !r.addon.length)) flag('story');
+    for(const v of r.addon) flag('addon/'+v.id,'',v.targets.length);
+    for(const v of r.violations) flag('axe/'+v.id,'',v.nodes.length);
+    for(const t of r.targets) if(!t.disabled && !t.kitOK) flag(t.aa?'kit':'size',t.id);
+    for(const t of r.text) if(!t.disabled && t.ratio<t.min) flag('text',t.id);
+    for(const b of r.boundaries) if(!b.disabled && (b.border||b.inset||b.fill>1) && Math.max(b.border,b.inset,b.fill)<3) flag('edge',b.id);
+    for(const m of r.motion) flag('motion',m.id);
+    for(const key of ['normal','narrow','spacing','double']) {
+      if(r[key].overflow) flag(key+'/overflow');
+      for(const kind of ['clip','overlap']) for(const part of r[key][kind]) flag(key+'/'+kind,part);
+    }
+    for(const [mode,d] of [['focus',r],['forced',r.forced]]) {
+      for(const f of d.focus) {
+        if(!f.ring||f.ratio<3) flag(mode+'/ring',f.id);
+        if(f.textRatio<4.5) flag(mode+'/text',f.id);
+        if(f.obscured) flag(mode+'/covered',f.id);
+      }
+    }
+    for(const t of r.forced.targets) if(!t.disabled && t.ink<3) flag('forced/ink',t.id);
+    if(r.forced.targets.length<r.targets.length) flag('forced/fewer');
+  }
+  return counts;
+}
+let completed=0, plays=0;
+function save(key,r) {
+  if(r.play) plays++;
+  const issues=findings(r);
+  record(key.split('/'),issues);
+  appendFileSync(report,JSON.stringify({...r,key,issues})+'\n');
+  completed++;
+}
+
+// Combine reruns after review. Later reports supersede earlier cases. Never
+// allow a missing case to disappear from the gate or a baseline refresh.
+if (opt.replay) {
+  const rows=new Map();
+  for (const file of opt.replay) {
+    for (const line of readFileSync(file,'utf8').trim().split('\n')) {
+      const {key,...r}=JSON.parse(line);
+      rows.set(key,{...r,source:file});
+    }
+  }
+  const {entries}=JSON.parse(readFileSync(join(opt.static,'index.json')));
+  for(const {id,type} of Object.values(entries)) {
+    if(type!=='story' || !new RegExp(opt.match).test(id)) continue;
+    for(const variant of variants) {
+      const key=[id,...variant].join('/');
+      save(key,rows.get(key)??{failure:'Missing case in replay'});
+    }
+  }
+  if(!completed) throw Error('No matching stories');
+} else await withBook(opt.static,async({stories,context,open})=>{
+  const queue=stories.filter(id=>new RegExp(opt.match).test(id)).flatMap(id=>variants.map(v=>[id,...v]));
+  const size=queue.length;
+  if(!size) throw Error('No matching stories');
+  console.log(size,'cases');
+  await Promise.all(Array.from({length:Math.min(size,+opt.workers)},async()=>{
+    let page=await context.newPage();
+    while(queue.length) {
+      const job=queue.shift(), key=job.join('/');
+      let r;
+      try { r=await scan(page,open,job); }
+      catch(e) {
+        r={failure:String(e).slice(0,500)};
+        console.error(key,r.failure);
+        await page.close();
+        page=await context.newPage();
+      }
+      save(key,r);
+      if(completed%200===0) console.log(completed,'/',size,new Date().toISOString());
+    }
+    await page.close();
+  }));
+});
+if (opt.update && !totals.runtime) {
+  // Never approve execution errors. A failed journey still exits non-zero
+  // when explicitly refreshing the measurement counts.
+  const entries = Object.keys(current).sort().map(key =>
+    '  ' + JSON.stringify(key) + ': ' + JSON.stringify(current[key]));
+  writeFileSync(baseline, '{\n' + entries.join(',\n') + '\n}\n');
+  const failures = regressions.filter(r => r.issue === 'story');
+  regressions.length = 0;
+  regressions.push(...failures);
+}
+const summary=[`${completed} cases, ${plays} with play, ${regressions.length} new or increased findings`,
+  ...Object.keys(totals).sort().map(k=>k+' '+totals[k]),
+  ...regressions.slice(0,10).map(r=>r.key+' '+r.issue+' ×'+r.n)].join('\n');
+writeFileSync(join(opt.out,'summary.txt'),summary+'\n');
+writeFileSync(join(opt.out,'regressions.json'),JSON.stringify(regressions,null,2));
+console.log(summary);
+if(regressions.length) process.exitCode=1;

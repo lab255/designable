@@ -1,0 +1,104 @@
+'use client';
+
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { Stack } from '../layout/Layout';
+import { FileUpload } from './FileUpload';
+import { useFileUpload, type UploadItem } from './useFileUpload';
+
+const meta = {
+  title: 'Components/FileUpload',
+  component: FileUpload,
+  args: {
+    label: 'Photos of the fault',
+    description: 'JPG or PNG, up to 10 MB each.',
+    accept: ['image/jpeg', 'image/png'],
+    maxSize: 10_000_000,
+    files: [],
+    onSelect: fn(),
+    onRemove: fn(),
+    onRetry: fn(),
+  },
+  decorators: [(Story) => <div style={{ inlineSize: 'min(26rem, 100vw - 5rem)' }}><Story /></div>],
+} satisfies Meta<typeof FileUpload>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const files: UploadItem[] = [
+  { id: 'a', name: 'control-panel.jpg', size: 2_430_000, status: 'done' },
+  { id: 'b', name: 'conveyor-belt-left-side-close-up.jpg', size: 4_810_000, status: 'uploading', progress: 62 },
+  { id: 'c', name: 'motor-plate.png', size: 1_120_000, status: 'error', error: 'The connection dropped. Try again.' },
+  { id: 'd', name: 'floor-plan.png', size: 890_000, status: 'queued' },
+];
+
+export const Default: Story = {};
+export const WithFiles: Story = { args: { files } };
+
+export const States: Story = {
+  render: (args) => (
+    <Stack gap="xl">
+      <FileUpload {...args} label="Invalid" isInvalid errorMessage="Add at least one photo." />
+      <FileUpload {...args} label="Disabled" isDisabled />
+      <FileUpload {...args} label="One file, added" description={undefined} maxFiles={1} files={files.slice(0, 1)} />
+    </Stack>
+  ),
+};
+
+let attempts = 0;
+
+function Live() {
+  const uploads = useFileUpload({
+    upload: async (file, { onProgress, signal }) => {
+      attempts += 1;
+      for (let percent = 0; percent <= 100; percent += 25) {
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        if (signal.aborted) return;
+        onProgress(percent);
+        if (file.name.startsWith('motor') && attempts === 2 && percent >= 50) throw new Error('The connection dropped. Try again.');
+      }
+    },
+  });
+  return (
+    <FileUpload {...uploads} label="Photos of the fault" description="JPG or PNG, up to 1 MB each." accept={['image/jpeg', 'image/png']} maxSize={1_000_000} maxFiles={3} />
+  );
+}
+
+/** Working uploads: the second file fails once so there is something to retry. */
+export const Working: Story = { render: () => <Live /> };
+
+const photo = (name: string, type = 'image/jpeg', size = 2000) => new File([new Uint8Array(size)], name, { type });
+
+/** Journey: refuse the wrong kind of file, recover a failed upload, and remove one, keeping focus throughout. */
+export const RecoverAFailedUpload: Story = {
+  ...Working,
+  tags: ['!autodocs'],
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    attempts = 0;
+    const canvas = within(canvasElement);
+    const picker = canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const status = canvas.getByRole('status');
+    await userEvent.tab();
+    const choose = canvas.getByRole('button', { name: 'Choose files' });
+    await expect(choose).toHaveFocus();
+    await expect(choose).toHaveAccessibleDescription('JPG or PNG, up to 1 MB each.');
+
+    await userEvent.upload(picker, photo('manual.pdf', 'application/pdf'), { applyAccept: false });
+    await expect(canvas.getAllByText('manual.pdf is not JPG or PNG.')[0]).toBeVisible();
+
+    await userEvent.upload(picker, [photo('panel.jpg'), photo('motor.jpg')]);
+    const retry = await canvas.findByRole('button', { name: 'Try again: motor.jpg' }, { timeout: 3000 });
+    await waitFor(() => expect(status).toHaveTextContent('motor.jpg failed. The connection dropped. Try again.'));
+    retry.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(status).toHaveTextContent('motor.jpg uploaded'), { timeout: 3000 });
+    const remove = canvas.getByRole('button', { name: 'Remove motor.jpg' });
+    await expect(remove).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Remove panel.jpg' })).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(choose).toHaveFocus());
+    await expect(canvas.queryByRole('list')).not.toBeInTheDocument();
+  },
+};

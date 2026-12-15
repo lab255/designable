@@ -1,0 +1,41 @@
+name = "Friendly Product"
+accent = "#2456E6"
+density = "regular"
+control_height = 36.0
+fit_hit_target = false
+elevation = "shadow"
+contrast = "system"
+
+[neutral]
+hue = 260.0
+chroma = 0.01
+contrast = 0.5
+
+[status]
+
+[radius]
+base = 10.0
+style = "rounded"
+
+[type_scale]
+family = "System"
+base = 15.0
+ratio = 1.2
+regular = 400
+emphasis = 600
+relative_to_platform_body = false
+
+[stroke]
+width = 1.0
+contrast = 0.4
+
+[motion]
+speed = 1.0
+
+[motion.easing]
+cubic_bezier = [0.2, 0.0, 0.0, 1.0]
+
+[focus_ring]
+width = 3.0
+offset = 2.0
+style = "outline"

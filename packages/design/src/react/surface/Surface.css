@@ -1,0 +1,50 @@
+@layer able.components {
+  .able-Surface {
+    position: relative;
+    min-inline-size: 0;
+    padding: var(--able-_padding, var(--able-space-lg));
+    border: var(--able-stroke-hairline) solid var(--able-color-group-border);
+    border-radius: var(--able-radius-group);
+    background-color: var(--able-color-group-background);
+    color: var(--able-color-label);
+  }
+
+  .able-Surface[data-variant='raised'] {
+    border-color: var(--able-color-raised-border);
+    background-color: var(--able-surface-raised);
+    box-shadow: var(--able-shadow-raised);
+  }
+  .able-Surface[data-variant='overlay'] {
+    border-color: var(--able-color-overlay-border);
+    background-color: var(--able-surface-overlay);
+    box-shadow: var(--able-shadow-overlay);
+  }
+  .able-Surface[data-variant='sunken'] {
+    border-color: transparent;
+    background-color: var(--able-color-fill-hover);
+  }
+
+  .able-Surface[data-interactive] {
+    cursor: pointer;
+    outline: 0 solid transparent;
+    transition:
+      box-shadow var(--able-duration-medium) var(--able-ease),
+      border-color var(--able-duration-short) var(--able-ease),
+      translate var(--able-duration-medium) var(--able-ease-emphasis);
+  }
+  @media (hover: hover) {
+    .able-Surface[data-interactive]:hover {
+      border-color: var(--able-color-strong-border);
+      box-shadow: var(--able-shadow-overlay);
+      translate: 0 calc(-2px * var(--able-expression));
+    }
+  }
+  .able-Surface[data-interactive]:focus-visible {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+
+  @media (forced-colors: active) {
+    .able-Surface { border-color: CanvasText; }
+  }
+}

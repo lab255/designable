@@ -1,0 +1,9 @@
+@layer able.components {
+  .able-PageHeader {
+    overflow-wrap: anywhere;
+  }
+  .able-PageHeader :is(.able-Stack, .able-Inline, .able-Text) {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}

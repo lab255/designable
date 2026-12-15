@@ -1,0 +1,41 @@
+@layer able.components {
+  .able-Sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-xs);
+    padding: var(--able-space-sm);
+    background-color: var(--able-color-sidebar-background);
+    border-inline-end: var(--able-stroke-hairline) solid var(--able-color-separator);
+    border-radius: var(--able-radius-group);
+  }
+  .able-SidebarItem {
+    display: flex;
+    align-items: center;
+    gap: var(--able-space-sm);
+    padding-inline: var(--able-space-row-inset-x);
+    min-block-size: max(var(--able-row-height), var(--able-hit-target));
+    color: var(--able-color-label);
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    transition: background-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-SidebarItem[data-hovered] { background-color: var(--able-color-fill-hover); }
+  .able-SidebarItem[data-pressed] { background-color: var(--able-color-fill-pressed); }
+  .able-SidebarItem[aria-current='page'] {
+    background-color: var(--able-color-fill-pressed);
+    font-weight: var(--able-text-headline-weight);
+  }
+  .able-SidebarItem[data-disabled] { color: var(--able-color-tertiary-label); cursor: not-allowed; }
+  .able-SidebarItem[data-disabled] .able-Icon { opacity: var(--able-opacity-disabled); }
+  .able-SidebarItem[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+  @media (forced-colors: active) {
+    .able-SidebarItem[data-disabled] { color: GrayText; }
+    .able-SidebarItem[aria-current='page'] { border-inline-start: var(--able-stroke-strong) solid Highlight; }
+    .able-SidebarItem[data-focus-visible] { outline-color: Highlight; }
+  }
+}

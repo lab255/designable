@@ -1,0 +1,38 @@
+@layer able.components {
+  .able-Popover {
+    z-index: var(--able-layer-overlay);
+    max-inline-size: calc(100vi - 2 * var(--able-space-md));
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: var(--able-stroke-hairline) solid var(--able-color-overlay-border);
+    border-radius: var(--able-radius-large);
+    background-color: var(--able-surface-overlay);
+    color: var(--able-color-label);
+    box-shadow: var(--able-shadow-overlay);
+  }
+  /* A dialog popover can receive initial focus on the portal root itself. */
+  .able-Popover:focus-visible {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(-1 * var(--able-focus-width));
+  }
+  :is(.able-Popover, .able-Tooltip) {
+    transform-origin: var(--trigger-anchor-point, center);
+  }
+  :is(.able-Popover, .able-Tooltip)[data-entering] {
+    animation: able-float-in var(--able-duration-medium) var(--able-ease-emphasis);
+  }
+  :is(.able-Popover, .able-Tooltip)[data-exiting] {
+    animation: able-float-out var(--able-duration-short) var(--able-ease-in);
+    pointer-events: none;
+  }
+  @keyframes able-float-in {
+    from { opacity: 0; scale: calc(1 - .06 * var(--able-expression)); }
+  }
+  @keyframes able-float-out {
+    to { opacity: 0; scale: calc(1 - .06 * var(--able-expression)); }
+  }
+  @media (forced-colors: active) {
+    .able-Popover { border-color: CanvasText; }
+    .able-Popover:focus-visible { outline-color: Highlight; }
+  }
+}

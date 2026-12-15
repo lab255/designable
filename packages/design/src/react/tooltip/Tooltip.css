@@ -1,0 +1,18 @@
+@layer able.components {
+  .able-Tooltip {
+    z-index: var(--able-layer-overlay);
+    max-inline-size: min(32ch, 90vi);
+    padding: var(--able-space-xs) var(--able-space-sm);
+    font: var(--able-text-footnote);
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+    color: var(--able-color-inverse-label);
+    background-color: var(--able-color-inverse-background);
+    border: var(--able-stroke-hairline) solid var(--able-color-overlay-border);
+    border-radius: min(var(--able-radius-medium), var(--able-radius-large));
+    box-shadow: var(--able-shadow-overlay);
+  }
+  @media (forced-colors: active) {
+    .able-Tooltip { border: var(--able-stroke-regular) solid CanvasText; }
+  }
+}

@@ -1,0 +1,26 @@
+@layer able.components {
+  .able-Readout {
+    display: grid;
+    gap: var(--able-space-sm);
+    font-variant-numeric: tabular-nums;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .able-Readout-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--able-space-sm);
+    align-items: baseline;
+    font: var(--able-text-readout);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--able-text-readout-tracking);
+  }
+  .able-Readout-line span {
+    font: var(--able-text-title3);
+    letter-spacing: var(--able-text-body-tracking);
+    color: var(--able-color-secondary-label);
+  }
+  .able-Readout-line svg { font: var(--able-text-title3); align-self: center; }
+  .able-Readout-line [data-trend='falling'] { transform: scaleY(-1); }
+  @media (forced-colors: active) { .able-Readout-line { color: CanvasText; } }
+}

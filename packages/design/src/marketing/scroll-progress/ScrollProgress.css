@@ -1,0 +1,52 @@
+@layer able.components {
+  .able-ScrollProgress {
+    --able-_weight: var(--able-stroke-strong);
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 1;
+    block-size: var(--able-_weight);
+    overflow: clip;
+    pointer-events: none;
+  }
+  .able-ScrollProgress[data-edge='start'] { inset-block: 0 auto; }
+  .able-ScrollProgress[data-attach='viewport'] { position: fixed; z-index: var(--able-layer-progress); }
+
+  .able-ScrollProgress-fill {
+    block-size: 100%;
+    background-color: var(--able-color-accent);
+    /* Rounded where the kit is: the leading end of the bar takes the toggle radius. */
+    border-start-end-radius: var(--able-radius-toggle);
+    border-end-end-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    transform-origin: 0 50%;
+    scale: var(--able-_page, 0) 1;
+    will-change: scale;
+  }
+  [dir='rtl'] .able-ScrollProgress-fill { transform-origin: 100% 50%; }
+  .able-ScrollProgress[data-source='section'] .able-ScrollProgress-fill { scale: var(--able-_through, 0) 1; }
+
+  @supports (animation-timeline: scroll()) {
+    .able-ScrollProgress-fill {
+      animation: able-scroll-progress linear both;
+      animation-timeline: scroll(root block);
+    }
+    .able-ScrollProgress[data-source='section'] .able-ScrollProgress-fill {
+      animation-timeline: --able-section;
+      animation-range: exit-crossing 0% exit-crossing 100%;
+    }
+    [data-able-scroll='js'] .able-ScrollProgress-fill { animation: none; }
+  }
+
+  @media (forced-colors: active) {
+    .able-ScrollProgress-fill { background-color: Highlight; }
+  }
+  @media print {
+    .able-ScrollProgress { display: none; }
+  }
+}
+
+@keyframes able-scroll-progress {
+  from { scale: 0 1; }
+  to { scale: 1 1; }
+}

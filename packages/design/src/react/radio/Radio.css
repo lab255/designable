@@ -1,0 +1,25 @@
+@layer able.components {
+  /* Geometry, label, help and states live in ChoiceGroup.css, shared with Checkbox. */
+
+  /* A radio is round in every kit: beside a checkbox, the shape is what tells them apart. */
+  .able-Radio-box {
+    display: grid;
+    place-items: center;
+    border-radius: var(--able-radius-full);
+    corner-shape: round;
+  }
+
+  .able-Radio-dot {
+    inline-size: calc(var(--able-_box) * 0.4);
+    block-size: calc(var(--able-_box) * 0.4);
+    border-radius: var(--able-radius-full);
+    corner-shape: round;
+    background-color: currentColor;
+    scale: 0;
+    transition: scale var(--able-duration-short) var(--able-ease-in);
+  }
+  .able-Radio-button[data-selected] .able-Radio-dot {
+    scale: 1;
+    transition: scale var(--able-duration-medium) var(--able-ease-emphasis);
+  }
+}

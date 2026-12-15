@@ -1,0 +1,40 @@
+@layer able.components {
+  .able-TextArea { position: relative; }
+  .able-TextArea-sizer {
+    display: grid;
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: calc(1lh * var(--able-_min));
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+  }
+  .able-TextArea-sizer[data-capped] { max-block-size: calc(1lh * var(--able-_max)); }
+  .able-Field[data-size='small'] .able-TextArea-sizer { font: var(--able-text-footnote); }
+  .able-TextArea-sizer::after {
+    /* The trailing space keeps a final empty line from collapsing. */
+    content: attr(data-text) ' ';
+    visibility: hidden;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .able-TextArea-sizer::after,
+  .able-TextArea-input {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .able-Field .able-TextArea-input { font: inherit; resize: none; overflow: hidden; }
+  .able-TextArea-sizer[data-capped] .able-TextArea-input { overflow: auto; overscroll-behavior: contain; }
+
+  /* The count shares the last line with the help or error, at the far edge. */
+  .able-TextArea-count {
+    align-self: end;
+    font: var(--able-text-footnote);
+    font-variant-numeric: tabular-nums;
+    color: var(--able-color-secondary-label);
+  }
+  .able-TextArea-count[data-over] { color: var(--able-color-danger-text); font-weight: var(--able-text-headline-weight); }
+  .able-TextArea:has(.able-TextArea-count) > :is(.able-Field-description, .able-Field-error) { margin-inline-end: 6rem; }
+  .able-TextArea > :is(.able-Field-description, .able-Field-error) ~ .able-TextArea-count { margin-block-start: calc((var(--able-text-footnote-line) + var(--able-space-related)) * -1); }
+}

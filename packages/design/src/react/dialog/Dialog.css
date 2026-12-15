@@ -1,0 +1,74 @@
+@layer able.components {
+  .able-ModalOverlay {
+    z-index: var(--able-layer-overlay);
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    place-items: center;
+    padding: var(--able-space-window-margin);
+    background-color: var(--able-color-scrim);
+  }
+  .able-Modal {
+    inline-size: min(100%, 28rem);
+    max-block-size: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background-color: var(--able-surface-dialog);
+    border: var(--able-stroke-hairline) solid var(--able-color-overlay-border);
+    border-radius: var(--able-radius-xl);
+    box-shadow: var(--able-shadow-dialog);
+  }
+  .able-Dialog {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-md);
+    padding: var(--able-space-xl);
+    overflow-wrap: anywhere;
+  }
+  .able-Dialog-heading, .able-Dialog-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--able-space-control);
+  }
+  .able-Dialog-title {
+    font: var(--able-text-title3);
+    letter-spacing: var(--able-text-title3-tracking);
+    text-wrap: balance;
+  }
+  .able-Dialog-description { color: var(--able-color-secondary-label); }
+  .able-Dialog-actions {
+    flex-wrap: wrap;
+    justify-content: end;
+    margin-block-start: var(--able-space-sm);
+  }
+  .able-Dialog-actions > .able-Button { max-inline-size: 100%; }
+  .able-ModalOverlay[data-entering], .able-Modal[data-entering] {
+    animation: able-dim var(--able-duration-medium) var(--able-ease-emphasis);
+  }
+  .able-ModalOverlay[data-exiting], .able-Modal[data-exiting] {
+    animation: able-undim var(--able-duration-short) var(--able-ease-in);
+    pointer-events: none;
+  }
+  .able-Modal[data-entering] { animation-name: able-panel; }
+  .able-Modal[data-exiting] { animation-name: able-panel-out; }
+  @keyframes able-undim { to { opacity: 0; } }
+  @keyframes able-dim { from { opacity: 0; } }
+  @keyframes able-panel {
+    from {
+      translate: var(--able-_slide, 0 calc(var(--able-motion-distance) / 2));
+      scale: var(--able-_zoom, calc(1 - .045 * var(--able-expression)));
+    }
+  }
+  @keyframes able-panel-out {
+    to {
+      translate: var(--able-_slide, 0 calc(var(--able-motion-distance) / 2));
+      scale: var(--able-_zoom, calc(1 - .045 * var(--able-expression)));
+    }
+  }
+  @media (forced-colors: active) {
+    .able-Modal { border-color: CanvasText; }
+  }
+}

@@ -1,0 +1,37 @@
+@layer able.components {
+  /* Geometry, label, help and states live in ChoiceGroup.css, shared with Radio. */
+  .able-Checkbox-box {
+    border-radius: min(var(--able-radius-small), calc(var(--able-_box) * 0.3));
+  }
+
+  .able-Checkbox-mark {
+    position: absolute;
+    inset: calc(var(--able-stroke-regular) * -1);
+    inline-size: var(--able-_box);
+    block-size: var(--able-_box);
+    max-inline-size: none;
+    stroke: currentColor;
+    stroke-width: var(--able-icon-stroke);
+    stroke-linecap: var(--able-icon-cap);
+    stroke-linejoin: var(--able-icon-join);
+    overflow: visible;
+  }
+
+  /* The tick is drawn, not faded: it shows the box being marked. It leaves faster than it arrives. */
+  :is(.able-Checkbox-check, .able-Checkbox-dash) {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition:
+      opacity var(--able-duration-short) var(--able-ease),
+      stroke-dashoffset 0s var(--able-duration-short);
+  }
+  .able-Checkbox-button[data-selected]:not([data-indeterminate]) .able-Checkbox-check,
+  .able-Checkbox-button[data-indeterminate] .able-Checkbox-dash {
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transition:
+      opacity 0s,
+      stroke-dashoffset var(--able-duration-medium) var(--able-ease-out);
+  }
+}

@@ -1,0 +1,21 @@
+@layer able.components {
+  .able-Tilt {
+    --able-_max: 3;
+    --able-_x: 0;
+    --able-_y: 0;
+    --able-_lean: calc(var(--able-_max) * var(--able-expression) * var(--able-depth) * 1deg);
+    perspective: 75rem;
+  }
+  .able-Tilt-body {
+    transform: rotateX(calc(var(--able-_y) * var(--able-_lean) * -1)) rotateY(calc(var(--able-_x) * var(--able-_lean)));
+    /* Letting go: settle back on the kit's emphasis curve. */
+    transition: transform var(--able-duration-long) var(--able-ease-emphasis);
+  }
+  /* Following: quick and without overshoot, so it tracks the pointer rather than chasing it. */
+  .able-Tilt[data-tilting] .able-Tilt-body {
+    transition: transform var(--able-duration-short) linear;
+  }
+  @media print {
+    .able-Tilt-body { transform: none; }
+  }
+}

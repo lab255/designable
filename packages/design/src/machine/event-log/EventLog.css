@@ -1,0 +1,37 @@
+@layer able.components {
+  .able-EventLog { container-type: inline-size; }
+  .able-EventLog-list {
+    --able-_entry: calc(var(--able-text-footnote-line) + 2 * var(--able-space-sm) + var(--able-stroke-hairline));
+    block-size: calc(7 * var(--able-_entry));
+    overflow: auto;
+    scrollbar-gutter: stable;
+  }
+  .able-EventLog-content {
+    display: grid;
+    grid-template-columns: 6em 7em 7em 1fr;
+    align-items: center;
+    gap: var(--able-space-xs) var(--able-space-sm);
+    padding-block: var(--able-space-sm);
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+    font: var(--able-text-footnote);
+  }
+  .able-EventLog-content > :is(span:first-child, strong) { font-family: var(--able-font-mono); }
+  .able-EventLog-content > span:first-child, .able-EventLog-content .able-MachineSignal { color: var(--able-color-secondary-label); }
+  .able-EventLog-content .able-PriorityMark { font: inherit; block-size: 1em; vertical-align: middle; }
+  .able-EventLog .able-MachineInput::placeholder { color: var(--able-color-secondary-label); }
+  @container (width < 36rem) {
+    .able-EventLog-list { block-size: calc(5 * (var(--able-_entry) + var(--able-space-xs) + var(--able-text-footnote-line))); }
+    .able-EventLog-content { grid-template-columns: auto 1fr auto; }
+    .able-EventLog-content > span:last-child { grid-column: 1 / -1; }
+  }
+  @container (width < 17rem) {
+    .able-EventLog-content { grid-template-columns: 1fr auto; }
+    .able-EventLog-content strong { grid-column: 1 / -1; }
+    .able-EventLog-content .able-MachineSignal { grid-area: 1 / 2; }
+  }
+  .able-EventLog-row[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(-1 * var(--able-focus-width));
+  }
+  @media (forced-colors: active) { .able-EventLog-row[data-focus-visible] { outline-color: Highlight; } }
+}

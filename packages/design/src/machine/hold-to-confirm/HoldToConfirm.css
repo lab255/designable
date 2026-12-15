@@ -1,0 +1,10 @@
+@layer able.components {
+  .able-HoldToConfirm { display: grid; gap: var(--able-space-sm); text-align: center; }
+  .able-HoldToConfirm .able-MachineKey + .able-MachineKey { margin-block-start: var(--able-space-xs); }
+  .able-HoldToConfirm-ring { inline-size: 2em; block-size: 2em; flex: none; fill: none; stroke: currentColor; stroke-width: var(--able-icon-stroke); }
+  .able-HoldToConfirm-ring circle { stroke-width: 3; transform-origin: center; rotate: -90deg; }
+  .able-HoldToConfirm-ring circle:first-child { opacity: var(--able-opacity-disabled); }
+  .able-HoldToConfirm-hint { display: none; }
+  .able-HoldToConfirm:has([data-focus-visible]) .able-HoldToConfirm-hint { display: inline; }
+  @media (forced-colors: active) { .able-HoldToConfirm-ring { stroke: ButtonText; } }
+}

@@ -1,0 +1,156 @@
+@layer able.patterns {
+  .able-Hero {
+    --able-_pad: clamp(var(--able-space-3xl), 8cqi, var(--able-space-5xl));
+    --able-_pad-end: var(--able-space-section);
+    /* How far the light reaches up behind a site header, so its edge is never seen. */
+    --able-_under: 0px;
+    border-block-start: 0;
+    clip-path: inset(calc(var(--able-_under) * -1) 0 0);
+  }
+  .able-SiteHeader + .able-Hero,
+  .able-SiteHeader + * > .able-Hero:first-child { --able-_under: var(--able-space-3xl); }
+  .able-Hero::after { display: none; }
+
+  /* Backdrop --------------------------------------------------------- */
+
+  .able-Hero-backdrop {
+    position: absolute;
+    inset: calc(var(--able-_under) * -1) 0 0;
+    overflow: clip;
+    pointer-events: none;
+  }
+  /* Friendly: a wash of the accent, falling off down the page. */
+  .able-Hero-wash {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(70% 62% at 50% 0%, color-mix(in oklab, var(--able-color-accent) 20%, transparent), transparent 72%);
+    opacity: var(--able-depth);
+  }
+  /* Technical: the page grid, twelve columns between the guide lines, fading out. */
+  .able-Hero-grid {
+    position: absolute;
+    inset-block: var(--able-_under) 0;
+    inset-inline-start: 50%;
+    inline-size: var(--able-_frame);
+    translate: -50% 0;
+    container-type: inline-size;
+    opacity: calc(var(--able-structure) * 0.7);
+    mask-image: radial-gradient(80% 70% at 50% 0%, black 20%, transparent 78%);
+  }
+  [dir='rtl'] .able-Hero-grid { translate: 50% 0; }
+  .able-Hero-grid > i {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, var(--able-color-separator) var(--able-stroke-hairline), transparent var(--able-stroke-hairline)),
+      linear-gradient(to bottom, var(--able-color-separator) var(--able-stroke-hairline), transparent var(--able-stroke-hairline));
+    background-size: calc(100cqi / 12) calc(100cqi / 12);
+  }
+
+  /* Copy ------------------------------------------------------------- */
+
+  .able-Hero-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--able-space-4xl);
+    padding-block: var(--able-_pad) var(--able-_pad-end);
+  }
+  .able-Hero-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--able-space-lg);
+    inline-size: 100%;
+    max-inline-size: 56rem;
+    min-inline-size: 0;
+    overflow-wrap: break-word;
+    text-align: center;
+  }
+  .able-Hero-overline {
+    font: var(--able-text-overline);
+    letter-spacing: var(--able-text-overline-tracking);
+    text-transform: var(--able-label-case);
+    color: var(--able-color-accent-text);
+  }
+  .able-Hero-title { max-inline-size: 18ch; }
+  .able-Hero-lead { max-inline-size: 40rem; }
+  .able-Hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--able-space-control) var(--able-space-md);
+    margin-block-start: var(--able-space-md);
+  }
+
+  /* Side by side while they fit; a full, equal width each when they would wrap. */
+  @container able-section (max-width: 29.99rem) {
+    .able-Hero-actions { flex-direction: column; align-items: stretch; inline-size: min(100%, 22rem); }
+  }
+  /* Too narrow for the lines as they were set: the headline runs on and wraps where it fits. */
+  @container able-section (max-width: 35.99rem) {
+    .able-Hero-title :is(.able-TextReveal-line, .able-TextReveal-ink) { display: inline; clip-path: none; }
+  }
+
+  .able-Hero-stage { inline-size: 100%; }
+  .able-Hero-media { display: grid; justify-items: center; }
+  .able-Hero-media > .able-Parallax-layer { inline-size: 100%; display: grid; justify-items: center; }
+
+  /* Split ------------------------------------------------------------ */
+
+  @container able-section (min-width: 60rem) {
+    .able-Hero[data-layout='split'] .able-Hero-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
+      align-items: center;
+      gap: var(--able-space-4xl);
+    }
+    .able-Hero[data-layout='split'] .able-Hero-copy { align-items: flex-start; text-align: start; }
+    .able-Hero[data-layout='split'] .able-Hero-actions { justify-content: flex-start; }
+    /* Half the width, so one size down: the headline holds to three lines and the action stays above the fold. */
+    .able-Hero[data-layout='split'] .able-Hero-title {
+      max-inline-size: none;
+      font: var(--able-text-display2);
+      letter-spacing: var(--able-text-display2-tracking);
+    }
+    .able-Hero[data-layout='split'] .able-Hero-wash { background: radial-gradient(60% 80% at 78% 30%, color-mix(in oklab, var(--able-color-accent) 20%, transparent), transparent 72%); }
+  }
+
+  /* Zoom ------------------------------------------------------------- */
+
+  /* The hero is the scene's track here, and its copy and picture share one screen. */
+  .able-Hero[data-layout='zoom'] { --able-_pad-end: var(--able-space-xl); clip-path: none; }
+  .able-Hero[data-layout='zoom'] .able-Scene-stage { display: flex; flex-direction: column; }
+  .able-Hero[data-layout='zoom'] .able-Hero-inner {
+    flex: 1;
+    min-block-size: 0;
+    gap: var(--able-space-3xl);
+  }
+  /* The picture takes whatever height the copy leaves, and is sized from it. */
+  .able-Hero[data-layout='zoom'] .able-Hero-stage {
+    flex: 1;
+    min-block-size: 0;
+    container-type: size;
+    display: grid;
+    justify-items: center;
+    align-items: start;
+  }
+  .able-Hero[data-layout='zoom'] .able-Hero-fit {
+    inline-size: min(100cqi, 100cqb * var(--able-_ratio, 1.6));
+  }
+
+  [data-able-expression='still'] .able-Hero[data-layout='zoom'] { --able-_pad-end: var(--able-space-section); }
+  [data-able-expression='still'] .able-Hero[data-layout='zoom'] .able-Hero-stage { container-type: inline-size; }
+  [data-able-expression='still'] .able-Hero[data-layout='zoom'] .able-Hero-fit { inline-size: 100%; }
+  @media (prefers-reduced-motion: reduce), (max-height: 30rem), print {
+    .able-Hero[data-layout='zoom'] { --able-_pad-end: var(--able-space-section); }
+    .able-Hero[data-layout='zoom'] .able-Hero-stage { container-type: inline-size; }
+    .able-Hero[data-layout='zoom'] .able-Hero-fit { inline-size: 100%; }
+  }
+
+  @media (forced-colors: active), print {
+    .able-Hero-backdrop { display: none; }
+  }
+}

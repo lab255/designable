@@ -1,0 +1,26 @@
+# The able kits driving native widgets: an Aluminium app themed by the six
+# dial kits in ../kits (written by packages/design/scripts/export-kits.mjs).
+# Standalone: not part of any workspace. Needs the aluminium checkout as a
+# sibling of this repository (../aluminium from the repository root).
+#
+#   cargo run                      open the window
+#   cargo run -- --check           load, build and validate all six kits
+#   ALUMINIUM_HEADLESS=1 cargo run build the UI without a window, then exit
+#   cargo test                     kit checks and the headless UI tests
+[package]
+name = "aluminium-sample"
+description = "The able design kits on native widgets: a machine panel and a settings form, switchable by the two dials"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+aluminium = { path = "../../../aluminium/crates/aluminium" }
+# `wire`: `DesignKit::from_toml` and `to_toml`.
+aluminium-core = { path = "../../../aluminium/crates/aluminium-core", features = ["wire"] }
+
+[dev-dependencies]
+# The polish assertions (clipped text, contrast in the laid-out tree).
+aluminium-testkit = { path = "../../../aluminium/crates/aluminium-testkit" }

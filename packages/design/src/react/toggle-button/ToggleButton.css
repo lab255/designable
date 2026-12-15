@@ -1,0 +1,81 @@
+@layer able.components {
+  /* A toggle button is a Button (see Button.css) with one more state: on. */
+  .able-Button.able-ToggleButton[data-selected] {
+    --able-_bg: var(--able-color-accent-subtle);
+    --able-_fg: var(--able-color-on-accent-subtle);
+    /* On is a heavy edge as well as a tint: it reads without colour, and follows any corner. */
+    --able-_border: currentColor;
+    /* With relief it also stays down, like a latched key. */
+    --able-_relief: inset 0 0 0 calc(var(--able-stroke-strong) - var(--able-stroke-regular)) currentColor, var(--able-shadow-control-pressed);
+    --able-_sheen: var(--able-control-sheen-pressed);
+  }
+  /* On and disabled still reads as on: the heavy edge stays, at the strength of every other disabled edge. */
+  .able-Button.able-ToggleButton[data-selected][data-disabled] {
+    --able-_bg: var(--able-color-fill-disabled);
+    --able-_fg: var(--able-color-tertiary-label);
+    --able-_border: var(--able-color-disabled-border);
+    --able-_sheen: none;
+    --able-_relief: inset 0 0 0 calc(var(--able-stroke-strong) - var(--able-stroke-regular)) var(--able-color-disabled-border);
+  }
+
+  .able-ToggleButtonGroup { display: inline-flex; flex: none; max-inline-size: 100%; }
+  .able-ToggleButtonGroup > .able-Button { flex-shrink: 1; }
+  .able-ToggleButtonGroup[data-orientation='vertical'] { flex-direction: column; }
+  .able-ToggleButtonGroup[data-variant='ghost'] { gap: var(--able-space-xxs); }
+
+  /* Joined: neighbours share a border and only the outer corners are rounded. */
+  .able-ToggleButtonGroup[data-variant='outline'] {
+    /* The joined keys are one piece, so the piece casts the shadow. */
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+    box-shadow: var(--able-shadow-control);
+  }
+  .able-ToggleButtonGroup[data-variant='outline'][data-orientation='vertical'] { border-radius: min(var(--able-radius-control), var(--able-radius-large)); }
+  .able-ToggleButtonGroup[data-variant='outline'] > .able-Button:not([data-selected], [data-pressed]) { --able-_relief: 0 0 0 0 transparent; }
+  .able-ToggleButtonGroup[data-variant='outline'][data-orientation='horizontal'] > .able-Button:not(:first-child) {
+    margin-inline-start: calc(var(--able-stroke-regular) * -1);
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  .able-ToggleButtonGroup[data-variant='outline'][data-orientation='horizontal'] > .able-Button:not(:last-child) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .able-ToggleButtonGroup[data-variant='outline'][data-orientation='vertical'] > .able-Button:not(:first-child) {
+    margin-block-start: calc(var(--able-stroke-regular) * -1);
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+  .able-ToggleButtonGroup[data-variant='outline'][data-orientation='vertical'] > .able-Button:not(:last-child) {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+  /* The shared border belongs to whichever neighbour has more to say. */
+  .able-ToggleButtonGroup > .able-Button[data-hovered] { z-index: 1; }
+  .able-ToggleButtonGroup > .able-Button[data-selected] { z-index: 2; }
+  .able-ToggleButtonGroup > .able-Button[data-focus-visible] { z-index: 3; }
+  /* Joined buttons press as one piece of hardware: they do not shrink away from each other. */
+  .able-ToggleButtonGroup[data-variant='outline'] > .able-Button[data-pressed] { scale: 1; }
+
+  /* Keep whole labels together on narrow screens. Each row has its own edges. */
+  @media (max-width: 30rem) {
+    .able-ToggleButtonGroup[data-orientation='horizontal'] {
+      flex-wrap: wrap;
+      gap: var(--able-space-control);
+      box-shadow: none;
+    }
+    .able-ToggleButtonGroup[data-variant='outline'][data-orientation='horizontal'] > .able-Button:not([data-selected], [data-pressed], [data-disabled]) { --able-_relief: var(--able-shadow-control); }
+    .able-ToggleButtonGroup[data-variant][data-orientation='horizontal'] > .able-Button.able-ToggleButton {
+      flex: 1 0 min(100%, 7rem);
+      margin-inline-start: 0;
+      border-radius: var(--able-radius-control);
+      corner-shape: var(--able-control-corner-shape);
+      padding-inline: var(--able-space-sm);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .able-Button.able-ToggleButton[data-selected] { background-color: Highlight; color: HighlightText; border-color: Highlight; forced-color-adjust: none; }
+    .able-Button.able-ToggleButton[data-selected][data-disabled] { background-color: GrayText; color: ButtonFace; border-color: GrayText; }
+  }
+}

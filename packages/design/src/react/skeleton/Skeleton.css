@@ -1,0 +1,22 @@
+@layer able.components {
+  .able-Skeleton {
+    display: block;
+    inline-size: 100%;
+    block-size: var(--able-text-body-size);
+    border-radius: var(--able-radius-small);
+    background-color: var(--able-color-skeleton);
+    animation: able-breathe calc(4 * var(--able-duration-long)) var(--able-ease) infinite alternate;
+  }
+  .able-Skeleton[data-variant='avatar'] {
+    flex: none;
+    inline-size: var(--able-control-height-regular);
+    block-size: var(--able-control-height-regular);
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+  }
+  .able-Skeleton[data-variant='block'] { block-size: var(--able-space-5xl); border-radius: var(--able-radius-group); }
+  @keyframes able-breathe { to { opacity: .54; } }
+  @media (forced-colors: active) {
+    .able-Skeleton { background-color: GrayText; animation: none; }
+  }
+}

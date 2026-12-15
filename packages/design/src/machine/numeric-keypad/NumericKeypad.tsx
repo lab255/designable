@@ -1,0 +1,101 @@
+'use client';
+
+import { useState } from 'react';
+import { Button } from 'react-aria-components';
+import { Icon } from '../../react/icon/Icon';
+import { cx } from '../../react/shared';
+import type { PanelProps } from '../shared';
+
+export interface NumericKeypadProps extends Omit<PanelProps, 'onChange'> {
+  /** An editing buffer, including incomplete values like "-" and "1.". */
+  value: string;
+  onChange: (value: string) => void;
+  allowNegative?: boolean;
+  allowDecimal?: boolean;
+  isDisabled?: boolean;
+  maxLength?: number;
+  /** Code layout is telephone-ordered and preserves leading zeroes. Tab and arrows both visit each key. */
+  layout?: 'numeric' | 'code';
+  /** Require this many digits to confirm a code. */
+  codeLength?: number;
+  onConfirmCode?: (code: string) => void;
+  /** Hide the local display when editing a field such as SetpointEditor. */
+  keysOnly?: boolean;
+  label?: string;
+  unit?: string;
+  limits?: readonly [number, number];
+  /** Expose a separate confirmation key. Only complete, in-range drafts can be confirmed. */
+  onConfirm?: (value: number) => void;
+}
+
+const numberKeys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', 'Sign', '0', 'Decimal', 'Clear', 'Backspace'];
+
+const codeKeys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Clear', '0', 'Backspace'];
+
+/** A touch keyboard for a numeric draft. Type digits directly or use arrows and Space.
+ * Pass keysOnly to share the parent field and confirmation controls. */
+export function NumericKeypad({ value, onChange, allowNegative = true, allowDecimal = true, maxLength = 15,
+  layout = 'numeric', codeLength, onConfirmCode, keysOnly, label, unit, limits, onConfirm, isDisabled, className, onKeyDown, ...rest }: NumericKeypadProps) {
+  const code = layout === 'code';
+  const keys = code ? codeKeys : numberKeys;
+  const length = code ? codeLength ?? maxLength : maxLength;
+  const numeric = /^-?(?:\d+\.?\d*|\.\d+)$/.test(value) ? Number(value) : NaN;
+  const outside = !code && limits && (numeric < limits[0] || numeric > limits[1]);
+  const [focus, setFocus] = useState(0);
+  const available = (key: string) => (key !== 'Sign' || (!code && allowNegative)) && (key !== 'Decimal' || (!code && allowDecimal));
+  function enter(key: string) {
+    if (isDisabled || !available(key)) return;
+    let next = value;
+    if (key === 'Clear') next = '';
+    else if (key === 'Backspace') next = value.slice(0, -1);
+    else if (key === 'Sign') next = value.startsWith('-') ? value.slice(1) : '-' + value;
+    else if (key === 'Decimal') {
+      if (!value.includes('.')) next += /^(?:-)?$/.test(value) ? '0.' : '.';
+    } else next = code ? value + key : value.replace(/^(-?)0$/, '$1') + key;
+    if (next !== value && (next.length <= length || next.length < value.length)) onChange(next);
+  }
+  return (
+    <div role="group" data-layout={layout} aria-label="Numeric keypad" {...rest} className={cx('able-NumericKeypad', className)}>
+      {!keysOnly && <>
+        {label && <span className="able-MachineLabel">{label}</span>}
+        <output className="able-NumericKeypad-display" aria-label={label} dir="ltr" data-invalid={outside || undefined}>
+          <bdi>{value || '—'}</bdi> {!code && unit && <span>{unit}</span>}
+        </output>
+        {code && codeLength != null && <span className="able-MachineNote">{value.length} of {codeLength} digits</span>}
+        {!code && limits && <span className={cx('able-MachineNote', outside && 'able-MachineFault')}>
+          {outside ? 'Enter a value from ' : 'Range '}{limits[0]} to {limits[1]} {unit}
+        </span>}
+      </>}
+      <div className="able-NumericKeypad-grid" dir="ltr"
+      onKeyDown={event => {
+        onKeyDown?.(event);
+        if (isDisabled || event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey) return;
+        const key = event.key;
+        const step = ({ ArrowUp: -3, ArrowDown: 3, ArrowRight: 1, ArrowLeft: -1 } as Record<string, number>)[key];
+        if (step) {
+          event.preventDefault();
+          const buttons = event.currentTarget.querySelectorAll('button');
+          let i = focus + step;
+          if (!code && i === keys.length && key === 'ArrowDown') i--;
+          while (buttons[i]?.disabled) i += step;
+          buttons[i]?.focus();
+        } else if (/^[0-9.,-]$|^(Backspace|Delete)$/.test(key)) {
+          event.preventDefault();
+          enter(key === '-' ? 'Sign' : key === 'Delete' ? 'Clear' : /[.,]/.test(key) ? 'Decimal' : key);
+        }
+      }}>
+      {keys.map((key, i) =>
+        <Button key={key} className="able-MachineKey" data-key={key} isDisabled={isDisabled || !available(key)}
+          excludeFromTabOrder={!code && i !== (keys[focus] && available(keys[focus]) ? focus : 0)} onFocus={() => setFocus(i)}
+          onPress={() => enter(key)} aria-label={key === 'Sign' ? 'Change sign' : key === 'Backspace' && !code ? 'Delete last digit' : key}>
+          {key === 'Sign' ? '±' : key === 'Decimal' ? '.' : key === 'Backspace' ? <><Icon name="arrow-left" />{!code && 'Delete'}</> : key}
+        </Button>)}
+      </div>
+      {!keysOnly && code && onConfirmCode && <Button className="able-MachineKey" data-variant="solid"
+        isDisabled={isDisabled || !/^\d+$/.test(value) || (codeLength != null && value.length !== codeLength)}
+        onPress={() => onConfirmCode(value)}>Confirm</Button>}
+      {!keysOnly && !code && onConfirm && <Button className="able-MachineKey" data-variant="solid"
+        isDisabled={isDisabled || !Number.isFinite(numeric) || outside} onPress={() => onConfirm(numeric)}>Confirm</Button>}
+    </div>
+  );
+}

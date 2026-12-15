@@ -1,0 +1,41 @@
+name = "Technical Machine"
+accent = "#2456E6"
+density = "regular"
+control_height = 48.0
+fit_hit_target = false
+elevation = "flat"
+contrast = "high"
+
+[neutral]
+hue = 255.0
+chroma = 0.006
+contrast = 0.8
+
+[status]
+
+[radius]
+base = 2.0
+style = "sharp"
+
+[type_scale]
+family = "System"
+base = 15.0
+ratio = 1.2
+regular = 400
+emphasis = 600
+relative_to_platform_body = false
+
+[stroke]
+width = 1.0
+contrast = 0.85
+
+[motion]
+speed = 2.0
+
+[motion.easing]
+cubic_bezier = [0.2, 0.0, 0.0, 1.0]
+
+[focus_ring]
+width = 2.0
+offset = 1.0
+style = "outline"

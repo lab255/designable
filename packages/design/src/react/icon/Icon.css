@@ -1,0 +1,19 @@
+@layer able.components {
+  .able-Icon {
+    flex: none;
+    display: inline-block;
+    inline-size: 1.25em;
+    block-size: 1.25em;
+    vertical-align: -0.25em;
+    stroke: currentColor;
+    stroke-width: var(--able-icon-stroke);
+    stroke-linecap: var(--able-icon-cap);
+    stroke-linejoin: var(--able-icon-join);
+    overflow: visible;
+  }
+  .able-Icon[data-size='small'] { inline-size: 1em; block-size: 1em; vertical-align: -0.125em; }
+  .able-Icon[data-size='large'] { inline-size: 1.5em; block-size: 1.5em; vertical-align: -0.375em; }
+
+  /* Directional glyphs follow the reading direction. */
+  [dir='rtl'] .able-Icon[data-flip] { transform: scaleX(-1); }
+}

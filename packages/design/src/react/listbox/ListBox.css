@@ -1,0 +1,193 @@
+@layer able.components {
+  .able-ListBox {
+    --able-_inset: var(--able-space-xs);
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-stroke-hairline);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: var(--able-hit-target);
+    padding: var(--able-_inset);
+    color: var(--able-color-label);
+    outline: none;
+  }
+  .able-ListBox[data-orientation='horizontal'] { flex-direction: row; }
+
+  .able-ListBoxItem {
+    /* The space around one line of text in a standard row. A second line adds its own height and nothing else. */
+    --able-_pad: calc((max(var(--able-row-height), var(--able-hit-target)) - var(--able-text-body-line)) / 2);
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--able-space-sm);
+    box-sizing: border-box;
+    /* Inset so an option's text sits exactly under the value in the field that opened the list. */
+    padding-block: var(--able-_pad);
+    padding-inline: calc(var(--able-control-padding-x) - var(--able-_inset));
+    border-radius: min(var(--able-radius-control), max(0px, calc(var(--able-radius-large) - var(--able-_inset) * var(--able-corner-nest))));
+    color: var(--able-color-label);
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+    text-decoration: none;
+    cursor: default;
+    outline: 0 solid transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: background-color var(--able-duration-short) var(--able-ease);
+  }
+
+  /* Marks and icons centre on the label's first line, however many lines follow. */
+  .able-ListBoxItem-icon { display: inline-flex; align-items: center; flex: none; block-size: 1lh; color: var(--able-color-secondary-label); }
+  .able-ListBoxItem-text { display: flex; flex: 1; flex-direction: column; min-inline-size: 0; }
+  .able-ListBoxItem-label { overflow-wrap: anywhere; }
+  .able-ListBoxItem-description {
+    font: var(--able-text-footnote);
+    letter-spacing: var(--able-text-footnote-tracking);
+    color: var(--able-color-secondary-label);
+  }
+
+  /* One choice: a trailing tick. Its space is always reserved. */
+  .able-ListBoxItem-check {
+    flex: none;
+    inline-size: 1em;
+    block-size: 1lh;
+    margin-inline-start: var(--able-space-sm);
+    stroke: var(--able-color-accent-text);
+    stroke-width: var(--able-icon-stroke);
+    stroke-linecap: var(--able-icon-cap);
+    stroke-linejoin: var(--able-icon-join);
+    overflow: visible;
+    opacity: 0;
+  }
+  .able-ListBoxItem[data-selected] .able-ListBoxItem-check { opacity: 1; }
+
+  /* Several choices: a leading checkbox, so an option says it can be added to the others before it is chosen. */
+  .able-ListBoxItem-box {
+    --able-_box: round(max(calc(var(--able-text-body-line) - var(--able-space-xxs)), calc(var(--able-hit-target) * 0.6)), 2px);
+    flex: none;
+    box-sizing: border-box;
+    inline-size: var(--able-_box);
+    block-size: var(--able-_box);
+    margin-block: calc((1lh - var(--able-_box)) / 2);
+    border: var(--able-stroke-regular) solid var(--able-color-control-border);
+    border-radius: min(var(--able-radius-small), calc(var(--able-_box) * 0.3));
+    background-color: var(--able-color-control-background);
+    color: var(--able-color-on-accent);
+    transition:
+      background-color var(--able-duration-short) var(--able-ease),
+      border-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-ListBoxItem-box > svg {
+    display: block;
+    inline-size: var(--able-_box);
+    block-size: var(--able-_box);
+    max-inline-size: none;
+    margin: calc(var(--able-stroke-regular) * -1);
+    stroke: currentColor;
+    stroke-width: var(--able-icon-stroke);
+    stroke-linecap: var(--able-icon-cap);
+    stroke-linejoin: var(--able-icon-join);
+    opacity: 0;
+  }
+  .able-ListBoxItem[data-selected] .able-ListBoxItem-box { border-color: transparent; background-color: var(--able-color-accent); }
+  .able-ListBoxItem[data-selected] .able-ListBoxItem-box > svg { opacity: 1; }
+
+  @media (forced-colors: none) {
+    /* A list that stays on the page is content, so a chosen row is tinted too. In a popover the mark is enough. */
+    .able-ListBox:not(.able-Popover *) .able-ListBoxItem[data-selected]:not([data-disabled]) { background-color: var(--able-color-accent-subtle); }
+    .able-ListBox:not(.able-Popover *) .able-ListBoxItem[data-selected]:not([data-disabled]):is([data-hovered], [data-focused]) {
+      background-image: linear-gradient(var(--able-color-fill-hover), var(--able-color-fill-hover));
+    }
+
+    /* Pointing is a wash; the keyboard is a ring alone, so the two never stack. */
+    .able-ListBoxItem:is([data-hovered], [data-focused]) { background-color: var(--able-color-fill-hover); }
+    .able-ListBoxItem[data-pressed] { background-color: var(--able-color-fill-pressed); transition-duration: 0s; }
+    .able-ListBoxItem[data-focus-visible]:not([data-hovered], [data-pressed]) { background-color: transparent; background-image: none; }
+  }
+  .able-ListBoxItem[data-focus-visible] {
+    outline: var(--able-stroke-strong) solid var(--able-color-focus-ring);
+    outline-offset: calc(var(--able-stroke-strong) * -1);
+  }
+
+  .able-ListBoxItem[data-disabled] { color: var(--able-color-tertiary-label); cursor: not-allowed; }
+  .able-ListBoxItem[data-disabled] :is(.able-ListBoxItem-icon, .able-ListBoxItem-description) { color: var(--able-color-tertiary-label); }
+  .able-ListBoxItem[data-disabled] .able-ListBoxItem-check { stroke: currentColor; }
+  .able-ListBoxItem[data-disabled] .able-ListBoxItem-icon > .able-Icon { opacity: var(--able-opacity-disabled); }
+  .able-ListBoxItem[data-disabled] .able-ListBoxItem-box {
+    border-color: var(--able-color-disabled-border);
+    background-color: var(--able-color-fill-disabled);
+    color: var(--able-color-tertiary-label);
+  }
+
+  .able-ListBoxSection { display: flex; flex-direction: column; gap: var(--able-stroke-hairline); }
+  .able-ListBoxSection + .able-ListBoxSection,
+  .able-ListBoxItem + .able-ListBoxSection {
+    margin-block-start: var(--able-_inset);
+    padding-block-start: var(--able-_inset);
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+  .able-ListBoxSection-title {
+    padding-block: var(--able-space-sm) var(--able-space-xs);
+    padding-inline: calc(var(--able-control-padding-x) - var(--able-_inset));
+    font: var(--able-text-overline);
+    /* Quieter than the options it names: it is a signpost, not a choice. */
+    font-weight: var(--able-text-body-weight);
+    letter-spacing: var(--able-text-overline-tracking);
+    text-transform: var(--able-label-case);
+    color: var(--able-color-secondary-label);
+  }
+
+  .able-ListBox-empty {
+    padding-block: var(--able-space-sm);
+    padding-inline: calc(var(--able-control-padding-x) - var(--able-_inset));
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+    color: var(--able-color-secondary-label);
+    text-wrap: balance;
+  }
+  /* A standing list that is empty says what belongs there, centred in the space the options will take. */
+  .able-ListBoxEmpty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--able-space-xxs);
+    padding-block: var(--able-space-xl);
+    text-align: center;
+    text-wrap: balance;
+  }
+  .able-ListBoxEmpty > .able-Icon { margin-block-end: var(--able-space-xs); color: var(--able-color-tertiary-label); }
+  .able-ListBoxEmpty-title { font: var(--able-text-body); font-weight: var(--able-control-weight); color: var(--able-color-label); }
+  .able-ListBoxEmpty-description { font: var(--able-text-footnote); letter-spacing: var(--able-text-footnote-tracking); }
+
+  /* On its own, outside a popover, a list box is a bordered well like any other field. */
+  .able-ListBox:not(.able-Popover *) {
+    border: var(--able-stroke-regular) solid var(--able-color-control-border);
+    border-radius: min(var(--able-radius-control), var(--able-radius-large));
+    background-color: var(--able-color-control-background);
+    background-image: var(--able-well-sheen);
+    background-origin: border-box;
+    box-shadow: var(--able-shadow-inset);
+    overflow: auto;
+  }
+  .able-ListBox:not(.able-Popover *) .able-ListBoxItem { border-radius: max(0px, calc(min(var(--able-radius-control), var(--able-radius-large)) - var(--able-_inset) * var(--able-corner-nest))); }
+
+  /* Opened by a field: at least as wide as the field, and the list scrolls, not the page. */
+  .able-Popover:is([data-trigger='Select'], [data-trigger='ComboBox']) {
+    box-sizing: border-box;
+    min-inline-size: var(--trigger-width);
+  }
+
+  @media (forced-colors: active) {
+    .able-ListBoxItem { forced-color-adjust: none; color: ButtonText; transition: none; }
+    .able-ListBoxItem:is([data-hovered], [data-focused]) { background-color: ButtonText; color: ButtonFace; }
+    .able-ListBoxItem:is([data-hovered], [data-focused]) .able-ListBoxItem-description { color: ButtonFace; }
+    .able-ListBoxItem-check { stroke: currentColor; }
+    .able-ListBoxItem-box { border-color: currentColor; background-color: ButtonFace; color: ButtonText; }
+    .able-ListBoxItem[data-selected] .able-ListBoxItem-box { border-color: ButtonText; background-color: Highlight; color: HighlightText; }
+    .able-ListBoxItem[data-disabled],
+    .able-ListBoxItem[data-disabled] :is(.able-ListBoxItem-icon, .able-ListBoxItem-description) { color: GrayText; }
+    .able-ListBoxItem[data-disabled] .able-ListBoxItem-box { border-color: GrayText; background-color: ButtonFace; color: GrayText; }
+    .able-ListBoxItem[data-focus-visible] { outline-color: ButtonFace; }
+    .able-ListBox:not(.able-Popover *) { border-color: ButtonText; }
+  }
+}

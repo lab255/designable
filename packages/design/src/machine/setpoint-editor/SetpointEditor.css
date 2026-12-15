@@ -1,0 +1,17 @@
+@layer able.components {
+  .able-SetpointEditor { max-inline-size: 28rem; }
+  .able-SetpointEditor > .able-MachineRow > .able-MachineNote { flex: 1 1 18ch; text-align: end; }
+  .able-SetpointEditor-step, .able-SetpointEditor-actions {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: max(12px, var(--able-space-sm));
+  }
+  .able-SetpointEditor-step .able-MachineKey { padding-inline: var(--able-space-sm); }
+  .able-SetpointEditor-step input { font: var(--able-text-title1); text-align: center; padding-inline: var(--able-space-xs); }
+  .able-SetpointEditor-step input[aria-invalid='true'] { border-color: var(--able-color-danger); }
+  .able-SetpointEditor-actions { grid-template-columns: repeat(2, 1fr); }
+  .able-SetpointEditor-actions[data-keypad] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .able-SetpointEditor-actions[data-keypad] .able-MachineKey { padding-inline: var(--able-space-xs); }
+  .able-SetpointEditor-actions[data-keypad] [data-variant='solid'] { grid-column: span 2; }
+  @media (forced-colors: active) { .able-SetpointEditor-step input[aria-invalid='true'] { border-style: dashed; } }
+}

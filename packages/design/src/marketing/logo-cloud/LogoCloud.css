@@ -1,0 +1,85 @@
+@layer able.patterns {
+  .able-LogoCloud-title {
+    margin-block-end: var(--able-space-xl);
+    font: var(--able-text-overline);
+    letter-spacing: var(--able-text-overline-tracking);
+    text-transform: var(--able-label-case);
+    color: var(--able-color-secondary-label);
+    text-align: center;
+  }
+  /* A ruled table reads from its top-left corner; loose logos are centred. */
+  @container style(--able-structure: 1) {
+    .able-LogoCloud-title { text-align: start; }
+  }
+
+  /* Whole rows only: two, three or six across, so a ruled table never ends
+     in a ragged row. Four, five and eight logos get rows of their own. */
+  .able-LogoCloud-list {
+    --able-_cell-gap: 0px;
+    grid-template-columns: repeat(var(--able-_across, 2), minmax(0, 1fr));
+  }
+  @container able-section (min-width: 36rem) {
+    .able-LogoCloud-list { --able-_across: 3; }
+    .able-LogoCloud-list:has(> :nth-child(4):last-child),
+    .able-LogoCloud-list:has(> :nth-child(8):last-child) { --able-_across: 4; }
+  }
+  @container able-section (min-width: 68rem) {
+    .able-LogoCloud-list { --able-_across: 6; }
+    .able-LogoCloud-list:has(> :nth-child(4):last-child),
+    .able-LogoCloud-list:has(> :nth-child(8):last-child) { --able-_across: 4; }
+    .able-LogoCloud-list:has(> :nth-child(5):last-child),
+    .able-LogoCloud-list:has(> :nth-child(10):last-child) { --able-_across: 5; }
+  }
+  .able-LogoCloud-logo {
+    display: grid;
+    place-items: center;
+    color: var(--able-color-secondary-label);
+  }
+  .able-LogoCloud-list > .able-LogoCloud-logo {
+    min-block-size: calc(var(--able-space-3xl) + var(--able-space-lg) * var(--able-structure));
+    padding: var(--able-space-md) var(--able-space-sm);
+  }
+  .able-LogoCloud-logo > :where(img, svg) { max-block-size: var(--able-space-xl); inline-size: auto; }
+
+  .able-Wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--able-space-sm);
+    font: var(--able-text-headline);
+    font-family: var(--able-font-display);
+    letter-spacing: var(--able-text-headline-tracking);
+    color: inherit;
+    white-space: nowrap;
+  }
+  /* In a grid the cell is a limit: a long name breaks rather than run into its neighbour. */
+  .able-LogoCloud-list .able-Wordmark { min-inline-size: 0; white-space: normal; text-wrap: balance; overflow-wrap: anywhere; }
+  @container able-section (max-width: 28rem) {
+    .able-LogoCloud-list .able-Wordmark { gap: var(--able-space-xs); font: var(--able-text-callout); font-family: var(--able-font-display); font-weight: var(--able-text-headline-weight); }
+    .able-LogoCloud-list > .able-LogoCloud-logo { padding-inline: var(--able-space-xs); }
+  }
+  .able-Wordmark-drawn { flex: none; inline-size: 1.3em; block-size: 1.3em; }
+  .able-Wordmark-drawn > svg { display: block; inline-size: 100%; block-size: 100%; }
+  .able-Wordmark-mark {
+    flex: none;
+    inline-size: 0.82em;
+    block-size: 0.82em;
+    background-color: currentColor;
+  }
+  .able-Wordmark-mark[data-mark='circle'] { border-radius: var(--able-radius-full); corner-shape: round; }
+  .able-Wordmark-mark[data-mark='diamond'] { rotate: 45deg; scale: 0.8; }
+  .able-Wordmark-mark[data-mark='ring'] {
+    border: 0.2em solid currentColor;
+    border-radius: var(--able-radius-full);
+    corner-shape: round;
+    background-color: transparent;
+  }
+  .able-Wordmark-mark[data-mark='bars'] {
+    background: linear-gradient(to right, currentColor 26%, transparent 26% 37%, currentColor 37% 63%, transparent 63% 74%, currentColor 74%);
+  }
+
+  @media (forced-colors: active) {
+    .able-Wordmark-drawn > svg { color: CanvasText; }
+    .able-Wordmark-mark { forced-color-adjust: none; background-color: CanvasText; }
+    .able-Wordmark-mark[data-mark='ring'] { background-color: transparent; border-color: CanvasText; }
+  }
+}

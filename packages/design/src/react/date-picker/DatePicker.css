@@ -1,0 +1,89 @@
+@layer able.components {
+  .able-DatePicker-input { flex: 1; min-inline-size: 0; }
+  /* Inside a picker the parts run as text, so a date never breaks in the middle and its time can drop below. */
+  :is(.able-DatePicker-input, .able-DateRangePicker-inputs > .able-DateInput) { display: block; white-space: nowrap; }
+  :is(.able-DatePicker-input, .able-DateRangePicker-inputs) .able-DateSegment { white-space: pre; }
+  /* The button's box is never under 24px, even where the field is: it overhangs the field, and its highlight stays inside. */
+  .able-DatePicker .able-DatePicker-trigger {
+    --able-_look: calc(var(--able-_height) - (var(--able-_inset) + var(--able-stroke-regular)) * 2);
+    --able-_box: max(var(--able-_look), 24px);
+    --able-_hang: calc((var(--able-_look) - var(--able-_box)) / 2);
+    inline-size: var(--able-_box);
+    block-size: var(--able-_box);
+    margin-block: var(--able-_hang);
+    margin-inline-end: calc(var(--able-_inset) - var(--able-control-padding-x) + var(--able-_hang));
+    background-color: transparent;
+  }
+  .able-DatePicker-trigger::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: calc(var(--able-_hang) * -1);
+    border-radius: inherit;
+  }
+  .able-DatePicker-trigger { isolation: isolate; }
+  .able-DatePicker-trigger[data-hovered]::after { background-color: var(--able-color-fill-hover); }
+  .able-DatePicker-trigger[data-pressed]::after { background-color: var(--able-color-fill-pressed); }
+
+  /* The calendar button has its own ring, so the field does not draw a second one around it. */
+  .able-DatePicker-control:has(> .able-DatePicker-trigger[data-focus-visible]) { outline-color: transparent; border-color: var(--able-color-strong-border); }
+
+  /* The two dates share a line when they fit and stack when they do not. */
+  .able-DateRangePicker-inputs {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--able-space-xs);
+    min-inline-size: 0;
+    padding-block: var(--able-space-xxs);
+  }
+  .able-DateRangePicker-dash { color: var(--able-color-secondary-label); }
+
+  .able-DatePicker-dialog { outline: none; }
+  .able-DatePicker-panel { display: flex; inline-size: fit-content; max-inline-size: 100%; }
+  .able-DatePicker-calendar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-sm);
+    min-inline-size: 0;
+    padding: var(--able-space-md);
+  }
+
+  /* Presets are a quiet rail: plain text until pointed at, tinted when they match the value. */
+  .able-DatePicker-presets {
+    flex-direction: column;
+    gap: max(var(--able-space-xxs), calc(var(--able-hit-target) - var(--able-control-height-regular)));
+    padding: var(--able-space-sm);
+    border-inline-end: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+  .able-DatePicker-presets > .able-Button {
+    justify-content: start;
+    padding-inline: var(--able-space-sm) var(--able-space-lg);
+    border-radius: max(0px, calc(var(--able-radius-large) - var(--able-space-sm) * var(--able-corner-nest)));
+    font-weight: var(--able-text-body-weight);
+  }
+
+  .able-DatePicker-times {
+    display: flex;
+    align-self: stretch;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--able-space-control);
+    padding-block-start: var(--able-space-md);
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+  .able-DatePicker-times > .able-Field { flex: 1 1 6rem; }
+
+  /* Narrow: the rail becomes a wrapping row above the month. */
+  @media (max-width: 40rem) {
+    .able-DatePicker-panel { flex-direction: column; }
+    .able-DatePicker-presets {
+      flex-flow: row wrap;
+      border-inline-end: 0;
+      border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
+    }
+    .able-DatePicker-presets > .able-Button { padding-inline: var(--able-space-sm); }
+    .able-DatePicker-calendar { align-items: center; padding-inline: var(--able-space-sm); }
+  }
+}

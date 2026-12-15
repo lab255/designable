@@ -1,0 +1,161 @@
+@layer able.patterns {
+  .able-Pricing-controls {
+    display: flex;
+    margin-block: calc(var(--able-space-xl) * -1) var(--able-space-xxl);
+  }
+  .able-Pricing-controls[data-align='center'] { justify-content: center; }
+
+  /* Nothing can switch the period without a script; the prices stay on the one the page was sent with. */
+  @media (scripting: none) {
+    .able-Pricing-controls { display: none; }
+  }
+
+  .able-Pricing-yearly { display: inline-flex; align-items: center; gap: var(--able-space-sm); }
+  /* On a phone the saving goes under its period, or the two would be squeezed to the segment's edges. */
+  @container able-section (max-width: 24rem) {
+    .able-Pricing-yearly { flex-direction: column; gap: var(--able-space-xxs); }
+  }
+  .able-Pricing-saving {
+    font: var(--able-text-caption);
+    font-family: var(--able-label-font);
+    font-weight: var(--able-text-overline-weight);
+    letter-spacing: var(--able-label-tracking);
+    text-transform: var(--able-label-case);
+    /* The segment's own colour: it is solved for the track and for the raised piece, and an accent is not. */
+    color: inherit;
+  }
+
+  /* Plans ------------------------------------------------------------- */
+
+  .able-Pricing-plans { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  @container able-section (min-width: 44rem) {
+    .able-Pricing-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container able-section (min-width: 64rem) {
+    .able-Pricing-plans[data-count='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .able-Pricing-plans[data-count='4'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
+  .able-Pricing-plan {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-xl);
+    padding: var(--able-space-xl);
+  }
+  /* Three plans never leave one stranded on a second row. Between the stacked and
+     the three-across layouts each plan is a full-width row: the offer, then what it includes. */
+  @container able-section (min-width: 44rem) and (max-width: 63.99rem) {
+    .able-Pricing-plans[data-count='3'] { grid-template-columns: minmax(0, 1fr); }
+    .able-Pricing-plans[data-count='3'] > .able-Pricing-plan {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      grid-template-rows: auto auto 1fr;
+      align-items: start;
+      column-gap: var(--able-space-xxl);
+    }
+    .able-Pricing-plans[data-count='3'] .able-Pricing-head { min-block-size: 0; }
+    .able-Pricing-plans[data-count='3'] .able-Pricing-features {
+      grid-column: 2;
+      grid-row: 1 / -1;
+      align-self: stretch;
+      padding-block-start: 0;
+      padding-inline-start: var(--able-space-xxl);
+      border-block-start: 0;
+      border-inline-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+    }
+  }
+  /* The plan to choose: an accent edge, and more lift where the kit has depth. */
+  .able-Pricing-plan[data-featured] {
+    z-index: 1;
+    outline: var(--able-stroke-strong) solid var(--able-color-accent);
+    outline-offset: calc(var(--able-stroke-hairline) * -1);
+    box-shadow: var(--able-shadow-overlay);
+  }
+
+  .able-Pricing-head { display: flex; flex-direction: column; gap: var(--able-space-xs); }
+  /* Side by side, two lines of description are allowed for, so the prices line up. Stacked, there is nothing to line up with. */
+  @container able-section (min-width: 44rem) {
+    .able-Pricing-head { min-block-size: calc(var(--able-text-headline-line) + var(--able-text-callout-line) * 2 + var(--able-space-xs)); }
+  }
+  .able-Pricing-name { display: flex; align-items: center; justify-content: space-between; gap: var(--able-space-sm); }
+  .able-Pricing-badge {
+    padding: var(--able-space-xxs) var(--able-space-sm);
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    background-color: var(--able-color-accent-subtle);
+    color: var(--able-color-on-accent-subtle);
+    font: var(--able-text-caption);
+    font-family: var(--able-label-font);
+    font-weight: var(--able-text-overline-weight);
+    letter-spacing: var(--able-label-tracking);
+    text-transform: var(--able-label-case);
+    white-space: nowrap;
+  }
+
+  .able-Pricing-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--able-space-xxs) var(--able-space-sm);
+  }
+  .able-Pricing-amount {
+    display: inline-block;
+    font: var(--able-text-display3);
+    letter-spacing: var(--able-text-display3-tracking);
+    font-variant-numeric: tabular-nums;
+    color: var(--able-color-label);
+    animation: able-pricing-amount var(--able-duration-medium) var(--able-ease-out) backwards;
+  }
+  .able-Pricing-unit {
+    font: var(--able-text-footnote);
+    letter-spacing: var(--able-text-footnote-tracking);
+    color: var(--able-color-secondary-label);
+  }
+
+  .able-Pricing-features {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-md);
+    padding-block-start: var(--able-space-xl);
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+  .able-Pricing-features-label {
+    font: var(--able-text-label);
+    letter-spacing: var(--able-label-tracking);
+    text-transform: var(--able-label-case);
+    color: var(--able-color-secondary-label);
+  }
+  .able-Pricing-list { display: flex; flex-direction: column; gap: var(--able-space-sm); }
+  .able-Pricing-list > li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--able-space-sm);
+    font: var(--able-text-callout);
+    letter-spacing: var(--able-text-callout-tracking);
+    color: var(--able-color-label);
+  }
+  /* Centre the tick on the first line of the feature, however many lines it runs to. */
+  .able-Pricing-list .able-Icon {
+    margin-block-start: calc((var(--able-text-callout-line) - 1em) / 2);
+    vertical-align: 0;
+    color: var(--able-color-accent-text);
+  }
+
+  .able-Pricing-note { margin-block-start: var(--able-space-xl); }
+
+  :is([data-able-expression='still'], [data-able-expression='still'] *).able-Pricing-amount { animation: none; }
+
+  @media (forced-colors: active) {
+    .able-Pricing-plan[data-featured] { outline-color: Highlight; }
+    /* The system leaves an SVG's own colour alone, so the tick takes the text's. */
+    .able-Pricing-list .able-Icon { color: CanvasText; }
+    .able-Pricing-badge { outline: var(--able-stroke-hairline) solid CanvasText; }
+  }
+}
+
+@keyframes able-pricing-amount {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--able-motion-distance) * 0.25);
+  }
+}

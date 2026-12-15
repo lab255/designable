@@ -1,0 +1,35 @@
+@layer able.components {
+  .able-Gauge {
+    display: grid;
+    gap: var(--able-space-xs);
+    min-inline-size: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .able-Gauge-face { display: grid; align-items: end; }
+  .able-Gauge-value { font: var(--able-text-title1); overflow-wrap: anywhere; }
+  .able-Gauge-value span { font: var(--able-text-body); color: var(--able-color-secondary-label); }
+  .able-Gauge-drawing { inline-size: 100%; block-size: 30px; overflow: visible; fill: none; }
+  .able-Gauge[data-variant='radial'] { inline-size: 100%; max-inline-size: 17rem; text-align: center; }
+  .able-Gauge[data-variant='radial'] .able-Gauge-drawing { block-size: auto; }
+  .able-Gauge[data-variant='radial'] .able-Gauge-face > * { grid-area: 1 / 1; }
+  .able-Gauge[data-variant='radial'] .able-Gauge-value { padding-block-end: 6%; margin-inline: 18%; z-index: 1; }
+  .able-Gauge[data-variant='linear'] .able-Gauge-drawing path { vector-effect: non-scaling-stroke; }
+  .able-Gauge-track, .able-Gauge-band { stroke-width: 18; }
+  .able-Gauge-track { stroke: var(--able-color-fill-track); }
+  .able-Gauge-band { stroke: var(--able-color-control-border); opacity: 0.65; }
+  .able-Gauge-fill { stroke: currentColor; stroke-width: 9; }
+  .able-Gauge[data-issue='Stale'] .able-Gauge-fill { stroke: var(--able-color-secondary-label); }
+  .able-Gauge-excursion { stroke: var(--able-_priority); stroke-width: 12; }
+  .able-Gauge[data-issue='Below limit'] .able-Gauge-excursion { stroke-dasharray: 2 2; }
+  .able-Gauge-target { stroke: currentColor; stroke-width: 3; }
+  .able-Gauge-target path:first-child { stroke: var(--able-surface-raised); stroke-width: 6; }
+  .able-Gauge-scale { position: relative; display: flex; justify-content: space-between; }
+  .able-Gauge-scale[data-edge] { padding-block-start: var(--able-text-footnote-line); }
+  .able-Gauge-set { position: absolute; inset-block-start: 0; translate: -50% 0; white-space: nowrap; }
+  @media (forced-colors: active) {
+    .able-Gauge-drawing { forced-color-adjust: none; color: CanvasText; }
+    .able-Gauge-track { stroke: GrayText; stroke-dasharray: 1 4; }
+    .able-Gauge-band { stroke: CanvasText; }
+    .able-Gauge-target, .able-Gauge-excursion { stroke: Highlight; }
+  }
+}

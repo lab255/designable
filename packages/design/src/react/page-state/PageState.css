@@ -1,0 +1,13 @@
+@layer able.components {
+  .able-ErrorState > .able-EmptyState-icon {
+    color: var(--able-color-danger-text);
+  }
+  .able-OfflineNotice {
+    padding: var(--able-space-md);
+    background: var(--able-color-group-background);
+    border-inline-start: var(--able-stroke-strong) solid var(--able-color-strong-border);
+  }
+  .able-StaleBadge {
+    white-space: normal;
+  }
+}

@@ -1,0 +1,68 @@
+@layer able.components {
+  .able-TrendChart { container-type: inline-size; }
+  .able-TrendChart-current { display: inline-flex; align-items: center; gap: var(--able-space-xs); }
+  .able-TrendChart-current strong { font: var(--able-text-title2); font-variant-numeric: tabular-nums; }
+  .able-TrendChart-plot {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--able-space-md) var(--able-space-sm);
+    padding-block-start: var(--able-space-sm);
+    font-family: var(--able-font-mono);
+  }
+  .able-TrendChart-scale {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: end;
+    margin-block: calc(var(--able-text-footnote-line) / -2);
+  }
+  .able-TrendChart-graph {
+    position: relative;
+    margin-inline: max(4px, var(--able-space-xs));
+  }
+  .able-TrendChart .able-Sparkline {
+    margin-inline: 0;
+    block-size: max(11rem, calc(var(--able-text-footnote-line) * 8));
+  }
+  .able-TrendChart-line {
+    position: absolute;
+    inline-size: 100%;
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+    opacity: 0.4;
+  }
+  .able-TrendChart-division {
+    position: absolute;
+    block-size: 100%;
+    border-inline-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+    opacity: 0.4;
+  }
+  .able-TrendChart-limits { position: relative; display: grid; }
+  .able-TrendChart-limits > * { grid-area: 1 / 1; position: relative; align-self: start; translate: 0 -50%; }
+  .able-TrendChart-endpoint { color: var(--able-color-label); font-weight: var(--able-text-headline-weight); }
+  .able-TrendChart-endpoint[data-excursion] { color: var(--able-_priority); }
+  .able-TrendChart .able-MachineKey[data-variant='quiet'] {
+    font: var(--able-text-callout);
+    font-variant-numeric: tabular-nums;
+  }
+  .able-TrendChart-time { grid-column: 2; position: relative; min-block-size: var(--able-text-footnote-line); }
+  .able-TrendChart-time span { position: absolute; translate: -50% 0; white-space: nowrap; }
+  .able-TrendChart-time span:first-child { translate: 0; }
+  .able-TrendChart-time span:last-child { translate: -100% 0; }
+  .able-TrendChart [aria-expanded='true'] svg { transform: rotate(180deg); }
+  .able-TrendChart table { inline-size: 100%; font: var(--able-text-footnote); }
+  .able-TrendChart :is(th, td) { padding-block: var(--able-space-xs); border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator); text-align: end; }
+  .able-TrendChart :is(th, td):first-child { text-align: start; }
+  @container (width < 35rem) {
+    .able-TrendChart-time { min-block-size: calc(2 * var(--able-text-footnote-line)); }
+    .able-TrendChart-time span:nth-child(even) { inset-block-start: var(--able-text-footnote-line); }
+  }
+  @container (width < 22rem) {
+    .able-TrendChart-time { min-block-size: var(--able-text-footnote-line); }
+    .able-TrendChart-time span:not(:first-child, :last-child) { display: none; }
+  }
+  @container (width < 18rem) {
+    .able-TrendChart-time { grid-column: 1 / -1; }
+    .able-TrendChart-limits span { display: none; }
+  }
+  @media (forced-colors: active) { .able-TrendChart-line { border-color: CanvasText; } }
+}

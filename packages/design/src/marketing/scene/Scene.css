@@ -1,0 +1,116 @@
+@layer able.components {
+  /* The track: tall enough to scroll through while the stage is pinned. */
+  .able-Scene {
+    --able-_length: 1;
+    position: relative;
+    block-size: calc(100svh * (1 + var(--able-_length) * var(--able-expression)));
+    view-timeline: --able-scene block;
+  }
+  .able-Scene-stage {
+    position: sticky;
+    inset-block-start: 0;
+    block-size: 100svh;
+    overflow: clip;
+  }
+  .able-Scene-stage[data-centered] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* No motion, no pin: an ordinary section, as tall as what is in it. */
+  [data-able-expression='still'] .able-Scene { block-size: auto; }
+  [data-able-expression='still'] .able-Scene-stage { position: static; block-size: auto; min-block-size: 0; }
+  @media (prefers-reduced-motion: reduce), (max-height: 30rem), print {
+    .able-Scene { block-size: auto; }
+    .able-Scene-stage { position: static; block-size: auto; min-block-size: 0; }
+  }
+
+  /* Progress through a span of the scene, 0 → 1. Settled is the default, so
+     without a timeline or a script everything is simply in place. */
+  .able-ScrollZoom,
+  .able-SceneLayer {
+    --able-_start: 0;
+    --able-_end: 1;
+    --able-_t: clamp(0, (var(--able-_pin, 1) - var(--able-_start)) / (var(--able-_end) - var(--able-_start)), 1);
+  }
+
+  .able-ScrollZoom {
+    --able-_from: 1.25;
+    --able-_to: 1;
+    --able-_z0: calc(1 + (var(--able-_from) - 1) * var(--able-expression));
+    --able-_z1: calc(1 + (var(--able-_to) - 1) * var(--able-expression));
+    --able-_zoom: calc(var(--able-_z0) + (var(--able-_z1) - var(--able-_z0)) * var(--able-_t));
+    scale: var(--able-_zoom);
+    transform-origin: var(--able-_origin, center);
+  }
+  /* Unpinned: settle by the time the element reaches the middle of the viewport. */
+  .able-ScrollZoom[data-timeline='view'] {
+    --able-_t: clamp(0, var(--able-_view, 1) * 2, 1);
+  }
+
+  .able-SceneLayer {
+    --able-_fade: min(1, var(--able-expression) * 4);
+    opacity: calc(1 - (1 - var(--able-_t)) * var(--able-_fade));
+    translate: 0 calc((1 - var(--able-_t)) * var(--able-motion-distance));
+  }
+  .able-SceneLayer[data-effect='exit'] {
+    opacity: calc(1 - var(--able-_t) * var(--able-_fade));
+    translate: 0 calc(var(--able-_t) * var(--able-motion-distance) * -1);
+  }
+  .able-SceneLayer[data-effect='exit']:not(:focus-within) { pointer-events: none; }
+
+  @supports (animation-timeline: view()) {
+    .able-ScrollZoom {
+      animation: able-scroll-zoom linear both;
+      animation-timeline: --able-scene;
+      animation-range: contain calc(var(--able-_start) * 100%) contain calc(var(--able-_end) * 100%);
+    }
+    .able-ScrollZoom[data-timeline='view'] {
+      animation-timeline: view();
+      animation-range: entry 0% cover 50%;
+    }
+    .able-SceneLayer {
+      animation: able-scene-enter linear both;
+      animation-timeline: --able-scene;
+      animation-range: contain calc(var(--able-_start) * 100%) contain calc(var(--able-_end) * 100%);
+    }
+    .able-SceneLayer[data-effect='exit'] { animation-name: able-scene-exit; }
+    [data-able-scroll='js'] :is(.able-ScrollZoom, .able-SceneLayer) { animation: none; }
+  }
+
+  @media print {
+    .able-ScrollZoom, .able-SceneLayer { animation: none; scale: none; opacity: 1; translate: none; }
+  }
+}
+
+/* The number is animated, not `scale` itself, and nothing asks for a layer of
+   its own (no will-change). Otherwise the browser draws the content once, at
+   its settled size, and stretches that: text goes soft all the way through. */
+@property --able-_zoom {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+@keyframes able-scroll-zoom {
+  from { --able-_zoom: var(--able-_z0); }
+  to { --able-_zoom: var(--able-_z1); }
+}
+
+@keyframes able-scene-enter {
+  from {
+    opacity: calc(1 - var(--able-_fade));
+    translate: 0 var(--able-motion-distance);
+  }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes able-scene-exit {
+  from { opacity: 1; translate: 0 0; }
+  to {
+    opacity: calc(1 - var(--able-_fade));
+    translate: 0 calc(var(--able-motion-distance) * -1);
+  }
+}

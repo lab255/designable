@@ -1,0 +1,71 @@
+@layer able.patterns {
+  .able-FAQ-layout { display: grid; gap: var(--able-space-xl); }
+  .able-FAQ-body { min-inline-size: 0; }
+  .able-FAQ[data-align='center'] .able-FAQ-body { inline-size: 100%; max-inline-size: 46rem; margin-inline: auto; }
+
+  /* With room, the title stands beside the questions and stays while they scroll. */
+  @container able-section (min-width: 60rem) {
+    .able-FAQ[data-align='start'] .able-FAQ-layout {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--able-space-5xl);
+      align-items: start;
+    }
+    .able-FAQ[data-align='start'] .able-FAQ-header {
+      position: sticky;
+      inset-block-start: calc(var(--able-space-3xl) + var(--able-space-xl));
+      margin-block-end: 0;
+    }
+  }
+
+  /* The questions are the system's Accordion, set at reading size: larger
+     type, and flush with the column, because the rules already carry the edge. */
+  .able-FAQ-list { border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator); }
+  .able-FAQ-list > .able-FAQ-item { padding-block: 0; }
+  .able-FAQ-item .able-Disclosure-trigger {
+    align-items: flex-start;
+    gap: var(--able-space-lg);
+    padding: var(--able-space-lg) 0;
+    border-radius: var(--able-radius-small);
+    font: var(--able-text-title3);
+    letter-spacing: var(--able-text-title3-tracking);
+    text-wrap: pretty;
+  }
+  .able-FAQ-item .able-Disclosure-trigger:is([data-hovered], [data-pressed]) { background-color: transparent; }
+
+  /* Centred on the first line of the question, however many lines it runs to. */
+  .able-FAQ-item .able-Disclosure-indicator {
+    margin-block-start: calc((var(--able-text-title3-line) - 1em) / 2);
+    inline-size: 1em;
+    block-size: 1em;
+    color: var(--able-color-secondary-label);
+    transition:
+      rotate var(--able-duration-medium) var(--able-ease-emphasis),
+      color var(--able-duration-short) var(--able-ease);
+  }
+  .able-FAQ-item .able-Disclosure-trigger[data-hovered] .able-Disclosure-indicator { color: var(--able-color-label); }
+  .able-FAQ-item .able-Disclosure-trigger[data-pressed] .able-Disclosure-indicator { color: var(--able-color-accent-text); }
+
+  .able-FAQ-item .able-Disclosure-body { padding: 0; }
+  .able-FAQ-answer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-md);
+    max-inline-size: 40rem;
+    padding-block-end: var(--able-space-xl);
+    /* Clear of the mark, so the answer's measure matches the question's. */
+    padding-inline-end: calc(var(--able-text-title3-size) + var(--able-space-lg));
+    color: var(--able-color-secondary-label);
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+    text-wrap: pretty;
+  }
+  .able-FAQ-answer a { color: var(--able-color-link); text-decoration: underline; text-underline-offset: 0.2em; }
+
+  @media (forced-colors: active) {
+    .able-FAQ-list { border-color: CanvasText; }
+  }
+  @media print {
+    .able-FAQ-item .able-Disclosure-panel { block-size: auto; }
+    .able-FAQ-item .able-Disclosure-panel[hidden] { display: block; }
+  }
+}

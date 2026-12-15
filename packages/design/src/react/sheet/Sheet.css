@@ -1,0 +1,31 @@
+@layer able.components {
+  .able-ModalOverlay[data-edge] { padding: 0; }
+  .able-Modal[data-edge] {
+    --able-_zoom: 1;
+    --able-_side: var(--able-expression);
+    inline-size: min(100%, 24rem);
+    block-size: 100%;
+    border-radius: var(--able-radius-none);
+  }
+  .able-Modal[data-edge]:dir(rtl) { --able-_side: calc(-1 * var(--able-expression)); }
+  .able-Modal[data-edge='start'] {
+    --able-_slide: calc(-100% * var(--able-_side)) 0;
+    justify-self: start;
+  }
+  .able-Modal[data-edge='end'] {
+    --able-_slide: calc(100% * var(--able-_side)) 0;
+    justify-self: end;
+  }
+  .able-Modal[data-edge='bottom'] {
+    --able-_slide: 0 calc(100% * var(--able-expression));
+    align-self: end;
+    inline-size: min(100%, 42rem);
+    block-size: auto;
+    border-start-start-radius: var(--able-radius-xl);
+    border-start-end-radius: var(--able-radius-xl);
+  }
+  .able-Sheet { padding-block-end: max(var(--able-space-xl), env(safe-area-inset-bottom)); }
+  @media (forced-colors: active) {
+    .able-Modal[data-edge] { border-color: CanvasText; }
+  }
+}

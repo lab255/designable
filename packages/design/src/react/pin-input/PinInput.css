@@ -1,0 +1,82 @@
+@layer able.components {
+  .able-PinInput-control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--able-space-lg);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+  }
+  .able-PinInput-group { display: flex; gap: var(--able-space-xs); min-inline-size: 0; }
+  .able-PinInput-cell {
+    display: grid;
+    place-items: center;
+    flex: 0 1 auto;
+    inline-size: max(var(--able-_height), 2rem);
+    min-inline-size: 0;
+    block-size: calc(max(var(--able-_height), 2rem) * 1.15);
+    border: var(--able-stroke-regular) solid var(--able-color-strong-border);
+    border-radius: min(var(--able-radius-control), var(--able-radius-large));
+    background-color: var(--able-color-control-background);
+    background-image: var(--able-well-sheen);
+    background-origin: border-box;
+    box-shadow: var(--able-shadow-inset);
+    font: var(--able-text-title3);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    outline: 0 solid transparent;
+    transition: border-color var(--able-duration-short) var(--able-ease);
+  }
+  /* As in Field: invalid is heavier as well as red, and focus stands outside it in its own colour. */
+  .able-PinInput-cell[data-invalid] { border-color: var(--able-color-danger); box-shadow: inset 0 0 0 calc(var(--able-stroke-strong) - var(--able-stroke-regular)) var(--able-color-danger), var(--able-shadow-inset); }
+  .able-PinInput-cell[data-active] {
+    z-index: 1;
+    border-color: var(--able-color-focus-ring);
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(var(--able-stroke-regular) * -1);
+  }
+  .able-PinInput-cell[data-active][data-invalid] { border-color: var(--able-color-danger); outline-offset: 0; }
+  .able-PinInput-cell[data-disabled] {
+    background-color: var(--able-color-fill-disabled);
+    border-color: var(--able-color-disabled-border);
+    background-image: none;
+    box-shadow: none;
+    color: var(--able-color-tertiary-label);
+  }
+  .able-PinInput-dot { inline-size: 0.5em; block-size: 0.5em; border-radius: var(--able-radius-full); corner-shape: round; background-color: currentColor; }
+  .able-PinInput-caret {
+    inline-size: var(--able-stroke-strong);
+    block-size: 1.1em;
+    background-color: var(--able-color-accent);
+    animation: able-caret 1.1s steps(1) infinite;
+  }
+  @keyframes able-caret { 50% { opacity: 0; } }
+
+  /* The real field lies over the cells: it takes the pointer, the keyboard, paste and autofill. */
+  .able-PinInput-input {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    /* 16px or more, so iOS does not zoom the page on focus. */
+    font-size: max(1rem, 16px);
+    cursor: text;
+  }
+  .able-PinInput-input[data-disabled] { cursor: not-allowed; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .able-PinInput-caret { animation: none; }
+  }
+  @media (forced-colors: active) {
+    .able-PinInput-cell { border-color: FieldText; }
+    .able-PinInput-cell[data-invalid] { border-width: var(--able-stroke-strong); }
+    .able-PinInput-cell[data-active] { outline-color: Highlight; }
+    .able-PinInput-cell[data-disabled] { border-color: GrayText; color: GrayText; }
+    .able-PinInput-caret, .able-PinInput-dot { background-color: FieldText; forced-color-adjust: none; }
+  }
+}

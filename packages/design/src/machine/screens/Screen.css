@@ -1,0 +1,107 @@
+@layer able.components {
+  .able-MachineScreen {
+    block-size: 100dvh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding-inline: var(--able-space-window-margin);
+    padding-block-end: var(--able-space-md);
+    gap: var(--able-space-md);
+  }
+  .able-MachineScreen > main {
+    overflow: auto;
+    scrollbar-gutter: stable;
+    padding: max(var(--able-space-xs), calc(var(--able-focus-width) + var(--able-focus-offset)));
+    scroll-padding: var(--able-space-md);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .able-MachineScreen > main > .able-Stack { gap: max(12px, var(--able-space-md)); }
+  .able-MachineScreen-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 28rem);
+    align-items: start;
+    gap: var(--able-space-lg);
+  }
+  .able-MachineScreen-detail .able-TrendChart .able-Sparkline { block-size: max(11rem, 20dvh); }
+  .able-MachineScreen-detail .able-SetpointEditor { max-inline-size: none; }
+  .able-MachineScreen-detail > * { min-inline-size: 0; }
+  .able-MachineScreen .able-MachineDiagram {
+    max-block-size: 16dvh;
+    margin-block-end: calc(-1 * var(--able-space-md));
+  }
+  .able-MachineScreen-stems { stroke: var(--able-color-control-border); }
+  @media (width < 68rem), (aspect-ratio > 8/5) {
+    .able-MachineScreen-stems { display: none; }
+  }
+  .able-MachineScreen-reading {
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-control-border);
+    padding-block-start: var(--able-space-sm);
+  }
+  .able-MachineScreen-confirm {
+    display: flex;
+    gap: var(--able-space-sm);
+    align-items: center;
+    padding-block: var(--able-space-md);
+    border-block: var(--able-stroke-regular) solid var(--able-color-border);
+    font: var(--able-text-headline);
+  }
+  .able-MachineScreen-confirm time { margin-inline-start: auto; font-family: var(--able-font-mono); }
+  .able-MachineScreen-kiosk {
+    min-block-size: 100%;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    text-align: center;
+    gap: var(--able-space-xl);
+  }
+  .able-MachineScreen-kiosk .able-HoldToConfirm { inline-size: min(100%, 23rem); }
+  .able-MachineScreen-kiosk .able-MachineKey { font: var(--able-text-headline); padding: var(--able-space-lg); }
+  .able-MachineScreen-dial {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: min(100%, 32dvh, 18rem);
+    min-inline-size: min(12rem, 100%);
+    aspect-ratio: 1;
+  }
+  .able-MachineScreen-dial svg { position: absolute; inset: 0; fill: none; stroke-width: 4; rotate: -90deg; }
+  .able-MachineScreen-dial circle:first-child { stroke: var(--able-color-fill-track); }
+  .able-MachineScreen-dial circle:last-child { stroke: currentColor; }
+  .able-MachineScreen-dial strong { display: block; font: var(--able-text-display1); font-variant-numeric: tabular-nums; }
+  @media (min-width: 54rem) and (max-height: 60rem) {
+    .able-MachineScreen { gap: var(--able-space-sm); }
+    .able-MachineScreen .able-StatusBar { padding-block: var(--able-space-sm); }
+    .able-MachineScreen .able-AlarmBanner {
+      padding-block: var(--able-space-sm);
+    }
+    .able-MachineScreen .able-AlarmBanner-text {
+      grid-template-columns: auto 1fr;
+      column-gap: var(--able-space-lg);
+    }
+    .able-MachineScreen .able-AlarmBanner-text > .able-MachineRow {
+      grid-row: span 2;
+      flex-direction: column;
+      gap: var(--able-space-xs);
+      align-items: start;
+    }
+    .able-MachineScreen .able-MachinePanel { padding-block: var(--able-space-md); }
+    .able-MachineScreen .able-MachineDiagram {
+      max-block-size: 13.5dvh;
+      margin-block-end: calc(-1 * var(--able-space-sm));
+    }
+    .able-MachineScreen .able-MachinePanel:not(.able-SetpointEditor) { gap: var(--able-space-sm); }
+    .able-MachineScreen .able-SoftKeyBar { padding-block-start: var(--able-space-sm); }
+    .able-MachineScreen .able-Readout { gap: var(--able-space-xs); }
+  }
+  @media (max-width: 54rem) {
+    .able-MachineScreen-detail { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 32rem) {
+    .able-MachineScreen .able-SoftKeyBar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (forced-colors: active) {
+    .able-MachineScreen-confirm { border-color: CanvasText; }
+    .able-MachineScreen-dial circle:last-child { stroke: Highlight; }
+  }
+}

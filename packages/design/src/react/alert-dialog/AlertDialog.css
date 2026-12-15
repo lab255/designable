@@ -1,0 +1,6 @@
+@layer able.components {
+  .able-AlertDialog .able-Dialog-description { color: var(--able-color-label); text-wrap: pretty; }
+  @media (forced-colors: active) {
+    .able-AlertDialog [data-action='destructive'] { border-style: dashed; }
+  }
+}

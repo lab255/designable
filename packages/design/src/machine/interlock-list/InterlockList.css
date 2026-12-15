@@ -1,0 +1,8 @@
+@layer able.components {
+  .able-InterlockList li { padding-block: var(--able-space-sm); border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator); }
+  .able-InterlockList li > span { font: var(--able-text-callout); }
+  .able-InterlockList li > div { flex: 1 1 8rem; }
+  .able-InterlockList li:last-child { padding-block-end: 0; }
+  .able-InterlockList ul:empty { display: none; }
+  @media (forced-colors: active) { .able-InterlockList li { border-color: CanvasText; } }
+}

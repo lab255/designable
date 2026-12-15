@@ -1,0 +1,31 @@
+@layer able.components {
+  .able-ProcedureSteps li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    gap: var(--able-space-md);
+    padding-block: var(--able-space-sm);
+    color: var(--able-color-secondary-label);
+  }
+  .able-ProcedureSteps-index {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2em;
+    block-size: 2em;
+    font: var(--able-text-footnote);
+    border: var(--able-stroke-regular) solid var(--able-color-border);
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    align-self: start;
+  }
+  .able-ProcedureSteps li > div > span:first-child {
+    display: flex;
+    align-items: center;
+    min-block-size: calc(2 * var(--able-text-footnote-size));
+  }
+  .able-ProcedureSteps li > div { display: grid; gap: max(12px, var(--able-space-sm)); }
+  .able-ProcedureSteps [aria-current] { color: var(--able-color-label); font: var(--able-text-headline); }
+  .able-ProcedureSteps [aria-current] .able-ProcedureSteps-index { background: var(--able-color-inverse-background); color: var(--able-color-inverse-label); }
+  .able-ProcedureSteps [role='status'] strong { font: var(--able-text-headline); color: var(--able-color-label); }
+  @media (forced-colors: active) { .able-ProcedureSteps [aria-current] { text-decoration: underline; } }
+}

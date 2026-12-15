@@ -1,0 +1,19 @@
+@layer able.components {
+  .able-SoftKeyBar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr));
+    gap: max(12px, var(--able-space-sm));
+    padding-block-start: var(--able-space-md);
+    border-block-start: var(--able-stroke-regular) solid var(--able-color-border);
+  }
+  .able-SoftKeyBar .able-MachineKey { padding-inline: var(--able-space-sm); }
+  .able-SoftKeyBar [aria-current] {
+    font-weight: var(--able-text-headline-weight);
+    background-color: var(--able-color-fill-pressed);
+    color: var(--able-color-label);
+    border-color: currentColor;
+    --able-_sheen: var(--able-control-sheen-pressed);
+    --able-_relief: inset 0 var(--able-stroke-strong) currentColor, var(--able-shadow-control-pressed);
+  }
+  @media (forced-colors: active) { .able-SoftKeyBar [aria-current] { text-decoration: underline; } }
+}

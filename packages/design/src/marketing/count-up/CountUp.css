@@ -1,0 +1,19 @@
+@layer able.components {
+  .able-CountUp {
+    position: relative;
+    display: inline-block;
+    white-space: nowrap;
+  }
+  /* While counting, the real value keeps its place and its name; the ticker draws over it. */
+  .able-CountUp[data-counting] { font-variant-numeric: tabular-nums; }
+  .able-CountUp[data-counting] .able-CountUp-value { opacity: 0; }
+  .able-CountUp-ticker {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  @media print {
+    .able-CountUp[data-counting] .able-CountUp-value { opacity: 1; }
+    .able-CountUp-ticker { display: none; }
+  }
+}

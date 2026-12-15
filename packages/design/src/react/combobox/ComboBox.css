@@ -1,0 +1,5 @@
+@layer able.components {
+  /* The chevron turns over while the list is open: it points at what pressing it will do. */
+  .able-ComboBox-button .able-Icon { transition: rotate var(--able-duration-short) var(--able-ease); }
+  .able-ComboBox[data-open] .able-ComboBox-button .able-Icon { rotate: 180deg; }
+}

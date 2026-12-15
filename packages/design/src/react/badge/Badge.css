@@ -1,0 +1,28 @@
+@layer able.components {
+  .able-Badge {
+    display: inline-flex;
+    vertical-align: middle;
+    align-items: center;
+    justify-content: center;
+    gap: var(--able-space-xs);
+    padding: var(--able-space-xxs) var(--able-space-sm);
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    background-color: var(--able-color-fill-hover);
+    color: var(--able-color-label);
+    font: var(--able-text-overline);
+    font-size: min(var(--able-text-overline-size), var(--able-text-caption-size));
+    letter-spacing: var(--able-label-tracking);
+    text-transform: var(--able-label-case);
+    font-variant-numeric: tabular-nums;
+  }
+  .able-Badge .able-Icon { stroke-width: calc(var(--able-icon-stroke) + var(--able-structure) * .5); }
+  .able-Badge[data-tone='accent'] { background-color: var(--able-color-accent-subtle); color: var(--able-color-on-accent-subtle); }
+  .able-Badge[data-tone='info'] { background-color: var(--able-color-info-background); color: var(--able-color-info-text); }
+  .able-Badge[data-tone='danger'] { background-color: var(--able-color-danger-background); color: var(--able-color-danger-text); }
+  .able-Badge[data-tone='success'] { background-color: var(--able-color-success-background); color: var(--able-color-success-text); }
+  .able-Badge[data-tone='warning'] { background-color: var(--able-color-warning-background); color: var(--able-color-warning-text); }
+  @media (forced-colors: active) {
+    .able-Badge { border: var(--able-stroke-regular) solid CanvasText; }
+  }
+}

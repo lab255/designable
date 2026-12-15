@@ -1,0 +1,30 @@
+@layer able.components {
+  .able-Banner {
+    display: flex;
+    inline-size: 100%;
+    border: calc(var(--able-structure) * var(--able-stroke-hairline)) solid color-mix(in srgb, var(--able-_ink) 42%, transparent);
+    align-items: start;
+    gap: var(--able-space-sm);
+    padding: var(--able-space-md);
+    border-radius: min(var(--able-radius-group), var(--able-radius-medium));
+    font: var(--able-text-body);
+    background-color: var(--able-_tint);
+    color: var(--able-color-label);
+    overflow-wrap: anywhere;
+  }
+  .able-Banner[data-tone='info'] { --able-_tint: var(--able-color-info-background); --able-_ink: var(--able-color-info-text); }
+  .able-Banner[data-tone='danger'] { --able-_tint: var(--able-color-danger-background); --able-_ink: var(--able-color-danger-text); }
+  .able-Banner[data-tone='success'] { --able-_tint: var(--able-color-success-background); --able-_ink: var(--able-color-success-text); }
+  .able-Banner[data-tone='warning'] { --able-_tint: var(--able-color-warning-background); --able-_ink: var(--able-color-warning-text); }
+  .able-Banner-icon { margin-block-start: calc((var(--able-text-body-line) - 1.25em) / 2); color: var(--able-_ink); }
+  .able-Banner-body { flex: 1; min-inline-size: 0; }
+  .able-Banner-action { margin-block-start: var(--able-space-sm); }
+  .able-Banner-dismiss {
+    margin-block-start: min(0px, calc((var(--able-text-body-line) - var(--able-control-height-small)) / 2));
+    margin-inline-end: calc(-1 * var(--able-space-xs));
+  }
+  .able-Banner-title { display: block; font: var(--able-text-headline); }
+  @media (forced-colors: active) {
+    .able-Banner { border: var(--able-stroke-regular) solid CanvasText; }
+  }
+}

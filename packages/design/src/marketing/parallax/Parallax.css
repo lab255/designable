@@ -1,0 +1,63 @@
+@layer able.components {
+  .able-Parallax {
+    position: relative;
+    view-timeline: --able-view block;
+    /* Each range names its own keyframes and where on the timeline they run. */
+    --able-_parallax: able-parallax-cover;
+    --able-_range-start: cover 0%;
+    --able-_range-end: cover 100%;
+  }
+  .able-Parallax[data-range='exit'] {
+    --able-_parallax: able-parallax-exit;
+    --able-_range-start: exit-crossing 0%;
+    --able-_range-end: exit-crossing 100%;
+  }
+  .able-Parallax[data-clip] { overflow: clip; }
+
+  .able-Parallax-layer {
+    --able-_depth: 0.1;
+    /* What actually moves: the depth, scaled by how expressive the kit is. */
+    --able-_k: calc(var(--able-_depth) * var(--able-expression));
+    --able-_reach: max(var(--able-_k), calc(var(--able-_k) * -1));
+    /* The offset is depth × distance scrolled, measured from the resting point. */
+    --able-_span: calc(100lvh + 100%);
+    translate: 0 calc((var(--able-_view, 0.5) - 0.5) * var(--able-_k) * var(--able-_span));
+    will-change: translate;
+  }
+  .able-Parallax[data-range='exit'] .able-Parallax-layer {
+    translate: 0 calc(var(--able-_view, 0) * var(--able-_k) * 100%);
+  }
+
+  .able-Parallax-layer[data-cover] {
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc(var(--able-_reach) / (1 - var(--able-_reach)) * -0.5 * (100lvh + 100%));
+  }
+  .able-Parallax[data-range='exit'] .able-Parallax-layer[data-cover] {
+    inset-block: calc(var(--able-_reach) / (1 - 2 * var(--able-_reach)) * -100%);
+  }
+
+  /* Where the browser has scroll timelines the compositor does the work and no script runs. */
+  @supports (animation-timeline: view()) {
+    .able-Parallax-layer {
+      animation: var(--able-_parallax) linear both;
+      animation-timeline: --able-view;
+      animation-range: var(--able-_range-start) var(--able-_range-end);
+    }
+    [data-able-scroll='js'] .able-Parallax-layer { animation: none; }
+  }
+
+  @media print {
+    .able-Parallax-layer { animation: none; translate: none; }
+  }
+}
+
+@keyframes able-parallax-cover {
+  from { translate: 0 calc(-0.5 * var(--able-_k) * var(--able-_span)); }
+  to { translate: 0 calc(0.5 * var(--able-_k) * var(--able-_span)); }
+}
+
+@keyframes able-parallax-exit {
+  from { translate: 0 0; }
+  to { translate: 0 calc(var(--able-_k) * 100%); }
+}

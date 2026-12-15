@@ -1,0 +1,209 @@
+@layer able.patterns {
+  .able-SiteHeader {
+    --able-_height: var(--able-space-3xl);
+    position: relative;
+    z-index: var(--able-layer-header);
+    isolation: isolate;
+    container: able-header / inline-size;
+    color: var(--able-color-label);
+  }
+  .able-SiteHeader[data-sticky] { position: sticky; inset-block-start: 0; }
+
+  /* The ground is its own layer, so arriving and leaving only ever changes
+     opacity. It is there by default: a header that cannot tell where the
+     page is must stay legible. */
+  .able-SiteHeader[data-sticky]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
+    /* Thick enough that the quieter links keep 4.5:1 with a black or a white section beneath. */
+    background-color: color-mix(in srgb, var(--able-color-window-background) 92%, transparent);
+    -webkit-backdrop-filter: saturate(1.8) blur(var(--able-space-lg));
+    backdrop-filter: saturate(1.8) blur(var(--able-space-lg));
+    box-shadow: var(--able-shadow-raised);
+    pointer-events: none;
+    transition: opacity var(--able-duration-short) var(--able-ease);
+  }
+  .able-SiteHeader[data-at-top]::before { opacity: 0; }
+  @supports (animation-timeline: scroll()) {
+    .able-SiteHeader[data-sticky]::before {
+      animation: able-site-header-ground linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px var(--able-space-3xl);
+    }
+    [data-able-scroll='js'] .able-SiteHeader[data-sticky]::before { animation: none; }
+  }
+
+  .able-SiteHeader-skip {
+    position: absolute;
+    inset-block-start: var(--able-space-sm);
+    inset-inline-start: var(--able-space-gutter);
+    z-index: 2;
+    padding: var(--able-space-sm) var(--able-space-md);
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+    background-color: var(--able-color-inverse-background);
+    color: var(--able-color-inverse-label);
+    font: var(--able-text-callout);
+    font-weight: var(--able-control-weight);
+  }
+  .able-SiteHeader-skip:not(:focus, :active) {
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .able-SiteHeader-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--able-space-xl);
+    inline-size: 100%;
+    max-inline-size: calc(72rem + 2 * var(--able-space-gutter));
+    min-block-size: var(--able-_height);
+    margin-inline: auto;
+    padding-inline: var(--able-space-gutter);
+  }
+
+  .able-SiteHeader-brand {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--able-space-sm);
+    min-block-size: var(--able-hit-target);
+    border-radius: var(--able-radius-small);
+    color: var(--able-color-label);
+    font: var(--able-text-headline);
+    letter-spacing: var(--able-text-headline-tracking);
+    text-decoration: none;
+    outline: 0 solid transparent;
+  }
+
+  .able-SiteHeader-nav { display: none; flex: 1; min-inline-size: 0; }
+  .able-SiteHeader-list { display: flex; align-items: center; gap: var(--able-space-xs); }
+  .able-SiteHeader-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: max(var(--able-control-height-small), var(--able-hit-target));
+    padding-inline: var(--able-space-md);
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+    color: var(--able-color-secondary-label);
+    font: var(--able-text-callout);
+    letter-spacing: var(--able-text-callout-tracking);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    outline: 0 solid transparent;
+    transition:
+      color var(--able-duration-short) var(--able-ease),
+      background-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-SiteHeader-link[data-hovered] { color: var(--able-color-label); background-color: var(--able-color-fill-hover); }
+  .able-SiteHeader-link[data-pressed] { background-color: var(--able-color-fill-pressed); }
+  .able-SiteHeader-link[aria-current='page'] { color: var(--able-color-label); }
+  /* Where you are: a short rule under the label, on the header's own baseline. */
+  .able-SiteHeader-link[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    inset-inline: var(--able-space-md);
+    inset-block-end: calc(var(--able-space-xs) * -1);
+    block-size: var(--able-stroke-strong);
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    background-color: var(--able-color-accent);
+  }
+
+  .able-SiteHeader-actions { display: none; flex: none; align-items: center; gap: var(--able-space-control); }
+
+  .able-SiteHeader-toggle { margin-inline-start: auto; }
+
+  :is(.able-SiteHeader-brand, .able-SiteHeader-link, .able-SiteHeader-menu-link)[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+
+  /* Room for everything: the navigation and actions come out of the menu. */
+  @container able-header (min-width: 54rem) {
+    .able-SiteHeader-nav { display: block; }
+    .able-SiteHeader-actions { display: flex; margin-inline-start: auto; }
+    .able-SiteHeader-bar > .able-SiteHeader-toggle { display: none; }
+  }
+
+  /* The menu ---------------------------------------------------------- */
+
+  /* What goes in the system's Sheet: pages at a size for thumbs, then the actions. */
+  .able-SiteHeader-menu-list { display: flex; flex-direction: column; }
+  .able-SiteHeader-menu-list > li + li { border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator); }
+  .able-SiteHeader-menu-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--able-space-md);
+    min-block-size: max(var(--able-control-height-large), 3rem);
+    border-radius: var(--able-radius-small);
+    color: var(--able-color-label);
+    font: var(--able-text-title3);
+    letter-spacing: var(--able-text-title3-tracking);
+    text-decoration: none;
+    outline: 0 solid transparent;
+  }
+  .able-SiteHeader-menu-link .able-Icon {
+    color: var(--able-color-tertiary-label);
+    transition: translate var(--able-duration-short) var(--able-ease), color var(--able-duration-short) var(--able-ease);
+  }
+  .able-SiteHeader-menu-link:is([data-hovered], [data-pressed]) .able-Icon {
+    color: var(--able-color-label);
+    translate: calc(var(--able-space-xs) * var(--able-expression)) 0;
+  }
+  [dir='rtl'] .able-SiteHeader-menu-link:is([data-hovered], [data-pressed]) .able-Icon { translate: calc(var(--able-space-xs) * var(--able-expression) * -1) 0; }
+  .able-SiteHeader-menu-link[aria-current='page'] { color: var(--able-color-accent-text); }
+  .able-SiteHeader-menu-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-control);
+    padding-block-start: var(--able-space-md);
+  }
+  .able-SiteHeader-menu-actions .able-Button { display: flex; inline-size: 100%; }
+
+  /* Without a script the menu cannot open: what it holds is laid out under the brand. */
+  @media (scripting: none) {
+    .able-SiteHeader-bar > .able-SiteHeader-toggle { display: none; }
+    @container able-header (max-width: 53.99rem) {
+      .able-SiteHeader-bar { flex-wrap: wrap; row-gap: var(--able-space-xs); block-size: auto; padding-block: var(--able-space-sm); }
+      .able-SiteHeader-nav { display: block; flex-basis: 100%; order: 1; margin-inline: calc(var(--able-space-md) * -1); }
+      .able-SiteHeader-list { flex-wrap: wrap; }
+      .able-SiteHeader-actions { display: flex; margin-inline-start: auto; }
+    }
+  }
+  /* And that takes too much of a small screen to stay there. */
+  @media (scripting: none) and (max-width: 54rem) {
+    .able-SiteHeader[data-sticky] { position: relative; }
+  }
+
+  @media (prefers-contrast: more) {
+    .able-SiteHeader[data-sticky]::before { background-color: var(--able-color-window-background); }
+  }
+  @media (forced-colors: active) {
+    .able-SiteHeader[data-sticky]::before { background-color: Canvas; border-block-end-color: CanvasText; }
+    .able-SiteHeader-link[aria-current='page']::after { background-color: Highlight; }
+    .able-SiteHeader-menu-link .able-Icon, .able-SiteHeader-menu-link:is([data-hovered], [data-pressed]) .able-Icon { color: LinkText; }
+    .able-SiteHeader-menu-link[aria-current='page'] { text-decoration: underline; }
+    :is(.able-SiteHeader-brand, .able-SiteHeader-link, .able-SiteHeader-menu-link)[data-focus-visible] { outline-color: Highlight; }
+  }
+  @media print {
+    .able-SiteHeader[data-sticky] { position: static; }
+    .able-SiteHeader-toggle { display: none; }
+  }
+}
+
+@keyframes able-site-header-ground {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

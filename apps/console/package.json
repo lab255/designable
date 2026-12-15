@@ -1,0 +1,25 @@
+{
+  "name": "@able.online/console",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "dev": "vite --port 3200",
+    "build": "vite build",
+    "preview": "vite preview --port 3200",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@able.online/design": "workspace:*",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.0"
+  }
+}

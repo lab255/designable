@@ -1,0 +1,30 @@
+@layer able.components {
+  .able-ErrorSummary {
+    display: flex;
+    align-items: start;
+    gap: var(--able-space-sm);
+    padding: var(--able-space-md);
+    border: var(--able-stroke-regular) solid var(--able-color-danger);
+    border-radius: var(--able-radius-group);
+    background-color: var(--able-color-danger-background);
+    color: var(--able-color-label);
+    overflow-wrap: anywhere;
+    scroll-margin-block: var(--able-space-xl);
+    outline: 0 solid transparent;
+  }
+  /* It takes focus from code after a submit, whatever the pointer, so the ring always shows. */
+  .able-ErrorSummary:focus {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+  .able-ErrorSummary-icon { margin-block-start: calc((var(--able-text-headline-line) - 1.25em) / 2); color: var(--able-color-danger-text); }
+  .able-ErrorSummary-body { display: flex; flex-direction: column; gap: var(--able-space-xs); min-inline-size: 0; }
+  .able-ErrorSummary-title { font: var(--able-text-headline); letter-spacing: var(--able-text-headline-tracking); }
+  .able-ErrorSummary-list { display: flex; flex-direction: column; gap: var(--able-space-xxs); font: var(--able-text-body); }
+  .able-ErrorSummary-list > li { display: flex; align-items: center; min-block-size: var(--able-hit-target); }
+
+  @media (forced-colors: active) {
+    .able-ErrorSummary { border-color: CanvasText; }
+    .able-ErrorSummary:focus { outline-color: Highlight; }
+  }
+}

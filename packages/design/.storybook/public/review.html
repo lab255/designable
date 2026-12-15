@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review board · @able.online/design</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f5f5f7, #0e0f11);
+    --panel: light-dark(#ffffff, #17181b);
+    --line: light-dark(#d9dade, #2b2d33);
+    --text: light-dark(#16171a, #ededf0);
+    --dim: light-dark(#5c5f68, #a0a3ad);
+    --accent: light-dark(#2456e6, #7d9bff);
+    --on-accent: light-dark(#ffffff, #0b1020);
+    --ok: light-dark(#17703d, #5fd08d);
+    --flag: light-dark(#a8480a, #ffab5e);
+    --hover: light-dark(#ececf0, #212329);
+    --r: 8px;
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); display: grid; grid-template-columns: 288px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; z-index: 9; background: var(--panel); padding: 8px 12px; border-radius: var(--r); }
+
+  header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 15px; margin: 0 8px 0 0; font-weight: 650; letter-spacing: -0.01em; }
+  .ctl { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 12px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--bg); }
+  .seg button { border: 0; background: none; padding: 5px 10px; min-height: 30px; cursor: pointer; color: var(--dim); }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+  .seg button:hover:not([aria-pressed="true"]) { background: var(--hover); color: var(--text); }
+  .btn { border: 1px solid var(--line); background: var(--panel); border-radius: var(--r); padding: 5px 12px; min-height: 30px; cursor: pointer; }
+  .btn:hover { background: var(--hover); }
+  a.btn { color: var(--text); }
+  .btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .spacer { flex: 1; }
+  .progress { font-variant-numeric: tabular-nums; color: var(--dim); font-size: 12px; }
+  .progress b { color: var(--text); }
+
+  nav { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  nav .search { padding: 12px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+  nav input[type=search] { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); }
+  nav label.chk { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--dim); }
+  nav .list { overflow: auto; padding: 8px; flex: 1; }
+  nav h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); margin: 14px 8px 4px; font-weight: 600; }
+  nav .item { display: flex; width: 100%; gap: 8px; align-items: center; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 6px; cursor: pointer; min-height: 30px; }
+  nav .item:hover { background: var(--hover); }
+  nav .item[aria-current="true"] { background: var(--accent); color: var(--on-accent); }
+  nav .item .n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  nav .item .c { font-size: 11px; font-variant-numeric: tabular-nums; opacity: 0.8; white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--dim); flex: none; }
+  .dot.done { background: var(--ok); border-color: var(--ok); }
+  .dot.flag { background: var(--flag); border-color: var(--flag); border-radius: 2px; }
+  .dot.part { background: linear-gradient(90deg, var(--ok) 50%, transparent 50%); border-color: var(--ok); }
+
+  main { overflow: auto; padding: 20px 24px 80px; min-width: 0; }
+  main > .head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  main h2 { font-size: 22px; margin: 0; letter-spacing: -0.02em; font-weight: 650; }
+  main .crumb { color: var(--dim); }
+  .tiles { display: grid; gap: 20px; }
+  .tiles.cols2 { grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .tile[data-status="ok"] { border-color: var(--ok); }
+  .tile[data-status="flag"] { border-color: var(--flag); }
+  .tile .bar { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .tile h3 { font-size: 14px; margin: 0; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .tag { font-size: 11px; border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; color: var(--dim); }
+  .tile .bar a { color: var(--dim); font-size: 12px; padding: 4px 6px; }
+  .tile .bar .btn[aria-pressed="true"].ok { background: var(--ok); color: var(--panel); border-color: transparent; }
+  .tile .bar .btn[aria-pressed="true"].fl { background: var(--flag); color: var(--panel); border-color: transparent; }
+  .frame { overflow: auto; background: var(--bg); }
+  .frame iframe { display: block; border: 0; width: 100%; background: transparent; }
+  .tile textarea { border: 0; border-top: 1px solid var(--line); background: var(--panel); padding: 10px 14px; resize: vertical; min-height: 44px; width: 100%; }
+  .empty { color: var(--dim); padding: 60px 0; text-align: center; }
+  kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; background: var(--bg); }
+  .help { color: var(--dim); font-size: 12px; margin-top: 24px; line-height: 2; }
+  dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); width: min(720px, 92vw); padding: 20px; }
+  dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+  dialog textarea { width: 100%; height: 320px; font: 12px/1.5 ui-monospace, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; }
+  dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (max-width: 800px) { body { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; } nav { border-right: 0; border-bottom: 1px solid var(--line); max-height: 40vh; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to stories</a>
+<header>
+  <h1>Review board</h1>
+  <div class="ctl" role="group" aria-label="Design language"><span>Language</span><div class="seg" data-key="language"></div></div>
+  <div class="ctl" role="group" aria-label="Purpose"><span>Purpose</span><div class="seg" data-key="purpose"></div></div>
+  <div class="ctl" role="group" aria-label="Colour scheme"><span>Scheme</span><div class="seg" data-key="scheme"></div></div>
+  <div class="ctl" role="group" aria-label="Kits shown"><span>Kits</span><div class="seg" data-key="kits"></div></div>
+  <div class="ctl" role="group" aria-label="Corner radius"><span>Radius</span><div class="seg" data-key="radius"></div></div>
+  <div class="ctl" role="group" aria-label="Corner geometry"><span>Corners</span><div class="seg" data-key="corners"></div></div>
+  <div class="ctl" role="group" aria-label="Control relief"><span>Relief</span><div class="seg" data-key="relief"></div></div>
+  <div class="ctl" role="group" aria-label="Preview width"><span>Width</span><div class="seg" data-key="width"></div></div>
+  <div class="ctl" role="group" aria-label="Preview height"><span>Height</span><div class="seg" data-key="height"></div></div>
+  <label class="ctl">Accent
+    <select id="accent" class="btn">
+      <option value="">Able blue</option><option value="1F9E8F">Teal</option><option value="E8590C">Tangerine</option>
+      <option value="7C3AED">Violet</option><option value="B3261E">Ink red</option><option value="111827">Graphite</option>
+    </select>
+  </label>
+  <span class="spacer"></span>
+  <span class="progress" id="progress" aria-live="polite"></span>
+  <button class="btn" id="export">Export notes</button>
+  <a class="btn" href="./" style="text-decoration:none">Open Storybook</a>
+</header>
+<nav aria-label="Components">
+  <div class="search">
+    <label class="sr" for="q">Filter components</label>
+    <input id="q" type="search" placeholder="Filter components  /" autocomplete="off">
+    <label class="chk"><input type="checkbox" id="onlyOpen"> Hide fully reviewed</label>
+    <label class="chk"><input type="checkbox" id="onlyPlay"> Only stories with a keyboard journey</label>
+  </div>
+  <div class="list" id="list"></div>
+</nav>
+<main id="main" tabindex="-1"></main>
+<dialog id="dlg" aria-labelledby="dlgT">
+  <h2 id="dlgT" style="margin:0 0 4px;font-size:17px">Review notes</h2>
+  <p style="margin:0 0 12px;color:var(--dim)">Flagged stories with your notes, as Markdown. Paste this back into the thread.</p>
+  <textarea id="out" readonly aria-label="Notes as Markdown"></textarea>
+  <div class="row">
+    <button class="btn" id="reset">Clear all marks…</button><span class="spacer"></span>
+    <button class="btn" id="close">Close</button><button class="btn primary" id="copy">Copy</button>
+  </div>
+</dialog>
+<script>
+const OPTIONS = {
+  language: [['technical', 'Technical'], ['friendly', 'Friendly']],
+  purpose: [['marketing', 'Marketing'], ['product', 'Product'], ['machine', 'Machine']],
+  scheme: [['light', 'Light'], ['dark', 'Dark'], ['kit', 'Kit default']],
+  kits: [['one', 'One'], ['all', 'All six']],
+  radius: [['kit', 'Kit'], ['0', '0'], ['4', '4'], ['8', '8'], ['12', '12'], ['16', '16'], ['24', '24'], ['pill', 'Pill']],
+  corners: [['round', 'Round'], ['squircle', 'Squircle']],
+  relief: [['kit', 'Kit'], ['inset', 'Inset'], ['flat', 'Flat'], ['pop', 'Pop']],
+  width: [['fit', 'Fit'], ['320', '320'], ['768', '768'], ['1280', '1280']],
+  height: [['320', 'S'], ['520', 'M'], ['860', 'L']],
+};
+const ORDER = ['Foundations', 'Components', 'Patterns', 'Marketing', 'Machine', 'Journeys'];
+const KEY = 'able-review-v1';
+const store = JSON.parse(localStorage.getItem(KEY) || '{}');
+const state = Object.assign({ language: 'friendly', purpose: 'product', scheme: 'light', kits: 'one', width: 'fit', height: '520', accent: '', radius: 'kit', corners: 'round', relief: 'kit', current: '' }, store.view);
+const marks = store.marks || {}; // id -> { s: 'ok' | 'flag', note, kit }
+const save = () => localStorage.setItem(KEY, JSON.stringify({ view: state, marks }));
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+let groups = new Map(); // title -> stories[]
+
+const kitLabel = () => (state.kits === 'all' ? 'all six kits' : `${state.language} · ${state.purpose}`) + ` · ${state.scheme}` + (state.radius !== 'kit' ? ` · radius ${state.radius}` : '') + (state.corners !== 'round' ? ' · squircle' : '') + (state.relief !== 'kit' ? ` · ${state.relief}` : '') + (state.accent ? ` · #${state.accent}` : '');
+const globals = () => [`language:${state.language}`, `purpose:${state.purpose}`, `scheme:${state.scheme}`, `kits:${state.kits}`, `radius:${state.radius}`, `corners:${state.corners}`, `relief:${state.relief}`, state.accent ? `accent:!hex(${state.accent})` : ''].filter(Boolean).join(';');
+const frameUrl = (id) => `iframe.html?id=${id}&viewMode=story&globals=${encodeURIComponent(globals())}`;
+const sbUrl = (id) => `./?path=/story/${id}&globals=${encodeURIComponent(globals())}`;
+
+function controls() {
+  for (const seg of document.querySelectorAll('.seg')) {
+    const key = seg.dataset.key;
+    seg.replaceChildren(...OPTIONS[key].map(([v, label]) => {
+      const b = el('button', { type: 'button', textContent: label });
+      b.setAttribute('aria-pressed', String(state[key] === v));
+      b.onclick = () => { state[key] = v; save(); controls(); renderMain(); };
+      return b;
+    }));
+  }
+  $('#accent').value = state.accent;
+}
+
+function statusOf(stories) {
+  const ok = stories.filter((s) => marks[s.id]?.s === 'ok').length;
+  const flag = stories.filter((s) => marks[s.id]?.s === 'flag').length;
+  return { ok, flag, total: stories.length, cls: flag ? 'flag' : ok === stories.length ? 'done' : ok ? 'part' : '' };
+}
+
+function visibleGroups() {
+  const q = $('#q').value.trim().toLowerCase();
+  const out = [];
+  for (const [title, all] of groups) {
+    const stories = $('#onlyPlay').checked ? all.filter((s) => s.tags?.includes('play-fn')) : all;
+    if (!stories.length) continue;
+    if (q && !title.toLowerCase().includes(q) && !stories.some((s) => s.name.toLowerCase().includes(q))) continue;
+    const st = statusOf(stories);
+    if ($('#onlyOpen').checked && st.ok === st.total) continue;
+    out.push([title, stories, st]);
+  }
+  return out;
+}
+
+function renderList() {
+  const list = $('#list');
+  const vis = visibleGroups();
+  const bySection = new Map();
+  for (const row of vis) { const sec = row[0].split('/')[0]; (bySection.get(sec) ?? bySection.set(sec, []).get(sec)).push(row); }
+  const sections = [...bySection.keys()].sort((a, b) => (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(b) + 99) % 99 || a.localeCompare(b));
+  list.replaceChildren(...sections.flatMap((sec) => [
+    el('h2', { textContent: sec }),
+    ...bySection.get(sec).map(([title, stories, st]) => {
+      const b = el('button', { type: 'button', className: 'item' },
+        el('span', { className: `dot ${st.cls}` }),
+        el('span', { className: 'n', textContent: title.split('/').slice(1).join(' / ') || title }),
+        el('span', { className: 'c', textContent: `${st.ok + st.flag}/${st.total}` }));
+      b.dataset.title = title;
+      b.setAttribute('aria-current', String(title === state.current));
+      b.setAttribute('aria-label', `${title}: ${st.ok} passed, ${st.flag} flagged, of ${st.total}`);
+      b.onclick = () => select(title, true);
+      return b;
+    }),
+  ]));
+  if (!vis.length) list.append(el('p', { className: 'empty', textContent: 'Nothing matches.' }));
+  const all = [...groups.values()].flat();
+  const s = statusOf(all);
+  $('#progress').innerHTML = `<b>${s.ok}</b> passed · <b>${s.flag}</b> flagged · ${s.total - s.ok - s.flag} to go`;
+}
+
+function select(title, focusMain) {
+  state.current = title; save(); renderList(); renderMain();
+  history.replaceState(null, '', '#' + encodeURIComponent(title));
+  if (focusMain) { $('#main').scrollTop = 0; }
+  $(`#list .item[aria-current="true"]`)?.scrollIntoView({ block: 'nearest' });
+}
+
+function setMark(story, s) {
+  const cur = marks[story.id] ?? {};
+  if (cur.s === s) delete cur.s; else { cur.s = s; cur.kit = kitLabel(); }
+  if (!cur.s && !cur.note) delete marks[story.id]; else marks[story.id] = cur;
+  save(); renderList();
+}
+
+function renderMain() {
+  const main = $('#main');
+  const stories = (groups.get(state.current) ?? []).filter((s) => !$('#onlyPlay').checked || s.tags?.includes('play-fn'));
+  if (!stories.length) { main.replaceChildren(el('p', { className: 'empty', textContent: 'Choose a component to review its stories.' })); return; }
+  const wide = state.kits === 'all' || state.width === '1280' || /^(Patterns|Journeys|Marketing\/Pages|Machine\/Screens)/.test(state.current);
+  const head = el('div', { className: 'head' },
+    el('h2', { textContent: state.current.split('/').slice(1).join(' / ') || state.current }),
+    el('span', { className: 'crumb', textContent: `${state.current.split('/')[0]} · ${stories.length} ${stories.length === 1 ? 'story' : 'stories'} · ${kitLabel()}` }),
+    el('span', { className: 'spacer' }));
+  const passAll = el('button', { className: 'btn', type: 'button', textContent: 'Pass all unmarked' });
+  passAll.onclick = () => { for (const s of stories) if (!marks[s.id]?.s) marks[s.id] = { ...marks[s.id], s: 'ok', kit: kitLabel() }; save(); renderList(); renderMain(); };
+  head.append(passAll);
+  const tiles = el('div', { className: 'tiles' + (wide ? '' : ' cols2') });
+  for (const story of stories) {
+    const m = marks[story.id] ?? {};
+    const tile = el('article', { className: 'tile' });
+    tile.dataset.status = m.s ?? '';
+    const ok = el('button', { className: 'btn ok', type: 'button', textContent: '✓ Pass' });
+    const fl = el('button', { className: 'btn fl', type: 'button', textContent: '⚑ Flag' });
+    const sync = () => { const s = marks[story.id]?.s; ok.setAttribute('aria-pressed', String(s === 'ok')); fl.setAttribute('aria-pressed', String(s === 'flag')); tile.dataset.status = s ?? ''; };
+    ok.onclick = () => { setMark(story, 'ok'); sync(); };
+    fl.onclick = () => { setMark(story, 'flag'); sync(); if (marks[story.id]?.s === 'flag') note.focus(); };
+    const reload = el('button', { className: 'btn', type: 'button', textContent: '↻', title: 'Replay (reload this story)' });
+    reload.setAttribute('aria-label', `Replay ${story.name}`);
+    const frame = el('iframe', { title: `${state.current}: ${story.name}`, loading: 'lazy', src: frameUrl(story.id) });
+    frame.style.height = state.height + 'px';
+    if (state.width !== 'fit') frame.style.width = state.width + 'px';
+    reload.onclick = () => { frame.src = frameUrl(story.id); };
+    const note = el('textarea', { placeholder: 'Note (what looks or behaves wrong)…', value: m.note ?? '', rows: 1 });
+    note.setAttribute('aria-label', `Note for ${story.name}`);
+    note.oninput = () => { const cur = marks[story.id] ?? {}; cur.note = note.value; cur.kit = kitLabel(); if (!cur.note && !cur.s) delete marks[story.id]; else marks[story.id] = cur; save(); };
+    const bar = el('div', { className: 'bar' }, el('h3', { textContent: story.name }));
+    if (story.tags?.includes('play-fn')) bar.append(el('span', { className: 'tag', textContent: 'keyboard journey', title: 'This story drives itself and asserts roles, names and focus' }));
+    bar.append(el('a', { href: sbUrl(story.id), target: '_blank', rel: 'noopener', textContent: 'Storybook ↗' }), el('a', { href: frameUrl(story.id), target: '_blank', rel: 'noopener', textContent: 'Full page ↗' }), reload, ok, fl);
+    sync();
+    tile.append(bar, el('div', { className: 'frame' }, frame), note);
+    tiles.append(tile);
+  }
+  const help = el('p', { className: 'help' });
+  help.innerHTML = '<kbd>J</kbd> / <kbd>K</kbd> next / previous component · <kbd>/</kbd> filter · <kbd>1</kbd> <kbd>2</kbd> language · <kbd>D</kbd> light / dark · <kbd>A</kbd> one / all six kits. Marks and notes are saved in this browser.';
+  main.replaceChildren(head, tiles, help);
+}
+
+function exportNotes() {
+  const all = [...groups.entries()];
+  const lines = ['# Review notes — @able.online/design', ''];
+  const s = statusOf(all.flatMap(([, v]) => v));
+  lines.push(`${s.ok} passed, ${s.flag} flagged, ${s.total - s.ok - s.flag} not reviewed (of ${s.total}).`, '');
+  for (const [title, stories] of all) {
+    const rows = stories.filter((st) => marks[st.id]?.s === 'flag' || marks[st.id]?.note);
+    if (!rows.length) continue;
+    lines.push(`## ${title}`);
+    for (const st of rows) { const m = marks[st.id]; lines.push(`- ${m.s === 'flag' ? '⚑' : '•'} **${st.name}** (\`${st.id}\`; seen in ${m.kit ?? 'unknown kit'}): ${m.note?.trim() || 'flagged, no note'}`); }
+    lines.push('');
+  }
+  $('#out').value = lines.join('\n');
+  $('#dlg').showModal();
+}
+
+$('#export').onclick = exportNotes;
+$('#close').onclick = () => $('#dlg').close();
+$('#copy').onclick = async () => { try { await navigator.clipboard.writeText($('#out').value); $('#copy').textContent = 'Copied'; } catch { $('#out').select(); } setTimeout(() => ($('#copy').textContent = 'Copy'), 1500); };
+$('#reset').onclick = () => { if (confirm('Clear every pass, flag and note saved in this browser?')) { for (const k of Object.keys(marks)) delete marks[k]; save(); $('#dlg').close(); renderList(); renderMain(); } };
+$('#accent').onchange = (e) => { state.accent = e.target.value; save(); renderMain(); };
+for (const id of ['q', 'onlyOpen', 'onlyPlay']) $('#' + id).oninput = () => { renderList(); if (id === 'onlyPlay') renderMain(); };
+
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || $('#dlg').open) return;
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  if (typing) { if (e.key === 'Escape') e.target.blur(); return; }
+  const titles = visibleGroups().map(([t]) => t);
+  const i = titles.indexOf(state.current);
+  const flip = (key, a, b) => { state[key] = state[key] === a ? b : a; save(); controls(); renderMain(); };
+  if (e.key === 'j' && titles.length) select(titles[Math.min(titles.length - 1, i + 1)], true);
+  else if (e.key === 'k' && titles.length) select(titles[Math.max(0, i - 1)], true);
+  else if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
+  else if (e.key === '1') { state.language = 'technical'; save(); controls(); renderMain(); }
+  else if (e.key === '2') { state.language = 'friendly'; save(); controls(); renderMain(); }
+  else if (e.key === 'd') flip('scheme', 'light', 'dark');
+  else if (e.key === 'a') flip('kits', 'one', 'all');
+});
+
+fetch('index.json').then((r) => r.json()).then((index) => {
+  for (const entry of Object.values(index.entries)) {
+    if (entry.type !== 'story') continue;
+    (groups.get(entry.title) ?? groups.set(entry.title, []).get(entry.title)).push(entry);
+  }
+  const rank = (t) => { const i = ORDER.indexOf(t.split('/')[0]); return i < 0 ? 99 : i; };
+  groups = new Map([...groups].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0])));
+  const fromHash = decodeURIComponent(location.hash.slice(1));
+  if (groups.has(fromHash)) state.current = fromHash;
+  if (!groups.has(state.current)) state.current = groups.keys().next().value ?? '';
+  controls(); renderList(); renderMain();
+}).catch(() => { $('#main').replaceChildren(el('p', { className: 'empty', textContent: 'Could not load index.json. Open this page from a built Storybook.' })); });
+</script>
+</body>
+</html>

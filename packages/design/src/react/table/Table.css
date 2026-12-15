@@ -1,0 +1,71 @@
+@layer able.components {
+  .able-Table-scroll {
+    isolation: isolate;
+    inline-size: 100%;
+    min-inline-size: 0;
+    overflow: auto;
+    border: var(--able-stroke-hairline) solid var(--able-color-group-border);
+    border-radius: var(--able-radius-group);
+    /* The local layer covers the scroll edge only when the final row is visible. */
+    background:
+      linear-gradient(var(--able-color-group-background), var(--able-color-group-background)) bottom / 100% var(--able-space-sm) no-repeat local,
+      linear-gradient(transparent, var(--able-color-strong-border)) bottom / 100% var(--able-space-sm) no-repeat scroll,
+      var(--able-color-group-background);
+  }
+  .able-Table {
+    inline-size: 100%;
+    border-collapse: separate;
+    text-align: start;
+    font: var(--able-text-body);
+    font-variant-numeric: tabular-nums;
+    --able-_inset: var(--able-space-row-inset-y);
+  }
+  .able-Table[data-dense] { --able-_inset: var(--able-space-xs); font: var(--able-text-callout); }
+  .able-Table :is(th, td) {
+    padding: var(--able-_inset) var(--able-space-row-inset-x);
+    block-size: var(--able-hit-target);
+    text-align: start;
+    border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+  .able-Table tbody tr:last-child > td { border-block-end: none; }
+  .able-Table th {
+    background-color: var(--able-color-sidebar-background);
+    font: var(--able-text-label);
+    letter-spacing: var(--able-label-tracking);
+    text-transform: var(--able-label-case);
+    color: var(--able-color-secondary-label);
+  }
+  .able-Table th[data-align='end'], .able-Table td:has(> [data-align='end']) { text-align: end; font-variant-numeric: tabular-nums; }
+  .able-Table th[data-align='end'] .able-Table-label { flex-direction: row-reverse; }
+  .able-Table:has(.able-Table-mark) th:last-child { padding-inline-end: calc(var(--able-space-row-inset-x) + var(--able-space-sm) + var(--able-text-body-line)); }
+  .able-Table-value:has(.able-Table-mark) { display: flex; gap: var(--able-space-sm); align-items: center; }
+  .able-Table-value[data-align='end'] { justify-content: flex-end; }
+  .able-Table-mark { display: inline-flex; justify-content: end; inline-size: var(--able-text-body-line); color: var(--able-color-accent-text); }
+  .able-Table-value:not([data-align]) .able-Table-mark { margin-inline-start: auto; }
+  .able-Table-label { display: inline-flex; align-items: center; gap: var(--able-space-xs); }
+  .able-Table[data-sticky] thead { position: sticky; inset-block-start: 0; z-index: var(--able-layer-sticky); background-color: var(--able-color-window-background); }
+  .able-Table[data-sticky] .able-Table-row {
+    scroll-margin-block-start: calc(var(--able-hit-target) + 2 * var(--able-_inset));
+  }
+  .able-Table .able-Table-select { inline-size: 1%; min-inline-size: var(--able-hit-target); padding-inline-end: 0; }
+  .able-Table:has(tbody[data-empty]) .able-Table-select { display: none; }
+  .able-Table-select .able-Checkbox-button[data-disabled] .able-Checkbox-box { border-color: var(--able-color-disabled-border); }
+  .able-Table-select .able-Checkbox { vertical-align: middle; }
+  .able-Table th[aria-sort] { cursor: pointer; }
+  .able-Table th:is([data-hovered], [data-pressed], [aria-sort='ascending'], [aria-sort='descending']) { color: var(--able-color-label); }
+  .able-Table th[aria-sort='none'] .able-Icon { opacity: 0; }
+  .able-Table th[aria-sort='none'][data-hovered] .able-Icon { opacity: 1; }
+  .able-Table-row { transition: background-color var(--able-duration-short) var(--able-ease); }
+  .able-Table-row[data-hovered] { background-color: var(--able-color-fill-hover); }
+  .able-Table-row[data-pressed] { background-color: var(--able-color-fill-pressed); }
+  .able-Table-row[data-selected] { background-color: var(--able-color-accent-subtle); }
+  .able-Table-row[data-disabled] { color: var(--able-color-tertiary-label); }
+  .able-Table :is(th, td, tr)[data-focus-visible], .able-Table[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(-1 * var(--able-focus-width));
+  }
+  @media (forced-colors: active) {
+    .able-Table-row[data-disabled] { color: GrayText; }
+    .able-Table :is(th, td, tr)[data-focus-visible], .able-Table[data-focus-visible] { outline-color: Highlight; }
+  }
+}

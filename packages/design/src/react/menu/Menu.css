@@ -1,0 +1,71 @@
+@layer able.components {
+  .able-Menu {
+    padding: var(--able-space-xs);
+    min-inline-size: min(13rem, 80vi);
+  }
+  .able-MenuSection + .able-MenuSection, .able-Menu [role='separator'] {
+    border: 0;
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+    margin-block-start: var(--able-space-xs);
+    padding-block-start: var(--able-space-xs);
+  }
+  .able-MenuSection > header {
+    padding: var(--able-space-xs) calc(var(--able-control-padding-x) - var(--able-space-xs));
+    color: var(--able-color-secondary-label);
+    font: var(--able-text-label);
+    text-transform: var(--able-label-case);
+    letter-spacing: var(--able-label-tracking);
+  }
+  .able-MenuItem {
+    display: flex;
+    align-items: center;
+    gap: var(--able-space-sm);
+    min-block-size: max(var(--able-row-height), var(--able-hit-target));
+    padding: var(--able-space-xs) calc(var(--able-control-padding-x) - var(--able-space-xs));
+    border-radius: min(var(--able-radius-control), max(0px, var(--able-radius-large) - var(--able-space-xs) * var(--able-corner-nest)));
+    cursor: default;
+    font: var(--able-text-body);
+    transition: background-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-MenuItem-label { flex: 1; display: flex; justify-content: space-between; align-items: center; overflow-wrap: anywhere; }
+  .able-MenuItem-description {
+    display: block;
+    max-inline-size: 32ch;
+    font: var(--able-text-footnote);
+    color: var(--able-color-secondary-label);
+  }
+  .able-MenuItem-box {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: max(calc(var(--able-text-body-line) - var(--able-space-xxs)), calc(var(--able-hit-target) / 2));
+    aspect-ratio: 1;
+    border: var(--able-stroke-regular) solid var(--able-color-control-border);
+    border-radius: min(var(--able-radius-small), 30%);
+  }
+  .able-MenuItem[data-selected] .able-MenuItem-box {
+    background-color: var(--able-color-accent);
+    color: var(--able-color-on-accent);
+    border-color: transparent;
+  }
+  .able-MenuItem[data-disabled] :is(.able-MenuItem-box, .able-Icon) { opacity: var(--able-opacity-disabled); }
+  .able-MenuItem[data-disabled] :is(.able-MenuItem-description, .able-MenuItem-shortcut) { color: inherit; }
+  .able-MenuItem-shortcut {
+    margin-inline-start: var(--able-space-md);
+    font: var(--able-text-footnote);
+    color: var(--able-color-secondary-label);
+  }
+  .able-MenuItem-mark { display: flex; inline-size: 1.25em; color: var(--able-color-accent-text); }
+  .able-MenuItem[data-tone='danger'] { color: var(--able-color-danger-text); }
+  .able-MenuItem:is([data-hovered], [data-focused], [data-open]) { background-color: var(--able-color-fill-hover); }
+  .able-MenuItem[data-pressed] { background-color: var(--able-color-fill-pressed); }
+  .able-MenuItem[data-disabled] { color: var(--able-color-tertiary-label); }
+  .able-MenuItem[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(-1 * var(--able-focus-width));
+  }
+  @media (forced-colors: active) {
+    .able-MenuItem[data-disabled] { color: GrayText; }
+    .able-MenuItem[data-focus-visible] { outline-color: Highlight; }
+  }
+}

@@ -1,0 +1,175 @@
+@layer able.patterns {
+  .able-Comparison {
+    --able-_top: var(--able-space-3xl);
+    --able-_pad-x: var(--able-space-lg);
+  }
+  .able-Comparison-switcher { display: none; }
+
+  .able-Comparison-table {
+    inline-size: 100%;
+    table-layout: fixed;
+    /* Separate, not collapsed: a collapsed border stays behind when its cell sticks. */
+    border-collapse: separate;
+    border-spacing: 0;
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+  }
+  .able-Comparison-table :where(th, td) { padding-inline: 0; text-align: start; font-weight: inherit; vertical-align: top; }
+  .able-Comparison-corner { inline-size: 34%; }
+  [data-count='4'] .able-Comparison-corner { inline-size: 28%; }
+
+  /* The plans stay with the rows they explain. */
+  .able-Comparison-head > tr > th {
+    position: sticky;
+    inset-block-start: var(--able-_top);
+    z-index: 1;
+    border-block-end: var(--able-stroke-regular) solid var(--able-color-strong-border);
+    background-color: var(--able-_surface);
+  }
+  /* A height, any height, lets the body below fill a cell that a longer neighbour made taller. */
+  .able-Comparison-head > tr > .able-Comparison-plan { block-size: var(--able-stroke-hairline); padding: var(--able-space-lg) var(--able-_pad-x); }
+  .able-Comparison-planBody { display: flex; flex-direction: column; min-block-size: 100%; }
+  .able-Comparison-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--able-space-xs) var(--able-space-sm);
+    font: var(--able-text-headline);
+    letter-spacing: var(--able-text-headline-tracking);
+  }
+  /* A badge sits in the line; it does not make this plan's line taller than its neighbours'. */
+  .able-Comparison-name .able-Badge { margin-block: calc(var(--able-space-xs) * -1); }
+  .able-Comparison-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--able-space-sm); margin-block-start: var(--able-space-xxs); }
+  .able-Comparison-amount { font: var(--able-text-title2); letter-spacing: var(--able-text-title2-tracking); font-variant-numeric: tabular-nums; }
+  /* The actions share a line, however the prices above them wrap. */
+  .able-Comparison-price:not(:last-child) { margin-block-end: var(--able-space-md); }
+  .able-Comparison-action { margin-block-start: auto; }
+
+  /* Four narrow columns: every unit takes the line under its price, and prices share a line too. */
+  @container able-section (min-width: 54rem) and (max-width: 71.99rem) {
+    [data-count='4'] .able-Comparison-price { flex-direction: column; margin-block-start: auto; padding-block-start: var(--able-space-sm); }
+    [data-count='4'] .able-Comparison-price + .able-Comparison-action { margin-block-start: 0; }
+    [data-count='4'] .able-Comparison-name .able-Badge { margin-block: 0; }
+  }
+
+  .able-Comparison-title {
+    padding-block: var(--able-space-xxl) var(--able-space-sm);
+    font: var(--able-text-label);
+    letter-spacing: var(--able-label-tracking);
+    text-transform: var(--able-label-case);
+    color: var(--able-color-label);
+  }
+  .able-Comparison-table .able-Comparison-title { font-weight: var(--able-text-headline-weight); }
+  .able-Comparison-group > tr > * { border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator); }
+  .able-Comparison-feature { padding-block: var(--able-space-md); padding-inline-end: var(--able-space-lg); text-wrap: pretty; overflow-wrap: break-word; }
+  .able-Comparison-description {
+    display: block;
+    font: var(--able-text-footnote);
+    letter-spacing: var(--able-text-footnote-tracking);
+    color: var(--able-color-secondary-label);
+  }
+  .able-Comparison-value { padding: var(--able-space-md) var(--able-_pad-x); font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+  /* A glyph is centred on the feature's first line, and its ink, not its box, meets the column's edge. */
+  .able-Comparison-mark { display: flex; align-items: center; block-size: var(--able-text-body-line); margin-inline-start: -0.2em; color: var(--able-color-secondary-label); }
+  .able-Comparison-mark[data-included] { color: var(--able-color-accent-text); }
+
+  .able-Comparison-table [data-featured] {
+    --able-_tint: color-mix(in srgb, var(--able-color-accent-subtle) 50%, transparent);
+    background-image: linear-gradient(var(--able-_tint), var(--able-_tint));
+  }
+  /* The header cell stays square and opaque, or rows would show at its corners
+     as they pass beneath; only the tint is rounded. */
+  .able-Comparison-head > tr > [data-featured] { background-image: none; }
+  .able-Comparison-head > tr > [data-featured]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-start-start-radius: var(--able-radius-group);
+    border-start-end-radius: var(--able-radius-group);
+    background-color: var(--able-_tint);
+  }
+
+  /* A control in a row must not come to rest under the plans when it takes focus. */
+  .able-Comparison-group :is(a, button) { scroll-margin-block-start: calc(var(--able-_top) + var(--able-space-6xl)); }
+  /* Too short a window to give a third of it to headings. */
+  @media (max-height: 30rem) {
+    .able-Comparison-head > tr > th { position: static; }
+  }
+  /* The system replaces the text's colour but not a gradient beneath it. */
+  @media (forced-colors: active) {
+    .able-Comparison-table [data-featured] { background-image: none; }
+    .able-Comparison-head > tr > [data-featured]::before { content: none; }
+  }
+}
+
+/* One plan at a time: the others leave the table, for everyone, and the
+   control that swaps them sticks where the plan names did. The room a
+   comparison needs grows with its plans, so the point where that happens does
+   too. (Three blocks, because a container query cannot read a count.) */
+@layer able.patterns {
+  .able-Comparison-switcher {
+    position: sticky;
+    inset-block-start: var(--able-_top);
+    z-index: 2;
+    padding-block: var(--able-space-sm);
+    background-color: var(--able-_surface);
+  }
+  @container able-section (max-width: 29.99rem) {
+    [data-count] .able-Comparison-switcher { display: block; }
+    [data-count] .able-Comparison-corner { inline-size: 52%; }
+    [data-count] .able-Comparison-head > tr > th { position: static; }
+    [data-count] .able-Comparison-table :is(.able-Comparison-plan, .able-Comparison-blank, .able-Comparison-value):not([data-shown]) { display: none; }
+    [data-count] .able-Comparison-table [data-featured] { background-image: none; }
+    [data-count] .able-Comparison-head > tr > [data-featured]::before { content: none; }
+    /* The switcher right above already says which plan this is; screen readers still get it from the header. */
+    [data-count] .able-Comparison-name { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    [data-count] .able-Comparison-name .able-Badge { display: contents; }
+    [data-count] .able-Comparison-head > tr > .able-Comparison-plan { padding-inline-end: 0; }
+  }
+  @container able-section (max-width: 41.99rem) {
+    :is([data-count='3'], [data-count='4']) .able-Comparison-switcher { display: block; }
+    :is([data-count='3'], [data-count='4']) .able-Comparison-corner { inline-size: 52%; }
+    :is([data-count='3'], [data-count='4']) .able-Comparison-head > tr > th { position: static; }
+    :is([data-count='3'], [data-count='4']) .able-Comparison-table :is(.able-Comparison-plan, .able-Comparison-blank, .able-Comparison-value):not([data-shown]) { display: none; }
+    :is([data-count='3'], [data-count='4']) .able-Comparison-table [data-featured] { background-image: none; }
+    :is([data-count='3'], [data-count='4']) .able-Comparison-head > tr > [data-featured]::before { content: none; }
+    :is([data-count='3'], [data-count='4']) .able-Comparison-name { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    :is([data-count='3'], [data-count='4']) .able-Comparison-name .able-Badge { display: contents; }
+    :is([data-count='3'], [data-count='4']) .able-Comparison-head > tr > .able-Comparison-plan { padding-inline-end: 0; }
+  }
+  @container able-section (max-width: 53.99rem) {
+    [data-count='4'] .able-Comparison-switcher { display: block; }
+    [data-count='4'] .able-Comparison-corner { inline-size: 52%; }
+    [data-count='4'] .able-Comparison-head > tr > th { position: static; }
+    [data-count='4'] .able-Comparison-table :is(.able-Comparison-plan, .able-Comparison-blank, .able-Comparison-value):not([data-shown]) { display: none; }
+    [data-count='4'] .able-Comparison-table [data-featured] { background-image: none; }
+    [data-count='4'] .able-Comparison-head > tr > [data-featured]::before { content: none; }
+    [data-count='4'] .able-Comparison-name { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    [data-count='4'] .able-Comparison-name .able-Badge { display: contents; }
+    [data-count='4'] .able-Comparison-head > tr > .able-Comparison-plan { padding-inline-end: 0; }
+  }
+}
+
+/* Without a script nothing can switch plans, so a narrow table stacks them:
+   the feature, then each plan's answer under it with the plan's name. The
+   repeated attribute outranks the one-plan rules above. */
+@layer able.patterns {
+  @media (scripting: none) {
+    [data-count='2'] { --able-_across: 2; }
+    [data-count='4'] { --able-_across: 2; }
+    @container able-section (max-width: 53.99rem) {
+      .able-Comparison[data-count][data-count][data-count] .able-Comparison-switcher, .able-Comparison[data-count][data-count][data-count] .able-Comparison-action, .able-Comparison[data-count][data-count][data-count] .able-Comparison-name .able-Badge { display: none; }
+      .able-Comparison[data-count][data-count][data-count] .able-Comparison-table, .able-Comparison[data-count][data-count][data-count] .able-Comparison-table :is(thead, tbody) { display: block; }
+      .able-Comparison[data-count][data-count][data-count] .able-Comparison-table tr { display: grid; grid-template-columns: repeat(var(--able-_across, 3), minmax(0, 1fr)); column-gap: var(--able-space-md); border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator); }
+      .able-Comparison[data-count][data-count][data-count] .able-Comparison-table tr > * { display: block; inline-size: auto; block-size: auto; border-block-end: 0; background-image: none; }
+      .able-Comparison[data-count][data-count][data-count] .able-Comparison-table tr > :is(.able-Comparison-corner, .able-Comparison-blank) { display: none; }
+      .able-Comparison[data-count][data-count][data-count] .able-Comparison-table tr > :is(.able-Comparison-title, .able-Comparison-feature) { grid-column: 1 / -1; }
+      .able-Comparison[data-count][data-count][data-count] .able-Comparison-table tr > .able-Comparison-feature { padding-block-end: 0; font-weight: var(--able-text-headline-weight); }
+      .able-Comparison[data-count][data-count][data-count] .able-Comparison-table tr > :is(.able-Comparison-plan, .able-Comparison-value) { padding: var(--able-space-sm) 0 var(--able-space-md); }
+      .able-Comparison[data-count][data-count][data-count] .able-Comparison-table tr > .able-Comparison-value::before { content: attr(data-plan) / ''; display: block; font: var(--able-text-footnote); letter-spacing: var(--able-text-footnote-tracking); color: var(--able-color-secondary-label); }
+      .able-Comparison[data-count][data-count][data-count] .able-Comparison-name { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; white-space: normal; }
+      .able-Comparison[data-count][data-count][data-count] .able-Comparison-price { flex-direction: column; margin-block-start: 0; padding-block-start: 0; }
+    }
+  }
+}
