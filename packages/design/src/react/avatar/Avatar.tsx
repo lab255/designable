@@ -18,13 +18,17 @@ function monogram(name: string) {
   return (first(words[0]!) + (words.length > 1 ? first(words.at(-1)!) : '')).toUpperCase();
 }
 
-/** A portrait that retains its size and readable initials while the picture loads or if it fails. */
+/**
+ * A portrait that retains its size and readable initials while the picture
+ * loads or if it fails. The initials are centred on their capitals, so they
+ * sit in the middle of the circle at any size and in any font.
+ */
 export function Avatar({ name, src, initials, size = 'regular', decorative, className, ...rest }: AvatarProps) {
   const [loaded, setLoaded] = useState<string>();
   return (
     <span role={decorative ? undefined : 'img'} aria-label={decorative ? undefined : name} aria-hidden={decorative}
       {...rest} className={cx('able-Avatar', className)} data-size={size}>
-      {(!src || loaded !== src) && (initials ?? monogram(name))}
+      {(!src || loaded !== src) && <span className="able-Avatar-initials">{initials ?? monogram(name)}</span>}
       {src && <img key={src} alt="" src={src} hidden={loaded !== src} onLoad={() => setLoaded(src)}
         onError={() => setLoaded(undefined)} />}
     </span>

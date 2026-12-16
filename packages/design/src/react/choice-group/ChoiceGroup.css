@@ -164,6 +164,8 @@
    * kit's press distance. `tan(atan2(a, b))` is a ÷ b as a plain number.
    */
   :is(.able-Checkbox-button, .able-Radio-button)[data-pressed] :is(.able-Checkbox-box, .able-Radio-box) {
+    /* From the box's centre in every control position, whatever an app sets on its elements. */
+    transform-origin: 50% 50%;
     scale: calc(1 - tan(atan2(var(--able-press-inset), var(--able-_box))));
     transition-duration: 0s, 0s, var(--able-duration-short);
   }
@@ -282,7 +284,8 @@
     padding: var(--able-space-md) var(--able-space-lg);
     /* Keeps the card's size; the visible edge belongs to the layer. */
     border: var(--able-stroke-regular) solid transparent;
-    border-radius: min(var(--able-radius-control), var(--able-radius-large));
+    --able-_radius: min(var(--able-radius-control), var(--able-radius-large));
+    border-radius: var(--able-_radius);
     outline: 0 solid transparent;
   }
   /*
@@ -301,14 +304,28 @@
     background-color: var(--able-_fill);
     box-shadow: var(--able-_ring), var(--able-_cast);
     pointer-events: none;
+    /* The press is painted with a clip, never laid out, so a fraction of a pixel lands evenly on all four edges. At rest the clip stands clear of the shadow. */
+    --able-_on: min(1, tan(atan2(var(--able-press-inset), 0.001px)));
+    --able-_clip-round: 1;
+    clip-path: inset(-8px round calc(var(--able-_radius) + 8px));
     transition:
       border-color var(--able-duration-short) var(--able-ease),
       box-shadow var(--able-duration-short) var(--able-ease),
       background-color var(--able-duration-short) var(--able-ease),
-      inset var(--able-duration-short) var(--able-ease-emphasis);
+      clip-path var(--able-duration-short) var(--able-ease-emphasis);
   }
+  /* Under a squircle the clip's arc is 0.54 of the radius, so it follows the squircle drawn in by the press (see Button.css). */
+  @supports (corner-shape: round) {
+    @container not style(--able-corner-shape: round) {
+      .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)::before { --able-_clip-round: 0.54; }
+    }
+  }
+
   .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio):has([data-pressed]):not([data-disabled], :has([data-readonly]))::before {
-    inset: calc(var(--able-press-inset) - var(--able-stroke-regular));
+    clip-path: inset(
+      calc(var(--able-press-inset) - 8px * (1 - var(--able-_on)))
+      round max(0px, calc(var(--able-_radius) * var(--able-_clip-round) + 8px * (1 - var(--able-_on)) - var(--able-press-inset)))
+    );
   }
   .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox-button, .able-Radio-button) {
     position: static;

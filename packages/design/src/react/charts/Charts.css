@@ -16,10 +16,64 @@
     overflow: auto;
     padding: var(--able-space-xs);
   }
+  .able-Chart {
+    --able-_plot: 16rem;
+  }
   .able-Chart-plot {
     position: relative;
-    block-size: 16rem;
+    isolation: isolate;
+    block-size: var(--able-_plot);
     direction: ltr;
+  }
+  /* The category under the pointer or focus: a hairline through a reading, a band behind a group of bars. */
+  .able-Chart-cross {
+    position: absolute;
+    translate: -50% 0;
+    inline-size: 0;
+    border-inline-start: var(--able-stroke-regular) solid var(--able-color-strong-border);
+    z-index: -1;
+    pointer-events: none;
+  }
+  .able-Chart[data-kind='bar'] .able-Chart-cross {
+    translate: none;
+    border: none;
+    background: var(--able-color-fill-hover);
+  }
+  /* A ring, not a fill, so the series marks in the cell keep their contrast. */
+  .able-Chart-axis > [data-linked] {
+    outline: var(--able-stroke-hairline) solid var(--able-color-strong-border);
+    outline-offset: calc(-1 * var(--able-stroke-hairline));
+    border-radius: var(--able-radius-small);
+  }
+  /* In a ChartGrid the value scale has a gutter as wide as the widest label in the group. */
+  .able-Chart-frame {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    direction: ltr;
+  }
+  .able-Chart-scale {
+    position: relative;
+    block-size: var(--able-_plot);
+    margin-block-start: var(--able-space-xs);
+    font: var(--able-text-footnote);
+    font-variant-numeric: tabular-nums;
+    color: var(--able-color-secondary-label);
+    white-space: nowrap;
+    text-align: end;
+  }
+  .able-Chart-sizer {
+    display: grid;
+    block-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  .able-Chart-sizer > span {
+    grid-area: 1 / 1;
+  }
+  .able-Chart-tick {
+    position: absolute;
+    inset-inline-end: 0;
+    translate: 0 -50%;
   }
   .able-Chart-plot svg {
     inline-size: 100%;
@@ -72,7 +126,7 @@
     corner-shape: round;
     transition: scale var(--able-duration-short) var(--able-ease);
   }
-  .able-Chart-point:is([data-hovered], [data-focus-visible]) > span {
+  .able-Chart-point:is([data-hovered], [data-focus-visible], [data-linked]) > span {
     scale: calc(1 + 0.2 * var(--able-expression));
   }
   .able-Chart-point[data-focus-visible],
@@ -91,7 +145,28 @@
     margin-inline-end: var(--able-space-xs);
   }
   .able-Chart-ring {
+    position: relative;
+    display: block;
     inline-size: min(100%, 15rem);
+  }
+  .able-Chart-ring svg {
+    display: block;
+    inline-size: 100%;
+  }
+  .able-Chart-slice {
+    stroke-width: 26;
+    transition: stroke-width var(--able-duration-short) var(--able-ease);
+  }
+  [data-active] > .able-Chart-slice {
+    stroke-width: calc(26 + 4 * max(var(--able-expression), 0.5));
+  }
+  /* The slice's numbered badge (r = 9 of 120), so a reading opens clear of it. */
+  .able-Chart-anchor {
+    position: absolute;
+    inline-size: 15%;
+    block-size: 15%;
+    translate: -50% -50%;
+    pointer-events: none;
   }
   .able-Chart-ring text {
     font: var(--able-text-caption);
@@ -99,6 +174,7 @@
     font-weight: var(--able-control-weight);
   }
   .able-Chart[data-kind='donut'] .able-Chart-point {
+    padding-inline: var(--able-space-xs);
     justify-content: start;
     text-align: start;
     flex-wrap: wrap;
@@ -118,14 +194,21 @@
   .able-Chart th:first-child {
     text-align: start;
   }
+  /* A chart's reading sits on a raised surface, not the inverse one, because the series colours
+     are solved against surfaces: each mark then sits straight on the tooltip, unframed. */
   .able-Chart-tip.able-Tooltip {
+    --able-_stripe: var(--able-color-elevated-background);
     display: grid;
     gap: var(--able-space-xs);
     padding: var(--able-space-sm);
     font-variant-numeric: tabular-nums;
+    color: var(--able-color-label);
+    background-color: var(--able-color-elevated-background);
   }
+  /* Emphasis by weight alone: the category and the reading under the pointer are bold. */
   .able-Chart-key {
     padding-inline: var(--able-space-xs);
+    font-weight: bold;
   }
   .able-Chart-reading {
     display: grid;
@@ -133,18 +216,15 @@
     grid-template-columns: auto 1fr auto;
     gap: var(--able-space-sm);
     padding: var(--able-space-xxs) var(--able-space-xs);
+    font-weight: normal;
   }
   .able-Chart-reading[data-current] {
     font-weight: bold;
-    outline: var(--able-stroke-hairline) solid currentColor;
-    border-radius: var(--able-radius-small);
   }
   .able-Chart-chip {
     display: grid;
     place-items: center;
-    background: var(--able-color-group-background);
-    inline-size: 1.4em;
-    block-size: 1.4em;
+    min-inline-size: 1em;
   }
   .able-ChartGrid {
     inline-size: 100%;
@@ -185,8 +265,11 @@
   .able-ChartGrid-panels figcaption {
     align-self: end;
   }
-  .able-ChartGrid-panels .able-Chart-plot {
-    block-size: 12rem;
+  .able-ChartGrid-panels .able-Chart {
+    --able-_plot: 12rem;
+  }
+  .able-ChartGrid[data-direction='column'] .able-ChartGrid-panels {
+    grid-template-columns: minmax(0, 1fr);
   }
   @media (forced-colors: active) {
     .able-Chart-swatch {
@@ -206,6 +289,16 @@
       stroke: Canvas;
     }
     .able-Chart-point[data-focus-visible] {
+      outline-color: Highlight;
+    }
+    .able-Chart-cross {
+      border-color: Highlight;
+    }
+    .able-Chart[data-kind='bar'] .able-Chart-cross {
+      background: transparent;
+      outline: var(--able-stroke-regular) solid Highlight;
+    }
+    .able-Chart-axis > [data-linked] {
       outline-color: Highlight;
     }
   }

@@ -13,7 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 #### Relief and press
 
 - **Breaking:** controls are flat by default in every kit. Friendly marketing and friendly product kits were raised (`relief: 'pop'`). To keep the old look, pass `relief: 'pop'` to `createKit`.
-- **Breaking:** a press gives less. `--able-press-scale` is `0.985` in friendly marketing and product kits, from `0.97`. See `press` below.
+- **Breaking:** a press gives less. In friendly marketing and product kits each edge of a held control draws in 0.25 px (`--able-press-inset`), and `--able-press-scale` is `0.996`, from `0.97`. See `press` below.
+- **Breaking:** `press` has four levels: `none` (0 px), `subtle` (0.25 px), `firm` (1 px) and `exaggerated` (2.5 px). What `firm` drew before is now `exaggerated`, and what `subtle` drew is now `firm`. To keep the old look, pass `press: 'firm'` where you had the default or `subtle`, and `press: 'exaggerated'` where you had `firm`. `--able-press-scale` follows: `0.996`, `0.985` and `0.96`.
 - **Breaking:** relief shading stays off the label. `--able-control-sheen`, `--able-control-sheen-pressed` and `--able-piece-sheen` fade out within 28% of the control's height at either end, from 34 to 40%. Flat kits have no shading and are not affected.
 
 #### Corners
@@ -78,6 +79,8 @@ These apply under `prefers-contrast: more`, and always in kits with `contrast: '
 
 #### Components
 
+- **Breaking:** large fields and large buttons use larger type, one eighth above body (`size="large"` on TextField, DateField, Select, ComboBox, Button). They were only taller before. The control heights have not changed.
+- **Breaking:** with `pageInput`, Pagination wraps "of N" under the page field when the row does not fit.
 - **Breaking:** `Calendar` and the date pickers lose `showMonthYearPicker`. The month and year in the header are now buttons that open a month view and a year view, always.
 - **Breaking:** `Breadcrumbs` is a list of `Breadcrumb` elements and no longer takes React Aria's collection props such as `items`. Friendly kits draw button-shaped levels by default; pass `variant="chevron"` for the old look.
 - **Breaking:** `CommandPalette` no longer listens for Command+K and Control+K by itself. Pass `shortcut` to turn it on. A controlled palette renders no trigger unless you ask for one.
@@ -85,12 +88,33 @@ These apply under `prefers-contrast: more`, and always in kits with `contrast: '
 - **Breaking:** a `Dialog` with fields opens with focus on the first field, or on the one marked `autoFocus`, and an `AlertDialog` opens on Cancel. A dialog action that returns `false` or a promise that fails keeps the dialog open; any other result closes it, as before.
 - **Breaking:** calendar days, range ends and the today mark follow the kit's corner radius instead of always being round, and every month is six rows tall.
 - **Breaking:** available days in a calendar are accent-coloured when `isDateUnavailable` is given. Pass `availability="plain"` to turn it off.
+- **Breaking:** the month and year in a calendar header are quiet text buttons, with no chevron or fill until hovered or focused. The month and year views have a "Back to" button, and Escape, that return to the day grid without changing the date.
+- **Breaking:** available days sit on an accent tile (`availability="accent"`, the default). Pass `availability="text"` for accent figures only, as before.
+- **Breaking:** a calendar showing several months shows the neighbouring months' days, faint and not selectable, so months of five and six weeks line up. Pass `outsideDays="hidden"` to hide them.
+- **Breaking:** the current preset in `PresetList`, `DateRangePicker` and `DateRangeFilter` is marked with a tick instead of an accent-outlined button, and an applied `DateRangeFilter` marks only its icon in the accent.
+- **Breaking:** a standalone `Disclosure` puts its chevron at the trailing edge of a full-width trigger, as `Accordion` does. Pass `chevronPosition="start"` for a trigger shaped to its title with the chevron leading.
+- **Breaking:** `Stepper` and `Wizard` mark an optional step with a small grey ring and a legend instead of the word "Optional" under its label. Pass `optionalDisplay="text"` for the word (now in small type) or `"tip"` for an info tip. Every step reserves the current step's underline, so moving on no longer changes heights.
+- **Breaking:** `FilterBar` is two rows: the filter menus, then an applied row that is always there, with the count and "Clear all" first and the tokens after them. "Clear all" is a small button and keeps its place, hidden, when nothing is applied; the saved-view button is as wide as its longest name. Apps that styled `.able-FilterBar-applied` as a wrapping flex item no longer need to.
+- **Breaking:** `SplitPane` has a new separator: a hairline in a hit-target-wide gutter with a grip at its centre, instead of a collapse button above two short lines and a size popover. Drag it, use the arrow keys on it (Shift for bigger steps), Home and End, or press the grip for a menu of sizes; Enter, the menu or dragging past the edge hides the leading pane, and the grip shows it again. The panes share their space by ratio, so the gutter no longer counts against the leading pane's percentage. `label`, `primary`, `defaultSize` and `storageKey` work as before.
+- **Breaking:** indeterminate `ProgressBar`, `ProgressCircle` and `Spinner` move in every kit and under reduced motion: they used to stand still in machine kits and with reduced motion, which reads as stuck. Machine kits step instead of gliding; with reduced motion they stay in place and pulse slowly. The bar's segment now eases at both ends instead of stopping hard at the start.
+- **Breaking:** `DataGrid` puts a row's disclosure chevron inside its first cell, before the value, instead of in a column of its own. A reorderable grid leads each row with its drag handle, before the checkbox; the Move menu stays at the trailing edge and is gone from grids that cannot be reordered. Under a paginated grid the page buttons give way to "Page [3] of 42" and the per-page menu, and the hint text below the grid is gone. Buttons in the selection bar and under the grid take the grid's small control size.
+- **Breaking:** `DataGrid` column menus are a sort row (ascending and descending; press the current one again to clear it) over a filter suited to the column's type. `DataGridViewState.filters` values widen from `string` to `DataGridFilter`: a string, `{ values }`, `{ min, max }` or `{ from, to }`. A string still filters as text.
+- **Breaking:** `PropertyList` puts Copy and other actions at the trailing edge of the row. Pass `actionPlacement="inline"` to keep them beside the value.
+- **Breaking:** a chart's reading is a raised card in the label colour instead of an inverse tooltip, with no frame around the current series or behind the series marks; the category and the current series are bold, the rest regular. A `DonutChart` reading opens beside its slice, from the slice or its row in the key, and the slice thickens.
+- **Breaking:** `ChartGrid` panels have a value scale in a gutter as wide as the widest scale label in the grid, so every plot starts and ends at the same place; their ranges are rounded to readable steps (91 becomes 100). Pointing at or focusing a category marks it in every panel (`linked`, on by default), and the panels scroll together.
+- **Breaking:** a held `Button`, a `SegmentedControl` segment and a `ChoiceGroup` card draw in by painting, not by moving: the fill is clipped `--able-press-inset` in on every edge, round and squircle corners included, and the border box and label stay put. Outer glints from `pop` and `inset` relief are clipped while held.
+- **Breaking:** a `Button`'s pending spinner keeps moving in machine kits (in steps) and under reduced motion (a slow pulse instead of a turn).
+- **Breaking:** a `Banner` with an action keeps the action and the dismiss button together on one line. On one line, the icon, text and buttons share a centre; wrapped, the icon sits on the first line.
+- **Breaking:** `ComboBox` highlights the first match as you type: Enter or Tab takes it, the arrow keys move it, and Space toggles only after an arrow key moved the highlight. Tab with nothing typed moves on without choosing. While loading, the spinner takes the leading picture's place, or the chevron's, in the field.
+- **Breaking:** a labelled `InlineEdit` in body text is at least as tall as a small button, so opening it no longer makes the row taller.
+- **Breaking:** `FileUpload` stacks the picture, the words and the button when its drop area is narrow or taller than wide (`orientation="auto"`, the default). Pass `orientation="horizontal"` for the row in every width.
+- **Breaking:** `TagField` and multiple `ComboBox` pills are spaced by a step that grows with the field size.
 
 ### Added
 
 #### Kit options
 
-- `press: 'none' | 'subtle' | 'firm'`: how much a control gives under the pointer. Friendly kits default to `subtle`, technical kits to `none`.
+- `press: 'none' | 'subtle' | 'firm' | 'exaggerated'`: how much a control gives under the pointer, from colour alone to a 2.5 px squeeze. Friendly kits default to `subtle`, technical kits to `none`.
 - `radius` accepts named steps, such as `{ control: 6, large: 8, xl: 12, group: 10 }`. Steps you leave out still follow the control radius. Web only.
 - `controlHeight` accepts `{ small, regular, large }` in px. These are final: density does not scale them.
 - `motion` accepts `short`, `medium` and `long` in ms. These are final: `speed` does not scale them.
@@ -108,16 +132,37 @@ These apply under `prefers-contrast: more`, and always in kits with `contrast: '
 #### Components
 
 - `Button`: `state`, or an `action` that returns a promise, shows pending, success and failure in the same box, with labels, icons and a spinner you can replace. `onLongPress` adds a held press, with a keyboard and context-menu way to the same thing.
+- `TextMorph`, a short text that morphs into the next ("Copy" to "Copied"): the shared start stays still, the rest cross-fades inside a box reserved for the widest text. `Button labelTransition`: `fade` (default), `zoom` (the earlier look, where the state glyph grows in), `morph` or `none`. The default no longer scales the glyph.
 - `ButtonGroup`, which folds buttons into a menu by `priority` when space runs out, `MenuButton` and `SplitButton`.
 - `ComboBox`: `selectionMode="multiple"` with removable tags, icons and avatars, `onCreate`, `isLoading` and `noMatchesState`.
 - `HelpTip`, and `descriptionDisplay="tip"` on fields and choice controls, to put help behind a button. `controlPosition="end"` puts a checkbox, radio or switch at the end of its row.
 - `DatePicker entry="text"` reads typed dates such as "12/3", "tomorrow" and "next fri". `timeZone` and `timeZones` state and change the zone of a date with a time.
+- `RangeCalendar modifierSelection`: Shift and click stretches the range from its anchor; Ctrl or Command and click starts a new one. Off by default.
+- `DatePicker parsePaste`: pasting an ISO 8601 date or date-time fills the field, moves a time with an offset into the field's zone, and announces how it was read. On by default for `entry="text"`.
+- `DatePicker` zone picker: type a city, a country or an abbreviation such as PST. The list is virtualised and the search index is built while the page is idle.
 - `DateRangeFilter`, whose value stays relative ("Last 7 days") or fixed, and relative presets in `DateRangePicker`. `CalendarHeader`, `CalendarGrid`, `MonthGrid`, `YearGrid`, `CalendarPanel` and `PresetList` are exported to build your own.
 - `DataGrid`: range selection with Shift and Control or Command, column filters, row reordering by drag or menu, pagination with a page size, and `viewState` to save and restore columns, widths, density, sort and filters.
 - `CommandPalette`: avatars, descriptions, tags and a preview of the active result.
 - `ChartGrid`, for charts side by side, and chart tooltips that name every series at a point.
+- `ChartGrid direction`: `row` (default) or `column`, which stacks the panels on one shared category axis so a category's readings line up down the page. `linked={false}` turns off the shared crosshair. Line, area and bar charts mark the category under the pointer or focus.
+- `StatCard trendTone` (`none`, `icon`, `value` or `row`), `goodDirection` (`up` or `down`), `delta.change` and `fullAt` (default `0.1`): the change is green when good and red when bad, paler the smaller it is, at full strength from `fullAt`. The arrow and the word still give the direction, and screen readers hear "better" or "worse".
 - `Skeleton animation`: `pulse`, `wave`, `stagger` or `none`.
 - `Dialog size`: `small`, `medium`, `large` or `fit`. The title and actions stay in view while the body scrolls.
+- `Tabs variant`: `underline` (default), `pill` (button tabs at the control radius) or `attached` (folder tabs joined to a framed panel), in both orientations.
+- `Disclosure chevronPosition`: `end` (default) or `start`.
+- `Stepper`: `optionalDisplay` (`mark`, `text`, `tip`), `underline`, `onStepChange` (visited steps become buttons, to go back), and on vertical steppers `connector="line"` with `connectorFill` (`progress` or `none`). `Wizard` passes them on.
+- `SplitPane`: `orientation="vertical"`, controlled `size` and `collapsed`, `minSize`, `maxSize`, `collapsible`, `fill` (panes fill a set height and scroll on their own) and `reflow="none"`.
+- `PaneLayout`, an opt-in desktop workspace: tabbed groups of panes, split in half, resized, reordered and moved by drag, menu or keys. The layout is a JSON tree, controlled or not, with `openPane`, `movePane`, `splitPane`, `closePane` and friends to change it. `AppShell mainLayout="panes"` hands it the main region edge to edge; without it AppShell is unchanged.
+- `ProgressBar indeterminateStyle`: `sweep` (default; glides end to end and back) or `pass` (runs through and leaves at the end). `ProgressCircle` draws a tick once the ring closes.
+- `Pagination pageInput`: a typed page number, "Page [3] of 42", for long runs. Enter or leaving the field goes there; a number out of range goes to the nearest page and says so; Escape restores it; the arrow keys step.
+- `DataGrid handle`: `grip` (default; square dots in technical kits, round in friendly) or `edge` (a rail down the row's leading edge, along the top of a card). Rows slide out of the way while one is dragged. Shift and click on a row's checkbox selects the run from the last one pressed. A grid over 200 rows is virtualised with or without pagination. `DataColumn filter` (`text`, `values`, `number`, `date` or `false`) and `filterValues` choose the column's filter.
+- `PropertyList`: `action` for any control in the action slot, `edit` for a field in the value's place, and Copy morphs into Copied in place.
+- `Tree handlePosition`: `end` (default) or `start`. `TreeNode expectedChildren` shows that many skeleton rows, at the children's depth, while a branch loads.
+- `CommandPalette`: `snippet`, a line of matching text under a result, which search also reads.
+- `Form validationErrors` takes `{ message, suggestion }` for a field. The field shows a "Use sam@example.com" button that fills the field, clears its error, says what changed and leaves focus in the field. `useErrorSummary` gains `resolve(field)`, which takes a problem off the list without moving focus.
+- `FileUpload orientation`: `horizontal`, `vertical` or `auto` (default).
+- `HelpTip`: opening one closes any other in the document.
+- A `MenuButton` "Split" story, showing when to reach for `SplitButton` instead.
 
 #### Language
 
@@ -157,12 +202,16 @@ These apply under `prefers-contrast: more`, and always in kits with `contrast: '
 
 ### Fixed
 
+- A selected List row after the first drew its high-contrast edge one hairline short of the row.
+- An expandable DataGrid sized its first column without the room its chevron takes, which wrapped a short header and left its sort button under the hit target in machine kits.
+- Busy indicators (ProgressBar, ProgressCircle, Spinner, Button's spinner) stopped in machine kits and under reduced motion. They now step in machine kits and pulse in place under reduced motion.
 - **Breaking:** `TrendChart` wraps its start and end times onto separate lines when they would overlap. Mixer screens stack the chart and editor when text is enlarged.
 - **Breaking:** `AlarmBanner`, `AlarmList` and `ModeSelector` keep labels centred as check marks appear. At narrow widths, modes stack so their names stay legible.
 - A utility class could not override the reset when Tailwind was loaded before Able: `px-4` on a plain button had no effect. Import `layers.css` first.
 - Popovers, menus, selects, combo boxes, date pickers and tooltips take their `z-index` from `--able-layer-overlay`. React Aria's own inline value, 100000, had put them above toasts, and the kit's level had no effect.
 - A tooltip inside a dialog closed as soon as the pointer moved onto it.
 - Text on hovered, pressed and selected controls could fall below 4.5:1.
+- Date field placeholders ("dd / mm / yyyy") are evenly spaced in every kit.
 - Opening a tooltip added a gap to pages laid out with flex or grid.
 - Text fields ignored presses near their edges.
 - Changing the year in a calendar reset the month.
@@ -176,3 +225,8 @@ These apply under `prefers-contrast: more`, and always in kits with `contrast: '
 - A chart's reading could cover the chart's title on a narrow screen. It now opens over the plot.
 - On a narrow screen, moving to a chart point out of view with the arrow keys showed no reading.
 - Live numbers in `Gauge` and `TankLevel` changed width as their digits changed.
+- `Avatar` initials were set low by the space kept for descenders. They are centred on their capitals.
+- A `Checkbox` and `Radio` press shrinks from the box's centre in every `controlPosition`.
+- The `Switch` on and off marks in technical kits are drawn on whole pixels, one weight for both, so the ring stays round at every size.
+- Joined filled buttons in kits that draw a rim showed two lines and a sliver at the seam.
+- A `ComboBox` avatar fits inside small fields, and its initials scale with it.

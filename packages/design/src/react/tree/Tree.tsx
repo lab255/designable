@@ -7,6 +7,7 @@ import { Menu, MenuItem, MenuTrigger } from '../menu/Menu';
 import { Popover } from '../popover/Popover';
 import { Button } from '../button/Button';
 import { Icon } from '../icon/Icon';
+import { Skeleton } from '../skeleton/Skeleton';
 import { rx } from '../shared';
 import type { ComponentPropsWithRef } from 'react';
 export interface TreeNode {
@@ -14,6 +15,9 @@ export interface TreeNode {
   label: string;
   children?: readonly TreeNode[];
   load?: () => Promise<readonly TreeNode[]>;
+  /** How many children `load` is likely to return: that many placeholder rows show while it runs,
+   * so the branch opens to its final height. Defaults to 1. */
+  expectedChildren?: number;
 }
 export interface TreeProps extends Omit<
   ComponentPropsWithRef<typeof Root<TreeNode>>,
@@ -23,11 +27,16 @@ export interface TreeProps extends Omit<
   nodes: readonly TreeNode[];
   /** Move keys before or after the target in your data source. */
   onReorder?: (keys: string[], target: string, position: 'before' | 'after') => void;
+  /** Where the drag handle sits. `start` leads each row, before the disclosure chevron, which suits a
+   * tree whose rows are all one line; `end` (the default) keeps it beside the row's Move menu. */
+  handlePosition?: 'start' | 'end';
 }
-/** Arrow keys navigate, Space selects and typing finds a label. Enter on a drag handle starts keyboard reordering. */
+/** Arrow keys navigate, Space selects and typing finds a label. Enter on a drag handle starts keyboard reordering.
+ * A branch that loads its children shows placeholder rows at the children's depth until they arrive. */
 export function Tree({
   nodes,
   onReorder,
+  handlePosition = 'end',
   className,
   defaultExpandedKeys,
   expandedKeys,
@@ -67,6 +76,13 @@ export function Tree({
   function branch(node: TreeNode, index: number, siblings: readonly TreeNode[]): ReactNode {
     const children = node.children ?? loaded.get(node.id);
     const lazy = node.load && !children;
+    const handle = (
+      <Button slot="drag" variant="ghost" iconOnly size="small" className="able-Tree-grip" aria-label={m.move(node.label)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="able-Tree-dots">
+          <path d="M9 6h0M15 6h0M9 12h0M15 12h0M9 18h0M15 18h0" />
+        </svg>
+      </Button>
+    );
     return (
       <TreeItem
         className="able-Tree-item"
@@ -79,8 +95,10 @@ export function Tree({
           {({ level, isExpanded, hasChildItems, isSelected }) => (
             <div
               className="able-Tree-line"
+              data-handle={onReorder ? handlePosition : undefined}
               style={{ paddingInlineStart: 'calc(' + Math.min(6, level - 1) + ' * var(--able-space-md))' }}
             >
+              {onReorder && handlePosition === 'start' && handle}
               {hasChildItems ? (
                 <Button
                   slot="chevron"
@@ -97,11 +115,7 @@ export function Tree({
               <span>
                 {node.label} <Icon name="check" style={{ visibility: isSelected ? undefined : 'hidden' }} />
               </span>
-              {onReorder && (
-                <Button slot="drag" variant="ghost" iconOnly size="small" aria-label={m.move(node.label)}>
-                  <Icon name="menu" />
-                </Button>
-              )}
+              {onReorder && handlePosition === 'end' && handle}
               {onReorder && siblings.length > 1 && (
                 <MenuTrigger>
                   <Button size="small" iconOnly variant="ghost" aria-label={m.reorder(node.label)}>
@@ -129,28 +143,51 @@ export function Tree({
           )}
         </TreeItemContent>
         {children?.map(branch)}
-        {lazy && expanded.has(node.id) && (
-          <TreeItem
-            id={node.id + '-pending'}
-            textValue={children === null ? m.retry : m.loading}
-            isDisabled={children !== null}
-          >
+        {lazy &&
+          expanded.has(node.id) &&
+          children !== null &&
+          Array.from({ length: Math.max(1, node.expectedChildren ?? 1) }, (_, i) => (
+            <TreeItem
+              key={node.id + '-pending-' + i}
+              id={node.id + '-pending-' + i}
+              textValue={m.loading}
+              isDisabled
+              className="able-Tree-item able-Tree-pending"
+            >
+              <TreeItemContent>
+                {({ level }) => (
+                  <div
+                    className="able-Tree-line"
+                    data-handle={onReorder ? handlePosition : undefined}
+                    style={{ paddingInlineStart: 'calc(' + Math.min(6, level - 1) + ' * var(--able-space-md))' }}
+                  >
+                    {onReorder && handlePosition === 'start' && <span />}
+                    <span />
+                    <Skeleton style={{ inlineSize: 40 + ((i * 23) % 35) + '%' }} />
+                    {i === 0 && (
+                      <span role="status" className="able-visually-hidden">
+                        {m.loadingItem(node.label)}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </TreeItemContent>
+            </TreeItem>
+          ))}
+        {lazy && expanded.has(node.id) && children === null && (
+          <TreeItem id={node.id + '-pending'} textValue={m.retry}>
             <TreeItemContent>
-              {children === null ? (
-                <Button
-                  onPress={() =>
-                    setLoaded((old) => {
-                      const next = new Map(old);
-                      next.delete(node.id);
-                      return next;
-                    })
-                  }
-                >
-                  {m.retry}
-                </Button>
-              ) : (
-                <span role="status">{m.loadingItem(node.label)}</span>
-              )}
+              <Button
+                onPress={() =>
+                  setLoaded((old) => {
+                    const next = new Map(old);
+                    next.delete(node.id);
+                    return next;
+                  })
+                }
+              >
+                {m.retry}
+              </Button>
             </TreeItemContent>
           </TreeItem>
         )}

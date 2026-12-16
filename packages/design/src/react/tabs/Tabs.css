@@ -56,8 +56,120 @@
     outline-offset: var(--able-focus-offset);
   }
   .able-Tab[data-focus-visible] { outline-offset: calc(-1 * var(--able-focus-width)); }
+
+  /*
+   * Pill: button tabs at the control radius. The selected tab is filled with
+   * the accent indicator, the colour of a ticked box or a switch that is on,
+   * so the choice is plain on every surface.
+   */
+  .able-Tabs[data-variant='pill'] > .able-TabList {
+    gap: var(--able-space-xxs);
+    border: none;
+  }
+  .able-Tabs[data-variant='pill'] .able-Tab {
+    min-block-size: max(var(--able-hit-target), var(--able-control-height-regular));
+    padding-inline: var(--able-control-padding-x);
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+    transition:
+      color var(--able-duration-short) var(--able-ease),
+      background-color var(--able-duration-short) var(--able-ease),
+      box-shadow var(--able-duration-short) var(--able-ease);
+  }
+  .able-Tabs[data-variant='pill'] .able-Tab[data-selected] {
+    background-color: var(--able-color-accent-indicator);
+    color: var(--able-color-on-accent-indicator);
+  }
+  .able-Tabs[data-variant='pill'] .able-Tab[data-selected][data-hovered] { background-color: var(--able-color-accent-indicator-hover); }
+  .able-Tabs[data-variant='pill'] .able-Tab[data-selected][data-pressed] { background-color: var(--able-color-accent-indicator-pressed); }
+  /* The ring sits just outside the filled pill, inside the list's scroll box. */
+  .able-Tabs[data-variant='pill'] > .able-TabList { padding: calc(var(--able-focus-width) + var(--able-focus-offset)); margin: calc(-1 * (var(--able-focus-width) + var(--able-focus-offset))); }
+  .able-Tabs[data-variant='pill'] .able-Tab[data-focus-visible] { outline-offset: var(--able-focus-offset); }
+  .able-Tabs[data-variant='pill'] .able-Tab[data-selected]::after { content: none; }
+  .able-Tabs[data-variant='pill'][data-orientation='vertical'] > .able-TabList { gap: var(--able-space-xxs); }
+  .able-Tabs[data-variant='pill'][data-orientation='vertical'] { column-gap: var(--able-space-lg); }
+
+  /*
+   * Attached: folder tabs. Tabs are rounded on their outer edge only. The
+   * panel is a framed surface; the tab list sits one hairline over its edge,
+   * so the selected tab, filled with the panel's surface and outlined in the
+   * panel's edge, covers that stretch of edge and the two become one shape.
+   */
+  .able-Tabs[data-variant='attached'] {
+    --able-_dir: 1;
+    --able-_surface: var(--able-color-group-background);
+    --able-_edge: var(--able-color-border);
+    --able-_corner: min(var(--able-radius-control), var(--able-radius-medium));
+    gap: 0;
+  }
+  .able-Tabs[data-variant='attached'] > .able-TabList {
+    position: relative;
+    z-index: 1;
+    gap: var(--able-space-xxs);
+    border: none;
+  }
+  .able-Tabs[data-variant='attached'] .able-Tab {
+    /* The tab's label starts where the panel's text does. */
+    padding-inline: var(--able-space-md);
+    border: var(--able-stroke-hairline) solid transparent;
+    border-block-end-width: 0;
+    border-start-start-radius: var(--able-_corner);
+    border-start-end-radius: var(--able-_corner);
+  }
+  .able-Tabs[data-variant='attached']:dir(rtl) { --able-_dir: -1; }
+  /* The selected tab also carries the accent on its outer edge: the shape says which, the mark says it is the chosen one. */
+  .able-Tabs[data-variant='attached'] .able-Tab[data-selected] {
+    background-color: var(--able-_surface);
+    border-color: var(--able-_edge);
+    color: var(--able-color-label);
+    box-shadow: inset 0 var(--able-stroke-strong) 0 0 var(--able-color-accent-indicator);
+  }
+  .able-Tabs[data-variant='attached'][data-orientation='vertical'] .able-Tab[data-selected] {
+    box-shadow: inset calc(var(--able-_dir) * var(--able-stroke-strong)) 0 0 0 var(--able-color-accent-indicator);
+  }
+  .able-Tabs[data-variant='attached'] .able-Tab[data-selected]::after { content: none; }
+  /* Every panel, shown or not, keeps the same inline padding and edges, so the shared width never changes with the selection. */
+  .able-Tabs[data-variant='attached'] > .able-TabPanel {
+    padding-inline: var(--able-space-md);
+    border-inline: var(--able-stroke-hairline) solid var(--able-_edge);
+  }
+  .able-Tabs[data-variant='attached'] > .able-TabPanel:not([data-inert]) {
+    margin-block-start: calc(-1 * var(--able-stroke-hairline));
+    padding-block: var(--able-space-md);
+    background-color: var(--able-_surface);
+    border: var(--able-stroke-hairline) solid var(--able-_edge);
+    border-radius: var(--able-_corner);
+    border-start-start-radius: 0;
+  }
+  .able-Tabs[data-variant='attached'][data-orientation='vertical'] .able-Tab {
+    border-block-end-width: var(--able-stroke-hairline);
+    border-inline-end-width: 0;
+    border-start-end-radius: 0;
+    border-end-start-radius: var(--able-_corner);
+  }
+  .able-Tabs[data-variant='attached'][data-orientation='vertical'] > .able-TabPanel { margin-inline-start: calc(-1 * var(--able-stroke-hairline)); }
+  .able-Tabs[data-variant='attached'][data-orientation='vertical'] > .able-TabPanel:not([data-inert]) {
+    margin-block-start: 0;
+    /* The panel's first line sits level with the first tab's label. */
+    padding-block-start: max(0px, calc((max(var(--able-hit-target), var(--able-control-height-regular)) - var(--able-text-body-line)) / 2));
+    min-block-size: 100%;
+    box-sizing: border-box;
+  }
+  .able-Tabs[data-variant='attached'][data-orientation='vertical'] { align-items: stretch; }
   @media (forced-colors: active) {
     .able-Tab[data-selected] { color: Highlight; }
+    /* Fills are gone in forced colours: the selected pill takes the underline back. */
+    .able-Tabs[data-variant='pill'] .able-Tab[data-selected]::after {
+      content: '';
+      inset-inline: var(--able-control-padding-x);
+      border-block-end: var(--able-stroke-strong) solid Highlight;
+    }
+    .able-Tabs[data-variant='pill'][data-orientation='vertical'] .able-Tab[data-selected]::after {
+      inset-block: auto 0;
+      inset-inline: var(--able-control-padding-x);
+      border-inline-end: none;
+    }
+    .able-Tabs[data-variant='attached'] .able-Tab[data-selected] { border-color: CanvasText; }
     .able-Tab[data-disabled] { color: GrayText; }
     :is(.able-Tab, .able-TabPanel)[data-focus-visible] { outline-color: Highlight; }
   }

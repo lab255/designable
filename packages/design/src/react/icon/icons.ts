@@ -16,6 +16,8 @@ export const icons = {
   'chevron-expand': 'M8 9.5l4-4 4 4M8 14.5l4 4 4-4',
   'arrow-right': 'M5 12h14M13 6l6 6-6 6',
   'arrow-left': 'M19 12H5M11 6l-6 6 6 6',
+  'arrow-up': 'M12 19V5M6 11l6-6 6 6',
+  'arrow-down': 'M12 5v14M6 13l6 6 6-6',
   'arrow-up-right': 'M7 17L17 7M9 7h8v8',
   filter: 'M3.5 5.5h17M6.5 12h11M9.5 18.5h5',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',

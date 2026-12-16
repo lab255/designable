@@ -3,14 +3,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import { Icon } from '../icon/Icon';
-import { Tabs, TabList, Tab, TabPanel } from '../overlays';
+import { Tabs, TabList, Tab, TabPanel, type TabsProps } from '../overlays';
+import { Stack } from '../layout/Layout';
 
 export default { title: 'Components/Tabs', component: Tabs } satisfies Meta<typeof Tabs>;
 type Story = StoryObj<typeof Tabs>;
 
-function Account({ vertical, manual }: { vertical?: boolean; manual?: boolean }) {
+function Account({ vertical, manual, variant }: { vertical?: boolean; manual?: boolean; variant?: TabsProps['variant'] }) {
   return (
-    <Tabs orientation={vertical ? 'vertical' : 'horizontal'} keyboardActivation={manual ? 'manual' : 'automatic'}>
+    <Tabs variant={variant} orientation={vertical ? 'vertical' : 'horizontal'} keyboardActivation={manual ? 'manual' : 'automatic'}>
       <TabList aria-label="Account">
         <Tab id="profile">Profile</Tab>
         <Tab id="security">Security</Tab>
@@ -27,6 +28,47 @@ export const Default: Story = { render: () => <Account /> };
 export const Vertical: Story = { render: () => <Account vertical /> };
 export const Manual: Story = { render: () => <Account manual /> };
 
+/** `variant="pill"`: button tabs at the kit's control radius. The selected tab takes the selected-row tint. */
+export const Pill: Story = { render: () => <Account variant="pill" /> };
+export const PillVertical: Story = { render: () => <Account variant="pill" vertical /> };
+
+/** `variant="attached"`: folder tabs, rounded on the outer edge and joined to a framed panel. */
+export const Attached: Story = {
+  render: () => (
+    <Tabs variant="attached" style={{ maxInlineSize: '36rem' }}>
+      <TabList aria-label="Install">
+        <Tab id="npm">npm</Tab>
+        <Tab id="bun">Bun</Tab>
+        <Tab id="pnpm">pnpm</Tab>
+      </TabList>
+      <TabPanel id="npm">Run npm install @able.online/design, then import the stylesheet once at the root of the app.</TabPanel>
+      <TabPanel id="bun">Run bun add @able.online/design, then import the stylesheet once at the root of the app.</TabPanel>
+      <TabPanel id="pnpm">Run pnpm add @able.online/design, then import the stylesheet once at the root of the app.</TabPanel>
+    </Tabs>
+  ),
+};
+export const AttachedVertical: Story = { render: () => <Account variant="attached" vertical /> };
+
+const sections = ['Summary', 'Items', 'Shipping', 'Payments', 'Returns', 'Notes', 'History'];
+
+/** Seven tabs in a narrow column: every variant keeps scrolling its tabs rather than wrapping them. */
+export const Overflow: Story = {
+  render: () => (
+    <Stack gap="xl" style={{ inlineSize: '20rem', maxInlineSize: '100%' }}>
+      {(['underline', 'pill', 'attached'] as const).map((variant) => (
+        <Tabs key={variant} variant={variant}>
+          <TabList aria-label={'Order 4417, ' + variant + ' tabs'}>
+            {sections.map((name) => <Tab key={name} id={name}>{name}</Tab>)}
+          </TabList>
+          {sections.map((name) => (
+            <TabPanel key={name} id={name}>Order 4417</TabPanel>
+          ))}
+        </Tabs>
+      ))}
+    </Stack>
+  ),
+};
+
 export const Keyboard: Story = {
   ...Default,
   play: async ({ canvasElement, globals }) => {
@@ -40,5 +82,37 @@ export const Keyboard: Story = {
     await expect(next).toHaveFocus();
     await expect(next).toHaveAttribute('aria-selected', 'true');
     await expect(canvas.getByRole('tabpanel', { name: 'Security' })).toHaveTextContent('Two devices');
+  },
+};
+
+export const KeyboardPill: Story = {
+  ...Pill,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    await canvas.findAllByRole('tab');
+    await userEvent.tab();
+    await expect(canvas.getByRole('tab', { name: 'Profile' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(canvas.getByRole('tab', { name: 'Security' })).toHaveAttribute('aria-selected', 'true');
+    // The disabled tab is skipped; focus wraps to the first.
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(canvas.getByRole('tab', { name: 'Profile' })).toHaveFocus();
+  },
+};
+
+export const KeyboardAttachedVertical: Story = {
+  ...AttachedVertical,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    await canvas.findAllByRole('tab');
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    const next = canvas.getByRole('tab', { name: 'Security' });
+    await expect(next).toHaveFocus();
+    await expect(canvas.getByRole('tabpanel', { name: 'Security' })).toHaveTextContent('Two devices');
+    await userEvent.tab();
+    await expect(canvas.getByRole('tabpanel', { name: 'Security' })).toHaveFocus();
   },
 };

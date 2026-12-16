@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { toAluminiumToml } from '../engine/aluminium';
 import { validateKit } from '../engine/build';
-import { createKit, type Expression, type Language, type Purpose, type Scheme } from '../kit/kit';
+import { createKit, type Expression, type Language, type Press, type Purpose, type Scheme } from '../kit/kit';
 import { Button } from '../react/button/Button';
 import { TextField } from '../react/field/TextField';
 import { Form, FormActions } from '../react/form/Form';
@@ -30,7 +30,7 @@ interface PlaygroundArgs {
   elevation: 'flat' | 'shadow' | 'tinted';
   corners: 'round' | 'squircle';
   relief: 'inset' | 'flat' | 'pop';
-  press: 'none' | 'subtle' | 'firm';
+  press: Press;
   strokeContrast: number;
   motionSpeed: number;
   expression: Expression;
@@ -217,7 +217,7 @@ const meta = {
     elevation: { control: 'inline-radio', options: ['flat', 'shadow', 'tinted'] },
     corners: { control: 'inline-radio', options: ['round', 'squircle'] },
     relief: { control: 'inline-radio', options: ['inset', 'flat', 'pop'] },
-    press: { control: 'inline-radio', options: ['none', 'subtle', 'firm'] },
+    press: { control: 'inline-radio', options: ['none', 'subtle', 'firm', 'exaggerated'] },
     strokeContrast: { control: { type: 'range', min: 0, max: 1, step: 0.05 } },
     motionSpeed: { control: { type: 'range', min: 0.5, max: 3, step: 0.25 } },
     expression: { control: 'inline-radio', options: ['still', 'functional', 'expressive'] },

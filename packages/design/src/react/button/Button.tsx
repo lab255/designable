@@ -22,6 +22,7 @@ import { Icon } from '../icon/Icon';
 import { announce } from '../live-region/announce';
 import type { Strings } from '../messages/catalogue';
 import { useMessages } from '../messages/Messages';
+import { TextMorph } from '../text-morph/TextMorph';
 import { rx, type Size, type Tone, type Variant } from '../shared';
 import { useMergedRef } from '../useMergedRef';
 
@@ -113,6 +114,21 @@ export interface ButtonProps extends Omit<AriaButtonProps, 'children'>, ButtonLo
    *   redrawn, not interpolated into one another.
    */
   iconTransition?: 'fade' | 'morph';
+  /**
+   * How the words, and the state's glyph, change between states.
+   * - `fade`: the old words fade out, then the new ones fade in, in place.
+   *   Nothing grows or moves. The default.
+   * - `zoom`: the words cross-fade while the glyph grows in from smaller.
+   *   Livelier; the behaviour before `labelTransition` existed.
+   * - `morph`: the part two labels start with stays still and only the rest
+   *   changes, so "Verify" becomes "Verifying…" and then "Verified". The
+   *   label sits at the start of a box as wide as the longest label. Needs
+   *   labels that are plain text; anything else fades. See `TextMorph`.
+   * - `none`: an instant swap.
+   *
+   * Under reduced motion every one is an instant swap.
+   */
+  labelTransition?: 'fade' | 'zoom' | 'morph' | 'none';
   /** How long `success` and `error` stay after an `action` settles, in milliseconds. */
   resetDelay?: number;
   /** Called with each state an `action` moves the button through. */
@@ -341,6 +357,7 @@ export function Button({
   successIcon,
   errorIcon,
   iconTransition = 'fade',
+  labelTransition = 'fade',
   resetDelay = 2000,
   onStateChange,
   onLongPress,
@@ -394,6 +411,17 @@ export function Button({
     announce(said, current === 'error' ? 'assertive' : 'polite');
   }, [current, said]);
 
+  // Morphing words needs words: every label plain text. Otherwise the labels fade.
+  const morphText = (() => {
+    if (!stacked || labelTransition !== 'morph') return null;
+    const all = (['idle', 'pending', 'success', 'error'] as const)
+      .map((each) => labels[each])
+      .filter((label) => label != null);
+    if (!all.every((label) => typeof label === 'string' || typeof label === 'number')) return null;
+    const now = worded ? labels[current] : labels.idle;
+    return { all: all.map(String), now: String(now ?? '') };
+  })();
+
   const morph = stateful && iconTransition === 'morph' && place !== null;
   useLayoutEffect(() => {
     if (morph && element.current) measureStrokes(element.current);
@@ -446,6 +474,7 @@ export function Button({
       data-full-width={fullWidth || undefined}
       data-icon-only={iconOnly || undefined}
       data-state={stateful ? current : undefined}
+      data-label-transition={stateful ? labelTransition : undefined}
       data-indicator={place === 'overlay' ? 'overlay' : undefined}
     >
       {iconOnly ? (
@@ -457,7 +486,11 @@ export function Button({
       ) : (
         <>
           {icon('start', iconStart)}
-          {stacked ? (
+          {stacked && morphText ? (
+            <span className="able-Button-label" data-morph="">
+              <TextMorph reserve={morphText.all}>{morphText.now}</TextMorph>
+            </span>
+          ) : stacked ? (
             <span className="able-Button-label" data-stack="">
               {(['idle', 'pending', 'success', 'error'] as const).map((each) => {
                 if (each !== 'idle' && labels[each] == null) return null;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useEffect, useId, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import {
   Button as AriaButton,
   DatePicker as AriaDatePicker,
@@ -8,6 +8,8 @@ import {
   DateRangePicker as AriaDateRangePicker,
   DateRangePickerStateContext,
   Dialog as AriaDialog,
+  ListLayout,
+  Virtualizer,
   useLocale,
   type DatePickerProps as AriaDatePickerProps,
   type DateRangePickerProps as AriaDateRangePickerProps,
@@ -15,7 +17,7 @@ import {
   type TimeValue,
 } from 'react-aria-components';
 import {
-  endOfMonth, getLocalTimeZone, isEqualDay, now as nowIn, startOfMonth, startOfWeek, toCalendarDateTime, today, toZoned,
+  DateFormatter, endOfMonth, getLocalTimeZone, isEqualDay, now as nowIn, startOfMonth, startOfWeek, toCalendarDateTime, today, toZoned,
   type CalendarDate, type ZonedDateTime,
 } from '@internationalized/date';
 import { Button } from '../button/Button';
@@ -27,14 +29,15 @@ import { FieldControl, FieldFrame, type FieldProps } from '../field/Field';
 import { Icon } from '../icon/Icon';
 import { ListBoxItem } from '../listbox/ListBox';
 import { useLiveRegion } from '../live-region/useLiveRegion';
-import type { Strings } from '../messages/catalogue';
+import type { MessageCatalogue, Strings } from '../messages/catalogue';
 import { MessagesProvider, useMessages } from '../messages/Messages';
 import { Popover } from '../popover/Popover';
 import { rx, type Size } from '../shared';
 import { DateTextInput } from './DateTextInput';
 import { PresetList } from './PresetList';
 import { describeRange, resolveRange, type DateRangeValue, type RelativeRange } from './range';
-import { allTimeZones, describeZone, zoneName } from './timeZone';
+import { fitIso, readIso } from './pasteIso';
+import { allTimeZones, describeZone, prepareZoneIndex, searchZones, zoneEntry, type ZoneEntry } from './timeZone';
 
 export interface DatePreset<V> {
   label: string;
@@ -52,6 +55,18 @@ interface PickerLook extends FieldProps {
   presetsLabel?: string;
   /** Words of your own for this picker. For a whole page, use a MessagesProvider. */
   strings?: Strings<'datePicker'>;
+}
+
+/** A date as it would be said: "Wednesday 18 March 2026 at 22:30, Tokyo time, GMT+9". */
+function spoken(value: DateValue, locale: string, m: MessageCatalogue['datePicker']): string {
+  const zoned = 'timeZone' in value ? (value as ZonedDateTime) : null;
+  const hasTime = 'hour' in value;
+  const text = new DateFormatter(locale, {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+    ...(hasTime ? { hour: 'numeric', minute: '2-digit' } : {}),
+    timeZone: zoned?.timeZone ?? 'UTC',
+  }).format(zoned ? zoned.toDate() : (hasTime ? toCalendarDateTime(value) : value).toDate('UTC'));
+  return zoned ? `${text}, ${describeZone(zoned.timeZone, zoned, locale, m).name}` : text;
 }
 
 const same = (a: DateValue | null | undefined, b: DateValue | null | undefined) => a != null && b != null && isEqualDay(a, b);
@@ -112,6 +127,15 @@ export interface DatePickerProps<T extends DateValue> extends Omit<AriaDatePicke
   timeZone?: string;
   /** Let people choose the zone: `true` for every zone, or a list of IANA names. Changing it keeps the time on the clock. */
   timeZones?: boolean | string[];
+  /**
+   * Read an ISO 8601 date or date-time pasted into the field, such as
+   * `2026-03-18T04:30:00Z` from an API or a spreadsheet, and use it at once.
+   * A moment with an offset or a zone is moved to this field's zone first; a
+   * date alone keeps the time of day. What it became is announced. Anything
+   * else pastes as usual. On by default with `entry="text"`; set it to use it
+   * with the segmented field.
+   */
+  parsePaste?: boolean;
 }
 
 /** Which zone the value is in, and what that is on the reader's own clock. Two lines always, so nothing below moves. */
@@ -130,27 +154,91 @@ function ZoneStatement({ id, zone, onZone }: { id: string; zone: string; onZone:
   );
 }
 
+/**
+ * The zone, as a ComboBox: type a city, a country, an abbreviation or an
+ * offset ("lisbon", "japan", "pst", "+5:30"). The words are worked out once
+ * when the picker first opens, so a keystroke only compares strings, and the
+ * list draws just the rows in view.
+ */
 function ZonePicker({ zones, zone, size, onZone }: { zones: boolean | string[]; zone: string; size?: Size; onZone: (zone: string) => void }) {
   const state = useContext(DatePickerStateContext)!;
   const { locale } = useLocale();
   const m = useMessages('datePicker');
-  const at = state.value ? state.value.toDate(zone) : new Date();
-  const [items] = useState(() => (Array.isArray(zones) ? zones : allTimeZones()).map((id) => zoneName(id, at, locale)));
+  const index = useZoneIndex(zones, zone, state.value ? state.value.toDate(zone) : null, locale);
+  const [query, setQuery] = useState<string | null>(null);
+  const chosen = index.entries.find(({ id }) => id === zone);
+  // The field shows the chosen zone's name until someone types: that is not a search. Then the
+  // chosen zone, your own and UTC come first. Only the best matches are offered: the list is for
+  // picking from what was typed, and a short list keeps every keystroke cheap.
+  const { ready, entries } = index;
+  const items = useMemo(() => {
+    // Still being prepared: the chosen zone alone, so the field can name it.
+    if (!ready) return entries;
+    const searching = query != null && query.trim() !== '' && query !== chosen?.label;
+    if (searching) return searchZones(entries, query).slice(0, ZONE_MATCHES);
+    const first = [zone, getLocalTimeZone(), 'UTC'];
+    const lead = first.map((id) => entries.find((entry) => entry.id === id)).filter((entry, at, all): entry is ZoneEntry => !!entry && all.indexOf(entry) === at);
+    return [...lead, ...entries.filter((entry) => !lead.includes(entry))].slice(0, ZONE_MATCHES);
+  }, [ready, entries, query, chosen, zone]);
   return (
-    <ComboBox
-      label={m.timeZone}
-      size={size}
-      className="able-DatePicker-zonePicker"
-      defaultItems={items}
-      value={zone}
-      menuTrigger="focus"
-      noMatchesState={m.noZone}
-      onChange={(key) => key != null && onZone(String(key))}
-    >
-      {(item) => <ListBoxItem id={item.id} textValue={`${item.city}, ${item.offset}`} description={item.region || undefined}>{`${item.city}, ${item.offset}`}</ListBoxItem>}
-    </ComboBox>
+    <Virtualizer layout={ListLayout} layoutOptions={ZONE_ROWS}>
+      <ComboBox
+        label={m.timeZone}
+        description={m.zoneHint}
+        size={size}
+        className="able-DatePicker-zonePicker"
+        items={items}
+        value={zone}
+        menuTrigger="focus"
+        noMatchesState={m.noZone}
+        onInputChange={setQuery}
+        // Pressing in the field selects its text, so what is typed replaces the zone instead of joining it.
+        onFocus={(event) => {
+          index.finish();
+          const input = event.target as HTMLInputElement;
+          requestAnimationFrame(() => { if (input.ownerDocument.activeElement === input) input.select(); });
+        }}
+        onChange={(key) => key != null && onZone(String(key))}
+      >
+        {(item) => <ListBoxItem id={item.id} textValue={item.label} description={item.country || item.region || undefined} className="able-DatePicker-zoneOption">{item.label}</ListBoxItem>}
+      </ComboBox>
+    </Virtualizer>
   );
 }
+
+/**
+ * The zones and their words, built in idle moments after the picker opens,
+ * so opening it does not wait. Focusing the field finishes the job at once.
+ * Until then `entries` holds the chosen zone alone.
+ */
+function useZoneIndex(zones: boolean | string[], zone: string, at: Date | null, locale: string) {
+  const [build] = useState(() => prepareZoneIndex(Array.isArray(zones) ? zones : allTimeZones(), at ?? new Date(), locale));
+  const [entries, setEntries] = useState(build.result);
+  const [fallback] = useState(() => [zoneEntry(zone, at ?? new Date(), locale)]);
+  useEffect(() => {
+    if (entries) return;
+    let stop = false;
+    const later = (run: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 120 }) : setTimeout(run, 16));
+    const work = () => {
+      if (stop) return;
+      const until = performance.now() + 12;
+      while (performance.now() < until) if (build.step()) return setEntries(build.result());
+      later(work);
+    };
+    later(work);
+    return () => { stop = true; };
+  }, [build, entries]);
+  return {
+    ready: entries != null,
+    entries: entries ?? fallback,
+    finish: () => { if (!entries) setEntries(build.finish()); },
+  };
+}
+
+/** Rows are measured as they appear; this is only the first guess, so the scroll bar starts near the right size. */
+const ZONE_ROWS = { estimatedRowSize: 52 };
+/** How many matches the zone list offers at once. */
+const ZONE_MATCHES = 50;
 
 function DatePanel({ presets, presetsLabel, visibleMonths, availability, limits, size, zonePicker }: Pick<DatePickerProps<DateValue>, 'presets' | 'presetsLabel' | 'visibleMonths' | 'availability' | 'size'> & { limits: Limits; zonePicker?: ReactNode }) {
   const state = useContext(DatePickerStateContext)!;
@@ -206,7 +294,7 @@ function allowed(date: DateValue, { minValue, maxValue, isDateUnavailable }: Lim
 export function DatePicker<T extends DateValue>({
   label, description, errorMessage, necessityIndicator,
   size = 'regular', presets, presetsLabel, visibleMonths = 1, availability,
-  entry = 'segments', placeholder, timeZone, timeZones, name, autoComplete, autoFocus, strings,
+  entry = 'segments', placeholder, timeZone, timeZones, name, autoComplete, autoFocus, strings, parsePaste,
   // Two digits always, so nothing shifts as a date is typed.
   shouldForceLeadingZeros = true, className, ...rest
 }: DatePickerProps<T>) {
@@ -220,6 +308,7 @@ export function DatePicker<T extends DateValue>({
   const { locale } = useLocale();
   const m = useMessages('datePicker', strings);
   const isText = entry === 'text';
+  const readsPaste = parsePaste ?? isText;
 
   return (
     <AriaDatePicker
@@ -241,6 +330,17 @@ export function DatePicker<T extends DateValue>({
       data-size={size}
     >
       {({ state }) => {
+        /** Uses pasted ISO 8601 text, if that is what it is. Returns whether it was. */
+        const paste = (text: string): boolean => {
+          if (!readsPaste || rest.isDisabled || rest.isReadOnly) return false;
+          const reading = readIso(text);
+          if (!reading) return false;
+          const value = fitIso(reading, { hasTime: state.hasTime, timeZone: hasZone ? zone : undefined, current: state.value as DateValue | null });
+          state.setValue(value as never);
+          state.commitValidation();
+          announce(m.pasted(text.trim(), spoken(value, locale, m)));
+          return true;
+        };
         const changeZone = (next: string) => {
           setZone(next);
           // The time on the clock is what was meant. The instant moves with the zone.
@@ -252,7 +352,11 @@ export function DatePicker<T extends DateValue>({
         return (
           <MessagesProvider messages={strings && { datePicker: strings }}>
             <FieldFrame label={label} description={description} errorMessage={problem ?? errorMessage} necessityIndicator={necessityIndicator} isRequired={rest.isRequired}>
-              <FieldControl className="able-DatePicker-control">
+              <FieldControl
+                className="able-DatePicker-control"
+                // Segments take one digit at a time; a whole date pasted on any of them goes to the picker.
+                onPasteCapture={readsPaste && !isText ? (event) => { if (paste(event.clipboardData.getData('text'))) { event.preventDefault(); event.stopPropagation(); } } : undefined}
+              >
                 {isText
                   ? (
                     <DateTextInput
@@ -261,6 +365,7 @@ export function DatePicker<T extends DateValue>({
                       isRequired={rest.isRequired} isDisabled={rest.isDisabled} isReadOnly={rest.isReadOnly} isInvalid={problem != null || rest.isInvalid}
                       minValue={rest.minValue} maxValue={rest.maxValue} timeZone={hasZone ? zone : undefined}
                       onProblem={setProblem}
+                      onPaste={paste}
                     />
                   )
                   : <DateSegments className="able-DateInput able-DatePicker-input" />}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type ClipboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type ReactNode } from 'react';
 import {
   FieldErrorContext,
   FileTrigger,
@@ -47,6 +47,13 @@ export interface FileUploadProps extends Omit<FieldProps, 'errorMessage'> {
   errorMessage?: ReactNode;
   /** Replaces the field's built-in words. */
   strings?: Strings<'fileUpload'>;
+  /**
+   * How the drop area lays out its picture, words and button.
+   * - `horizontal`: in a row, for a wide form.
+   * - `vertical`: the picture above, the words centred, the button below, for a narrow column or a tall drop area.
+   * - `auto` (default): vertical when the area is narrow or taller than it is wide, otherwise horizontal.
+   */
+  orientation?: 'horizontal' | 'vertical' | 'auto';
   className?: string;
 }
 
@@ -85,7 +92,7 @@ const formatPercent = (percent: number, locale: string) => new Intl.NumberFormat
 export function FileUpload({
   label, description, errorMessage, necessityIndicator,
   files, onSelect, onRemove, onRetry, accept, maxSize, maxFiles = Infinity, camera,
-  buttonLabel, name, isRequired, isDisabled, isInvalid, strings, className,
+  buttonLabel, name, isRequired, isDisabled, isInvalid, strings, orientation = 'auto', className,
 }: FileUploadProps) {
   const m = useMessages('fileUpload', strings);
   const { locale } = useLocale();
@@ -96,6 +103,20 @@ export function FileUpload({
   const hidden = useRef<HTMLInputElement>(null);
   const [refused, setRefused] = useState<string[]>([]);
   const [live, announce] = useLiveRegion();
+
+  // Narrow is a container query and needs no script. Tall depends on a height set from outside,
+  // which no query can read without fixing the area's height, so it is measured.
+  const [isTall, setTall] = useState(false);
+  useLayoutEffect(() => {
+    const el = zone.current;
+    if (orientation !== 'auto' || !el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => setTall(el.offsetHeight > el.offsetWidth);
+    // Once before the first paint, so a tall area never shows the row first.
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [orientation]);
 
   const uploaded = files.filter((file) => file.status === 'done');
   const isFull = files.length >= maxFiles;
@@ -204,29 +225,41 @@ export function FileUpload({
             className="able-FileUpload-zone"
             data-drop-target={isDropTarget || undefined}
             data-full={isFull || undefined}
+            data-orientation={orientation}
+            data-tall={(orientation === 'auto' && isTall) || undefined}
           >
-            <Icon name="upload" className="able-FileUpload-glyph" />
-            {isFull ? (
-              <span className="able-FileUpload-hint">{maxFiles === 1 ? m.removeFirst : m.full(files.length, maxFiles, locale)}</span>
-            ) : (
-              <>
-                <FileTrigger
-                  acceptedFileTypes={accept}
-                  allowsMultiple={maxFiles > 1}
-                  defaultCamera={camera}
-                  onSelect={(list) => list && take(Array.from(list))}
-                >
-                  <Button
-                    ref={trigger}
-                    isDisabled={isDisabled}
-                    aria-describedby={cx(description != null && !hasError && `${id}-description`, hasError && `${id}-error`) || undefined}
+            <div className="able-FileUpload-content">
+              <Icon name="upload" className="able-FileUpload-glyph" />
+              {isFull ? (
+                <span className="able-FileUpload-hint">{maxFiles === 1 ? m.removeFirst : m.full(files.length, maxFiles, locale)}</span>
+              ) : (
+                <>
+                  <FileTrigger
+                    acceptedFileTypes={accept}
+                    allowsMultiple={maxFiles > 1}
+                    defaultCamera={camera}
+                    onSelect={(list) => list && take(Array.from(list))}
                   >
-                    {buttonLabel ?? (maxFiles === 1 ? m.chooseOne : m.chooseMany)}
-                  </Button>
-                </FileTrigger>
-                <span className="able-FileUpload-hint" aria-hidden="true">{isDropTarget ? m.drop : maxFiles === 1 ? m.dropOne : m.dropMany}</span>
-              </>
-            )}
+                    <Button
+                      ref={trigger}
+                      isDisabled={isDisabled}
+                      aria-describedby={cx(description != null && !hasError && `${id}-description`, hasError && `${id}-error`) || undefined}
+                    >
+                      {buttonLabel ?? (maxFiles === 1 ? m.chooseOne : m.chooseMany)}
+                    </Button>
+                  </FileTrigger>
+                  <span className="able-FileUpload-hint" aria-hidden="true">
+                    {isDropTarget ? m.drop : (
+                      // After the button, "or drop it here"; above it, when stacked, "Drop a file here".
+                      <>
+                        <span className="able-FileUpload-hintAfter">{maxFiles === 1 ? m.dropOne : m.dropMany}</span>
+                        <span className="able-FileUpload-hintAbove">{maxFiles === 1 ? m.dropOneAbove : m.dropManyAbove}</span>
+                      </>
+                    )}
+                  </span>
+                </>
+              )}
+            </div>
           </div>
         </FieldFrame>
         <input ref={hidden} type="text" hidden readOnly={false} name={name} value={uploaded.map((file) => file.id).join(',')} onChange={() => {}} disabled={isDisabled} />

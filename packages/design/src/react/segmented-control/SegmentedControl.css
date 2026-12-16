@@ -43,7 +43,8 @@
     box-sizing: border-box;
     min-inline-size: 0;
     padding-inline: var(--able-space-xs);
-    border-radius: max(0px, calc(var(--able-radius-control) - var(--able-_inset) * var(--able-corner-nest)));
+    --able-_radius: max(0px, calc(var(--able-radius-control) - var(--able-_inset) * var(--able-corner-nest)));
+    border-radius: var(--able-_radius);
     corner-shape: var(--able-control-corner-shape);
     background-color: transparent;
     color: light-dark(var(--able-color-secondary-label), var(--able-color-label));
@@ -128,10 +129,21 @@
     background-image: var(--able-_sheen);
     background-origin: border-box;
     box-shadow: var(--able-_cast);
+    /* The press is painted with a clip, never laid out, so a fraction of a pixel lands evenly on all four edges. At rest the clip stands clear of the shadow. */
+    --able-_on: min(1, tan(atan2(var(--able-press-inset), 0.001px)));
+    --able-_clip-round: 1;
+    clip-path: inset(-8px round calc(var(--able-_radius) + 8px));
     transition:
-      inset var(--able-duration-short) var(--able-ease-emphasis),
+      clip-path var(--able-duration-short) var(--able-ease-emphasis),
       background-color var(--able-duration-short) var(--able-ease);
   }
+  /* Under a squircle the clip's arc is 0.54 of the radius, so it follows the squircle drawn in by the press (see Button.css). */
+  @supports (corner-shape: round) {
+    @container not style(--able-control-corner-shape: round) {
+      .able-Segment-indicator::before { --able-_clip-round: 0.54; }
+    }
+  }
+
 
   /* Under a wash the quieter colour would fall below 4.5:1, so the label comes forward. */
   .able-Segment-button:is([data-hovered], [data-pressed]) { color: var(--able-color-label); }
@@ -139,7 +151,12 @@
   .able-Segment-button[data-hovered]:not([data-selected]) { background-color: var(--able-color-fill-hover); }
   .able-Segment-button[data-pressed]:not([data-selected]) { background-color: var(--able-color-fill-pressed); transition-duration: 0s; }
   .able-Segment-button[data-selected] { color: var(--able-color-label); }
-  .able-Segment-button[data-pressed] .able-Segment-indicator::before { inset: var(--able-press-inset); }
+  .able-Segment-button[data-pressed] .able-Segment-indicator::before {
+    clip-path: inset(
+      calc(var(--able-press-inset) - 8px * (1 - var(--able-_on)))
+      round max(0px, calc(var(--able-_radius) * var(--able-_clip-round) + 8px * (1 - var(--able-_on)) - var(--able-press-inset)))
+    );
+  }
 
   .able-Segment-button[data-focus-visible] {
     z-index: 1;

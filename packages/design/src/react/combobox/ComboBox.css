@@ -12,15 +12,21 @@
    * never moves the text.
    */
   .able-ComboBox-media { justify-content: center; inline-size: 1.25em; block-size: 1.25em; }
+  /*
+   * A portrait is sized from the room inside the field at every size: about
+   * two thirds of it, never closer than 2 px to the edge, and never smaller
+   * than the initials need while there is room for them.
+   */
   .able-ComboBox-media[data-kind='avatar'] {
-    --able-_media: round(calc(var(--able-text-body-line) + var(--able-space-xxs)), 2px);
+    --able-_room-in: calc(var(--able-_height) - var(--able-stroke-regular) * 2);
+    --able-_media: round(max(min(var(--able-_room-in) - 4px, var(--able-text-caption-size) * 1.6), var(--able-_room-in) * 0.64), 2px);
     inline-size: var(--able-_media);
     block-size: var(--able-_media);
     /* An even margin to the edge on the start side and above and below. */
     margin-inline-start: calc((var(--able-_height) - var(--able-_media)) / 2 - var(--able-stroke-regular) - var(--able-control-padding-x));
   }
-  .able-ComboBox-media > .able-Avatar[data-size] { inline-size: 100%; font-size: var(--able-text-caption-size); }
-  .able-ComboBox-media > .able-Icon { flex: none; }
+  .able-ComboBox-media .able-Avatar[data-size] { inline-size: 100%; font-size: min(var(--able-text-caption-size), var(--able-_media) * 0.5); }
+  .able-ComboBox-media .able-Icon { flex: none; }
   /* Nothing chosen: a quiet shape that holds the place. */
   .able-ComboBox-placeholder {
     box-sizing: border-box;
@@ -30,7 +36,7 @@
     border-radius: var(--able-radius-full);
     corner-shape: round;
   }
-  .able-ComboBox-media[data-kind='avatar'] > .able-ComboBox-placeholder { inline-size: 100%; border-style: solid; border-color: transparent; background-color: var(--able-color-fill-hover); }
+  .able-ComboBox-media[data-kind='avatar'] .able-ComboBox-placeholder { inline-size: 100%; border-style: solid; border-color: transparent; background-color: var(--able-color-fill-hover); }
 
   /*
    * Several choices: TagField's box and pills, so the two read as one family.
@@ -60,11 +66,13 @@
 
   /* A pill leads with the option's media, inset evenly from the pill's rounded end. */
   .able-ComboBox-tagMedia { display: inline-grid; place-items: center; flex: none; color: var(--able-color-secondary-label); }
+  /* The same rule inside a pill: sized from the pill. */
   .able-ComboBox-tagMedia:has(> .able-Avatar) {
-    --able-_media: min(calc(var(--able-_tag) - (var(--able-space-xxs) + var(--able-stroke-regular)) * 2), round(calc(var(--able-text-body-line) + var(--able-space-xxs)), 2px));
+    --able-_room-in: calc(var(--able-_tag) - var(--able-stroke-regular) * 2);
+    --able-_media: round(max(min(var(--able-_room-in) - 4px, var(--able-text-caption-size) * 1.6), var(--able-_room-in) * 0.64), 2px);
     margin-inline-start: calc((var(--able-_tag) - var(--able-_media)) / 2 - var(--able-stroke-regular) - var(--able-space-sm));
   }
-  .able-ComboBox-tagMedia > .able-Avatar[data-size] { inline-size: var(--able-_media); font-size: var(--able-text-caption-size); }
+  .able-ComboBox-tagMedia > .able-Avatar[data-size] { inline-size: var(--able-_media); font-size: min(var(--able-text-caption-size), var(--able-_media) * 0.5); }
   .able-Field[data-disabled] .able-ComboBox-tagMedia { opacity: var(--able-opacity-disabled); }
 
   /* Rows that are not options: creating what was typed, and more on the way. */
@@ -77,6 +85,28 @@
   }
   .able-ComboBox-loading { color: var(--able-color-secondary-label); }
   .able-ComboBox-loading .able-ProgressCircle[data-size] { inline-size: 1.25em; stroke-width: 4; }
+  /* Options without media have no column for it: the spinner trails the words instead of indenting them. */
+  .able-ListBox:not(:has(.able-ListBoxItem-media)) .able-ComboBox-loadingIcon { order: 1; margin-inline-start: auto; }
+
+  /*
+   * Loading, in the field. The spinner takes the leading slot when there is
+   * one, laid over what was there, which keeps its room; otherwise it takes
+   * the chevron's place in the button, at the chevron's size. It is quiet:
+   * the list says what is loading.
+   */
+  .able-ComboBox-lead { display: inline-grid; place-items: center; inline-size: 100%; block-size: 100%; }
+  .able-ComboBox-lead > * { grid-area: 1 / 1; }
+  /* The slot's size never depends on what is in it: a picture, the placeholder while typing, or nothing. */
+  .able-ComboBox-leadContent { display: inline-grid; place-items: center; inline-size: 100%; block-size: 100%; }
+  .able-ComboBox-lead[data-loading] > .able-ComboBox-leadContent { visibility: hidden; }
+  .able-ComboBox-busy { display: inline-grid; place-items: center; color: var(--able-color-secondary-label); }
+  .able-ComboBox-busy .able-ProgressCircle[data-size] { inline-size: 0.875em; stroke-width: 3; }
+  /* Quiet: the chevron's colour, not the accent. */
+  .able-ComboBox-busy .able-ProgressCircle { color: inherit; }
+  .able-ComboBox-media[data-kind='avatar'] .able-ComboBox-busy .able-ProgressCircle[data-size] { inline-size: min(1em, var(--able-_media)); }
+  .able-ComboBox-button[data-loading] { position: relative; }
+  .able-ComboBox-button[data-loading] > .able-Icon { visibility: hidden; }
+  .able-ComboBox-button > .able-ComboBox-busy { position: absolute; inset: 0; }
 
   @media (forced-colors: active) {
     .able-ComboBox-placeholder { border-color: GrayText; }

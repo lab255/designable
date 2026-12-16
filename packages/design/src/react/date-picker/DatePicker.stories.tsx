@@ -248,18 +248,84 @@ export const ChangeZone: Story = {
     const button = canvas.getByRole('button', { name: /Launch/ });
     button.focus();
     await userEvent.keyboard('{Enter}');
-    const box = await page.findByRole('combobox', { name: 'Time zone' });
+    const box = await page.findByRole<HTMLInputElement>('combobox', { name: 'Time zone' });
     await expect(box).toHaveValue('Tokyo, GMT+9');
-    await userEvent.clear(box);
-    await userEvent.type(box, 'new york');
-    await page.findByRole('option', { name: /New York/ });
-    await userEvent.keyboard('{ArrowDown}{Enter}');
+    // Pressing in the field selects the zone's name, so typing replaces it.
+    await userEvent.click(box);
+    await waitFor(() => expect([box.selectionStart, box.selectionEnd]).toEqual([0, box.value.length]));
+    await userEvent.keyboard('new york');
+    const newYork = await page.findByRole('option', { name: /New York/ });
+    // The list ignores the pointer while it is still arriving.
+    await waitFor(() => expect(getComputedStyle(newYork).pointerEvents).not.toBe('none'));
+    await userEvent.click(newYork);
     await waitFor(() => expect(zone).toHaveTextContent('New York time, GMT-4'));
     await expect(zone.getBoundingClientRect().height).toBe(height);
     page.getByRole('button', { name: 'Done' }).focus();
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(button).toHaveFocus());
     await expect(canvas.getByRole('group', { name: 'Launch' })).toHaveTextContent(/18\/03\/2026.*13:30/);
+  },
+};
+
+/**
+ * Journey: the zone is found by what people know of it: a country, an
+ * abbreviation, an offset, a city with or without its accents.
+ */
+export const FindZone: Story = {
+  tags: ['!autodocs'],
+  parameters: { layout: 'fullscreen' },
+  decorators: stage,
+  render: () => <I18nProvider locale="en-GB"><DatePicker label="Launch" granularity="minute" timeZones defaultOpen defaultValue={parseZonedDateTime('2026-03-18T13:30[Asia/Tokyo]')} /></I18nProvider>,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const page = within(canvasElement.ownerDocument.body);
+    const box = await page.findByRole('combobox', { name: 'Time zone' });
+    for (const [typed, found] of [['japan', /^Tokyo/], ['pst', /^Los Angeles/], ['+5:30', /^Kolkata/], ['sao paulo', /^S[aã]o Paulo/], ['buenos', /^Buenos Aires/]] as const) {
+      await userEvent.clear(box);
+      // Focus selects the text a frame later; let that happen before typing.
+      await new Promise((done) => requestAnimationFrame(done));
+      await userEvent.type(box, typed, { skipClick: true });
+      await waitFor(() => expect(page.getAllByRole('option')[0]).toHaveAccessibleName(found));
+    }
+    await userEvent.keyboard('{Escape}');
+  },
+};
+
+/**
+ * `parsePaste`: an ISO 8601 date pasted from an API or a spreadsheet is used
+ * at once. A moment with an offset is moved to the field's zone, here Tokyo;
+ * what it became is announced. On by default with `entry="text"`, set here on
+ * the segmented field.
+ */
+export const PasteIso: Story = {
+  tags: ['!autodocs'],
+  render: () => (
+    <I18nProvider locale="en-GB">
+      <Stack gap="group">
+        <DatePicker label="Launch" granularity="minute" timeZone="Asia/Tokyo" parsePaste description="Paste a time from the release API, such as 2026-03-18T04:30:00Z." />
+        <DatePicker label="Renewal date" entry="text" description="Type it, or paste a date such as 2027-03-18." />
+      </Stack>
+    </I18nProvider>
+  ),
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    const launch = canvas.getByRole('group', { name: 'Launch' });
+    await userEvent.click(within(launch).getAllByRole('spinbutton')[0]!);
+    await userEvent.paste('2026-03-18T04:30:00Z');
+    await waitFor(() => expect(launch).toHaveTextContent(/18\/03\/2026.*13:30/));
+    await expect(await canvas.findByText(/Pasted 2026-03-18T04:30:00Z\. Read as Wednesday,? 18 March 2026 at 13:30, Tokyo/)).toBeInTheDocument();
+    const renewal = canvas.getByRole('textbox', { name: /Renewal date/ });
+    await userEvent.click(renewal);
+    await userEvent.paste('2027-03-18');
+    await expect(renewal).toHaveValue('18 Mar 2027');
+    // Anything else is pasted as text, to be read as typing is.
+    await userEvent.clear(renewal);
+    await userEvent.paste('next fri');
+    await expect(renewal).toHaveValue('next fri');
+    // Leave both fields as they were.
+    await userEvent.clear(renewal);
+    renewal.blur();
   },
 };
 

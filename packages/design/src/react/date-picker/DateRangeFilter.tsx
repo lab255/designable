@@ -120,6 +120,7 @@ export function DateRangeFilter({
               isDisabled={isDisabled}
               aria-labelledby={label != null ? `${id}-label ${id}-value` : `${id}-name ${id}-value`}
               aria-describedby={help || undefined}
+              data-applied={selection ? '' : undefined}
             >
               <span className="able-Field-adornment"><Icon name="calendar" /></span>
               <span id={`${id}-value`} className="able-DateRangeFilter-value">{selection ? describeRange(selection, locale, names) : emptyLabel}</span>

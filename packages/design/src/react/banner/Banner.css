@@ -18,43 +18,76 @@
   .able-Banner[data-tone='warning'] { --able-_tint: var(--able-color-warning-background); --able-_ink: var(--able-color-warning-text); }
   /*
    * One alignment band runs along the top of every banner: as tall as a small
-   * button or the first line of text, whichever is taller. The first line, the
-   * glyph, the dismiss button and a one-line action are all centred in it, so
-   * a banner looks the same with or without an action, in any kit.
+   * button or the first line of text, whichever is taller. The first line of
+   * text, the glyph, the action and the dismiss button are all centred in it.
+   * The message gets the same room under its last line as over its first, so
+   * a one-line banner is centred top to bottom and a longer one has even
+   * padding. When the controls move under a wrapped message they move as a
+   * row, the action under the text and the dismiss button at the end.
    */
   .able-Banner {
     --able-_line: var(--able-text-body-line);
     --able-_band: max(var(--able-control-height-small), var(--able-_line));
+    --able-_trim: calc((var(--able-_band) - var(--able-_line)) / 2);
   }
   .able-Banner[data-titled] { --able-_line: var(--able-text-headline-line); }
-  .able-Banner-icon {
+  /*
+   * A line box in the first line's own type: its baseline is where the text's
+   * is. The glyph stands on it, raised so its centre meets the middle of the
+   * capitals, which is where the eye puts the middle of a line.
+   */
+  .able-Banner-lead {
     flex: none;
-    margin-block-start: calc((var(--able-_band) - 1.25em) / 2);
+    display: block;
+    padding-block-start: var(--able-_trim);
+    font: var(--able-text-body);
+    line-height: var(--able-_line);
     color: var(--able-_ink);
+  }
+  .able-Banner[data-titled] .able-Banner-lead { font: var(--able-text-headline); line-height: var(--able-_line); }
+  .able-Banner-icon.able-Icon {
+    display: inline-block;
+    inline-size: calc(1.25 * var(--able-text-body-size));
+    block-size: calc(1.25 * var(--able-text-body-size));
+    vertical-align: calc(0.5cap - 0.625 * var(--able-text-body-size));
   }
   .able-Banner-content {
     display: flex;
     flex: 1;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: start;
     gap: var(--able-space-sm) var(--able-space-md);
     min-inline-size: 0;
   }
-  /* The body keeps a readable measure before it lets the action share its line. */
+  /* The body keeps a readable measure before it lets the controls share its line. */
   .able-Banner-body {
-    flex: 1 1 16rem;
+    flex: 999 1 16rem;
     box-sizing: border-box;
     min-inline-size: 0;
     min-block-size: var(--able-_band);
-    /* Top padding centres the first line in the band; a longer message grows downwards. */
-    padding-block-start: calc((var(--able-_band) - var(--able-_line)) / 2);
+    padding-block: var(--able-_trim);
+  }
+  /*
+   * Beside the message the row is as wide as its buttons; on a line of its
+   * own it spans the banner, so the dismiss button lands at the end, on the
+   * same centre line as the action.
+   */
+  .able-Banner-controls {
+    display: flex;
+    flex: 1 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--able-space-sm);
+    max-inline-size: 100%;
+    min-block-size: var(--able-_band);
   }
   .able-Banner-action { display: flex; flex: none; max-inline-size: 100%; }
   .able-Banner-dismiss {
     flex: none;
-    margin-block-start: calc((var(--able-_band) - var(--able-control-height-small)) / 2);
     margin-inline-end: calc(-1 * var(--able-space-xs));
   }
+  /* Without an action the dismiss button stands alone in the band at the trailing corner. */
+  .able-Banner > .able-Banner-dismiss { margin-block-start: calc((var(--able-_band) - var(--able-control-height-small)) / 2); }
   .able-Banner-title { display: block; font: var(--able-text-headline); }
   @media (forced-colors: active) {
     .able-Banner { border: var(--able-stroke-regular) solid CanvasText; }

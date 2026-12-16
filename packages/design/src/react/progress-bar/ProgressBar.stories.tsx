@@ -35,6 +35,21 @@ export const States: Story = {
   ),
 };
 
+/**
+ * Two ways for a bar of unknown length to move. `sweep` (the default) glides
+ * from end to end and back; `pass` runs through and leaves at the end, which
+ * suits work that comes in batches. Machine kits step instead of gliding;
+ * with reduced motion both breathe in place.
+ */
+export const IndeterminateStyles: Story = {
+  render: () => (
+    <Stack gap="lg" style={{ inlineSize: 'min(21rem, 100%)' }}>
+      <ProgressBar label="Indexing 1,284 documents" isIndeterminate indeterminateStyle="sweep" />
+      <ProgressBar label="Receiving telemetry" isIndeterminate indeterminateStyle="pass" />
+    </Stack>
+  ),
+};
+
 export const Workflow: Story = { render: () => <WorkflowExample /> };
 
 export const Keyboard: Story = {

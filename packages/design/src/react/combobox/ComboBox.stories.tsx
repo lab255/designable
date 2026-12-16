@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { Avatar } from '../avatar/Avatar';
+import { TextField } from '../field/TextField';
 import { Icon, type IconName } from '../icon/Icon';
 import { Stack } from '../layout/Layout';
 import { ListBoxItem } from '../listbox/ListBox';
@@ -186,7 +187,7 @@ export const MultipleOpen: Story = {
   },
 };
 
-/** Options still arriving: what has loaded stays usable above a loading row. */
+/** Options still arriving: what has loaded stays usable above a loading row. The field shows a quiet spinner in the chevron's place. */
 export const Loading: Story = {
   decorators: [(Story) => <div style={{ blockSize: '16rem' }}><Story /></div>],
   render: (args) => (
@@ -204,6 +205,31 @@ export const Loading: Story = {
     const list = await within(canvasElement.ownerDocument.body).findByRole('listbox');
     await waitFor(() => expect(within(list).getByText('Loading…')).toBeVisible());
   },
+};
+
+/**
+ * Where the spinner goes while options load. With nothing at the start of the
+ * field it takes the chevron's place, at the chevron's size. With a portrait
+ * or an icon there, it takes that slot instead. Neither slot changes size, so
+ * nothing moves when loading ends.
+ */
+export const LoadingInField: Story = {
+  render: () => (
+    <Stack gap="group">
+      <ComboBox label="Assignee" placeholder="Search people" isLoading defaultItems={people.slice(0, 3)}>
+        {(p) => person(p as Person)}
+      </ComboBox>
+      <ComboBox label="Reviewer" placeholder="Search people" isLoading defaultItems={people.slice(0, 3)} defaultValue="ada">
+        {(p) => personWithAvatar(p as Person)}
+      </ComboBox>
+      <ComboBox label="Team" placeholder="Search teams" prefix={<Icon name="search" />} isLoading defaultItems={people.slice(0, 3)}>
+        {(p) => person(p as Person)}
+      </ComboBox>
+      <ComboBox label="Watchers" placeholder="Add people" selectionMode="multiple" isLoading defaultItems={people.slice(0, 3)} defaultValue={['ben']}>
+        {(p) => personWithAvatar(p as Person)}
+      </ComboBox>
+    </Stack>
+  ),
 };
 
 /** Nothing to choose from at all. */
@@ -385,7 +411,9 @@ export const KeyboardMultiple: Story = {
     await expect(input).toHaveFocus();
     await userEvent.keyboard('fr');
     const list = await body.findByRole('listbox');
-    await userEvent.keyboard('{ArrowDown}{Enter}');
+    // The top match is highlighted as soon as there is one: Enter takes it.
+    await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant', within(list).getByRole('option', { name: /Freya Lindqvist/ }).id));
+    await userEvent.keyboard('{Enter}');
     await expect(args.onChange).toHaveBeenLastCalledWith(['freya']);
     await waitFor(() => expect(status).toHaveTextContent('Added Freya Lindqvist'));
     // The list stays open, the text clears, and the choice is ticked in place.
@@ -397,7 +425,8 @@ export const KeyboardMultiple: Story = {
     await expect(canvas.getByRole('row', { name: 'Freya Lindqvist', hidden: true })).toBeInTheDocument();
 
     await userEvent.keyboard('dara');
-    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await waitFor(() => expect(input.getAttribute('aria-activedescendant')).toBe(within(list).getByRole('option', { name: /Dara Singh/ }).id));
+    await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(status).toHaveTextContent('Added Dara Singh'));
     await expect(submitted()).toEqual(['freya', 'dara']);
     await expect(canvas.getAllByRole('row', { hidden: true })).toHaveLength(2);
@@ -450,5 +479,76 @@ export const KeyboardCreate: Story = {
     await userEvent.keyboard('{ArrowDown}{Enter}');
     await waitFor(() => expect(status).toHaveTextContent('Added Blocked'));
     await expect(canvas.getAllByRole('row', { hidden: true }).map((row) => row.textContent)).toEqual(['Urgent', 'Paint shop', 'Blocked']);
+  },
+};
+
+/**
+ * Journey: the keys while typing a name.
+ *
+ * | Key | With text typed | With nothing typed |
+ * | --- | --- | --- |
+ * | Typing | Filters, and highlights the top match | Filters |
+ * | Enter | Takes the highlighted option | Takes the highlighted option, if any |
+ * | Tab | Takes the top match, then moves on | Moves on |
+ * | Down, Up | Move the highlight | Open the list, then move |
+ * | Space | A space, since names have them | Toggles the option the arrows rest on |
+ *
+ * Space toggles only after an arrow key moved the highlight; any typed
+ * character makes it a space again. The same keys work with one choice.
+ */
+export const KeyboardTypeAhead: Story = {
+  args: { label: 'Reviewers', placeholder: 'Add people', selectionMode: 'multiple' },
+  tags: ['!autodocs'],
+  decorators: [(Story) => <div style={{ blockSize: '26rem' }}>{Story()}</div>],
+  render: (args) => (
+    <Stack gap="group">
+      <ComboBox {...args} defaultItems={people}>
+        {(p) => personWithAvatar(p as Person)}
+      </ComboBox>
+      <TextField label="Note to reviewers" />
+    </Stack>
+  ),
+  play: async ({ canvasElement, args, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const input = canvas.getByRole('combobox', { name: 'Reviewers' });
+    const note = canvas.getByRole('textbox', { name: 'Note to reviewers' });
+
+    // Part of a name, then Tab: the top match is taken and focus moves on.
+    await userEvent.tab();
+    await userEvent.keyboard('hal');
+    const list = await body.findByRole('listbox');
+    await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant', within(list).getByRole('option', { name: /Ben Halvorsen/ }).id));
+    await userEvent.tab();
+    await expect(args.onChange).toHaveBeenLastCalledWith(['ben']);
+    await waitFor(() => expect(note).toHaveFocus());
+
+    // Back again. A space after typed letters is part of the name.
+    await userEvent.tab({ shift: true });
+    await expect(input).toHaveFocus();
+    await userEvent.keyboard('ada ');
+    await expect(input).toHaveValue('ada ');
+    const again = await body.findByRole('listbox');
+    await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant', within(again).getByRole('option', { name: /Ada Okafor/ }).id));
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onChange).toHaveBeenLastCalledWith(['ben', 'ada']);
+    await expect(input).toHaveValue('');
+
+    // After an arrow key, Space toggles the highlighted option instead of typing.
+    const ben = within(again).getByRole('option', { name: /Ben Halvorsen/ }).id;
+    for (let step = 0; step < 4 && input.getAttribute('aria-activedescendant') !== ben; step += 1) await userEvent.keyboard('{ArrowDown}');
+    await expect(input).toHaveAttribute('aria-activedescendant', ben);
+    await userEvent.keyboard(' ');
+    await expect(args.onChange).toHaveBeenLastCalledWith(['ada']);
+    await expect(input).toHaveValue('');
+    await userEvent.keyboard(' ');
+    await expect(args.onChange).toHaveBeenLastCalledWith(['ada', 'ben']);
+
+    // With nothing typed, Tab only moves on, even with the highlight resting on an option.
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.tab();
+    await waitFor(() => expect(note).toHaveFocus());
+    await expect(args.onChange).toHaveBeenLastCalledWith(['ada', 'ben']);
   },
 };

@@ -13,7 +13,7 @@ import { Icon } from '../icon/Icon';
 import { MessagesProvider } from '../messages/Messages';
 import type { Strings } from '../messages/catalogue';
 import { rx } from '../shared';
-import { CalendarPanel, CalendarZoom } from './parts';
+import { CalendarPanel, CalendarZoom, ModifierSelection } from './parts';
 import { useMediaQuery } from './useMediaQuery';
 
 interface CalendarLook {
@@ -24,11 +24,21 @@ interface CalendarLook {
   visibleMonths?: 1 | 2 | 3;
   /**
    * How days that can be chosen stand out when `isDateUnavailable` says some
-   * cannot. `accent` sets them in the accent colour and a heavier weight, so
-   * the free days are found first; `plain` leaves them as they are. Days that
-   * are taken are struck through either way.
+   * cannot. `accent`, the default, sets each free day on a tile of the accent
+   * tint, in a heavier weight, so the free days are found at a glance. `text`
+   * colours only the figures; `plain` leaves them as they are, for when nearly
+   * every day is free. Days that are taken are struck through either way.
    */
-  availability?: 'accent' | 'plain';
+  availability?: 'accent' | 'text' | 'plain';
+  /**
+   * The days of the months before and after, which square off the first and
+   * last weeks. `shown` sets them faintly, so every month is the same full
+   * block; they cannot be chosen and are not read out, since each day is
+   * read in its own month. `auto`, the default, shows them when several
+   * months stand side by side, so a month of five weeks does not look shorter
+   * than its neighbour of six.
+   */
+  outsideDays?: 'auto' | 'shown' | 'hidden';
   /** Arrange the parts yourself: `CalendarHeader`, `CalendarGrid`, `MonthGrid`, `YearGrid` or `CalendarPanel`. */
   children?: ReactNode;
   /** Words of your own for this calendar. For a whole page, use a MessagesProvider. */
@@ -43,23 +53,34 @@ export interface CalendarProps<T extends DateValue, M extends 'single' | 'multip
 
 export interface RangeCalendarProps<T extends DateValue>
   extends Omit<AriaRangeCalendarProps<T>, 'children' | 'visibleDuration'>,
-    CalendarLook {}
+    CalendarLook {
+  /**
+   * Desktop shortcuts for the pointer, off by default: Shift and click
+   * stretches the range from its anchor (the day it was started from) to the
+   * day clicked; Ctrl or Cmd and click starts a new range there, whatever is
+   * half done. Plain clicks, dragging and the keyboard work as always.
+   */
+  modifierSelection?: boolean;
+}
 
 /** What both calendars have in common: the panels, or the caller's own arrangement, and the message. */
-function Body({ count, isInvalid, errorMessage, strings, children }: { count: number; isInvalid: boolean; errorMessage: ReactNode; strings?: Strings<'calendar'>; children?: ReactNode }) {
+function Body({ count, isInvalid, errorMessage, strings, modifiers = false, children }: { count: number; isInvalid: boolean; errorMessage: ReactNode; strings?: Strings<'calendar'>; modifiers?: boolean; children?: ReactNode }) {
+  const months = (
+    <div className="able-Calendar-months">
+      {Array.from({ length: count }, (_, index) => <CalendarPanel key={index} offset={index} />)}
+    </div>
+  );
   return (
     <MessagesProvider messages={strings && { calendar: strings }}>
       <CalendarZoom panels={count}>
-        {children ?? (
-          <div className="able-Calendar-months">
-            {Array.from({ length: count }, (_, index) => <CalendarPanel key={index} offset={index} />)}
-          </div>
-        )}
+        {modifiers ? <ModifierSelection>{children ?? months}</ModifierSelection> : children ?? months}
       </CalendarZoom>
       {isInvalid && errorMessage != null && <Text slot="errorMessage" className="able-Calendar-error"><Icon name="danger" /><span>{errorMessage}</span></Text>}
     </MessagesProvider>
   );
 }
+
+const showsOutside = (outsideDays: CalendarLook['outsideDays'], count: number) => (outsideDays === 'shown' || (outsideDays === 'auto' && count > 1) ? 'shown' : undefined);
 
 function useMonthCount(wanted: number): number {
   const fits = useMediaQuery(`(min-width: ${wanted * 24 + 12}rem)`);
@@ -83,6 +104,7 @@ function useMonthCount(wanted: number): number {
 export function Calendar<T extends DateValue, M extends 'single' | 'multiple' = 'single'>({
   visibleMonths = 1,
   availability = 'accent',
+  outsideDays = 'auto',
   children,
   errorMessage,
   strings,
@@ -91,7 +113,7 @@ export function Calendar<T extends DateValue, M extends 'single' | 'multiple' = 
 }: CalendarProps<T, M>) {
   const count = useMonthCount(visibleMonths);
   return (
-    <AriaCalendar {...rest} visibleDuration={{ months: count }} weeksInMonth={6} data-availability={rest.isDateUnavailable ? availability : undefined} className={rx('able-Calendar', className)}>
+    <AriaCalendar {...rest} visibleDuration={{ months: count }} weeksInMonth={6} data-availability={rest.isDateUnavailable ? availability : undefined} data-outside-days={showsOutside(outsideDays, count)} className={rx('able-Calendar', className)}>
       {({ isInvalid }) => <Body count={count} isInvalid={isInvalid} errorMessage={errorMessage} strings={strings}>{children}</Body>}
     </AriaCalendar>
   );
@@ -101,11 +123,14 @@ export function Calendar<T extends DateValue, M extends 'single' | 'multiple' = 
  * A calendar that selects a run of days: press the first, then the last, or
  * drag across them. Dragging is a shortcut, never a requirement. With the
  * keyboard, Enter starts the range, the arrow keys stretch it, Enter ends
- * it and Escape gives up.
+ * it and Escape gives up. `modifierSelection` adds Shift and Ctrl or Cmd
+ * clicks for people used to them from desktop lists.
  */
 export function RangeCalendar<T extends DateValue>({
   visibleMonths = 1,
   availability = 'accent',
+  outsideDays = 'auto',
+  modifierSelection = false,
   children,
   errorMessage,
   strings,
@@ -114,8 +139,8 @@ export function RangeCalendar<T extends DateValue>({
 }: RangeCalendarProps<T>) {
   const count = useMonthCount(visibleMonths);
   return (
-    <AriaRangeCalendar {...rest} visibleDuration={{ months: count }} weeksInMonth={6} data-availability={rest.isDateUnavailable ? availability : undefined} className={rx('able-Calendar able-RangeCalendar', className)}>
-      {({ isInvalid }) => <Body count={count} isInvalid={isInvalid} errorMessage={errorMessage} strings={strings}>{children}</Body>}
+    <AriaRangeCalendar {...rest} visibleDuration={{ months: count }} weeksInMonth={6} data-availability={rest.isDateUnavailable ? availability : undefined} data-outside-days={showsOutside(outsideDays, count)} className={rx('able-Calendar able-RangeCalendar', className)}>
+      {({ isInvalid }) => <Body count={count} isInvalid={isInvalid} errorMessage={errorMessage} strings={strings} modifiers={modifierSelection}>{children}</Body>}
     </AriaRangeCalendar>
   );
 }

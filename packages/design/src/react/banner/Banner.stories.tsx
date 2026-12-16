@@ -53,6 +53,9 @@ export const Tones: Story = {
 
 /** The action sits on the trailing side while it fits beside the message. With or without one, the text lines up the same way. */
 export const WithAction: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(measureBanners(canvasElement)).toEqual([]);
+  },
   render: () => (
     <Stack style={{ inlineSize: '100%' }}>
       <Banner onDismiss={() => {}}>Version 4.2 is ready to install.</Banner>
@@ -65,6 +68,9 @@ export const WithAction: Story = {
 };
 
 export const TitleAndAction: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(measureBanners(canvasElement)).toEqual([]);
+  },
   render: () => (
     <Banner tone="warning" title="Storage almost full" onDismiss={() => {}}
       action={<Button size="small">Manage storage</Button>}>
@@ -73,8 +79,15 @@ export const TitleAndAction: Story = {
   ),
 };
 
-/** In a narrow column the action moves under the message, in line with the text. The dismiss button stays in the corner. */
+/**
+ * In a narrow column the action moves under the message, in line with the
+ * text, and the dismiss button comes down with it: the two always share a
+ * line. The glyph stays with the first line of text.
+ */
 export const Narrow: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(measureBanners(canvasElement)).toEqual([]);
+  },
   render: () => (
     <Stack style={{ inlineSize: '100%', maxInlineSize: '18rem' }}>
       <Banner tone="warning" title="Offline" onDismiss={() => {}} action={<Button size="small">Reconnect</Button>}>
@@ -84,6 +97,46 @@ export const Narrow: Story = {
     </Stack>
   ),
 };
+
+/** Centre of a box on the block axis. */
+const middle = (el: Element) => {
+  const box = el.getBoundingClientRect();
+  return box.top + box.height / 2;
+};
+
+/** Checks the alignment rule in every banner on the canvas, in whatever kit it is drawn. */
+function measureBanners(canvasElement: HTMLElement) {
+  const report: string[] = [];
+  for (const banner of canvasElement.querySelectorAll<HTMLElement>('.able-Banner')) {
+    const icon = banner.querySelector('.able-Banner-icon')!;
+    const body = banner.querySelector('.able-Banner-body')!;
+    // Where the first line's capitals sit: its baseline, less half the height of a capital in its font.
+    const first = (body.querySelector('.able-Banner-title') ?? body) as HTMLElement;
+    const probe = document.createElement('span');
+    probe.style.cssText = 'display:inline-block;inline-size:0;block-size:0';
+    first.prepend(probe);
+    const baseline = probe.getBoundingClientRect().bottom;
+    probe.remove();
+    const context = document.createElement('canvas').getContext('2d')!;
+    context.font = getComputedStyle(first).font;
+    const cap = context.measureText('H').actualBoundingBoxAscent;
+    const line = baseline - cap / 2;
+    // The glyph centres on the middle of the first line's capitals.
+    if (Math.abs(middle(icon) - line) > 0.5) report.push(`glyph ${(middle(icon) - line).toFixed(2)}`);
+    const action = banner.querySelector('.able-Banner-action');
+    const dismiss = banner.querySelector('.able-Banner-dismiss');
+    // The action and the dismiss button share one, wherever they are.
+    if (action && dismiss && Math.abs(middle(action) - middle(dismiss)) > 0.5) report.push(`controls ${middle(action) - middle(dismiss)}`);
+    const own = banner.getBoundingClientRect();
+    const content = [...banner.querySelectorAll('.able-Banner-lead, .able-Banner-body, .able-Banner-controls, .able-Banner > .able-Banner-dismiss')]
+      .map((el) => el.getBoundingClientRect());
+    const top = Math.min(...content.map((r) => r.top)) - own.top;
+    const bottom = own.bottom - Math.max(...content.map((r) => r.bottom));
+    // Equal room above and below whatever the banner holds.
+    if (Math.abs(top - bottom) > 0.5) report.push(`padding ${top} ${bottom}`);
+  }
+  return report;
+}
 
 export const Workflow: Story = { render: () => <WorkflowExample /> };
 

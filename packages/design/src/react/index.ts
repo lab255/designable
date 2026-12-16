@@ -31,6 +31,8 @@ export type { MenuButtonProps } from './button/MenuButton';
 export { SplitButton } from './button/SplitButton';
 export type { SplitButtonProps } from './button/SplitButton';
 export { announce } from './live-region/announce';
+export { TextMorph } from './text-morph/TextMorph';
+export type { TextMorphProps } from './text-morph/TextMorph';
 
 export { FieldDescription, FieldError, FieldLabel } from './field/Field';
 export type { FieldLabelProps, FieldProps } from './field/Field';

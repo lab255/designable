@@ -24,10 +24,12 @@ export interface DateTextInputProps {
   timeZone?: string;
   /** What is wrong with the text, or `null` once it reads as a date. */
   onProblem: (problem: string | null) => void;
+  /** Offered pasted text first; returns whether it used it, in which case the text is not pasted. */
+  onPaste?: (text: string) => boolean;
 }
 
 /** A date typed as text, read back as you type. Belongs inside a DatePicker. */
-export function DateTextInput({ name, placeholder, isRequired, isDisabled, isReadOnly, isInvalid, autoFocus, minValue, maxValue, timeZone, describedBy, onProblem, ...aria }: DateTextInputProps) {
+export function DateTextInput({ name, placeholder, isRequired, isDisabled, isReadOnly, isInvalid, autoFocus, minValue, maxValue, timeZone, describedBy, onProblem, onPaste, ...aria }: DateTextInputProps) {
   const state = useContext(DatePickerStateContext)!;
   const { locale } = useLocale();
   const m = useMessages('datePicker');
@@ -162,6 +164,16 @@ export function DateTextInput({ name, placeholder, isRequired, isDisabled, isRea
         value={draft ?? (value ? show(value, 'field') : '')}
         onChange={(event) => change(event.target.value)}
         onBlur={commit}
+        onPaste={(event) => {
+          // Only when the whole field is being replaced: pasting into the middle of what is typed stays text.
+          const element = event.currentTarget;
+          const whole = element.value === '' || (element.selectionStart === 0 && element.selectionEnd === element.value.length);
+          if (whole && onPaste?.(event.clipboardData.getData('text'))) {
+            event.preventDefault();
+            setDraft(null);
+            onProblem(null);
+          }
+        }}
         onKeyDown={onKeyDown}
         // The group would otherwise move the caret's focus for a press.
         onPointerDown={(event) => event.stopPropagation()}

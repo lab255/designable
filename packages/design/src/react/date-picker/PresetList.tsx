@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { Icon } from '../icon/Icon';
 import { cx } from '../shared';
 import { ToggleButton, ToggleButtonGroup } from '../toggle-button/ToggleButton';
 
@@ -22,7 +23,12 @@ export interface PresetListProps {
   className?: string;
 }
 
-/** Ready-made answers beside a calendar. One tab stop; arrow keys move, Enter applies. */
+/**
+ * Ready-made answers beside a calendar. One tab stop; arrow keys move, Enter
+ * applies. The one in use carries a tick in a slot every row keeps, in the
+ * label's own colour: the accent is kept for focus, so a rail never reads as
+ * a warning when the accent is red.
+ */
 export function PresetList({ items, current, onAction, autoFocus, className, ...label }: PresetListProps) {
   const start = items.find(({ id }) => id === current) ?? items.find(({ isDisabled }) => !isDisabled);
   // Only when it opens: choosing another later must not call focus back.
@@ -37,7 +43,10 @@ export function PresetList({ items, current, onAction, autoFocus, className, ...
       selectedKeys={current == null ? [] : [current]}
     >
       {items.map(({ id, label: text, isDisabled }) => (
-        <ToggleButton key={id} id={id} autoFocus={autoFocus && id === first} isDisabled={isDisabled} onPress={() => onAction(id)}>{text}</ToggleButton>
+        <ToggleButton key={id} id={id} autoFocus={autoFocus && id === first} isDisabled={isDisabled} onPress={() => onAction(id)}>
+          <span className="able-PresetList-text">{text}</span>
+          <Icon name="check" className="able-PresetList-check" />
+        </ToggleButton>
       ))}
     </ToggleButtonGroup>
   );

@@ -1,7 +1,10 @@
 'use client';
 
-import type { ComponentPropsWithRef, MouseEvent, ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ComponentPropsWithRef, type MouseEvent, type ReactNode } from 'react';
 import {
+  Button as AriaButton,
+  ButtonContext,
+  Provider,
   FieldError as AriaFieldError,
   Group as AriaGroup,
   Label as AriaLabel,
@@ -14,6 +17,7 @@ import {
 } from 'react-aria-components';
 import { HelpTip } from '../help-tip/HelpTip';
 import { Icon } from '../icon/Icon';
+import { useSuggestions } from '../form/suggestion';
 import { useMessages } from '../messages/Messages';
 import { cx, rx } from '../shared';
 
@@ -42,7 +46,12 @@ export function FieldDescription({ className, ...rest }: AriaTextProps) {
   return <AriaText slot="description" {...rest} className={cx('able-Field-description', className)} />;
 }
 
-/** The message for an invalid value, led by a glyph. Renders nothing while the value is valid or there is nothing to say. */
+/**
+ * The message for an invalid value, led by a glyph. Renders nothing while the
+ * value is valid or there is nothing to say. When a `Form` was given a
+ * correction for this field (`validationErrors` with `{ message, suggestion }`),
+ * the error ends with a button that fills it in.
+ */
 export function FieldError({ className, children, ...rest }: AriaFieldErrorProps) {
   return (
     <AriaFieldError {...rest} className={rx('able-Field-error', className)}>
@@ -52,11 +61,48 @@ export function FieldError({ className, children, ...rest }: AriaFieldErrorProps
         return (
           <>
             <Icon name="danger" />
-            <span className="able-Field-errorText">{message}</span>
+            <span className="able-Field-errorText">
+              {message}
+              <Suggestion />
+            </span>
           </>
         );
       }}
     </AriaFieldError>
+  );
+}
+
+/** The field's own input with a `name`: what a correction fills in. */
+function fieldInput(from: Element | null): HTMLInputElement | HTMLTextAreaElement | null {
+  return from?.closest('.able-Field')?.querySelector<HTMLInputElement | HTMLTextAreaElement>('input[name]:not([type="hidden"]), textarea[name]') ?? null;
+}
+
+/** A correction offered with a server's error, as a real button. It finds its field from where it sits. */
+function Suggestion() {
+  const suggestions = useSuggestions();
+  const m = useMessages('field');
+  const [name, setName] = useState<string | null>(null);
+  const spot = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => setName(fieldInput(spot.current)?.name || null), []);
+  const offer = name && suggestions ? suggestions.get(name) : undefined;
+  return (
+    <span ref={spot} className="able-Field-suggestion">
+      {offer && (
+        // Some fields wire their buttons by context (a number field's steppers). This one is its own.
+        <Provider values={[[ButtonContext, null]]}>
+          {' '}
+          <AriaButton
+            className="able-Field-suggestionButton"
+            onPress={() => {
+              const input = fieldInput(spot.current);
+              if (input && name) suggestions?.use(name, input);
+            }}
+          >
+            {offer.label ?? m.useSuggestion(offer.suggestion)}
+          </AriaButton>
+        </Provider>
+      )}
+    </span>
   );
 }
 

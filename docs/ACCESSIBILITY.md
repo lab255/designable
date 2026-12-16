@@ -163,9 +163,9 @@ These observations concern DOM state, browser accessibility trees and live-regio
 
 ## Outstanding review items
 
-The full run on 16 December 2026 covered 8,016 cases: 668 stories in six kits, light and dark, on a single build. It reported **one new finding**, a MenuButton story that checked focus one frame before it returned to the button. The story now waits for it, and focus returned in all 480 open and close cycles tried with real keys and clicks. The accepted measurements below are the only other allowances made since the first baseline.
+The latest full run on 16 December 2026 covered 8,736 cases: 728 stories in six kits, light and dark, on a single build. It reported twelve findings, all one case: the ComboBox loading story, where a spinner replaces the chevron and the edge check did not read the spinner as ink. The check now reads it, and the affected field stories (888 cases) were run again with no findings. The full run was not repeated after that change to the check. The accepted measurements below are the only allowances made since the first baseline.
 
-The run leaves 7,031 measurements for review and 34,050 nodes where axe could not determine contrast. The pixel contrast gate covers representative controls, not those nodes. Passing the gate does not establish WCAG conformance or screen-reader compatibility.
+The run leaves 8,064 measurements for review and 36,228 nodes where axe could not determine contrast. The pixel contrast gate covers representative controls, not those nodes. Passing the gate does not establish WCAG conformance or screen-reader compatibility.
 
 ### Baseline decisions
 
@@ -173,7 +173,7 @@ Each allowance applies only to the named story, rule, part and recorded kit and 
 
 | Story | Accepted measurements | Reason |
 | --- | --- | --- |
-| `components-commandpalette--preview` | `focus/ring able-Field-input` and `forced/ring able-Field-input` | The dialog has one text field. It shows the insertion caret on focus. The outline probe cannot see that cue. Confirm caret visibility with the user's colour settings. |
+| `components-commandpalette--preview` and `components-commandpalette--rich-results` | `focus/ring able-Field-input` and `forced/ring able-Field-input` | The dialog has one text field. It shows the insertion caret on focus. The outline probe cannot see that cue. Confirm caret visibility with the user's colour settings. |
 | `components-charts--compare` and `components-charts--shared-axes` | `normal/overlap span/span`, `narrow/overlap span/span`, `spacing/overlap span/span` and `double/overlap span/span` for each story | Circles and squares encode plotted points. Close values place the marks together on the shared scale. Moving the marks would change the values they depict. The table supplies exact values. |
 | `components-segmentedcontrol--uneven-labels` | `normal/clip able-Segment-label`, `narrow/clip able-Segment-label`, `spacing/clip able-Segment-label` and `double/clip able-Segment-label` | The story deliberately demonstrates widths where labels no longer fit. Use a wider control or shorter labels in a product. |
 | `components-segmentedcontrol--uneven-labels` | `spacing/overlap able-Segment-label/able-Segment-label` | Increased text spacing pushes adjacent labels together in the deliberately constrained examples. |
@@ -193,11 +193,13 @@ Each row records only `kit able-HelpTip` in the two machine kits. The count appl
 | `components-helptip--in-running-text` | 1 | 33, 36 |
 | `components-helptip--keyboard` | 1 | 36, 39 |
 | `components-helptip--long-text` | 1 | 33, 36 |
+| `components-helptip--one-at-a-time` | 3 | 33, 36 |
 | `components-helptip--open` | 1 | 36, 39 |
 | `components-helptip--target` | 2 | 33, 40 |
 | `components-helptip--touch` | 1 | 36, 39 |
 | `components-radiogroup--descriptions-as-tips` | 2 | 33, 40 |
 | `components-radiogroup--keyboard-control-at-end` | 1 | 33, 40 |
+| `components-stepper--optional-display` | 2 | 32, 35 |
 | `components-textfield--help-tip` | 2 | 33, 40 |
 | `components-textfield--keyboard-help-tip` | 1 | 33, 40 |
 

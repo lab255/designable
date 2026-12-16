@@ -261,11 +261,36 @@ export const SubmittedWithErrors: Story = {
 /** Errors from a server are shown on the fields they belong to, listed in the summary, and clear when the field is edited. */
 export const ServerErrors: Story = {
   render: (args) => (
-    <Form {...args} validationErrors={{ slug: 'That address is taken. Try fabrication-uk.' }} onSubmit={(e) => e.preventDefault()}>
+    <Form
+      {...args}
+      validationErrors={{
+        slug: { message: 'That address is taken.', suggestion: 'fabrication-uk' },
+        email: { message: 'No mail server answers at exmaple.com.', suggestion: 'sam@example.com' },
+      }}
+      onSubmit={(e) => e.preventDefault()}
+    >
       <TextField name="slug" label="Workspace address" defaultValue="fabrication" prefix="able.online/" />
+      <TextField name="email" type="email" label="Owner’s email" defaultValue="sam@exmaple.com" />
       <FormActions>
         <Button type="submit" variant="solid">Claim address</Button>
       </FormActions>
     </Form>
   ),
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    const email = canvas.getByRole('textbox', { name: 'Owner’s email' });
+    await expect(email).toHaveAttribute('aria-invalid', 'true');
+    // The correction is a real button: by keyboard as by pointer.
+    const use = canvas.getByRole('button', { name: 'Use sam@example.com' });
+    use.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(email).toHaveValue('sam@example.com');
+    await expect(email).toHaveFocus();
+    await waitFor(() => expect(email).not.toHaveAttribute('aria-invalid'));
+    await expect(canvas.queryByRole('button', { name: 'Use sam@example.com' })).toBeNull();
+    await waitFor(() => expect(document.querySelector('[data-able-announcer="polite"]')).toHaveTextContent('Changed to sam@example.com'));
+    // The other error and its correction stay until they are dealt with.
+    await expect(canvas.getByRole('button', { name: 'Use fabrication-uk' })).toBeVisible();
+  },
 };

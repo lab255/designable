@@ -41,3 +41,4 @@ export type { ToggleButtonGroupProps, ToggleButtonProps } from './toggle-button/
 
 export { Fieldset, Form, FormActions, FormSection } from './form/Form';
 export type { FieldsetProps, FormActionsProps, FormProps, FormSectionProps } from './form/Form';
+export type { FieldErrorSuggestion, FormValidationErrors } from './form/suggestion';

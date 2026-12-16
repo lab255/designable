@@ -1,6 +1,17 @@
 'use client';
 import { useState } from 'react';
-import { Button, DataGrid, Inline, Text, Stack, type DataGridViewState } from '../index';
+import {
+  Button,
+  DataGrid,
+  Inline,
+  Text,
+  Stack,
+  SegmentedControl,
+  Segment,
+  type DataColumn,
+  type DataGridViewState,
+  type SkeletonProps,
+} from '../index';
 import { orders, columns } from '../patterns/Workspace';
 import { expect, userEvent, within, waitFor } from 'storybook/test';
 import type { StoryObj } from '@storybook/react-vite';
@@ -29,6 +40,8 @@ async function checkSelectionColumn(canvas: HTMLElement) {
     }
   });
 }
+/** Each order opens to its pickup details. Click a row or its checkbox to select it; Shift-click
+ * another to select the run between them, and Ctrl-click (Command-click on a Mac) to add or remove one. */
 export const Default = {
   render: (_args: unknown, { globals }: { globals: Record<string, unknown> }) => (
     <DataGrid
@@ -38,12 +51,54 @@ export const Default = {
     />
   ),
 };
+export const ShiftSelect: StoryObj = {
+  ...Default,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const c = within(canvasElement);
+    await c.findByRole('grid');
+    const boxes = () => canvasElement.querySelectorAll<HTMLElement>('[role=row][data-key] .able-Checkbox');
+    // One user session, so the held Shift carries from the keyboard into the second click.
+    const user = userEvent.setup();
+    await user.click(boxes()[0]!);
+    await user.keyboard('{Shift>}');
+    await user.click(boxes()[2]!);
+    await user.keyboard('{/Shift}');
+    await expect(await c.findByText('3 selected')).toBeVisible();
+    const rows = canvasElement.querySelectorAll('[role=row][data-key]');
+    await expect(rows[1]).toHaveAttribute('aria-selected', 'true');
+    await expect(rows[3]).toHaveAttribute('aria-selected', 'false');
+    // The disclosure leads the name and keeps its own gap: the chevron's box ends before the number starts.
+    if (c.queryByRole('region')) {
+      const toggle = c.getByRole('button', { name: 'Details for #4218' }).getBoundingClientRect();
+      const name = c.getByText('#4218').getBoundingClientRect();
+      const rtl = getComputedStyle(canvasElement).direction === 'rtl';
+      await expect(rtl ? toggle.left - name.right : name.left - toggle.right).toBeGreaterThanOrEqual(0);
+      const header = c.getByRole('button', { name: 'Order' }).getBoundingClientRect();
+      await expect(Math.abs((rtl ? header.right - name.right : header.left - name.left))).toBeLessThanOrEqual(1);
+    }
+  },
+};
 export const Compact = { render: () => <DataGrid {...props} density="compact" selectable={false} /> };
+const archive = Array.from({ length: 10000 }, (_, i) => ({ ...orders[i % orders.length]!, id: String(i + 1) }));
+/** Ten thousand orders, a thousand to a page. Only the rows on screen are rendered, so a long page
+ * scrolls as smoothly as a short one; choose the page size below the grid. */
 export const TenThousand: StoryObj = {
   play: async ({ canvasElement, globals }) => {
     if (globals.kits === 'all') return;
-    await within(canvasElement).findByRole('grid');
+    const c = within(canvasElement);
+    await c.findByRole('grid');
     await checkSelectionColumn(canvasElement);
+    await expect(c.getByText('1–1,000 of 10,000')).toBeVisible();
+    await expect(canvasElement.querySelectorAll('[role=row][data-key]').length).toBeLessThan(200);
+    const field = c.getByRole('textbox', { name: 'Page number' });
+    await userEvent.click(field);
+    await userEvent.clear(field);
+    await userEvent.keyboard('7{Enter}');
+    await expect(await c.findByText('6,001–7,000 of 10,000')).toBeVisible();
+    // Leave focus outside the page field: stepping back from it into a grid enters at the last row,
+    // which scrolls a thousand rows and is not what this story shows.
+    field.blur();
   },
   parameters: { layout: 'fullscreen' },
   render: () => (
@@ -51,11 +106,36 @@ export const TenThousand: StoryObj = {
       {...props}
       density="compact"
       virtualized
-      rows={Array.from({ length: 10000 }, (_, i) => ({ ...orders[i % orders.length]!, id: String(i + 1) }))}
+      pagination
+      pageSizeOptions={[1000, 250, 5000]}
+      rows={archive}
     />
   ),
 };
-export const Loading = { render: () => <DataGrid {...props} loading /> };
+const animations = ['pulse', 'wave', 'stagger', 'none'] as const;
+function LoadingOrders() {
+  const [animation, setAnimation] = useState<NonNullable<SkeletonProps['animation']>>('pulse');
+  return (
+    <Stack gap="md" style={{ inlineSize: 'min(60rem, 100%)' }}>
+      <SegmentedControl
+        aria-label="Loading animation"
+        value={animation}
+        onChange={(v) => setAnimation(v as typeof animation)}
+        size="small"
+      >
+        {animations.map((a) => (
+          <Segment key={a} value={a}>
+            {{ pulse: 'Pulse', wave: 'Wave', stagger: 'Stagger', none: 'Still' }[a]}
+          </Segment>
+        ))}
+      </SegmentedControl>
+      <DataGrid {...props} loading loadingAnimation={animation} />
+    </Stack>
+  );
+}
+/** Placeholders take the shape of the rows they stand for. Pick how they move: a slow pulse, a wave
+ * that sweeps across, a stagger that runs down the rows, or none. Reduced motion always holds them still. */
+export const Loading = { render: () => <LoadingOrders /> };
 function Recovery({ state }: { state: 'empty' | 'error' | 'filtered' }) {
   const [resolved, set] = useState(false);
   const recover = () => set(true);
@@ -74,7 +154,46 @@ function Recovery({ state }: { state: 'empty' | 'error' | 'filtered' }) {
   );
 }
 export const Empty = { render: () => <Recovery state="empty" /> };
-export const NoResults = { render: () => <Recovery state="filtered" /> };
+const placed = ['2026-05-04', '2026-05-05', '2026-05-07', '2026-05-07', '2026-05-08'];
+type Dated = (typeof orders)[number] & { placed: string };
+const dated: Dated[] = orders.map((o, i) => ({ ...o, placed: placed[i]! }));
+const datedColumns: DataColumn<Dated>[] = [
+  ...(columns as unknown as DataColumn<Dated>[]),
+  { id: 'placed', label: 'Placed', value: (r) => r.placed, sortable: true, filter: 'date' },
+];
+/** Each column's menu has one sort row and the filter that suits it: text contains for names, a pick
+ * list for status, a range for totals and dates. These filters leave nothing to show. */
+export const NoResults: StoryObj = {
+  render: () => (
+    <DataGrid
+      label="orders"
+      rows={dated}
+      columns={datedColumns}
+      style={{ inlineSize: 'min(60rem, 100%)' }}
+      defaultViewState={{ filters: { status: { values: ['Delivered'] }, amount: { min: 200 } } }}
+    />
+  ),
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const c = within(canvasElement);
+    await expect(await c.findByText(/No matches for Delivery: Delivered, Total \(USD\): from 200/)).toBeVisible();
+    if (!c.queryByRole('region')) return;
+    await userEvent.click(c.getByRole('button', { name: 'Total (USD) options, filtered' }));
+    const body = within(document.body);
+    const dialog = await body.findByRole('dialog', { name: 'Total (USD) options' });
+    const sort = within(dialog).getByRole('radiogroup', { name: 'Sort Total (USD)' });
+    const ascending = within(sort).getByRole('radio', { name: 'Ascending' });
+    await userEvent.click(ascending);
+    await expect(ascending).toBeChecked();
+    await userEvent.click(ascending);
+    await expect(ascending).not.toBeChecked();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Clear filter' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+    await expect(await c.findByRole('row', { name: /4215/ })).toBeVisible();
+  },
+};
+/** When the source itself is filtered and returns nothing, the grid names the filter and offers to clear it. */
+export const NoResultsFromSource = { render: () => <Recovery state="filtered" /> };
 export const Error = { render: () => <Recovery state="error" /> };
 export const Keyboard: StoryObj = {
   ...Default,
@@ -107,7 +226,7 @@ export const SortAndResize: StoryObj = {
     await userEvent.tab();
     await userEvent.tab();
     await userEvent.tab();
-    await userEvent.keyboard('{ArrowUp}{ArrowRight}{ArrowRight}');
+    await userEvent.keyboard('{ArrowUp}{ArrowRight}');
     const button = c.getByRole('button', { name: 'Order' });
     await expect(button).toHaveFocus();
     await userEvent.keyboard('{Enter}');
@@ -121,7 +240,17 @@ export const SortAndResize: StoryObj = {
   },
 };
 
-function Queue({ paged = false, selected = false }: { paged?: boolean; selected?: boolean }) {
+function Queue({
+  paged = false,
+  selected = false,
+  reorder = false,
+  handle,
+}: {
+  paged?: boolean;
+  selected?: boolean;
+  reorder?: boolean;
+  handle?: 'grip' | 'edge';
+}) {
   const [rows, setRows] = useState(() =>
     paged
       ? Array.from({ length: 37 }, (_, i) => ({ ...orders[i % orders.length]!, id: String(4218 - i) }))
@@ -135,7 +264,8 @@ function Queue({ paged = false, selected = false }: { paged?: boolean; selected?
       rows={rows}
       selectedIds={ids}
       onSelectionChange={setIds}
-      onReorder={setRows}
+      onReorder={reorder ? setRows : undefined}
+      handle={handle}
       sort={sort}
       onSortChange={setSort}
       onClearSort={() => setSort(undefined)}
@@ -157,7 +287,11 @@ function Queue({ paged = false, selected = false }: { paged?: boolean; selected?
     />
   );
 }
-export const CustomOrder = { render: () => <Queue /> };
+/** Drag a row by its handle and the others slide aside to show where it will land. The handle is the
+ * first column; the Move menu at the end of each row does the same without dragging. */
+export const CustomOrder = { render: () => <Queue reorder /> };
+/** The edge handle: the whole start of each row is the grip, and in the narrow list the top of each card. */
+export const EdgeHandle = { render: () => <Queue reorder handle="edge" /> };
 export const Paginated = { render: () => <Queue paged /> };
 export const ClearSelection = { render: () => <Queue selected /> };
 export const Wave = { render: () => <DataGrid {...props} loading loadingAnimation="wave" /> };
@@ -203,7 +337,7 @@ export const MoveWithoutDragging: StoryObj = {
     await tabTo(await c.findByRole('row', { name: /4218/ }));
     if (!c.queryByRole('region')) {
       await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
-    } else await userEvent.keyboard('{ArrowRight}{End}{ArrowRight}');
+    } else await userEvent.keyboard('{ArrowRight}{End}');
     await expect(c.getByRole('button', { name: 'Move #4218' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     const down = await within(document.body).findByRole('menuitem', { name: 'Move down' });
@@ -215,13 +349,12 @@ export const MoveWithoutDragging: StoryObj = {
     const move = c.getByRole('button', { name: 'Move #4218' });
     // GridList returns focus to the moved row. Table restores its menu trigger.
     await waitFor(() => expect(c.queryByRole('region') ? move : c.getByRole('row', { name: /4218/ })).toHaveFocus());
-    const cell = move.closest('[role=gridcell]');
-    if (cell?.closest('table')) {
-      const drag = cell.querySelector('button')!.getBoundingClientRect();
-      const bounds = cell.getBoundingClientRect();
-      const rtl = getComputedStyle(cell).direction === 'rtl';
-      await expect(rtl ? bounds.right - drag.right : drag.left - bounds.left).toBeGreaterThanOrEqual(24);
-    }
+    // The drag handle leads the row, before the checkbox.
+    const row = c.getByRole('row', { name: /4218/ });
+    const first = row.querySelector('[role=gridcell], .able-DataGrid-grip')!;
+    await expect(within(first.closest('[role=gridcell]') ?? row).getAllByRole('button')[0]).toHaveAccessibleName(
+      'Drag #4218',
+    );
   },
 };
 export const ColumnFilter: StoryObj = {
@@ -232,7 +365,7 @@ export const ColumnFilter: StoryObj = {
     const desktop = c.queryByRole('region');
     if (desktop) {
       await tabTo(await c.findByRole('row', { name: /4218/ }));
-      await userEvent.keyboard('{ArrowUp}{ArrowRight}{ArrowRight}{ArrowRight}');
+      await userEvent.keyboard('{ArrowUp}{ArrowRight}{ArrowRight}');
       await expect(c.getByRole('button', { name: 'Order options' })).toHaveFocus();
     } else await tabTo(c.getByRole('button', { name: 'Sort and filter' }));
     await userEvent.keyboard('{Enter}');
@@ -266,7 +399,7 @@ const dispatchView: DataGridViewState = {
   columnOrder: ['order', 'amount', 'buyer', 'status'],
   density: 'compact',
   sort: { column: 'amount', direction: 'descending' },
-  filters: { status: 'Ready' },
+  filters: { status: { values: ['Ready'] } },
   pageSize: 2,
 };
 

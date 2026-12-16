@@ -35,6 +35,8 @@ export interface Command {
   /** Portrait with a decorative monogram fallback. */
   avatar?: { initials: string; src?: string };
   description?: string;
+  /** A short excerpt under the description, such as the line a search matched. Two lines at most. */
+  snippet?: string;
   tags?: readonly string[];
   /** A short, non-interactive snippet. Keep essential details in the description. */
   preview?: ReactNode;
@@ -171,7 +173,7 @@ export function CommandPalette({
         ? []
         : (results?.items ?? [])
       : commands.filter((c) =>
-          [c.label, c.description, ...(c.tags ?? [])].join(' ').toLowerCase().includes(q.toLowerCase()),
+          [c.label, c.description, c.snippet, ...(c.tags ?? [])].join(' ').toLowerCase().includes(q.toLowerCase()),
         );
   const groups = new Map<string, Command[]>();
   const latest = history.flatMap((id) => items.filter((c) => c.id === id));
@@ -285,6 +287,7 @@ export function CommandPalette({
                                 {c.description && (
                                   <span className="able-MenuItem-description">{c.description}</span>
                                 )}
+                                {c.snippet && <span className="able-CommandPalette-snippet">{c.snippet}</span>}
                               </span>
                               {c.tags?.length ? (
                                 <span className="able-CommandPalette-tags">

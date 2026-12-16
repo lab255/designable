@@ -247,3 +247,28 @@ test('only the measured insertion on refused submission may move the same form',
   assert.ok(check({}, {}, 'press').length);
   assert.ok(classify({ ...before, [target]: box(2, 40) }, after, 'click', target).length);
 });
+
+test('an inline editor that swaps in its field may not grow or push what follows', () => {
+  const before = { ...rest, '/frame/trigger': { ...rest['/frame/trigger'], name: 'able-InlineEdit-value' } };
+  const after = structuredClone(before);
+  delete after['/frame/trigger'];
+  assert.deepEqual(classify(before, after, 'click', '/frame/trigger').map((v) => v.kind), []);
+  after['/frame'].h += 2.75;
+  after['/frame/body'].y += 2.75;
+  assert.deepEqual(classify(before, after, 'click', '/frame/trigger').map((v) => v.kind), ['swap', 'swap']);
+});
+
+test('a collection caught before its rows exist may grow on load, but not change width', () => {
+  const before = { ...rest, '/frame/list': { name: 'able-List', x: 0, y: 40, w: 200, h: 2, order: 9, parent: '/frame' } };
+  const after = structuredClone(before);
+  after['/frame/list'].h = 241;
+  after['/frame'].h += 239;
+  assert.deepEqual(classify(before, after, 'load-fonts').map((v) => v.kind), []);
+  after['/frame'].w += 10;
+  assert.ok(classify(before, after, 'load-fonts').some((v) => v.kind === 'load'));
+  const full = structuredClone(before);
+  full['/frame/list'].h = 100;
+  const grown = structuredClone(full);
+  grown['/frame'].h += 239;
+  assert.ok(classify(full, grown, 'load-fonts').length);
+});

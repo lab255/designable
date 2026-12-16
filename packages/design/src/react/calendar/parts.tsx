@@ -2,9 +2,10 @@
 
 import {
   createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState,
-  type KeyboardEvent, type ReactNode, type RefObject,
+  type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject,
 } from 'react';
 import {
+  Button as AriaButton,
   CalendarCell,
   CalendarGrid as AriaCalendarGrid,
   CalendarGridBody,
@@ -16,7 +17,7 @@ import {
   type DateValue,
 } from 'react-aria-components';
 import {
-  DateFormatter, endOfMonth, endOfYear, GregorianCalendar, isSameMonth, isSameYear,
+  DateFormatter, endOfMonth, parseDate, endOfYear, GregorianCalendar, isSameMonth, isSameYear,
   startOfMonth, startOfYear, toCalendar, toCalendarDate, today, type CalendarDate,
 } from '@internationalized/date';
 import { Button } from '../button/Button';
@@ -66,6 +67,10 @@ interface Zoom {
   takesFocus: RefObject<boolean>;
   /** The same day and month as before the years were opened, in another year. A limit met on the way must not change the month. */
   inYear: (year: CalendarDate) => CalendarDate;
+  /** The day the cursor was on when the days were left: Back and Escape return to it. */
+  origin: CalendarDate | null;
+  /** Back to the days that were showing, wherever the month and year views wandered. Nothing is chosen. */
+  back: () => void;
 }
 
 const ZoomContext = createContext<Zoom | null>(null);
@@ -84,6 +89,7 @@ export function CalendarZoom({ panels, children }: { panels: number; children: R
   const [stored, setPage] = useState(0);
   const takesFocus = useRef(false);
   const before = useRef<CalendarDate | null>(null);
+  const [origin, setOrigin] = useState<CalendarDate | null>(null);
   const [live, announce] = useLiveRegion();
 
   // The page follows the cursor, and stays put while the cursor is on it.
@@ -100,18 +106,22 @@ export function CalendarZoom({ panels, children }: { panels: number; children: R
       : !state.minValue || endOfYear(edge.add({ years: size - 1 - offset })).compare(state.minValue) >= 0;
   };
 
+  const open = (next: CalendarView, date: CalendarDate, offset: number) => {
+    if (next === 'years') before.current = date;
+    if (view === 'days' && next !== 'days') setOrigin(state.focusedDate);
+    if (next === 'days') setOrigin(null);
+    takesFocus.current = next !== 'days';
+    // The day cell with the cursor focuses itself once the calendar says it has focus.
+    state.setFocused(next === 'days');
+    if (date.compare(state.focusedDate) !== 0) state.setFocusedDate(date);
+    setView(next);
+    setPage(pageOf(next, date) - offset);
+  };
+
   const zoom: Zoom = {
-    view, page, panels, takesFocus, canStep,
+    view, page, panels, takesFocus, canStep, origin, open,
     inYear: (year) => (before.current ? year.set({ month: before.current.month, day: before.current.day }) : year),
-    open: (next, date, offset) => {
-      if (next === 'years') before.current = date;
-      takesFocus.current = next !== 'days';
-      // The day cell with the cursor focuses itself once the calendar says it has focus.
-      state.setFocused(next === 'days');
-      if (date.compare(state.focusedDate) !== 0) state.setFocusedDate(date);
-      setView(next);
-      setPage(pageOf(next, date) - offset);
-    },
+    back: () => open('days', origin ?? state.focusedDate, 0),
     step: (direction) => {
       const target = state.focusedDate.add({ years: direction * size * panels });
       const next = page + direction * panels;
@@ -161,10 +171,11 @@ export interface CalendarHeaderProps {
 }
 
 /**
- * Previous, title, next. The month and the year in the title are buttons
- * that zoom out to choose a month or a year, so any date is a few presses
- * away. Previous and next step by what is shown: a month, a year, or a page
- * of years.
+ * Previous, title, next. The month and the year in the title are quiet
+ * buttons that zoom out to choose a month or a year, so any date is a few
+ * presses away; the month and year views have a Back button, and Escape,
+ * that return to the days without choosing anything. Previous and next step
+ * by what is shown: a month, a year, or a page of years.
  */
 export function CalendarHeader({ offset = 0, className }: CalendarHeaderProps) {
   const state = useCalendarParts();
@@ -180,7 +191,15 @@ export function CalendarHeader({ offset = 0, className }: CalendarHeaderProps) {
   // The title keeps room for the longest month, so paging moves neither button.
   const months = Array.from({ length: date.calendar.getMonthsInYear(date) }, (_, index) => format(date.set({ day: 1, month: index + 1 }), locale, state.timeZone, { month: 'short' }));
   const month = (
-    <TitleButton key="month" room={months} isOpen={view === 'months'} name={format(date, locale, state.timeZone, { month: 'short' })} action={view === 'days' ? m.chooseMonth : m.showDays} isDisabled={state.isDisabled} onPress={() => (view === 'days' ? open('months', from ?? state.focusedDate, offset) : open('days', date, 0))} />
+    <TitleButton key="month" room={months} name={format(date, locale, state.timeZone, { month: 'short' })} action={m.chooseMonth} isDisabled={state.isDisabled} onPress={() => open('months', from ?? state.focusedDate, offset)} />
+  );
+  const held = (
+    <span key="month" className="able-Calendar-zoom able-Calendar-held" aria-hidden="true">
+      <span className="able-Calendar-name">
+        {format(date, locale, state.timeZone, { month: 'short' })}
+        {months.map((other, index) => <span key={index} className="able-Calendar-room">{other}</span>)}
+      </span>
+    </span>
   );
   const year = (
     <TitleButton key="year" name={format(date, locale, state.timeZone, { year: 'numeric' })} action={m.chooseYear} isDisabled={state.isDisabled} onPress={() => open('years', view === 'days' ? from ?? state.focusedDate : date, offset)} />
@@ -197,7 +216,8 @@ export function CalendarHeader({ offset = 0, className }: CalendarHeaderProps) {
       <div className="able-Calendar-title" data-view={view}>
         {view === 'years'
           ? <span className="able-Calendar-span">{pageTitle(view, date, locale, state.timeZone)}</span>
-          : order.indexOf('year') < order.indexOf('month') ? [year, month] : [month, year]}
+          // The months of a year: the year still zooms out, and the month keeps its place as text, so the year does not move under the pointer. The way back is the Back button under them.
+          : (order.indexOf('year') < order.indexOf('month') ? [year, view === 'months' ? held : month] : [view === 'months' ? held : month, year])}
       </div>
       {isLast && (view === 'days'
         ? <Button key="next-days" slot="next" variant="ghost" iconOnly className="able-Calendar-next"><Icon name="chevron-right" data-flip="" /></Button>
@@ -206,15 +226,15 @@ export function CalendarHeader({ offset = 0, className }: CalendarHeaderProps) {
   );
 }
 
-function TitleButton({ name, isOpen, action, room = [], isDisabled, onPress }: { name: string; isOpen?: boolean; action: (name: string) => string; room?: string[]; isDisabled: boolean; onPress: () => void }) {
+/** Set as part of the title, with no chevron and no fill: an outline under the pointer or the keyboard says it can be pressed. */
+function TitleButton({ name, action, room = [], isDisabled, onPress }: { name: string; action: (name: string) => string; room?: string[]; isDisabled: boolean; onPress: () => void }) {
   return (
-    <Button slot={null} variant="ghost" size="small" className="able-Calendar-zoom" aria-label={action(name)} isDisabled={isDisabled} onPress={onPress}>
+    <AriaButton slot={null} className="able-Calendar-zoom" aria-label={action(name)} isDisabled={isDisabled} onPress={onPress}>
       <span className="able-Calendar-name">
         {name}
         {room.map((other, index) => <span key={index} className="able-Calendar-room" aria-hidden="true">{other}</span>)}
       </span>
-      <Icon name="chevron-down" className="able-Calendar-mark" data-open={isOpen || undefined} />
-    </Button>
+    </AriaButton>
   );
 }
 
@@ -249,6 +269,8 @@ function DayCell({ date, offset }: { date: CalendarDate; offset: number }) {
   const cell = useRef<HTMLTableCellElement>(null);
   const isShown = isSameMonth(date, state.visibleRange.start.add({ months: offset }));
   const held = isShown && state.isCellDisabled(date) ? heldAs(state.value, date) : null;
+  // A day of the month before or after, shown only to square off the grid: the same day is read in its own month.
+  const isGhost = !isShown;
   // The grid cell takes no props of ours. React Aria leaves this attribute off a disabled day, so nothing overwrites it.
   useLayoutEffect(() => {
     const element = cell.current;
@@ -261,7 +283,8 @@ function DayCell({ date, offset }: { date: CalendarDate; offset: number }) {
       ref={cell}
       date={date}
       className="able-Calendar-cell"
-      render={held ? (props) => <div {...props} aria-label={m.selected(props['aria-label'] ?? '')} /> : undefined}
+      // The date rides on the element, so a modifier press can tell which day it landed on.
+      render={(props) => <div {...props} data-date={date.toString()} aria-label={held ? m.selected(props['aria-label'] ?? '') : props['aria-label']} aria-hidden={isGhost || undefined} />}
     >
       {({ formattedDate }) => <span className="able-Calendar-day" data-held={held ?? undefined}>{formattedDate}</span>}
     </CalendarCell>
@@ -301,8 +324,10 @@ function heldAs(value: unknown, date: CalendarDate): 'end' | 'middle' | null {
 const COLUMNS = 3;
 
 /** Twelve or so large targets with one tab stop: arrow keys move, Enter chooses, Escape goes back to the days. */
-function ZoomGrid({ label, items, unit, page, onMove, onPick, className }: {
+function ZoomGrid({ label, items, unit, page, isFirst, onMove, onPick, className }: {
   label: string;
+  /** The first panel holds the Back button; the others keep its room, so the grids line up. */
+  isFirst: boolean;
   items: ZoomItem[];
   /** What an arrow key moves by. */
   unit: 'months' | 'years';
@@ -313,7 +338,7 @@ function ZoomGrid({ label, items, unit, page, onMove, onPick, className }: {
   className?: string;
 }) {
   const state = useCalendarParts();
-  const { open, takesFocus } = useZoom();
+  const { takesFocus, back } = useZoom();
   const { direction } = useLocale();
   const cursor = useRef<HTMLButtonElement>(null);
   const index = items.findIndex((item) => item.isCursor);
@@ -339,7 +364,7 @@ function ZoomGrid({ label, items, unit, page, onMove, onPick, className }: {
       event.preventDefault();
       // Back to the days, not out of the popover the calendar may be in.
       event.stopPropagation();
-      open('days', state.focusedDate, 0);
+      back();
     } else if (target[event.key]) {
       event.preventDefault();
       event.stopPropagation();
@@ -350,7 +375,9 @@ function ZoomGrid({ label, items, unit, page, onMove, onPick, className }: {
 
   const rows = Array.from({ length: Math.ceil(items.length / COLUMNS) }, (_, row) => items.slice(row * COLUMNS, (row + 1) * COLUMNS));
   return (
-    <div className={cx('able-Calendar-frame', className)}>
+    <div className={cx('able-Calendar-frame able-Calendar-zoomFrame', className)}>
+      {/* Where the weekday names are in the days: the way back, so it is the first thing under the title. */}
+      <div className="able-Calendar-backRow">{isFirst && <BackButton />}</div>
       <div role="grid" aria-label={label} className="able-Calendar-zoomGrid" onKeyDown={onKeyDown}>
         {rows.map((row, number) => (
           <div key={number} role="row" className="able-Calendar-zoomRow">
@@ -401,6 +428,23 @@ function useZoomItems(dates: CalendarDate[], unit: 'month' | 'year', text: Intl.
   });
 }
 
+/** Leaves the month or year view for the days that were showing when it opened. Escape does the same. */
+function BackButton() {
+  const state = useCalendarParts();
+  const { locale } = useLocale();
+  const { view, origin, back } = useZoom();
+  const m = useMessages('calendar');
+  const to = origin ?? state.focusedDate;
+  // A month or year grid placed beside the days by hand has no way back to give: the days are already there.
+  if (view === 'days') return null;
+  return (
+    <AriaButton slot={null} className="able-Calendar-back" isDisabled={state.isDisabled} onPress={back}>
+      <Icon name="chevron-left" data-flip="" />
+      <span>{m.backToDays(format(to, locale, state.timeZone, { month: 'short', year: 'numeric' }))}</span>
+    </AriaButton>
+  );
+}
+
 /** The months of a year. Choosing one shows its days; the day of the month is kept. */
 export function MonthGrid({ offset = 0, className }: CalendarGridProps) {
   const state = useCalendarParts();
@@ -416,6 +460,7 @@ export function MonthGrid({ offset = 0, className }: CalendarGridProps) {
       items={useZoomItems(dates, 'month', { month: 'short' }, { month: 'short', year: 'numeric' })}
       unit="months"
       page={{ years: 1 }}
+      isFirst={offset === 0}
       onMove={(next) => state.setFocusedDate(next)}
       onPick={(next) => open('days', next, 0)}
       className={className}
@@ -436,6 +481,7 @@ export function YearGrid({ offset = 0, className }: CalendarGridProps) {
       items={useZoomItems(yearsOf(date), 'year', { year: 'numeric' }, { year: 'numeric' })}
       unit="years"
       page={{ years: YEARS }}
+      isFirst={offset === 0}
       onMove={(next) => state.setFocusedDate(next)}
       onPick={(next) => open('months', inYear(next), offset)}
       className={className}
@@ -445,12 +491,74 @@ export function YearGrid({ offset = 0, className }: CalendarGridProps) {
 
 /** A header and the grid for the current view: one month's worth of calendar. */
 export function CalendarPanel({ offset = 0 }: { offset?: number }) {
-  const { view } = useZoom();
+  const { view, back } = useZoom();
   const Grid = { days: CalendarGrid, months: MonthGrid, years: YearGrid }[view];
   return (
-    <div className="able-Calendar-month">
+    <div
+      className="able-Calendar-month"
+      // Escape from anywhere in a month or year view, the title included, goes back to the days rather than out of a popover.
+      onKeyDown={view === 'days' ? undefined : (event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        back();
+      }}
+    >
       <CalendarHeader offset={offset} />
       <Grid offset={offset} />
     </div>
   );
+}
+
+/**
+ * Shift and click stretches a range from its anchor; Ctrl or Cmd and click
+ * starts a new one. `RangeCalendar` renders this when `modifierSelection` is
+ * on. Plain presses pass straight through to React Aria.
+ */
+export function ModifierSelection({ children }: { children: ReactNode }) {
+  const single = useContext(CalendarStateContext);
+  const range = useContext(RangeCalendarStateContext);
+  // The day the current range was started from, kept after it is finished so Shift can stretch it again.
+  const anchor = useRef<CalendarDate | null>(null);
+  useEffect(() => {
+    if (range?.anchorDate) anchor.current = toCalendarDate(range.anchorDate);
+  }, [range?.anchorDate]);
+  if (!range || single) return <>{children}</>;
+
+  const dayAt = (target: EventTarget | null): CalendarDate | null => {
+    const cell = (target as Element | null)?.closest?.('.able-Calendar-cell[data-date]');
+    if (!cell || cell.hasAttribute('data-disabled') || cell.hasAttribute('data-unavailable')) return null;
+    return parseDate(cell.getAttribute('data-date')!);
+  };
+  const modifier = (event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean }) =>
+    event.altKey ? null : event.shiftKey ? 'extend' : event.ctrlKey || event.metaKey ? 'restart' : null;
+
+  const onPointerDown = (event: ReactPointerEvent) => {
+    const kind = modifier(event);
+    const date = kind && event.button === 0 ? dayAt(event.target) : null;
+    if (!kind || !date) return;
+    // React Aria never sees this press: it would start or finish a range of its own.
+    event.preventDefault();
+    event.stopPropagation();
+    if (range.isReadOnly || range.isDisabled) return;
+    const from = range.anchorDate ? toCalendarDate(range.anchorDate) : anchor.current ?? (range.value ? toCalendarDate(range.value.start) : null);
+    range.setFocusedDate(date);
+    if (kind === 'restart' || !from) {
+      anchor.current = date;
+      range.setAnchorDate(date);
+      return;
+    }
+    const [start, end] = from.compare(date) <= 0 ? [from, date] : [date, from];
+    range.setAnchorDate(null);
+    range.setValue({ start, end });
+  };
+  // The click that follows the press is React Aria's too.
+  const swallow = (event: ReactMouseEvent) => {
+    if (modifier(event) && dayAt(event.target)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+
+  return <div className="able-Calendar-modifiers" onPointerDownCapture={onPointerDown} onMouseDownCapture={swallow} onClickCapture={swallow}>{children}</div>;
 }

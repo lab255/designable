@@ -18,23 +18,76 @@
     border-radius: inherit;
     transition: inline-size var(--able-duration-medium) var(--able-ease-out);
   }
+  /* A still kit shows a new value at once. */
+  :is([data-able-expression='still'], [data-able-expression='still'] *) > .able-ProgressBar-track > .able-ProgressBar-fill { transition: none; }
+
+  /*
+   * Indeterminate. This is essential motion: a bar that does not move cannot
+   * be told from one that has stopped, so it moves in every kit. The durations
+   * are fixed here on purpose: the kit's duration tokens are zero in reduced
+   * motion, and this has its own reduced-motion form below.
+   *
+   * The moving form is a segment of the track. Its travel is measured in its
+   * own width (translate), so it runs on the compositor.
+   */
   .able-ProgressBar-fill[data-indeterminate] {
-    mask-image: repeating-linear-gradient(115deg, currentColor 0 var(--able-space-sm), transparent var(--able-space-sm) calc(var(--able-space-sm) + var(--able-stroke-strong)));
+    --able-_segment: 36;
+    --able-_dir: 1;
+    inline-size: calc(var(--able-_segment) * 1%);
+    will-change: translate;
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .able-ProgressBar-fill[data-indeterminate]:not([data-able-expression='still'] *) {
-      mask-image: none;
-      inline-size: 36%;
-      margin-inline: auto;
-      animation: able-progress calc(2 * var(--able-duration-long)) var(--able-ease) infinite alternate;
+  .able-ProgressBar-fill[data-indeterminate]:dir(rtl) { --able-_dir: -1; }
+  .able-ProgressBar-fill[data-indeterminate='sweep'] {
+    /* Glides from the start edge to the end edge and back, easing in and out at both. */
+    animation: able-progress-sweep var(--able-_progress-sweep, 1.1s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate);
+  }
+  .able-ProgressBar-fill[data-indeterminate='pass'] {
+    /* Enters from beyond the start, leaves completely past the end, comes round again. */
+    animation: able-progress-pass var(--able-_progress-pass, 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite);
+  }
+  @keyframes able-progress-sweep {
+    from { translate: 0 0; }
+    to { translate: calc(var(--able-_dir) * (100 - var(--able-_segment)) / var(--able-_segment) * 100%) 0; }
+  }
+  @keyframes able-progress-pass {
+    from { translate: calc(var(--able-_dir) * -100%) 0; }
+    to { translate: calc(var(--able-_dir) * 100 / var(--able-_segment) * 100%) 0; }
+  }
+
+  /*
+   * Reduced motion: nothing travels. The whole track fills with stripes, so it
+   * does not read as a value, and breathes slowly, so busy is still not stuck.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .able-ProgressBar-fill[data-indeterminate] {
+      inline-size: 100%;
+      will-change: auto;
+      mask-image: repeating-linear-gradient(115deg, currentColor 0 var(--able-space-sm), transparent var(--able-space-sm) calc(var(--able-space-sm) + var(--able-stroke-strong)));
+      animation: able-progress-breathe 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
     }
   }
-  @keyframes able-progress {
-    from { translate: -88% 0; }
-    to { translate: 88% 0; }
+  @keyframes able-progress-breathe {
+    from { opacity: 1; }
+    to { opacity: 0.5; }
   }
+
   @media (forced-colors: active) {
     .able-ProgressBar-track { outline: var(--able-stroke-regular) solid CanvasText; }
     .able-ProgressBar-fill { background-color: Highlight; forced-color-adjust: none; }
+  }
+}
+
+/*
+ * A still kit (machine) steps instead of gliding: discrete positions, no
+ * easing, at a calm rate. Inherited, so the nearest kit decides.
+ */
+@layer able.components {
+  [data-able-expression='still'] {
+    --able-_progress-sweep: 1.8s steps(8, jump-none) infinite alternate;
+    --able-_progress-pass: 2.4s steps(12, jump-none) infinite;
+  }
+  [data-able-expression]:not([data-able-expression='still']) {
+    --able-_progress-sweep: initial;
+    --able-_progress-pass: initial;
   }
 }

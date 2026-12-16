@@ -3,7 +3,8 @@ import { useMessages } from '../messages/Messages';
 import type { Strings } from '../messages/catalogue';
 import { useLocale } from 'react-aria-components';
 
-import { useLayoutEffect, useRef, useState, type ComponentPropsWithRef } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ComponentPropsWithRef, type CSSProperties } from 'react';
+import { useLiveRegion } from '../live-region/useLiveRegion';
 import { Button } from '../button/Button';
 import { Icon } from '../icon/Icon';
 import { cx } from '../shared';
@@ -15,11 +16,19 @@ export interface PaginationProps extends ComponentPropsWithRef<'nav'> {
   defaultPage?: number;
   onPageChange?: (page: number) => void;
   isDisabled?: boolean;
+  /**
+   * Show "Page [ 3 ] of 42" with a typeable page number in place of the page
+   * buttons. The field is as wide as the largest page number. It commits on
+   * Enter or when focus leaves, keeps the number within range, and announces
+   * the page it went to. Escape puts back the current page.
+   */
+  pageInput?: boolean;
 }
 
-/** One-based page navigation. The current page is announced and first and last pages stay reachable. */
+/** One-based page navigation. The current page is announced and first and last pages stay reachable.
+ * With `pageInput`, people can type the page they want: useful past a dozen pages. */
 export function Pagination({
-  pageCount, page, defaultPage = 1, onPageChange, isDisabled, className, strings, ...rest
+  pageCount, page, defaultPage = 1, onPageChange, isDisabled, pageInput, className, strings, ...rest
 }: PaginationProps) {
   const m = useMessages('pagination', strings);
   const { locale } = useLocale();
@@ -50,23 +59,70 @@ export function Pagination({
     if (page == null) setLocal(next);
     onPageChange?.(next);
   };
+  const id = useId();
+  const [live, say] = useLiveRegion();
+  const [draft, setDraft] = useState<string>();
+  function commit() {
+    if (draft == null) return;
+    setDraft(undefined);
+    const typed = Number.parseInt(draft.replace(/[^0-9]/g, ''), 10);
+    if (!Number.isFinite(typed)) return;
+    const next = Math.max(1, Math.min(last, typed));
+    select(next);
+    say(next === typed ? m.summary(next, last, locale) : m.clamped(next, last, locale));
+  }
+  const digits = String(last).length;
+  const field = pageInput && (
+    <span className="able-Pagination-jump">
+      <label htmlFor={id + 'page'}>{m.pageField}</label>
+      <input
+        id={id + 'page'}
+        className="able-Pagination-input"
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        enterKeyHint="go"
+        aria-label={m.pageNumber}
+        aria-describedby={id + 'of'}
+        disabled={isDisabled}
+        style={{ '--able-_digits': digits } as CSSProperties}
+        value={draft ?? String(current)}
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => setDraft(e.currentTarget.value.replace(/[^0-9]/g, '').slice(0, digits + 1))}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') { e.preventDefault(); commit(); }
+          else if (e.key === 'Escape' && draft != null) { e.preventDefault(); e.stopPropagation(); setDraft(undefined); }
+          else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            const next = Math.max(1, Math.min(last, current + (e.key === 'ArrowUp' ? 1 : -1)));
+            setDraft(undefined);
+            select(next);
+            say(m.summary(next, last, locale));
+          }
+        }}
+      />
+      <span id={id + 'of'}>{m.ofTotal(last, locale)}</span>
+      {live}
+    </span>
+  );
   const pages = last <= 7
     ? Array.from({ length: last }, (_, i) => i + 1)
     : current <= 4 ? [1, 2, 3, 4, 5, null, last]
     : current >= last - 3 ? [1, null, last - 4, last - 3, last - 2, last - 1, last]
     : [1, null, current - 1, current, current + 1, null, last];
   return (
-    <nav aria-label={m.label} data-disabled={isDisabled || undefined} {...rest} className={cx('able-Pagination', className)}>
+    <nav aria-label={m.label} data-disabled={isDisabled || undefined} data-page-input={pageInput || undefined} {...rest} className={cx('able-Pagination', className)}>
       <Button ref={previous} variant="outline" iconOnly aria-label={m.previous} isDisabled={isDisabled || current === 1}
         onPress={() => select(current - 1, true)}><Icon name="chevron-left" data-flip="" /></Button>
-      <div className="able-Pagination-pages">
+      {field || <div className="able-Pagination-pages">
         {pages.map((n, index) => n == null
           ? <span key={'gap' + index} aria-hidden="true">…</span>
           : <Button key={index} ref={n === current ? active : undefined} variant="ghost" isDisabled={isDisabled}
               aria-label={m.page(n, locale)} aria-current={n === current ? 'page' : undefined}
               onPress={() => select(n)}>{n.toLocaleString(locale)}</Button>)}
-      </div>
-      <span className="able-Pagination-summary" aria-live="polite">{m.summary(current, last, locale)}</span>
+      </div>}
+      {!pageInput && <span className="able-Pagination-summary" aria-live="polite">{m.summary(current, last, locale)}</span>}
       <Button ref={nextPage} variant="outline" iconOnly aria-label={m.next} isDisabled={isDisabled || current === last}
         onPress={() => select(current + 1, true)}><Icon name="chevron-right" data-flip="" /></Button>
     </nav>

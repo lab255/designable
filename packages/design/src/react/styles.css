@@ -3,6 +3,7 @@
 @import './layout/Layout.css';
 @import './icon/Icon.css';
 @import './button/Button.css';
+@import './text-morph/TextMorph.css';
 @import './button/ButtonGroup.css';
 @import './field/Field.css';
 @import './switch/Switch.css';

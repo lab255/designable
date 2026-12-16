@@ -10,6 +10,7 @@
     white-space: pre;
   }
   .able-Field[data-size='small'] .able-DateInput { font: var(--able-text-footnote); }
+  .able-Field[data-size='large'] .able-DateInput { font-size: calc(var(--able-text-body-size) * 1.125); }
 
   /*
    * A part's highlight hugs its text, while its target fills the field's
@@ -28,16 +29,27 @@
   }
   /* At least 24px from the centre of one part to the next, however small the type (WCAG 2.5.8). */
   .able-DateSegment:not([data-type='literal']) { min-inline-size: max(calc(2ch + var(--able-_bleed) * 2), calc(24px - 0.25em)); }
-  /* Every two-figure part is one width, so both separators sit evenly. "mm" is wider than any month: it closes up and borrows the padding. */
-  .able-DateSegment[data-type='month'][data-placeholder] { padding-inline: 0; letter-spacing: -0.06em; }
-  /* And these open up towards the width of the figures that replace them. */
-  .able-DateSegment:is([data-type='day'], [data-type='year'])[data-placeholder] { padding-inline: 0; letter-spacing: 0.05em; }
+  /*
+   * Empty, a part keeps the room its figures will take, and the hint is laid
+   * over that room in letters of even width. "dd", "mm" and "yyyy" are then
+   * exactly as wide as the figures, so every separator sits evenly and
+   * nothing moves as the date is typed.
+   */
+  .able-DateSegment-room { visibility: hidden; }
+  .able-DateSegment-hint {
+    position: absolute;
+    inset: 0 var(--able-_bleed);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--able-font-mono);
+    letter-spacing: 0;
+    text-transform: none;
+    pointer-events: none;
+  }
   .able-DateSegment[data-type='dayPeriod'] { margin-inline-start: calc(var(--able-_bleed) * -1); min-inline-size: calc(1.9em + var(--able-_bleed) * 2); }
   .able-DateSegment[data-type='year'] { min-inline-size: calc(4ch + var(--able-_bleed) * 2); }
   .able-DateSegment:first-child { margin-inline-start: calc(var(--able-_bleed) * -1); }
-  /* Leading a date, "mm" takes the spare room on its open side, half of it outside the text line, so its gap matches the others. */
-  .able-DateSegment[data-type='month']:first-child { margin-inline-start: calc(var(--able-_bleed) * -0.5); }
-  .able-DateSegment[data-type='month'][data-placeholder]:first-child { text-align: start; }
   .able-DateSegment:not([data-type='literal'])::before {
     content: '';
     position: absolute;

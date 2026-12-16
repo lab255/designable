@@ -46,6 +46,26 @@ export const States: Story = {
   ),
 };
 
+/**
+ * `orientation`: a row for a wide form; picture, words and button stacked and centred for a narrow
+ * column or a tall drop area. `auto`, the default, stacks when the area is narrow or taller than wide.
+ */
+export const Orientation: Story = {
+  render: (args) => (
+    <Stack gap="xl">
+      <FileUpload {...args} orientation="horizontal" label="Horizontal" description="Delivery notes as PDF, up to 10 MB each." accept={['application/pdf']} />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 11rem), 1fr))', gap: 'var(--able-space-lg)' }}>
+        <FileUpload {...args} orientation="vertical" label="Vertical" description="One photo of the rating plate." maxFiles={1} />
+        <FileUpload {...args} label="Auto, in a narrow column" description="JPG or PNG, up to 10 MB each." />
+        {/* Wide enough for a row, but taller than it is wide: auto stacks. */}
+        <div style={{ display: 'grid', gridColumn: '1 / -1', blockSize: '32rem' }}>
+          <FileUpload {...args} label="Auto, in a tall area" description="Drawings and photos for the site survey." />
+        </div>
+      </div>
+    </Stack>
+  ),
+};
+
 /** Another language: sizes, percentages and lists follow the locale, words come from `strings` or a MessagesProvider. */
 export const Translated: Story = {
   render: (args) => (
@@ -57,7 +77,7 @@ export const Translated: Story = {
           description="JPG oder PNG, je höchstens 10 MB."
           files={files.map((file) => ({ ...file, error: undefined }))}
           strings={{
-            chooseMany: 'Dateien auswählen', dropMany: 'oder hierher ziehen', list: 'Dateien',
+            chooseMany: 'Dateien auswählen', dropMany: 'oder hierher ziehen', dropManyAbove: 'Dateien hierher ziehen', list: 'Dateien',
             done: (size) => `Hochgeladen, ${size}`, waiting: (size) => `Wartet, ${size}`,
             uploading: (size, percent) => `Wird hochgeladen, ${percent ? `${percent} von ` : ''}${size}`, progress: (name) => `${name} wird hochgeladen`,
             wrongType: (name, types) => `${name} ist nicht ${types}.`, unknownError: 'Nicht hochgeladen. Versuchen Sie es noch einmal.',

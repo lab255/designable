@@ -15,6 +15,12 @@ export interface AppShellProps extends Omit<ComponentPropsWithRef<'div'>, 'title
   inspector?: ReactNode;
   navigationLabel?: string;
   inspectorLabel?: string;
+  /**
+   * How the main region holds its content. `page` (the default) pads and
+   * scrolls it like a document. `panes` hands the whole region, edge to edge
+   * and without scrolling, to a `PaneLayout` for desktop-style workspaces.
+   */
+  mainLayout?: 'page' | 'panes';
 }
 
 /**
@@ -22,7 +28,7 @@ export interface AppShellProps extends Omit<ComponentPropsWithRef<'div'>, 'title
  * as the workspace narrows. Escape returns focus to the corresponding opener.
  */
 export function AppShell({
-  title, sidebar, inspector, navigationLabel = 'Navigation', inspectorLabel = 'Inspector',
+  title, sidebar, inspector, navigationLabel = 'Navigation', inspectorLabel = 'Inspector', mainLayout,
   className, children, ...rest
 }: AppShellProps) {
   const tools = useRef<HTMLDivElement>(null);
@@ -62,7 +68,7 @@ export function AppShell({
       </div>
       <div className="able-AppShell-split">
         {!compact && <div className="able-AppShell-sidebar">{sidebar}</div>}
-        <main className="able-AppShell-main">{children}</main>
+        <main className="able-AppShell-main" data-layout={mainLayout === 'panes' ? 'panes' : undefined}>{children}</main>
         {!compact && inspector != null && <aside aria-label={inspectorLabel} className="able-AppShell-inspector">{inspector}</aside>}
       </div>
     </div>

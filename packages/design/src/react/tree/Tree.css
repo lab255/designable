@@ -14,6 +14,23 @@
     gap: var(--able-space-xs);
     overflow-wrap: anywhere;
   }
+  /* The handle leads: its own column before the chevron's. */
+  .able-Tree-line[data-handle='start'] {
+    grid-template-columns: var(--able-hit-target) max(var(--able-hit-target), var(--able-control-height-small)) minmax(0, 1fr) auto;
+  }
+  .able-Tree-line[data-handle='start'] > :first-child { margin-inline-end: calc(-1 * var(--able-space-xs)); }
+  /* Grip dots in the kit's line cap: square in technical kits, round in friendly ones. */
+  .able-Tree-dots {
+    inline-size: 1.25em;
+    block-size: 1.25em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: calc(var(--able-icon-stroke) * 2);
+    stroke-linecap: var(--able-icon-cap);
+  }
+  .able-Tree-grip.able-Button { color: var(--able-color-secondary-label); cursor: grab; }
+  /* A loading row is the shape of the row it stands for, at the children's depth. */
+  .able-Tree-pending .able-Skeleton { align-self: center; }
   .able-Tree-line .able-Button[data-icon-only] {
     min-inline-size: var(--able-hit-target);
     min-block-size: var(--able-hit-target);

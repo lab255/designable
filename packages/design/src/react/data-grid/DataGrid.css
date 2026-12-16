@@ -182,7 +182,7 @@
     border-block-end: none;
     padding: var(--able-space-xs) var(--able-space-sm);
     background: var(--able-color-group-background);
-    font: var(--able-text-callout);
+    font: var(--able-text-body);
     border-start-start-radius: var(--able-radius-group);
     border-start-end-radius: var(--able-radius-group);
   }
@@ -212,8 +212,7 @@
     overflow: auto;
     scrollbar-gutter: stable;
   }
-  .able-DataGrid-help,
-  .able-DataGrid-paging {
+  .able-DataGrid-help {
     font: var(--able-text-footnote);
     color: var(--able-color-secondary-label);
     padding-block: var(--able-space-sm);
@@ -238,16 +237,94 @@
   .able-DataGrid-movers {
     justify-content: center;
   }
-  /* The roving gridcell needs a 24px target separate from its two buttons. */
+  /* The Move menu's column, and the handle's: one target each with room around it. */
   .able-DataGrid-measure > [data-grid-reorder] {
     padding: 0;
-    inline-size: calc(24px + 2 * var(--able-hit-target) + var(--able-space-sm));
+    inline-size: calc(var(--able-hit-target) + 2 * var(--able-space-sm));
+  }
+  .able-DataGrid-measure > [data-grid-handle] {
+    padding: 0;
+    inline-size: calc(var(--able-hit-target) + 2 * var(--able-space-xs));
+  }
+  .able-DataGrid-measure > [data-grid-handle='edge'] {
+    inline-size: var(--able-hit-target);
+  }
+  /* The grip: six dots drawn with the kit's line cap, square in technical kits and round in friendly ones. */
+  .able-DataGrid-dots {
+    inline-size: 1.25em;
+    block-size: 1.25em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: calc(var(--able-icon-stroke) * 2);
+    stroke-linecap: var(--able-icon-cap);
+  }
+  .able-DataGrid-grip.able-Button {
+    color: var(--able-color-secondary-label);
+    cursor: grab;
+  }
+  .able-DataGrid[data-sliding] .able-DataGrid-grip.able-Button {
+    cursor: grabbing;
+  }
+  /* A sorted grid has no custom order to change: the handle and Move menu keep their place, unseen. */
+  .able-DataGrid:not([data-reorderable]) :is(.able-DataGrid-grip, .able-DataGrid-movers) {
+    visibility: hidden;
+  }
+  /* Edge: the whole start of the row is the handle. */
+  .able-DataGrid-table [role='gridcell'][data-handle='edge'] {
+    position: relative;
+    padding: 0;
+  }
+  .able-DataGrid-grip.able-Button[data-handle='edge'] {
+    position: absolute;
+    inset: 0;
+    inline-size: auto;
+    min-inline-size: 0;
+    block-size: auto;
+    min-block-size: 0;
+    border: 0;
+    /* The rail itself is the affordance: a control-strength edge, with the wash only under the pointer. */
+    border-inline-end: var(--able-stroke-regular) solid var(--able-color-control-border);
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+  }
+  .able-DataGrid-grip.able-Button[data-handle='edge']:is([data-hovered], [data-pressed]) {
+    background-color: var(--able-color-fill-pressed);
+    color: var(--able-color-label);
+  }
+  .able-DataGrid-grip.able-Button[data-handle='edge'][data-focus-visible] {
+    outline-offset: calc(-1 * var(--able-focus-width));
+  }
+  /* In a card the edge runs along the top. */
+  .able-DataGrid[data-handle='edge'] .able-ListItem {
+    position: relative;
+    padding-block-start: calc(var(--able-space-row-inset-y) + max(24px, var(--able-space-lg)));
+  }
+  .able-DataGrid .able-ListItem .able-DataGrid-grip.able-Button[data-handle='edge'] {
+    inset: 0 0 auto;
+    border-inline-end: 0;
+    border-block-end: var(--able-stroke-regular) solid var(--able-color-control-border);
+    block-size: max(24px, var(--able-space-lg));
+  }
+  /* While a row is dragged, the others slide to where they would land; the indicator line would only repeat that. */
+  .able-DataGrid [data-sliding] [role='row'][data-key] {
+    transition:
+      translate var(--able-duration-medium) var(--able-ease-out),
+      background-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-DataGrid [data-sliding] .react-aria-DropIndicator {
+    visibility: hidden;
+  }
+  .able-DataGrid [data-sliding] [role='row'][data-dragging] {
+    position: relative;
+    z-index: 1;
   }
   .able-DataGrid-table .able-DataGrid-movers {
     justify-content: end;
     padding-inline-end: var(--able-space-sm);
   }
   .able-DataGrid-movers .able-Button[data-icon-only],
+  .able-DataGrid-grip.able-Button[data-icon-only]:not([data-handle='edge']),
   .able-DataGrid-expand.able-Button[data-icon-only] {
     min-block-size: var(--able-hit-target);
     inline-size: var(--able-hit-target);
@@ -312,7 +389,123 @@
     padding: var(--able-space-xs) var(--able-space-sm);
     border-start-start-radius: var(--able-radius-group);
     border-start-end-radius: var(--able-radius-group);
-    font: var(--able-text-callout);
+    font: var(--able-text-body);
+  }
+  /* Every control in the grid's own bars takes the grid's size: the small control height, and
+     the text of the rows, so both follow density. A consumer's bulk action is sized here too. */
+  :is(.able-DataGrid-bar, .able-DataGrid-paging) .able-Button {
+    --able-_height: var(--able-control-height-small);
+    padding-inline: calc(var(--able-control-padding-x) * 0.75);
+    font: var(--able-text-body);
+    font-weight: var(--able-control-weight);
+    line-height: 1;
+  }
+  :is(.able-DataGrid-bar, .able-DataGrid-paging) .able-Button[data-icon-only] {
+    padding-inline: 0;
+  }
+  /* "6–10 of 37" · Page [ 2 ] of 8 · 5 per page, on one line. */
+  .able-DataGrid-paging {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--able-space-sm);
+    padding-block: var(--able-space-sm);
+    font: var(--able-text-body);
+    color: var(--able-color-secondary-label);
+  }
+  .able-DataGrid-paging[data-narrow] {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .able-DataGrid-paging[data-narrow] .able-Pagination {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .able-DataGrid-paging .able-Pagination {
+    --able-_slot: max(var(--able-hit-target), var(--able-control-height-small));
+  }
+  .able-DataGrid-paging .able-Pagination-jump,
+  .able-DataGrid-paging .able-Pagination-input {
+    font: var(--able-text-body);
+  }
+  .able-DataGrid-range {
+    font-weight: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+  .able-DataGrid-perPage {
+    display: flex;
+    justify-content: end;
+  }
+  /* The row's disclosure leads its name: one unit, a small fixed gap, the chevron's own target kept. */
+  .able-DataGrid-identity {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--able-space-xxs);
+    align-items: start;
+    margin-inline-start: calc(-1 * var(--able-space-xs));
+  }
+  /* The probe measures the first label with the same lead, so the column never squeezes it. */
+  .able-DataGrid[data-expandable] :is(.able-DataGrid-table [role='columnheader'], .able-DataGrid-measure > span)[data-first] {
+    padding-inline-start: calc(var(--able-space-sm) - var(--able-space-xs) + var(--able-hit-target) + var(--able-space-xxs));
+  }
+  /* Header menus: a sort row, the column's filter, then actions. */
+  .able-DataGrid-sortRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--able-space-sm);
+  }
+  .able-DataGrid-menuLabel {
+    font: var(--able-text-label);
+    letter-spacing: var(--able-label-tracking);
+    text-transform: var(--able-label-case);
+    color: var(--able-color-secondary-label);
+    padding: 0;
+  }
+  .able-DataGrid-bounds {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--able-space-xs) var(--able-space-sm);
+  }
+  .able-DataGrid-filter {
+    display: grid;
+    gap: var(--able-space-xs);
+  }
+  .able-DataGrid-values .able-ChoiceGroup-items {
+    max-block-size: 14rem;
+    overflow: auto;
+  }
+  .able-DataGrid-menuActions {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--able-space-xs);
+  }
+  .able-DataGrid-menuActions > .able-Button:only-child {
+    margin-inline-start: auto;
+  }
+  .able-DataGrid-menuActions > .able-Button[data-reserved] {
+    visibility: hidden;
+  }
+  /* A card's checkbox sits at its top end, on the line of the row's name. */
+  .able-DataGrid .able-ListItem[data-selection-mode='multiple'] {
+    position: relative;
+  }
+  .able-DataGrid .able-ListItem > [role='gridcell'] > .able-Checkbox {
+    position: absolute;
+    inset-block-start: var(--able-space-row-inset-y);
+    inset-inline-end: var(--able-space-row-inset-x);
+    min-block-size: var(--able-hit-target);
+    display: flex;
+    align-items: center;
+  }
+  .able-DataGrid[data-handle='edge'] .able-ListItem > [role='gridcell'] > .able-Checkbox {
+    inset-block-start: calc(var(--able-space-row-inset-y) + max(24px, var(--able-space-lg)));
+  }
+  .able-DataGrid .able-ListItem[data-selection-mode='multiple'] .able-DataGrid-leading {
+    padding-inline-end: calc(var(--able-hit-target) + var(--able-space-xs));
   }
   .able-DataGrid-bulk > .able-Button:last-child {
     margin-inline-start: auto;
@@ -342,7 +535,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-  .able-DataGrid[data-loading] .able-DataGrid-summary .able-Skeleton {
+  .able-DataGrid[data-loading] .able-DataGrid-summary > .able-Inline:not(.able-DataGrid-leading) .able-Skeleton {
     justify-self: end;
   }
   .able-DataGrid[data-loading] .able-DataGrid-tools .able-Button {

@@ -170,8 +170,16 @@ export function classify(before, after, action, target = '', documentHeight) {
     const block = Math.max(y, h) > 0.5;
     if (!inline && !block) continue;
     const trigger = before[target];
+    // An inline editor swaps its reading box for an editing box of the same size. Unlike a
+    // disclosure it reveals nothing, so growth of what holds it or movement after it is a shift.
+    const swap = action === 'click' && trigger?.name === 'able-InlineEdit-value' && !after[target];
+    // A React Aria collection builds its rows in a second pass. On a busy page a frame can fall
+    // between the two, so the list is seen empty and then at its height. Only that block growth is
+    // excused, and only on load; any inline change is still reported.
+    if (load && !inline && firstPass(before, after)) continue;
     let kind;
     if (load) kind = 'load';
+    else if (swap && block) kind = 'swap';
     else if (own) kind = 'target';
     else if (inline) kind = 'inline';
     // Selection swaps the grid toolbar in place. Unlike disclosure it cannot move later rows.
@@ -182,4 +190,11 @@ export function classify(before, after, action, target = '', documentHeight) {
     if (kind) out.push({ kind, path, element: a.name, delta });
   }
   return out;
+}
+
+/** True when a collection was caught empty in the first frame and has its rows in the last. */
+function firstPass(before, after) {
+  return Object.keys(before).some(
+    (path) => /^able-(List|ListBox|Tree|Table)$/.test(before[path].name) && before[path].h <= 4 && after[path]?.h > 4,
+  );
 }

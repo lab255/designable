@@ -39,6 +39,20 @@ export const InAHeader: Story = {
   ),
 };
 
+/**
+ * Labelled properties on their own. Opening one swaps the text for a field and two buttons in the
+ * same box, so nothing below it moves. The layout gate presses the first of these.
+ */
+export const Properties: Story = {
+  render: (args) => (
+    <Stack gap="md">
+      <Stateful {...args} showLabel label="Site contact" value="Priya Raman" />
+      <Stateful {...args} showLabel label="Cost centre" value="OPS-114 Northfield" />
+      <Stateful {...args} showLabel label="Description" value="" placeholder="Add a description" isRequired={false} />
+    </Stack>
+  ),
+};
+
 /** Open for editing, to check that the text has not moved. */
 export const Editing: Story = {
   tags: ['!autodocs'],

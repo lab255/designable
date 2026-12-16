@@ -211,6 +211,20 @@ export const enMessages = {
     descending: 'Descending',
     sort: (label: string, direction: 'ascending' | 'descending') => 'Sort ' + label + ' ' + direction,
     done: 'Done',
+    sortLabel: 'Sort',
+    filterLabel: 'Filter',
+    sortColumn: (label: string) => 'Sort ' + label,
+    sortBy: 'Sort by',
+    min: 'Minimum',
+    max: 'Maximum',
+    from: 'From',
+    to: 'To',
+    clearFilter: 'Clear filter',
+    clearFilters: 'Clear filters',
+    /** How an applied filter reads in "No matches for …". */
+    describeRange: (from: string | undefined, to: string | undefined) =>
+      from && to ? from + '–' + to : from ? 'from ' + from : 'up to ' + to,
+    describeValues: (values: readonly string[]) => values.join(' or '),
   }),
   ...defineMessages('pagination', {
     label: 'Pagination',
@@ -219,6 +233,12 @@ export const enMessages = {
     page: (n: number, locale: string) => 'Page ' + n.toLocaleString(locale),
     summary: (n: number, total: number, locale: string) =>
       'Page ' + n.toLocaleString(locale) + ' of ' + total.toLocaleString(locale),
+    /** The visible words around the typed page number: "Page [ 3 ] of 42". */
+    pageField: 'Page',
+    ofTotal: (total: number, locale: string) => 'of ' + total.toLocaleString(locale),
+    pageNumber: 'Page number',
+    clamped: (n: number, total: number, locale: string) =>
+      'There are ' + total.toLocaleString(locale) + ' pages. Showing page ' + n.toLocaleString(locale) + '.',
   }),
   ...defineMessages('charts', {
     amount: 'Amount',
@@ -254,20 +274,49 @@ export const enMessages = {
     show: (label: string) => 'Show ' + label,
     hide: (label: string) => 'Hide ' + label,
     resize: (label: string) => 'Resize ' + label,
+    /** No longer shown. */
     width: (label: string) => label + ' width (%)',
+    hidden: 'Hidden',
+    wider: (label: string) => 'Make ' + label + ' wider',
+    narrower: (label: string) => 'Make ' + label + ' narrower',
+    taller: (label: string) => 'Make ' + label + ' taller',
+    shorter: (label: string) => 'Make ' + label + ' shorter',
+    equal: 'Equal sizes',
+    reset: 'Reset size',
+  }),
+  ...defineMessages('paneLayout', {
+    group: (n: number) => 'Pane group ' + n,
+    actions: (title: string) => title + ' actions',
+    splitRight: 'Split right',
+    splitLeft: 'Split left',
+    splitDown: 'Split down',
+    moveLeft: 'Move left',
+    moveRight: 'Move right',
+    moveToHeading: 'Move to',
+    moveTo: (title: string) => 'Group with ' + title,
+    close: 'Close',
+    empty: 'No panes open',
+    movedTo: (title: string, target: string) => title + ' moved to the group with ' + target,
+    splitTo: (title: string, side: 'left' | 'right' | 'above' | 'below') =>
+      title + ' moved to a new group ' + (side === 'above' || side === 'below' ? side : 'on the ' + side),
+    position: (title: string, position: number, total: number) => title + ', tab ' + position + ' of ' + total,
+    closed: (title: string) => title + ' closed',
+    side: (titles: string[]) => titles.join(', '),
   }),
   ...defineMessages('propertyList', {
     copy: 'Copy',
     copyValue: (label: string) => 'Copy ' + label,
     copied: 'Copied',
+    copiedValue: (label: string) => label + ' copied',
     failed: 'Copy unavailable. Select the value to copy it.',
   }),
-  ...defineMessages('statCard', { up: 'Up', down: 'Down', steady: 'Steady' }),
+  ...defineMessages('statCard', { up: 'Up', down: 'Down', steady: 'Steady', better: 'better', worse: 'worse' }),
   ...defineMessages('pageState', { offline: 'Offline', updated: (age: string) => 'Updated ' + age }),
   ...defineMessages('stepper', {
     error: 'Error',
     complete: 'Complete',
     optional: 'Optional',
+    optionalTip: 'Optional. You can skip this step and come back to it later.',
     finish: 'Finish',
     back: 'Back',
     continue: 'Continue',
@@ -344,7 +393,14 @@ export const enMessages = {
     closeMenu: 'Close menu',
   }),
   ...defineMessages('testimonial', { one: 'Testimonial', many: 'Testimonials' }),
-  ...defineMessages('field', { optional: '(optional)', required: 'Required' }),
+  ...defineMessages('field', {
+    optional: '(optional)',
+    required: 'Required',
+    /** The button on an error that offers a correction. */
+    useSuggestion: (value: string) => 'Use ' + value,
+    /** Said when the correction has been filled in. */
+    suggestionUsed: (value: string) => 'Changed to ' + value,
+  }),
   ...defineMessages('searchField', { clear: 'Clear search' }),
   ...defineMessages('textArea', {
     limit: (limit: number, locale: string) => 'Up to ' + characters(limit, locale) + '.',
@@ -378,6 +434,9 @@ export const enMessages = {
     chooseMany: 'Choose files',
     dropOne: 'or drop it here',
     dropMany: 'or drop them here',
+    /** Above the button, when the drop area stacks. */
+    dropOneAbove: 'Drop a file here',
+    dropManyAbove: 'Drop files here',
     drop: 'Drop to add',
     /** The rule when any kind of "image", "video" or "audio" will do. */
     anyKind: (kind: string) => 'any ' + kind,
@@ -425,7 +484,10 @@ export const enMessages = {
   ...defineMessages('calendar', {
     chooseMonth: (month: string) => month + ', choose a month',
     chooseYear: (year: string) => year + ', choose a year',
+    /** @deprecated The header no longer zooms back in; the Back button (`backToDays`) does. */
     showDays: (month: string) => month + ', show its days',
+    /** The way out of the month and year views, back to the days that were showing. */
+    backToDays: (month: string) => 'Back to ' + month,
     /** A chosen day that can no longer be changed. Other chosen days are named by React Aria. */
     selected: (date: string) => date + ' selected',
     previousYear: 'Previous year',
@@ -456,12 +518,16 @@ export const enMessages = {
       '“' + text + '” is not a date we can read. Try ' + example + ', tomorrow or next Friday.',
     noSuchDay: (month: string, days: number, locale: string) => month + ' has ' + days.toLocaleString(locale) + ' days.',
     timeZone: 'Time zone',
-    noZone: (text: string) => 'No zone called “' + text + '”. Try a large city nearby.',
+    noZone: (text: string) => 'No zone matches “' + text + '”. Try a large city nearby, or the country.',
+    /** Under the zone field: what it can be searched by. */
+    zoneHint: 'Type a city, a country or an abbreviation such as PST.',
     zone: (city: string, offset: string) => city + ' time, ' + offset,
     ownZone: 'Your own time zone',
     youAreIn: (zone: string) => 'You are in ' + zone,
     sameTime: 'The same time where you are',
     localTime: (time: string, day: string) => time + ' on ' + day + ' where you are',
+    /** Said after an ISO 8601 date is pasted: what was pasted, then the date it became in this field. */
+    pasted: (text: string, reading: string) => 'Pasted ' + text + '. Read as ' + reading + '.',
   }),
   /**
    * What people can type for a date. Each entry is every spelling accepted,

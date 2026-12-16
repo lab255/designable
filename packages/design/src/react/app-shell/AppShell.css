@@ -19,6 +19,8 @@
   .able-AppShell-sidebar > .able-Sidebar { background-color: transparent; border: none; border-radius: var(--able-radius-none); }
   .able-AppShell-inspector { border-inline-start: var(--able-stroke-hairline) solid var(--able-color-separator); padding: var(--able-space-md); }
   .able-AppShell-main { flex: 1; min-inline-size: 0; overflow: auto; scrollbar-gutter: stable; padding: var(--able-space-window-margin); }
+  .able-AppShell-main[data-layout='panes'] { display: flex; flex-direction: column; overflow: hidden; scrollbar-gutter: auto; padding: 0; }
+  .able-AppShell-main[data-layout='panes'] > * { flex: 1; min-block-size: 0; }
   @container able-shell (inline-size < 45rem) {
     .able-AppShell-tools {
       display: flex;

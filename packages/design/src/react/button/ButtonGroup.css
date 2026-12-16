@@ -49,6 +49,13 @@
   .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='first'], [data-position='only'], [data-parked]):has(> .able-Button:is([data-variant='outline'], [data-variant='ghost'])) {
     margin-inline-start: calc(var(--able-stroke-regular) * -1);
   }
+  /* A filled key's rim stops at the hairline, or a kit that draws rims shows two lines and a sliver at the seam. */
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='first'], [data-position='only'], [data-parked]) > .able-Button:is([data-variant='solid'], [data-variant='soft'])::after {
+    border-inline-start-color: transparent;
+  }
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='last'], [data-position='only'], [data-parked]) > .able-Button:is([data-variant='solid'], [data-variant='soft'])::after {
+    border-inline-end-color: transparent;
+  }
   /* The shared border belongs to whichever neighbour has more to say. */
   .able-ButtonGroup[data-joined] .able-Button:is([data-hovered], [data-pressed]) { z-index: 1; }
   .able-ButtonGroup[data-joined] .able-Button[data-focus-visible] { z-index: 2; }

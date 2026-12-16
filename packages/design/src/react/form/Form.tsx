@@ -1,11 +1,22 @@
 'use client';
 
-import { Children, isValidElement, useEffect, useId, type ComponentPropsWithRef, type FormEvent, type FormEventHandler, type ReactNode, type Ref } from 'react';
+import { Children, isValidElement, useCallback, useEffect, useId, useMemo, useState, type ComponentPropsWithRef, type FormEvent, type FormEventHandler, type ReactNode, type Ref } from 'react';
 import { Form as AriaForm, type FormProps as AriaFormProps } from 'react-aria-components';
 import { ErrorSummary, useErrorSummary } from '../error-summary/ErrorSummary';
+import { announce } from '../live-region/announce';
+import { useMessages } from '../messages/Messages';
+import { fill, isSuggestion, SuggestionContext, type FieldErrorSuggestion, type FormValidationErrors } from './suggestion';
 import { cx } from '../shared';
 
-export interface FormProps extends AriaFormProps {
+export interface FormProps extends Omit<AriaFormProps, 'validationErrors'> {
+  /**
+   * Errors from a server, keyed by field `name`. Each is a message, or a
+   * message with a correction to offer: `{ message, suggestion }`. A
+   * correction shows as a button on the error ("Use sam@example.com");
+   * pressing it fills the field, clears the error, says what changed and
+   * leaves focus in the field.
+   */
+  validationErrors?: FormValidationErrors;
   /** The underlying `form` element. */
   ref?: Ref<HTMLFormElement>;
   /**
@@ -56,7 +67,40 @@ export function Form({
   children,
   ...rest
 }: FormProps) {
-  const { errors, report, formProps } = useErrorSummary();
+  const { errors, report, resolve, formProps } = useErrorSummary();
+  const m = useMessages('field');
+
+  // Errors whose correction has been taken. A new set of errors starts afresh.
+  const [taken, setTaken] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => setTaken(new Set()), [validationErrors]);
+  const live = useMemo(() => {
+    if (!validationErrors) return undefined;
+    const out: Record<string, string | string[]> = {};
+    for (const [field, error] of Object.entries(validationErrors)) {
+      if (taken.has(field)) continue;
+      out[field] = isSuggestion(error) ? error.message : error;
+    }
+    return out;
+  }, [validationErrors, taken]);
+  const suggestions = useMemo(() => {
+    const get = (name: string): FieldErrorSuggestion | undefined => {
+      const error = validationErrors?.[name];
+      return !taken.has(name) && isSuggestion(error) ? error : undefined;
+    };
+    return {
+      get,
+      use(name: string, input: HTMLInputElement | HTMLTextAreaElement) {
+        const offer = get(name);
+        if (!offer) return;
+        fill(input, offer.suggestion);
+        setTaken((was) => new Set(was).add(name));
+        // It leaves the summary too, without the summary taking focus.
+        resolve(name);
+        input.focus();
+        announce(m.suggestionUsed(offer.suggestion));
+      },
+    };
+  }, [validationErrors, taken, m, resolve]);
   // A summary placed by hand keeps its place and its wiring.
   const placed = Children.toArray(children).some((child) => isValidElement(child) && child.type === ErrorSummary);
   const own = errorSummary && !placed;
@@ -65,7 +109,10 @@ export function Form({
   useEffect(() => {
     if (!own || !validationErrors) return;
     const problems = Object.entries(validationErrors)
-      .map(([field, message]) => ({ field, message: Array.isArray(message) ? message.join(' ') : message }))
+      .map(([field, error]) => {
+        const message = isSuggestion(error) ? error.message : error;
+        return { field, message: Array.isArray(message) ? message.join(' ') : message };
+      })
       .filter((problem) => problem.message);
     if (problems.length > 0) report(problems);
   }, [own, validationErrors, report]);
@@ -86,12 +133,14 @@ export function Form({
     <AriaForm
       {...rest}
       {...capture}
-      validationErrors={validationErrors}
+      validationErrors={live}
       className={cx('able-Form', className)}
       data-layout={layout}
     >
-      {own && <ErrorSummary errors={errors} title={errorSummaryTitle && errors.length > 0 ? errorSummaryTitle(errors.length) : undefined} />}
-      {children}
+      <SuggestionContext.Provider value={suggestions}>
+        {own && <ErrorSummary errors={errors} title={errorSummaryTitle && errors.length > 0 ? errorSummaryTitle(errors.length) : undefined} />}
+        {children}
+      </SuggestionContext.Provider>
     </AriaForm>
   );
 }

@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { Icon } from '../icon/Icon';
-import { Inline } from '../layout/Layout';
+import { Inline, Stack } from '../layout/Layout';
 import { MenuItem, MenuSection, MenuSeparator } from '../menu/Menu';
 import { MenuButton } from './MenuButton';
+import { SplitButton } from './SplitButton';
 
 const meta = {
   title: 'Components/MenuButton',
@@ -89,5 +90,54 @@ export const Keyboard: Story = {
     await waitFor(() => expect(page.queryByRole('menu')).toBeNull());
     await waitFor(() => expect(button).toHaveFocus());
     await expect(args.onAction).toHaveBeenCalledTimes(1);
+  },
+};
+
+/**
+ * Split: when one format is right nearly every time, make it the button and put the rest behind the
+ * chevron with a `SplitButton`. Each half is its own tab stop with its own focus ring; the seam is a
+ * single line and the outer corners match a lone button. When the formats are equals, keep the
+ * `MenuButton` beside it, so nobody exports before seeing the choice.
+ */
+export const Split: Story = {
+  render: (args) => (
+    <Stack gap="lg">
+      <Inline gap="md">
+        <SplitButton variant="solid" label="Export as PDF" iconStart={<Icon name="download" />} menuLabel="Other export formats" onPress={fn()} onAction={args.onAction}>
+          <MenuItem id="csv" description="Rows and columns, for a spreadsheet">CSV</MenuItem>
+          <MenuItem id="json">JSON</MenuItem>
+        </SplitButton>
+        <MenuButton {...args} iconStart={<Icon name="download" />}>{formats}</MenuButton>
+      </Inline>
+      <Inline gap="md">
+        <SplitButton variant="soft" label="Publish" menuLabel="Other ways to publish" onPress={fn()} onAction={args.onAction}>
+          <MenuItem id="schedule" iconStart={<Icon name="clock" />}>Schedule for later…</MenuItem>
+          <MenuItem id="preview">Publish a preview link</MenuItem>
+        </SplitButton>
+        <SplitButton label="Merge pull request" menuLabel="Other ways to merge" onPress={fn()} onAction={args.onAction}>
+          <MenuItem id="squash">Squash and merge</MenuItem>
+          <MenuItem id="rebase">Rebase and merge</MenuItem>
+        </SplitButton>
+        <SplitButton variant="solid" size="small" label="Run" menuLabel="Other ways to run" onPress={fn()} onAction={args.onAction}>
+          <MenuItem id="debug">Run with debugger</MenuItem>
+          <MenuItem id="profile">Run with profiler</MenuItem>
+        </SplitButton>
+      </Inline>
+    </Stack>
+  ),
+  play: async ({ canvasElement, args, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    // Two tab stops: the action, then its menu.
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: 'Export as PDF' })).toHaveFocus();
+    await userEvent.tab();
+    const more = canvas.getByRole('button', { name: 'Other export formats' });
+    await expect(more).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await within(document.body).findByRole('menu');
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(args.onAction).toHaveBeenCalledWith('csv'));
+    await waitFor(() => expect(more).toHaveFocus());
   },
 };

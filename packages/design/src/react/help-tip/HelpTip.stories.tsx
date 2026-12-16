@@ -183,3 +183,50 @@ export const Target: Story = {
     }
   },
 };
+
+/**
+ * Journey: at most one tip is open at a time. Pressing a second tip closes
+ * the first, and so does pointing at or tabbing to another.
+ */
+export const OneAtATime: Story = {
+  tags: ['!autodocs'],
+  render: () => (
+    // Far enough apart that touch targets in machine kits do not overlap.
+    <Stack gap="lg">
+      <Text>Backups <HelpTip label="Backups">Taken every night at 02:00 and kept for 30 days.</HelpTip></Text>
+      <Text>Retention <HelpTip label="Retention">Deleted projects stay recoverable for 30 days.</HelpTip></Text>
+      <Text>Exports <HelpTip label="Exports">A CSV of every project, sent to the workspace owner.</HelpTip></Text>
+    </Stack>
+  ),
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    const body = within(document.body);
+    // Open tips: one that is fading out on its way closed does not count.
+    const open = () => body.queryAllByRole('tooltip').filter((tip) => !tip.hasAttribute('data-exiting'));
+    const one = () => waitFor(() => expect(open().map((tip) => tip.textContent)).toHaveLength(1), { timeout: 2000 });
+    // Press pins the first; pressing the second leaves only the second.
+    await userEvent.click(canvas.getByRole('button', { name: 'About Backups' }));
+    await one();
+    await userEvent.click(canvas.getByRole('button', { name: 'About Retention' }));
+    await one();
+    await expect(open()[0]).toHaveTextContent('Deleted projects');
+    // Pointing at a third, while the second is pinned, swaps them.
+    await userEvent.hover(canvas.getByRole('button', { name: 'About Exports' }));
+    await waitFor(() => expect(open()[0]).toHaveTextContent('A CSV'));
+    await one();
+    await userEvent.unhover(canvas.getByRole('button', { name: 'About Exports' }));
+    await waitFor(() => expect(open()).toHaveLength(0), { timeout: 2000 });
+    // Focus: Tab from tip to tip shows one at a time.
+    canvas.getByRole('button', { name: 'About Backups' }).focus();
+    await userEvent.keyboard('{Enter}');
+    await one();
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: 'About Retention' })).toHaveFocus();
+    await waitFor(() => expect(open()[0]).toHaveTextContent('Deleted projects'));
+    await one();
+    // Escape puts it away, and leaves the page as it was found.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(open()).toHaveLength(0), { timeout: 2000 });
+  },
+};

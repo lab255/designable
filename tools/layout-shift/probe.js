@@ -49,7 +49,7 @@
       if (s.position === 'sticky') sticky = path;
       layer ||= el.matches('[data-overlay-container],.able-Popover,.able-Modal,.able-Toast') ? path : '';
       const value = el.closest(
-        '.able-Slider-thumb,.able-Slider-fill,.able-ProgressBar-fill,.able-ArmedAction-countdown > span > span,.able-Segment-indicator,.able-Switch-thumb',
+        '.able-Slider-thumb,.able-Slider-fill,.able-ProgressBar-fill,.able-ArmedAction-countdown > span > span,.able-Segment-indicator,.able-Switch-thumb,.able-TextMorph-text',
       );
       const transformed =
         s.transform !== 'none' || s.scale !== 'none' || s.translate !== 'none' || s.rotate !== 'none';

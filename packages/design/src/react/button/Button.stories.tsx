@@ -5,6 +5,7 @@ import { createKit, type Press as PressLevel } from '../../kit/kit';
 import { Icon } from '../icon/Icon';
 import { Inline, Stack } from '../layout/Layout';
 import { DesignProvider, useKit, useScheme } from '../provider/DesignProvider';
+import { Segment, SegmentedControl } from '../segmented-control/SegmentedControl';
 import { Text } from '../text/Text';
 import { Button, ButtonLink, type ButtonState } from './Button';
 
@@ -90,13 +91,14 @@ function PressKit({ press, children }: { press: PressLevel; children: ReactNode 
 }
 
 const presses: Array<{ press: PressLevel; note: string }> = [
-  { press: 'none', note: 'Colour alone answers.' },
-  { press: 'subtle', note: 'Each edge comes in 1 px.' },
-  { press: 'firm', note: 'Each edge comes in 2.5 px.' },
+  { press: 'none', note: 'Colour alone answers. The default in technical kits.' },
+  { press: 'subtle', note: 'Each edge comes in 0.25 px. The default in friendly kits.' },
+  { press: 'firm', note: 'Each edge comes in 1 px.' },
+  { press: 'exaggerated', note: 'Each edge comes in 2.5 px.' },
 ];
 
 /**
- * The kit's `press` parameter: `none`, `subtle` or `firm`. Each pair shows a
+ * The kit's `press` parameter: `none`, `subtle`, `firm` or `exaggerated`. Each pair shows a
  * button at rest and held down. The body draws in by the same few pixels on a
  * wide button as on a small one; the label, the box and the focus ring do not
  * move. A `still` kit (the machine purpose) never moves, whatever the setting.
@@ -269,6 +271,59 @@ function Controlled() {
 
 /** Set `state` yourself and the button stays there until you change it: for work the page tracks. */
 export const ControlledState: Story = { render: () => <Controlled /> };
+
+const transitions = [
+  { mode: 'fade', note: 'The default. The old words go, then the new ones come.' },
+  { mode: 'morph', note: '“Verif” stays put; only the end of the word changes.' },
+  { mode: 'zoom', note: 'The words cross-fade and the glyph grows in.' },
+  { mode: 'none', note: 'An instant swap.' },
+] as const;
+
+function Transitions() {
+  const [state, setState] = useState<ButtonState>('idle');
+  return (
+    <Stack gap="lg">
+      <SegmentedControl size="small" aria-label="State of every button" value={state} onChange={(next) => setState(next as ButtonState)}>
+        {states.map((each) => <Segment key={each} value={each}>{each}</Segment>)}
+      </SegmentedControl>
+      {transitions.map(({ mode, note }) => (
+        <Stack key={mode} gap="xs">
+          <Text role="footnote" tone="secondary"><strong>{mode}</strong>: {note}</Text>
+          <Inline gap="md">
+            <Button variant="solid" state={state} labelTransition={mode} iconStart={<Icon name="shield" />} pendingLabel="Verifying…" successLabel="Verified" errorLabel="Verify failed">
+              Verify
+            </Button>
+            <Button state={state} labelTransition={mode} pendingLabel="Copying…" successLabel="Copied" errorLabel="Couldn’t copy">
+              Copy
+            </Button>
+          </Inline>
+        </Stack>
+      ))}
+    </Stack>
+  );
+}
+
+/**
+ * `labelTransition`: how the words change between states. Pick a state above
+ * and every row changes at once. Each button is as wide as its longest label
+ * from the start, so nothing beside it moves in any mode.
+ */
+export const LabelTransition: Story = {
+  render: () => <Transitions />,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    const verify = canvas.getAllByRole('button', { name: 'Verify' });
+    const boxes = verify.map((button) => button.getBoundingClientRect());
+    await userEvent.click(canvas.getByRole('radio', { name: 'success' }));
+    // One clean name in every mode, morph included: no doubled or hidden words are read.
+    await waitFor(() => expect(canvas.getAllByRole('button', { name: 'Verified' })).toHaveLength(4));
+    const after = canvas.getAllByRole('button', { name: 'Verified' }).map((button) => button.getBoundingClientRect());
+    await expect(after.map((box) => [box.x, box.y, box.width, box.height])).toEqual(boxes.map((box) => [box.x, box.y, box.width, box.height]));
+    await userEvent.click(canvas.getByRole('radio', { name: 'idle' }));
+    await waitFor(() => expect(canvas.getAllByRole('button', { name: 'Verify' })).toHaveLength(4));
+  },
+};
 
 export const AsLink: Story = {
   render: () => (

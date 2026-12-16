@@ -1,10 +1,9 @@
 @layer able.components {
   .able-FileUpload-zone {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: var(--able-space-sm) var(--able-space-control);
+    display: grid;
+    align-content: center;
+    /* A field given more height, by a grid row or a set height, gives it to the drop area. */
+    flex: 1 0 auto;
     min-block-size: calc(var(--able-_height) * 2.25);
     padding: var(--able-space-md);
     /* Dashed says "put something here". Every other box in the system is solid. */
@@ -19,6 +18,34 @@
     transition:
       background-color var(--able-duration-short) var(--able-ease),
       border-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-FileUpload-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--able-space-sm) var(--able-space-control);
+    min-inline-size: 0;
+  }
+  /* Only auto measures itself: a fixed orientation stays free to shrink-wrap. */
+  .able-FileUpload-zone[data-orientation='auto'] { container: able-file-zone / inline-size; }
+  /* Vertical: the picture, then the words, centred, then the button. The button comes first in the tab order either way. */
+  .able-FileUpload-zone:is([data-orientation='vertical'], [data-tall]) > .able-FileUpload-content {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    text-align: center;
+  }
+  .able-FileUpload-hintAbove { display: none; }
+  .able-FileUpload-zone:is([data-orientation='vertical'], [data-tall]) .able-FileUpload-hint { order: 1; }
+  .able-FileUpload-zone:is([data-orientation='vertical'], [data-tall]) .able-FileUpload-hintAfter { display: none; }
+  .able-FileUpload-zone:is([data-orientation='vertical'], [data-tall]) .able-FileUpload-hintAbove { display: inline; }
+  .able-FileUpload-zone:is([data-orientation='vertical'], [data-tall]) .able-FileUpload-content > .able-Button { order: 2; }
+  @container able-file-zone (max-width: 22rem) {
+    .able-FileUpload-content { flex-direction: column; flex-wrap: nowrap; text-align: center; }
+    .able-FileUpload-hint { order: 1; }
+    .able-FileUpload-hintAfter { display: none; }
+    .able-FileUpload-hintAbove { display: inline; }
+    .able-FileUpload-content > .able-Button { order: 2; }
   }
   .able-FileUpload-glyph { translate: 0 0; transition: translate var(--able-duration-medium) var(--able-ease-emphasis); }
   .able-FileUpload-zone[data-drop-target] {

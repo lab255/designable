@@ -77,9 +77,9 @@ export function ErrorSummary({ errors, title, headingLevel = 2, strings, classNa
   const Title = `h${headingLevel}` as 'h2';
 
   // Each failed attempt is a new list, so each one moves focus again. One problem needs no map:
-  // focus goes straight to its field, which reads its own message.
+  // focus goes straight to its field, which reads its own message. A problem put right is not an attempt.
   useEffect(() => {
-    if (errors.length === 0) return;
+    if (errors.length === 0 || resolved.has(errors)) return;
     if (errors.length === 1 && focusField(errors[0]!.field, root.current?.closest('form') ?? document)) return;
     root.current?.focus();
   }, [errors]);
@@ -115,6 +115,11 @@ export function ErrorSummary({ errors, title, headingLevel = 2, strings, classNa
 
 let unnamed = 0;
 
+/** Lists made by putting one problem right, which leave focus where the person is working. */
+const resolved = new WeakSet<readonly FormProblem[]>();
+
+const nameOf = (field: FormProblem['field']) => (typeof field === 'string' ? field : (field as HTMLInputElement).name || field.id);
+
 /** Whether every invalid field shows its own message yet. */
 const messagesReady = (form: HTMLFormElement): boolean =>
   (Array.from(form.elements) as HTMLInputElement[]).every(
@@ -145,8 +150,9 @@ function collect(form: HTMLFormElement): FormProblem[] {
  *
  * On a failed submit, focus goes to the summary, or to the field when only
  * one is wrong.
- * Use `report` for problems that come back from a server, and `clear` when
- * the form starts again.
+ * Use `report` for problems that come back from a server, `resolve` when one
+ * of them is put right without a new submit (it leaves the list and focus
+ * stays put), and `clear` when the form starts again.
  */
 export function useErrorSummary() {
   const [errors, setErrors] = useState<FormProblem[]>([]);
@@ -155,6 +161,12 @@ export function useErrorSummary() {
 
   const clear = useCallback(() => setErrors((last) => (last.length === 0 ? last : [])), []);
   const report = useCallback((problems: FormProblem[]) => setErrors([...problems]), []);
+  const resolve = useCallback((field: string) => setErrors((last) => {
+    const next = last.filter((problem) => nameOf(problem.field) !== field);
+    if (next.length === last.length) return last;
+    resolved.add(next);
+    return next;
+  }), []);
 
   const onInvalidCapture = useCallback((event: FormEvent<HTMLFormElement>) => {
     // Tells the fields that focus is taken care of; each still shows its message.
@@ -172,5 +184,5 @@ export function useErrorSummary() {
     read(6);
   }, []);
 
-  return { errors, report, clear, formProps: { onInvalidCapture, onSubmitCapture: clear } };
+  return { errors, report, resolve, clear, formProps: { onInvalidCapture, onSubmitCapture: clear } };
 }

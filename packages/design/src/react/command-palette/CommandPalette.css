@@ -70,6 +70,13 @@
     flex: 1;
     min-inline-size: 0;
   }
+  .able-CommandPalette-snippet {
+    display: block;
+    margin-block-start: var(--able-space-xxs);
+    font: var(--able-text-footnote);
+    color: var(--able-color-secondary-label);
+    overflow-wrap: anywhere;
+  }
   .able-CommandPalette-tags .able-Badge {
     white-space: normal;
   }

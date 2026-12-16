@@ -45,29 +45,56 @@
     letter-spacing: var(--able-text-headline-tracking);
     white-space: nowrap;
   }
-  .able-Calendar-title > .able-Calendar-zoom {
+  /*
+   * Text that can be pressed, set as the title: no chevron and no fill at
+   * rest. The pointer or the keyboard draws an outline round it, which says
+   * "this opens" without making the title louder than the days.
+   */
+  .able-Calendar-zoom {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
     flex: 0 1 auto;
-    min-inline-size: 24px;
+    /* As wide as a target too: "Jun" alone is narrower than a machine's 48px. */
+    min-inline-size: max(24px, min(var(--able-hit-target), var(--able-_cell)));
     min-block-size: max(var(--able-control-height-small), min(var(--able-hit-target), var(--able-_cell)));
-    padding-inline: var(--able-space-xxs);
+    padding: 0 var(--able-space-xs);
+    border: 0;
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+    background-color: transparent;
+    color: inherit;
     font: inherit;
     letter-spacing: inherit;
+    white-space: nowrap;
+    cursor: default;
+    outline: 0 solid transparent;
+    touch-action: manipulation;
+    transition:
+      box-shadow var(--able-duration-short) var(--able-ease),
+      background-color var(--able-duration-short) var(--able-ease);
   }
-  .able-Calendar-zoom > .able-Button-label { white-space: nowrap; }
+  .able-Calendar-zoom[data-hovered] { box-shadow: inset 0 0 0 var(--able-stroke-regular) var(--able-color-control-border); }
+  .able-Calendar-zoom[data-pressed] { background-color: var(--able-color-fill-pressed); transition-duration: 0s; }
+  .able-Calendar-zoom[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(var(--able-focus-width) * -1);
+  }
+  .able-Calendar-zoom[data-disabled] { color: var(--able-color-tertiary-label); }
+  /* Nothing to point at on a touch screen, so the title keeps a faint underline there instead. */
+  @media (hover: none) {
+    .able-Calendar-zoom:not(.able-Calendar-held) .able-Calendar-name {
+      text-decoration: underline;
+      text-decoration-color: var(--able-color-separator);
+      text-decoration-thickness: var(--able-stroke-regular);
+      text-underline-offset: 0.3em;
+    }
+  }
   .able-Calendar-name { display: grid; font-variant-numeric: tabular-nums; }
   .able-Calendar-room { block-size: 0; visibility: hidden; }
   /* Month and year meet at a fixed seam, so paging moves neither. Short names are near enough one width to stay centred. */
-  .able-Calendar-title > .able-Calendar-zoom:first-child .able-Calendar-name { justify-items: end; }
-  .able-Calendar-title > .able-Calendar-zoom:last-child .able-Calendar-name { justify-items: start; }
-  .able-Calendar-title:has(> .able-Calendar-zoom) { --able-_mark: 0.875em; padding-inline-start: calc(var(--able-_mark) + var(--able-space-xxs) - 0.25em); }
-  /* Says these open. The last one hangs past the pair: the words are centred, not the words and the mark. */
-  .able-Calendar-zoom .able-Calendar-mark {
-    inline-size: var(--able-_mark);
-    block-size: var(--able-_mark);
-    color: var(--able-color-secondary-label);
-    transition: rotate var(--able-duration-short) var(--able-ease);
-  }
-  .able-Calendar-mark[data-open] { rotate: 180deg; }
+  .able-Calendar-title > .able-Calendar-zoom:first-child:not(:last-child) .able-Calendar-name { justify-items: end; }
+  .able-Calendar-title > .able-Calendar-zoom:last-child:not(:first-child) .able-Calendar-name { justify-items: start; }
   .able-Calendar-span { font-variant-numeric: tabular-nums; }
 
   /* The weekday row and six weeks, whichever month or view is shown. */
@@ -122,11 +149,6 @@
   .able-Calendar-cell[data-hovered] .able-Calendar-day { background-color: var(--able-color-fill-hover); }
   .able-Calendar-cell[data-pressed] .able-Calendar-day { background-color: var(--able-color-fill-pressed); transition-duration: 0s; }
 
-  /* Free: the accent and a heavier figure, beside days that are struck through. Three signals, one of them colour. */
-  .able-Calendar[data-availability='accent'] .able-Calendar-cell:not([data-unavailable], [data-disabled], [data-selected]) .able-Calendar-day {
-    color: var(--able-color-accent-text);
-    font-weight: var(--able-text-headline-weight);
-  }
 
   /* Today: heavier, with a mark beneath, so it is not told by colour. */
   .able-Calendar-cell[data-today] .able-Calendar-day { font-weight: var(--able-text-headline-weight); color: var(--able-color-accent-text); }
@@ -140,6 +162,30 @@
     border-radius: var(--able-radius-toggle);
     corner-shape: round;
     background-color: currentColor;
+  }
+
+  /*
+   * Free days, beside days that are struck through. `accent`: each sits on a
+   * tile of the accent tint, a little inset so neighbours never join into
+   * something that reads as a range. `text`: the figures alone. Both are
+   * heavier, so colour is never the only sign. Every day takes the inset in
+   * this mode, so a chosen day is the same tile, filled.
+   */
+  .able-Calendar[data-availability='accent'] .able-Calendar-day { margin: calc(var(--able-space-xxs) / 2); }
+  .able-Calendar[data-availability='accent'] .able-Calendar-cell:not([data-unavailable], [data-disabled], [data-selected]) .able-Calendar-day {
+    background-color: var(--able-color-accent-subtle);
+    color: var(--able-color-on-accent-subtle);
+    font-weight: var(--able-text-headline-weight);
+  }
+  .able-Calendar[data-availability='accent'] .able-Calendar-cell:not([data-unavailable], [data-disabled], [data-selected])[data-hovered] .able-Calendar-day {
+    background-image: linear-gradient(var(--able-color-fill-hover), var(--able-color-fill-hover));
+  }
+  .able-Calendar[data-availability='accent'] .able-Calendar-cell:not([data-unavailable], [data-disabled], [data-selected])[data-pressed] .able-Calendar-day {
+    background-image: linear-gradient(var(--able-color-fill-pressed), var(--able-color-fill-pressed));
+  }
+  .able-Calendar[data-availability='text'] .able-Calendar-cell:not([data-unavailable], [data-disabled], [data-selected]) .able-Calendar-day {
+    color: var(--able-color-accent-text);
+    font-weight: var(--able-text-headline-weight);
   }
 
   .able-Calendar-cell[data-selected] .able-Calendar-day {
@@ -216,13 +262,70 @@
   .able-Calendar-cell[data-disabled] .able-Calendar-day[data-held='end'] { font-weight: var(--able-text-headline-weight); }
   .able-Calendar-cell[data-disabled] .able-Calendar-day[data-held='middle'] { border-radius: 0; box-shadow: none; }
   .able-Calendar-cell[data-outside-month] { visibility: hidden; }
+  /* The neighbouring months' days square off the block: faint, plain, and not to be pressed. */
+  .able-Calendar[data-outside-days='shown'] .able-Calendar-cell[data-outside-month] { visibility: visible; pointer-events: none; }
+  .able-Calendar[data-outside-days='shown'] .able-Calendar-cell[data-outside-month] .able-Calendar-day {
+    background: none;
+    color: var(--able-color-tertiary-label);
+    font-weight: var(--able-text-callout-weight);
+    text-decoration: none;
+  }
+  .able-Calendar-cell[data-outside-month] .able-Calendar-day::after { content: none; }
+
+  /* Only catches modifier presses; it takes no room. */
+  .able-Calendar-modifiers { display: contents; }
 
   /* Zoomed out: the same frame, shared by large targets, so the calendar keeps its size. */
-  .able-Calendar-zoomGrid {
+  .able-Calendar-zoomFrame {
     display: flex;
     flex-direction: column;
     gap: var(--able-space-xxs);
     block-size: var(--able-_frame);
+  }
+  /* The way back sits where the weekday names were, as tall as a target needs. */
+  .able-Calendar-backRow {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-block-size: max(var(--able-_weekday), min(var(--able-hit-target), var(--able-_cell)));
+  }
+  .able-Calendar-back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--able-space-xxs);
+    min-block-size: max(24px, min(var(--able-hit-target), var(--able-_cell)));
+    max-inline-size: 100%;
+    /* Paging years changes only digits here; even ones keep the button one width. */
+    font-variant-numeric: tabular-nums;
+    padding: 0 var(--able-space-sm) 0 var(--able-space-xs);
+    border: 0;
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+    background-color: transparent;
+    color: var(--able-color-accent-text);
+    font: var(--able-text-footnote);
+    font-weight: var(--able-control-weight);
+    letter-spacing: var(--able-text-footnote-tracking);
+    white-space: nowrap;
+    cursor: default;
+    outline: 0 solid transparent;
+    touch-action: manipulation;
+    transition: background-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-Calendar-back > span { overflow: hidden; text-overflow: ellipsis; }
+  .able-Calendar-back[data-hovered] { background-color: var(--able-color-fill-hover); }
+  .able-Calendar-back[data-pressed] { background-color: var(--able-color-fill-pressed); transition-duration: 0s; }
+  .able-Calendar-back[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(var(--able-focus-width) * -1);
+  }
+  .able-Calendar-zoomGrid {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--able-space-xxs);
+    min-block-size: 0;
     animation: able-calendar-zoom var(--able-duration-short) var(--able-ease-out);
   }
   @keyframes able-calendar-zoom { from { opacity: 0; } }
@@ -295,5 +398,10 @@
     .able-Calendar-zoomCell[data-selected] { forced-color-adjust: none; background-color: Highlight; color: HighlightText; }
     .able-Calendar-zoomCell[data-selected]:focus-visible { outline-color: ButtonText; }
     .able-Calendar-zoomCell:disabled { color: GrayText; }
+    .able-Calendar-zoom[data-hovered] { box-shadow: none; outline: var(--able-stroke-regular) solid ButtonText; outline-offset: calc(var(--able-stroke-regular) * -1); }
+    .able-Calendar-zoom[data-focus-visible], .able-Calendar-back[data-focus-visible] { outline-color: Highlight; }
+    .able-Calendar-back { color: LinkText; }
+    .able-Calendar[data-availability='accent'] .able-Calendar-cell:not([data-unavailable], [data-disabled], [data-selected]) .able-Calendar-day { outline: var(--able-stroke-regular) solid CanvasText; outline-offset: calc(var(--able-stroke-regular) * -1); }
+    .able-Calendar-cell[data-outside-month] .able-Calendar-day { color: GrayText; }
   }
 }

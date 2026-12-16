@@ -12,7 +12,7 @@
   details[open] > .able-Disclosure-trigger .able-Disclosure-indicator { rotate: .5turn; }
   .able-Disclosure-trigger {
     display: flex;
-    justify-content: flex-start;
+    justify-content: space-between;
     align-items: center;
     inline-size: 100%;
     min-block-size: max(var(--able-control-height-regular), var(--able-hit-target));
@@ -23,7 +23,8 @@
     border-radius: min(var(--able-radius-medium), var(--able-radius-large));
     transition: background-color var(--able-duration-short) var(--able-ease);
   }
-  .able-Disclosure:where(:not(.able-Accordion > *)) {
+  .able-Disclosure-title { min-inline-size: 0; }
+  .able-Disclosure:where(:not(.able-Accordion > *, [data-chevron='start'])) {
     border: calc(var(--able-stroke-hairline) * var(--able-structure)) solid var(--able-color-separator);
     border-radius: min(var(--able-radius-medium), var(--able-radius-large));
     background-color: var(--able-color-group-background);
@@ -49,6 +50,31 @@
     transition: block-size var(--able-duration-medium) var(--able-ease-out);
   }
   .able-Disclosure-body { text-wrap: pretty; padding: var(--able-space-sm) var(--able-space-sm) var(--able-space-md); }
+
+  /*
+   * Chevron first: the trigger is shaped to its title, so its hover fill and
+   * focus ring hug the words, and the chevron points at the title while
+   * closed, turning down to the panel when open. The panel's text starts
+   * under the title's, past the chevron.
+   */
+  .able-Disclosure[data-chevron='start'] {
+    --able-_rest: -0.25turn;
+  }
+  .able-Disclosure[data-chevron='start']:dir(rtl) { --able-_rest: 0.25turn; }
+  .able-Disclosure[data-chevron='start'] .able-Disclosure-trigger {
+    justify-content: flex-start;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    gap: var(--able-space-xs);
+    /* The chevron sits almost on the text column's edge; the fill still clears it. */
+    padding-inline: var(--able-space-xxs) var(--able-space-md);
+  }
+  .able-Disclosure[data-chevron='start'] .able-Disclosure-indicator { rotate: var(--able-_rest); }
+  .able-Disclosure[data-chevron='start'] :is(.able-Disclosure-trigger[aria-expanded='true'], details[open] > .able-Disclosure-trigger) .able-Disclosure-indicator { rotate: 0turn; }
+  .able-Disclosure[data-chevron='start'] .able-Disclosure-body {
+    padding-inline-start: calc(var(--able-space-xxs) + var(--able-space-xs) + 1.25 * var(--able-text-headline-size));
+    padding-block-start: 0;
+  }
   @media (forced-colors: active) {
     .able-Disclosure-trigger[data-disabled] { color: GrayText; }
     .able-Disclosure-trigger[data-focus-visible] { outline-color: Highlight; }

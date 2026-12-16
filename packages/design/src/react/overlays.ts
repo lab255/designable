@@ -26,4 +26,5 @@ export * from './list/List';
 export * from './toolbar/Toolbar';
 export { Sidebar, SidebarItem, type SidebarProps, type SidebarItemProps } from './sidebar/Sidebar';
 export * from './app-shell/AppShell';
+export * from './pane-layout/PaneLayout';
 export * from './pagination/Pagination';

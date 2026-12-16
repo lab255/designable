@@ -64,6 +64,45 @@
   .able-Field-error { display: flex; align-items: flex-start; gap: var(--able-space-xs); color: var(--able-color-danger-text); }
   .able-Field-error > .able-Icon { margin-block-start: calc((1lh - 1.25em) / 2); }
   .able-Field-errorText { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+  /*
+   * A correction offered with the error: a real button that reads as a link,
+   * in the link colour so it stands apart from the message. Its target is
+   * the kit's minimum even though it sits in a line of text.
+   */
+  .able-Field-suggestionButton {
+    position: relative;
+    display: inline;
+    padding: 0;
+    border: 0;
+    border-radius: var(--able-radius-small);
+    background: none;
+    color: var(--able-color-link);
+    font: inherit;
+    font-weight: var(--able-control-weight);
+    text-align: start;
+    text-decoration: underline;
+    text-decoration-thickness: var(--able-stroke-regular);
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+    outline: 0 solid transparent;
+  }
+  .able-Field-suggestionButton::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: max(100%, var(--able-hit-target));
+    block-size: max(100%, var(--able-hit-target));
+    translate: -50% -50%;
+  }
+  .able-Field-suggestionButton[data-hovered] { text-decoration-thickness: var(--able-stroke-strong); }
+  .able-Field-suggestionButton[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+  @media (forced-colors: active) {
+    .able-Field-suggestionButton { color: LinkText; }
+    .able-Field-suggestionButton[data-focus-visible] { outline-color: Highlight; }
+  }
   /* An error replaces the help text rather than stacking under it. With no message to show, the help stays. */
   .able-Field[data-invalid]:has(> .able-Field-error) > .able-Field-description { display: none; }
 
@@ -130,6 +169,8 @@
     resize: vertical;
   }
   .able-Field[data-size='small'] .able-Field-input { font: var(--able-text-footnote); }
+  /* A large field is larger type as well as a taller box: one eighth above body. */
+  .able-Field[data-size='large'] :is(.able-Field-input, .able-Field-button) { font-size: calc(var(--able-text-body-size) * 1.125); }
   /*
    * The input reaches over the box's edges and takes over the space around
    * the text, so a press there lands on the text and puts the caret where it

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Button as AriaButton, ButtonContext, Provider, TooltipTrigger } from 'react-aria-components';
 import { Icon } from '../icon/Icon';
 import type { Strings } from '../messages/catalogue';
@@ -25,6 +25,9 @@ export interface HelpTipProps {
   strings?: Strings<'helpTip'>;
 }
 
+/** Opening one tip closes every other in the document: each listens for this and steps aside. */
+const OPENED = 'able-helptip-open';
+
 /**
  * A small info button that shows a line or two of help in a bubble. Use it
  * where help under every control would make a dense layout uneven, such as a
@@ -34,7 +37,9 @@ export interface HelpTipProps {
  * It opens on hover and on keyboard focus, like a tooltip, and a press, tap,
  * Enter or Space pins it open, so it works on touch screens where tooltips
  * never show. Escape, a press elsewhere or moving focus away closes it. The
- * pointer can move onto the bubble without closing it.
+ * pointer can move onto the bubble without closing it. At most one tip is
+ * open in a document: opening one, by pointer, focus or press, closes any
+ * other.
  *
  * The bubble is the button's description, and it holds text only: nothing in
  * it can be focused or pressed. A control's own help that lives in a tip is
@@ -49,6 +54,22 @@ export function HelpTip({ children, label, 'aria-label': ariaLabel, placement = 
   const bubble = useRef<HTMLDivElement>(null);
   // Pressing on the bubble (to select its text, say) blurs the button without leaving it.
   const onBubble = useRef(false);
+
+  const own = useId();
+  const open = !isDisabled && (pinned || shown);
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') return;
+    document.dispatchEvent(new CustomEvent(OPENED, { detail: own }));
+  }, [open, own]);
+  useEffect(() => {
+    const onOpened = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === own) return;
+      setPinned(false);
+      setShown(false);
+    };
+    document.addEventListener(OPENED, onOpened);
+    return () => document.removeEventListener(OPENED, onOpened);
+  }, [own]);
 
   useEffect(() => {
     if (!pinned) return;
@@ -76,7 +97,7 @@ export function HelpTip({ children, label, 'aria-label': ariaLabel, placement = 
   return (
     // A tip often sits inside another field (a select, a number field) whose buttons are wired by context. This one is its own.
     <Provider values={[[ButtonContext, null]]}>
-      <TooltipTrigger isOpen={!isDisabled && (pinned || shown)} onOpenChange={setShown} delay={300} closeDelay={300} isDisabled={isDisabled}>
+      <TooltipTrigger isOpen={open} onOpenChange={setShown} delay={300} closeDelay={300} isDisabled={isDisabled}>
         <AriaButton
           ref={trigger}
           className={cx('able-HelpTip', className)}

@@ -24,6 +24,7 @@
 @import './toolbar/Toolbar.css';
 @import './sidebar/Sidebar.css';
 @import './app-shell/AppShell.css';
+@import './pane-layout/PaneLayout.css';
 @import './pagination/Pagination.css';
 
 @layer able.components {
@@ -44,10 +45,14 @@
     }
   }
 
-  /* A portal can itself be the kit root. Disable loops as well as transitions. */
+  /*
+   * A portal can itself be the kit root. Disable loops as well as transitions.
+   * Not progress: an indeterminate indicator is essential motion and brings its
+   * own still-kit and reduced-motion forms.
+   */
   :is([data-able-expression='still'], [data-able-expression='still'] *):is(
     .able-Popover, .able-Tooltip, .able-ModalOverlay, .able-Modal, .able-Toast,
-    .able-ProgressCircle, .able-ProgressBar-fill, .able-ProgressCircle-value, .able-Skeleton,
+    .able-Skeleton,
     .able-Disclosure-indicator, .able-Disclosure-panel, .able-Tab, .able-Link, .able-Tag,
     .able-SidebarItem, .able-MenuItem, .able-ListItem, .able-Table-row, .able-Disclosure-trigger
   ) {
@@ -56,7 +61,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     :is(.able-Popover, .able-Tooltip, .able-ModalOverlay, .able-Modal, .able-Toast,
-      .able-ProgressCircle, .able-ProgressBar-fill, .able-ProgressCircle-value, .able-Skeleton,
+      .able-Skeleton,
       .able-Disclosure-indicator, .able-Disclosure-panel, .able-Tab, .able-Link, .able-Tag,
       .able-SidebarItem, .able-MenuItem, .able-ListItem, .able-Table-row, .able-Disclosure-trigger) {
       animation: none !important;

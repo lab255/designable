@@ -52,6 +52,19 @@ describe('radius', () => {
   });
 });
 
+describe('press', () => {
+  it.each([['none', '0px', '1'], ['subtle', '0.25px', '0.996'], ['firm', '1px', '0.985'], ['exaggerated', '2.5px', '0.96']] as const)('%s: each edge in %s, scale %s', (press, inset, scale) => {
+    const v = vars({ press });
+    expect([v['--able-press-inset'], v['--able-press-scale']]).toEqual([inset, scale]);
+  });
+
+  it('friendly kits give subtly, technical kits not at all, and a still kit never moves', () => {
+    expect(vars({ language: 'friendly' })['--able-press-inset']).toBe('0.25px');
+    expect(vars({ language: 'technical' })['--able-press-inset']).toBe('0px');
+    expect(vars({ purpose: 'machine', press: 'exaggerated' })['--able-press-inset']).toBe('0px');
+  });
+});
+
 describe('metrics set by hand', () => {
   it('heights are final, whatever the density', () => {
     for (const density of ['compact', 'regular', 'comfortable'] as const) {

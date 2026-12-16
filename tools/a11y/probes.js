@@ -7,6 +7,14 @@
   const id = el => [...el.classList].find(c => c.startsWith('able-')) || el.getAttribute('role') || el.localName;
   const round = n => Math.round(n*1000)/1000;
   const disabled = el => !!el.closest(':disabled,[data-disabled],[aria-disabled=true]');
+  // A press drawn by clipping rests on an inset that reaches outside the box on every side,
+  // with corners that follow its own: it hides nothing. Any other clip may hide paint.
+  const clips = value => value!=='none' && !/^inset\(-[\d.]+px( round [\d.]+px)?\)$/.test(value);
+  // A busy indicator is essential motion: stopping it would make "working" look like "stuck".
+  // Under reduced motion it may only pulse in place, so the named pulse on those parts is allowed
+  // at any length, and the keyframe check below still requires it to change opacity alone.
+  const busyPulse = (el,name) => /^able-[a-z]+-breathe$/.test(name) &&
+    !!el.closest?.('.able-ProgressBar,.able-ProgressCircle,.able-Spinner,.able-Button-spinner');
   // A one-pixel live region or form proxy can have large descendant ranges.
   // Require actual clipping. Names, roles and focus still go through axe and Tab.
   function clippedAway(node,stop=null) {
@@ -66,7 +74,7 @@
       const p=css(body,pseudo);
       if(p.content==='none'||p.content==='normal'||p.display==='none'||p.visibility!=='visible'||
          p.position!=='absolute'||(indicator ? pseudo!=='::before'||p.zIndex!=='auto' : !(Number(p.zIndex)<0))||+p.opacity===0||
-         [p.transform,p.translate,p.rotate,p.scale,p.clipPath,p.maskImage,p.filter].some(v=>v!=='none')||
+         [p.transform,p.translate,p.rotate,p.scale,p.maskImage,p.filter].some(v=>v!=='none')||clips(p.clipPath)||
          p.backgroundClip!=='border-box'||p.mixBlendMode!=='normal') continue;
       // Rects include CSS zoom from ancestors, computed lengths do not.
       const zoom=body.currentCSSZoom||1;
@@ -142,6 +150,9 @@
       const color=s.stroke!=='none'?s.stroke:s.fill;
       if(color!=='none') return {essential,label:'icon',ink:contrast(color,bg(icon))};
     }
+    // A busy control shows a spinner where its icon was. The arc is its ink.
+    const arc=[...el.querySelectorAll('.able-ProgressCircle-value')].find(visible);
+    if (arc && css(arc).stroke!=='none') return {essential,label:'icon',ink:contrast(css(arc).stroke,bg(arc))};
     return {essential};
   }
   function selectionEvidence(el) {
@@ -256,6 +267,7 @@
       const seconds=a.effect.getComputedTiming().activeDuration/1000;
       const fade=a.effect.getKeyframes().every(frame=>Object.keys(frame).every(k=>
         ['opacity','offset','computedOffset','easing','composite'].includes(k)));
+      if(fade && busyPulse(target,a.animationName||'')) continue;
       if(seconds>(fade ? .2 : .001)) motion.push({id:id(target),name:a.animationName||a.transitionProperty||'web-animation',seconds:String(seconds)});
     }
     const seen = new Set();
@@ -315,7 +327,7 @@
             const p=css(el,pseudo);
             if(p.content!=='none' && p.position==='absolute' && p.visibility==='visible' &&
                +p.opacity===1 && ['left','right','top','bottom'].every(k=>parseFloat(p[k])===0) &&
-               p.transform==='none' && p.clipPath==='none' && p.maskImage==='none' &&
+               p.transform==='none' && !clips(p.clipPath) && p.maskImage==='none' &&
                parseFloat(p.width)>=el.clientWidth*.8 && parseFloat(p.height)>=el.clientHeight*.8)
               paints.push(p);
           }
@@ -362,7 +374,7 @@
           const durations=style[type+'Duration'].split(', ');
           names.forEach((name,i)=>{
             const seconds=parseFloat(durations[i%durations.length]);
-            if(name!=='none' && seconds>(name==='opacity' ? .2 : .001)) motion.push({id:id(el),name,seconds});
+            if(name!=='none' && !busyPulse(el,name) && seconds>(name==='opacity' ? .2 : .001)) motion.push({id:id(el),name,seconds});
           });
         }
       }

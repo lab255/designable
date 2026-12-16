@@ -63,7 +63,12 @@ export interface ComboBoxProps<T extends object, M extends Mode = 'single'> exte
   emptyState?: ReactNode;
   /** Shown in the list when nothing matches what was typed. Receives the text. */
   noMatchesState?: (text: string) => ReactNode;
-  /** More options are on their way: the list ends with a loading row, and what has arrived stays usable. */
+  /**
+   * More options are on their way: the list ends with a loading row, and what
+   * has arrived stays usable. The field shows a spinner too: in the leading
+   * icon or portrait slot when it has one, otherwise in place of the chevron,
+   * at the chevron's size. Neither slot changes size.
+   */
   isLoading?: boolean;
   /**
    * Offer to create what was typed when it names no option exactly. The list
@@ -81,8 +86,18 @@ export interface ComboBoxProps<T extends object, M extends Mode = 'single'> exte
 
 /**
  * A text field that filters a list as you type, for choosing from many
- * options. Arrow keys move through the matches, Enter chooses, Escape closes
- * the list and then clears the text.
+ * options. Escape closes the list and then clears the text.
+ *
+ * Keys, with one choice or several:
+ * - Typing filters the list and highlights the top match (virtual focus, so
+ *   it is announced while focus stays in the text).
+ * - Enter takes the highlighted option.
+ * - Tab takes the top match when there is typed text, then moves on as usual.
+ *   With nothing typed, Tab just moves on.
+ * - Down and Up move the highlight.
+ * - Space toggles the highlighted option, but only when an arrow key last
+ *   moved the highlight. After any typed character it is a space again, since
+ *   names have spaces in them.
  *
  * With one choice, leaving the field with text that matches nothing puts the
  * last choice back, unless `allowsCustomValue` lets people enter something
@@ -201,6 +216,7 @@ export function ComboBox<T extends object, M extends Mode = 'single'>(props: Com
           isDisabled={rest.isDisabled}
           stateRef={state}
           inputRef={input}
+          isLoading={isLoading}
           onRemove={remove}
           onExact={setExact}
         />
@@ -217,7 +233,8 @@ export function ComboBox<T extends object, M extends Mode = 'single'>(props: Com
           )}
           {isLoading && (
             <AriaListBoxLoadMoreItem isLoading className="able-ListBoxItem able-ComboBox-loading">
-              <span className="able-ListBoxItem-icon" aria-hidden="true"><Spinner aria-label={m.loading} /></span>
+              {/* Leads the row in the media column when options have media; otherwise it trails the words, quietly. */}
+              <span className="able-ListBoxItem-icon able-ComboBox-loadingIcon" aria-hidden="true"><Spinner aria-label={m.loading} /></span>
               <span className="able-ListBoxItem-text">{m.loading}</span>
             </AriaListBoxLoadMoreItem>
           )}
@@ -249,6 +266,7 @@ interface ControlProps {
   isDisabled?: boolean;
   stateRef: MutableRefObject<State | null>;
   inputRef: MutableRefObject<HTMLInputElement | null>;
+  isLoading: boolean;
   onRemove: (keys: Set<Key>) => void;
   onExact: (exact: boolean) => void;
 }
@@ -262,7 +280,7 @@ function Control(props: ControlProps) {
   return state ? <ControlBox {...props} state={state} /> : null;
 }
 
-function ControlBox({ multiple, prefix, placeholder, tagsLabel, keys, canEdit, isDisabled, stateRef, inputRef, onRemove, onExact, state }: ControlProps & { state: State }) {
+function ControlBox({ multiple, prefix, placeholder, tagsLabel, keys, canEdit, isDisabled, stateRef, inputRef, isLoading, onRemove, onExact, state }: ControlProps & { state: State }) {
   stateRef.current = state;
 
   // Every option, not just the ones that match: decides whether the media slot exists,
@@ -288,26 +306,78 @@ function ControlBox({ multiple, prefix, placeholder, tagsLabel, keys, canEdit, i
   }
   useLayoutEffect(() => onExact(exact), [exact, onExact]);
 
+  // Typed text with matches: the first match is highlighted, so Enter or Tab takes it.
+  // React Aria clears the highlight when the text changes, after this runs, so this
+  // tries again until the highlight it set has held for this text.
+  const typedFor = useRef<string | null>(null);
+  const arrowed = useRef(false);
+  const manager = state.selectionManager;
+  useEffect(() => {
+    const typed = state.inputValue;
+    if (!state.isOpen || typed.trim() === '' || arrowed.current) return;
+    const first = firstMatch(state.collection);
+    if (first == null) return;
+    if (manager.focusedKey === first && typedFor.current === typed) return;
+    if (manager.focusedKey == null || typedFor.current !== typed) {
+      typedFor.current = typed;
+      manager.setFocusedKey(first);
+    }
+  });
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (!multiple || event.key !== 'Backspace' || event.repeat || event.nativeEvent.isComposing) return;
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      arrowed.current = true;
+      return;
+    }
+    // Space toggles the highlighted option only when an arrow key put the highlight there.
+    // After a typed character it is a character: names have spaces in them.
+    if (event.key === ' ' && arrowed.current && state.isOpen && manager.focusedKey != null && manager.focusedKey !== CREATE && canEdit) {
+      event.preventDefault();
+      if (multiple) manager.select(manager.focusedKey);
+      else state.commit();
+      return;
+    }
+    if (event.key.length === 1 || event.key === 'Backspace' || event.key === 'Delete') arrowed.current = false;
+    if (!multiple || event.key !== 'Backspace' || event.repeat) return;
     if (state.inputValue === '' && keys.length > 0 && canEdit) {
       event.preventDefault();
       onRemove(new Set([keys.at(-1)!]));
     }
   };
+  // With nothing typed, Tab just moves on: it never takes an option the arrows were resting on.
+  const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'Tab' || event.target !== inputRef.current) return;
+    if (state.inputValue === '' && manager.focusedKey != null) event.stopPropagation();
+  };
+  // A list opened afresh starts from typing again.
+  useEffect(() => {
+    if (!state.isOpen) arrowed.current = false;
+  }, [state.isOpen]);
 
+  // Where the spinner goes while options load: the leading slot when the field has one, else the chevron's place.
+  const leads = (!multiple && media != null) || prefix != null;
+  const busy = <span className="able-ComboBox-busy" aria-hidden="true"><Spinner /></span>;
   const button = (
-    <AriaButton className="able-Field-button able-ComboBox-button">
+    <AriaButton className="able-Field-button able-ComboBox-button" data-loading={(isLoading && !leads) || undefined}>
       <Icon name="chevron-down" />
+      {isLoading && !leads && busy}
     </AriaButton>
+  );
+  // A prefix shares its slot with the spinner: both are laid out, one shows, so nothing moves.
+  const lead = (content: ReactNode) => (
+    <span className="able-ComboBox-lead" data-loading={isLoading || undefined}>
+      <span className="able-ComboBox-leadContent">{content}</span>
+      {isLoading && busy}
+    </span>
   );
 
   if (multiple) {
     const chosen = state.selectedItems;
     return (
-      <FieldControl className="able-TagField-control able-ComboBox-control" data-multiline="">
+      <FieldControl className="able-TagField-control able-ComboBox-control" data-multiline="" onKeyDownCapture={onKeyDownCapture}>
         <div className="able-ComboBox-values">
-          {prefix != null && <span className="able-Field-adornment" data-slot="prefix">{prefix}</span>}
+          {prefix != null && <span className="able-Field-adornment" data-slot="prefix">{lead(prefix)}</span>}
           {chosen.length > 0 && (
             <TagGroup
               className="able-TagField-tags"
@@ -346,16 +416,27 @@ function ControlBox({ multiple, prefix, placeholder, tagsLabel, keys, canEdit, i
   const picture = (selected?.props as { media?: ReactNode } | undefined)?.media;
   const showsChoice = picture != null && selected != null && state.inputValue === selected.textValue;
   return (
-    <FieldControl className="able-ComboBox-control">
+    <FieldControl className="able-ComboBox-control" onKeyDownCapture={onKeyDownCapture}>
       {media ? (
         <span className="able-Field-adornment able-ComboBox-media" data-slot="prefix" data-kind={media} aria-hidden="true">
-          {showsChoice ? picture : prefix ?? <span className="able-ComboBox-placeholder" />}
+          {lead(showsChoice ? picture : prefix ?? <span className="able-ComboBox-placeholder" />)}
         </span>
-      ) : prefix != null && <span className="able-Field-adornment" data-slot="prefix">{prefix}</span>}
-      <AriaInput ref={inputRef} className="able-Field-input" placeholder={placeholder} />
+      ) : prefix != null && <span className="able-Field-adornment" data-slot="prefix">{lead(prefix)}</span>}
+      <AriaInput ref={inputRef} className="able-Field-input" placeholder={placeholder} onKeyDown={onKeyDown} />
       {button}
     </FieldControl>
   );
+}
+
+/** The first option in what the list shows now: the best match for the text. Never the create or loading row. */
+function firstMatch(collection: State['collection']): Key | null {
+  for (const node of collection) {
+    if (node.type === 'item' && node.key !== CREATE) return node.key;
+    if (node.type === 'section') {
+      for (const child of collection.getChildren?.(node.key) ?? []) if (child.type === 'item') return child.key;
+    }
+  }
+  return null;
 }
 
 function isAvatar(node: ReactNode): boolean {

@@ -21,16 +21,59 @@ type Story = StoryObj;
 
 const march = parseDate('2026-03-18');
 
+/** The month and the year in the title are quiet text buttons: an outline appears under the pointer or with focus. */
 export const Default: Story = {
   render: () => <Calendar aria-label="Delivery day" defaultValue={march} />,
 };
 
+/**
+ * Journey: open the months by accident, wander, and come back. Back (or
+ * Escape) returns to the days that were showing, March, with nothing chosen;
+ * picking a month still drills down to its days.
+ */
+export const BackFromMonths: Story = {
+  tags: ['!autodocs'],
+  render: () => <I18nProvider locale="en-GB"><Calendar aria-label="Delivery day" defaultValue={march} onChange={picked} /></I18nProvider>,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    picked.mockClear();
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Mar, choose a month' }));
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Mar 2026' })).toHaveFocus());
+    // Wander: two months on, then a year on.
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{PageDown}');
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'May 2027' })).toHaveFocus());
+    await userEvent.click(canvas.getByRole('button', { name: 'Back to Mar 2026' }));
+    await waitFor(() => expect(canvas.getByRole('button', { name: /18 March 2026 selected/ })).toHaveFocus());
+    await expect(canvas.getByRole('button', { name: 'Mar, choose a month' })).toBeVisible();
+    await expect(picked).not.toHaveBeenCalled();
+    // Escape does the same from the years.
+    await userEvent.click(canvas.getByRole('button', { name: '2026, choose a year' }));
+    await waitFor(() => expect(canvas.getByRole('button', { name: '2026' })).toHaveFocus());
+    await userEvent.keyboard('{ArrowUp}{Escape}');
+    await waitFor(() => expect(canvas.getByRole('button', { name: /18 March 2026 selected/ })).toHaveFocus());
+    await oneOfEach(canvasElement);
+    // Picking still drills down: a month, then its days.
+    await userEvent.click(canvas.getByRole('button', { name: 'Mar, choose a month' }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Jun 2026' }));
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Jun, choose a month' })).toBeVisible());
+    await expect(picked).not.toHaveBeenCalled();
+  },
+};
+
+const picked = fn();
+
 const taken = (date: { day: number } & Parameters<typeof isWeekend>[0]) => isWeekend(date, 'en-GB') || [12, 17, 25].includes(date.day);
 const bookable = { defaultFocusedValue: march, minValue: parseDate('2026-03-05'), maxValue: parseDate('2026-04-10'), isDateUnavailable: taken };
 
-/** Free days are set in the accent and heavier; taken ones are struck through but still reachable and announced. */
+/** Free days sit on an accent tile, in a heavier figure; taken ones are struck through but still reachable and announced. */
 export const Availability: Story = {
   render: () => <Calendar aria-label="Appointment" {...bookable} />,
+};
+
+/** `availability="text"` colours only the figures of the free days: quieter, for a calendar beside other accented things. */
+export const AvailabilityText: Story = {
+  render: () => <Calendar aria-label="Appointment" availability="text" {...bookable} />,
 };
 
 /** `availability="plain"` leaves the free days as they are, for when nearly every day is free. */
@@ -42,11 +85,70 @@ export const Range: Story = {
   render: () => <RangeCalendar aria-label="Stay" defaultValue={{ start: parseDate('2026-03-11'), end: parseDate('2026-03-24') }} />,
 };
 
-/** Side by side when there is room, one at a time when there is not. Every month is six weeks tall, so March and April match. */
+/**
+ * Side by side when there is room, one at a time when there is not. With
+ * weeks starting on Monday, March 2026 spans six weeks and April five; the
+ * neighbouring months' days, set faintly, square both off into the same
+ * block. They cannot be chosen and are not read out.
+ */
 export const TwoMonths: Story = {
   parameters: { layout: 'fullscreen' },
   decorators: [(Story) => <div style={{ display: 'grid', placeItems: 'start center', minBlockSize: '100dvh', padding: 'var(--able-space-md)' }}><Story /></div>],
-  render: () => <RangeCalendar aria-label="Stay" visibleMonths={2} defaultValue={{ start: parseDate('2026-03-26'), end: parseDate('2026-04-08') }} />,
+  render: () => <I18nProvider locale="en-GB"><RangeCalendar aria-label="Stay" visibleMonths={2} defaultValue={{ start: parseDate('2026-03-26'), end: parseDate('2026-04-08') }} /></I18nProvider>,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const [march, april] = [...canvasElement.querySelectorAll<HTMLElement>('.able-Calendar-grid')];
+    // A narrow screen shows one month at a time, so there is nothing to line up.
+    if (!april) return;
+    await expect(march!.getBoundingClientRect().height).toBe(april!.getBoundingClientRect().height);
+    // The faint days are there to the eye only.
+    const ghost = canvasElement.querySelector('.able-Calendar-cell[data-outside-month]')!;
+    await expect(getComputedStyle(ghost).visibility).toBe('visible');
+    await expect(ghost).toHaveAttribute('aria-hidden', 'true');
+  },
+};
+
+/** `outsideDays="hidden"` leaves the first and last weeks open, as a single month does by default. */
+export const OutsideDaysHidden: Story = {
+  parameters: { layout: 'fullscreen' },
+  decorators: [(Story) => <div style={{ display: 'grid', placeItems: 'start center', padding: 'var(--able-space-md)' }}><Story /></div>],
+  render: () => <I18nProvider locale="en-GB"><RangeCalendar aria-label="Stay" visibleMonths={2} outsideDays="hidden" defaultValue={{ start: parseDate('2026-03-26'), end: parseDate('2026-04-08') }} /></I18nProvider>,
+};
+
+const stay = fn();
+
+/**
+ * `modifierSelection`: Shift and click stretches the range from where it
+ * was started; Ctrl or Cmd and click starts a new one. Off by default.
+ */
+export const ModifierSelection: Story = {
+  render: () => <I18nProvider locale="en-GB"><RangeCalendar aria-label="Stay" modifierSelection defaultFocusedValue={march} onChange={stay} /></I18nProvider>,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    stay.mockClear();
+    // One session, so a held modifier is still held at the click.
+    const user = userEvent.setup();
+    const canvas = within(canvasElement);
+    const day = (n: number) => canvas.getByRole('button', { name: new RegExp(`\\b${n} March 2026`) });
+    const range = () => { const last = stay.mock.lastCall?.[0]; return last && `${last.start}..${last.end}`; };
+    await user.click(day(11));
+    await user.keyboard('{Shift>}');
+    await user.click(day(24));
+    await user.keyboard('{/Shift}');
+    await expect(range()).toBe('2026-03-11..2026-03-24');
+    // Shift again: the same anchor, a new end.
+    await user.keyboard('{Shift>}');
+    await user.click(day(16));
+    await user.keyboard('{/Shift}');
+    await expect(range()).toBe('2026-03-11..2026-03-16');
+    // Ctrl moves the anchor; Shift then stretches from there, backwards too.
+    await user.keyboard('{Control>}');
+    await user.click(day(20));
+    await user.keyboard('{/Control}{Shift>}');
+    await user.click(day(5));
+    await user.keyboard('{/Shift}');
+    await expect(range()).toBe('2026-03-05..2026-03-20');
+  },
 };
 
 /** For a date far from today: press the year, choose one, then the month, then the day. */

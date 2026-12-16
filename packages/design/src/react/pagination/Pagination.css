@@ -26,6 +26,48 @@
   .able-Pagination[data-disabled] .able-Pagination-summary { color: var(--able-color-tertiary-label); }
   .able-Pagination .able-Button[data-disabled] .able-Icon { opacity: var(--able-opacity-disabled); }
   .able-Pagination-summary { display: none; }
+  /* "Page [ 3 ] of 42": the words sit on the field's centre line, the field is as wide as the largest page number. */
+  .able-Pagination-jump {
+    display: inline-flex;
+    align-items: center;
+    /* Too narrow for one line (large type, 320 px): "of 42" wraps under the field, centred. */
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--able-space-xs) calc(var(--able-space-xs) + var(--able-focus-width) + var(--able-focus-offset));
+    padding-inline: var(--able-space-xs);
+    font: var(--able-text-body);
+    color: var(--able-color-secondary-label);
+    white-space: nowrap;
+  }
+  .able-Pagination-input {
+    box-sizing: border-box;
+    inline-size: calc(var(--able-_digits, 2) * 1ch + 1ch + 2 * var(--able-space-sm) + 2 * var(--able-stroke-regular));
+    min-inline-size: var(--able-_slot);
+    block-size: var(--able-_slot);
+    margin: 0;
+    padding: 0 var(--able-space-sm);
+    border: var(--able-stroke-regular) solid var(--able-color-control-border);
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+    background-color: var(--able-color-control-background);
+    box-shadow: var(--able-shadow-inset);
+    color: var(--able-color-label);
+    font: var(--able-text-body);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    outline: 0 solid transparent;
+    transition: border-color var(--able-duration-short) var(--able-ease), outline-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-Pagination-input:focus-visible {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+  .able-Pagination-input:disabled {
+    color: var(--able-color-tertiary-label);
+    border-color: var(--able-color-disabled-border);
+    background-color: var(--able-color-fill-disabled);
+  }
+  .able-Pagination-jump > label { color: var(--able-color-label); }
   @container able-pages (inline-size < 32rem) {
     .able-Pagination-pages { display: none; }
     .able-Pagination-summary { display: inline; padding-inline: var(--able-space-xs); text-align: center; }
@@ -33,5 +75,7 @@
   @media (forced-colors: active) {
     .able-Pagination .able-Button[aria-current]::after { border-color: Highlight; forced-color-adjust: none; background: ButtonFace; }
     .able-Pagination[data-disabled] .able-Pagination-summary { color: GrayText; }
+    .able-Pagination-input { border-color: ButtonText; }
+    .able-Pagination-input:focus-visible { outline-color: Highlight; }
   }
 }

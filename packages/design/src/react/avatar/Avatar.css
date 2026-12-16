@@ -22,6 +22,21 @@
   }
   .able-Avatar[data-size='small'] { inline-size: max(2em, var(--able-control-height-small)); font-size: var(--able-text-caption-size); }
   .able-Avatar[data-size='large'] { inline-size: var(--able-control-height-large); font-size: var(--able-text-body-size); }
+  /*
+   * Initials are capitals: the box is trimmed to the cap height and the
+   * baseline, so centring the box centres the letters, with no room kept for
+   * descenders or above the capitals. Without text-box trimming the line is
+   * as tall as the type, which is near enough.
+   */
+  .able-Avatar-initials {
+    display: block;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+    white-space: nowrap;
+    /* As wide as the avatar, so other initials change no box. */
+    inline-size: 100%;
+    text-align: center;
+  }
   .able-Avatar img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
   .able-Avatar img[hidden] { display: none; }
   @media (forced-colors: active) {

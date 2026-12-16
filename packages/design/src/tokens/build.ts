@@ -22,7 +22,7 @@ import {
   type Rgba,
 } from '../engine/color';
 import type { Easing } from '../engine/kit';
-import { DEFAULT_LAYERS, type AbleKit, type ControlHeights, type Scheme } from '../kit/kit';
+import { DEFAULT_LAYERS, type AbleKit, type ControlHeights, type Press, type Scheme } from '../kit/kit';
 import { pickScheme, resolveColorValue } from './resolve';
 
 /** A kit resolved into everything the web needs. */
@@ -355,6 +355,18 @@ function resolveTheme(kit: AbleKit): ResolvedTheme {
 
 const paddingX = (kit: AbleKit, height: number) => Math.round(height * (kit.radius.style === 'pill' ? 0.5 : 0.42));
 
+/**
+ * How far each edge of a held control draws in, and the scale that stands in
+ * for it where a component cannot size the inset. The scale gives up 0.015
+ * for every pixel of inset.
+ */
+const PRESS: Record<Press, { inset: string; scale: string }> = {
+  none: { inset: '0px', scale: '1' },
+  subtle: { inset: '0.25px', scale: '0.996' },
+  firm: { inset: '1px', scale: '0.985' },
+  exaggerated: { inset: '2.5px', scale: '0.96' },
+};
+
 /** Every token a region's density may re-declare. One list for all kits: see `density()`. */
 export const DENSITY_TOKENS = [
   ...['xs', 'sm', 'md', 'lg', 'xl', 'xxl', 'control', 'button', 'related', 'group', 'section-header', 'row-inset-x', 'row-inset-y'].map((name) => `--able-space-${name}`),
@@ -585,8 +597,8 @@ function build(kit: AbleKit): TokenSet {
   // A scale is relative, so a wide button would travel further than a small
   // one. Components pair this with --able-press-inset where they can size it
   // in px; the scale is the fallback for everything else.
-  v['--able-press-scale'] = web.expression === 'still' ? '1' : { none: '1', subtle: '0.985', firm: '0.96' }[web.press];
-  v['--able-press-inset'] = web.expression === 'still' ? '0px' : { none: '0px', subtle: '1px', firm: '2.5px' }[web.press];
+  v['--able-press-scale'] = web.expression === 'still' ? '1' : PRESS[web.press].scale;
+  v['--able-press-inset'] = web.expression === 'still' ? '0px' : PRESS[web.press].inset;
   v['--able-icon-stroke'] = technical ? '1.5' : '1.75';
   v['--able-icon-cap'] = kit.language === 'technical' ? 'square' : 'round';
   v['--able-icon-join'] = kit.language === 'technical' ? 'miter' : 'round';

@@ -29,10 +29,10 @@
     pointer-events: none;
     border: var(--able-stroke-regular) solid var(--able-color-selected-edge);
   }
-  .able-ListItem[data-selected] + .able-ListItem[data-selected]::after {
-    inset-block-start: calc(-1 * var(--able-stroke-hairline));
-    border-block-start: none;
-  }
+  /* Rows after the first carry a hairline separator in their border box;
+     the inset is against the padding box, so reach over it to cover the whole row. */
+  .able-ListItem + .able-ListItem[data-selected]::after { inset-block-start: calc(-1 * var(--able-stroke-hairline)); }
+  .able-ListItem[data-selected] + .able-ListItem[data-selected]::after { border-block-start: none; }
   .able-ListItem[data-selected]:has(+ .able-ListItem[data-selected])::after { border-block-end: none; }
   .able-ListItem[data-selected][data-focus-visible] { outline-offset: calc(-2 * var(--able-focus-width)); }
   .able-ListItem[data-disabled] :is(.able-Avatar, .able-Icon) { opacity: var(--able-opacity-disabled); }

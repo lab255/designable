@@ -18,36 +18,55 @@
     border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
   }
   .able-PropertyList dt,
-  .able-PropertyList [role='status'] {
+  .able-PropertyList-error {
     color: var(--able-color-secondary-label);
     font: var(--able-text-callout);
   }
+  /* The value and the action slot. The slot keeps one place in every mode, so Edit and Done,
+     or Copy and Copied, stand exactly where the other stood. */
   .able-PropertyList dd {
     margin: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: var(--able-space-md);
+    row-gap: var(--able-space-xs);
+  }
+  .able-PropertyList dd[data-actions] {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  /* Inline: the action follows the value at a small gap, for tight panels. The trailing flexible
+     track takes the width of a failure message below, so showing it never moves the action. */
+  .able-PropertyList[data-action-placement='inline'] dd[data-actions] {
+    grid-template-columns: minmax(0, max-content) auto minmax(0, 1fr);
+    column-gap: var(--able-space-xs);
+  }
+  .able-PropertyList-value {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: var(--able-space-xs);
-  }
-  .able-PropertyList dd > * {
     min-inline-size: 0;
-  }
-  .able-PropertyList-copy {
-    display: flex;
-    align-items: baseline;
-    gap: var(--able-space-xs);
-  }
-  .able-PropertyList-copy > span {
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
-    word-break: normal;
     text-wrap: pretty;
   }
-  .able-PropertyList [role='status']:empty {
-    position: absolute;
+  .able-PropertyList-value > * {
+    min-inline-size: 0;
+  }
+  /* A field in the value's place fills it. */
+  .able-PropertyList-value > .able-Field {
+    flex: 1;
+  }
+  .able-PropertyList-actions {
+    display: flex;
+    align-items: baseline;
+    justify-content: end;
+    gap: var(--able-space-xs);
+  }
+  .able-PropertyList-error {
+    grid-column: 1 / -1;
   }
   @container (width < 20rem) {
-    .able-PropertyList:has(.able-PropertyList-copy) > div {
+    .able-PropertyList:has(.able-PropertyList-actions) > div {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--able-space-xs);
     }

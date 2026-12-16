@@ -61,10 +61,12 @@ export interface WebKit {
   relief: Relief;
   /**
    * How much a control gives under the pointer.
-   * - `none`: colour alone answers a press.
-   * - `subtle`: the control shrinks by about a pixel a side. The default for
+   * - `none`: colour alone answers a press. The default for technical kits.
+   * - `subtle`: each edge draws in a quarter of a pixel. The default for
    *   friendly kits.
-   * - `firm`: a clearly visible squeeze, for playful or touch-first products.
+   * - `firm`: each edge draws in a pixel.
+   * - `exaggerated`: each edge draws in 2.5 px, a clearly visible squeeze for
+   *   playful or touch-first products.
    */
   press: Press;
   /** Radii set by hand, in px, where the scale that follows the control radius does not suit. */
@@ -126,7 +128,7 @@ export const DEFAULT_LAYERS: Layers = { sticky: 10, header: 20, progress: 30, ov
 
 export type Corners = 'round' | 'squircle' | number;
 export type Relief = 'inset' | 'flat' | 'pop';
-export type Press = 'none' | 'subtle' | 'firm';
+export type Press = 'none' | 'subtle' | 'firm' | 'exaggerated';
 
 /**
  * A kit: Aluminium's `DesignKit` parameters plus the web's. One of these

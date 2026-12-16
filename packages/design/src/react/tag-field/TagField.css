@@ -16,14 +16,23 @@
     --able-_room: clamp(2.5rem, 25%, 8rem);
     flex-wrap: wrap;
     align-items: center;
-    /* Lines are at least one target apart, so a pill's target never reaches into the next line's. */
-    --able-_gap: max(var(--able-space-xs), var(--able-hit-target) - var(--able-_tag));
+    /*
+     * Lines of pills are a step of the spacing scale apart, larger with the
+     * field. A pill's target reaches halfway into the gap and no further, so
+     * targets on neighbouring lines meet and never overlap. Lines are never
+     * closer than the 24 px minimum target (WCAG 2.5.8), nor than the kit's
+     * own target if that is smaller.
+     */
+    --able-_floor: min(var(--able-hit-target), 1.5rem);
+    --able-_step: var(--able-space-xs);
+    --able-_gap: max(var(--able-_step), var(--able-_floor) - var(--able-_tag));
     gap: var(--able-_gap) var(--able-space-xs);
     padding: var(--able-_inset);
     /* Never rounder than one line of it: a deeper curve would cut across the first tag when tags wrap. */
     border-radius: min(var(--able-radius-control), var(--able-radius-large), calc(var(--able-_height) / 2));
   }
-  .able-Field[data-size='small'] > .able-TagField-control { --able-_text: var(--able-text-footnote-line); }
+  .able-Field[data-size='small'] > .able-TagField-control { --able-_text: var(--able-text-footnote-line); --able-_step: var(--able-space-xxs); }
+  .able-Field[data-size='large'] > .able-TagField-control { --able-_step: var(--able-space-sm); }
   .able-TagField-tags, .able-TagField-tags .able-TagGroup-list { display: contents; }
   .able-TagField-control .able-Tag {
     /* However long, it leaves the room to type beside it: a tag alone on a line must not push the text off it. */
@@ -57,7 +66,7 @@
     content: '';
     position: absolute;
     inset: 50% 0 auto;
-    block-size: max(100%, var(--able-hit-target));
+    block-size: max(100%, min(var(--able-hit-target), var(--able-_tag) + var(--able-_gap)));
     translate: 0 -50%;
   }
   .able-TagField-tags:not(:has(+ .able-Field-input:is(:disabled, :read-only))) .able-Tag:last-child {

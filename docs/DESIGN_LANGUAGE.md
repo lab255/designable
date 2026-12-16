@@ -41,7 +41,7 @@ Four parameters sit beside the dials and work with any of the six kits:
 | `radius` | a number of px, `'pill'`, `{ base, style }`, or named steps such as `{ control: 6, xl: 12 }` | The corner radius of a control; the whole radius scale follows it, except steps set by name. Maps to Aluminium's `radius`; named steps are web only. |
 | `corners` | `'round'` · `'squircle'` · a superellipse exponent | Corner geometry. A squircle is a true superellipse drawn with CSS `corner-shape`; radii grow by about 1.6× so it keeps the optical roundness of the arc it replaces. Browsers without `corner-shape` draw the arc at the original radius. Web only. |
 | `relief` | `'inset'` · `'flat'` · `'pop'` | How controls sit on the surface: recessed wells, no depth, or raised with a highlight, shade and contact shadow. Defaults to `flat` in every kit. Web only. |
-| `press` | `'none'` · `'subtle'` · `'firm'` | How much a control gives when pressed. `subtle` moves each edge in by about a pixel whatever the control's size; `firm` is a visible squeeze. Defaults to `subtle` in friendly kits and `none` in technical ones. Web only. |
+| `press` | `'none'` · `'subtle'` · `'firm'` · `'exaggerated'` | How much a control gives when pressed: how far each edge moves in, whatever the control's size. `none` 0 px (colour alone answers), `subtle` 0.25 px, `firm` 1 px, `exaggerated` 2.5 px (a visible squeeze, for playful or touch-first products). Defaults to `subtle` in friendly kits and `none` in technical ones. Web only. |
 
 ```ts
 createKit({ language: 'friendly', purpose: 'product', radius: 14, corners: 'squircle', relief: 'pop' });
@@ -57,7 +57,7 @@ Rules for components:
 - Relief is never the only carrier of state. Pressed, selected and disabled must still read in a flat kit and in forced colours.
 - Light comes from above, in both schemes.
 - Flat first. Flat is the default and the right answer for most products. When a product wants depth, prefer `pop`; use `inset` sparingly, for a panel that should read as cut in (a machine faceplate, a well of settings), not as a whole product's look.
-- Press feedback is sized in pixels, not as a proportion: a wide button must not travel further than a small one. Use `--able-press-inset` (the distance each edge moves) where the control can size it, and `--able-press-scale` only as the fallback. Both are `0`/`1` under reduced motion.
+- Press feedback is sized in pixels, not as a proportion: a wide button must not travel further than a small one. Use `--able-press-inset` (the distance each edge moves) where the control can size it, and `--able-press-scale` only as the fallback. Both are `0`/`1` under reduced motion. Chromium snaps a box positioned with `inset` to whole CSS pixels at every device pixel ratio, so a 0.25 px `subtle` press drawn that way paints nothing; a paint-only inset (`scale` or `clip-path`) draws it as a softened edge.
 
 ## 2. Principles
 
@@ -71,6 +71,9 @@ Rules for components:
 4. **Motion explains.** Motion shows where something came from, what changed,
    or how far you have scrolled. It is interruptible, it never blocks input,
    and it disappears under `prefers-reduced-motion` and in `still` kits.
+   One exception: an indeterminate progress indicator is essential motion
+   (still reads as stuck). It steps in `still` kits and pulses slowly in place
+   under reduced motion; it never stops.
 5. **State is never colour alone.** Status pairs colour with a glyph, a label
    or a shape. This is a hard rule for machine interfaces.
 6. **Every state is designed.** Rest, hover, pressed, focus-visible, disabled,

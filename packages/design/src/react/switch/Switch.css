@@ -66,24 +66,30 @@
    */
   .able-Switch-track::before,
   .able-Switch-track::after {
-    --able-_mark: calc(var(--able-_track-h) * 0.36);
+    /*
+     * Drawn on whole pixels so the glyphs keep their shape at every size: an even height centres
+     * exactly in the even track, and the bar and the ring share one weight, the icon set's weight
+     * for a glyph half an icon tall. Each is centred in the half the thumb leaves free.
+     */
+    --able-_mark: round(calc(var(--able-_track-h) * 0.36), 2px);
+    --able-_weight: max(1px, round(calc(var(--able-_mark) * var(--able-icon-stroke) / 12), 1px));
+    --able-_free: calc(var(--able-_track-w) - var(--able-_thumb) - var(--able-_inset));
     content: '';
     position: absolute;
-    inset-block-start: calc((100% - var(--able-_mark)) / 2);
+    inset-block-start: calc((var(--able-_track-h) - var(--able-_mark)) / 2);
     box-sizing: border-box;
     block-size: var(--able-_mark);
     opacity: var(--able-structure);
   }
   .able-Switch-track::before {
-    --able-_bar: round(calc(var(--able-_track-h) * 0.08), 1px);
-    inset-inline-start: calc((var(--able-_track-w) - var(--able-_thumb) - var(--able-_inset) - var(--able-_bar)) / 2);
-    inline-size: var(--able-_bar);
+    inset-inline-start: round(calc((var(--able-_free) - var(--able-_weight)) / 2), 1px);
+    inline-size: var(--able-_weight);
     background-color: currentColor;
   }
   .able-Switch-track::after {
-    inset-inline-end: calc((var(--able-_track-w) - var(--able-_thumb) - var(--able-_inset) - var(--able-_mark)) / 2);
+    inset-inline-end: round(calc((var(--able-_free) - var(--able-_mark)) / 2), 1px);
     inline-size: var(--able-_mark);
-    border: round(calc(var(--able-_track-h) * 0.07), 1px) solid currentColor;
+    border: var(--able-_weight) solid currentColor;
     border-radius: var(--able-radius-full);
     corner-shape: round;
   }

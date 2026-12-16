@@ -1,8 +1,60 @@
 @layer able.components {
-  .able-FilterBar [role='status'] {
+  .able-FilterBar {
+    display: flex;
+    box-sizing: border-box;
+    flex-direction: column;
+    gap: var(--able-space-xs);
+    min-inline-size: 0;
+  }
+
+  /* The applied row is always there, a small control high, whether or not anything is applied. */
+  .able-FilterBar-applied {
+    --able-_row: max(var(--able-control-height-small), var(--able-hit-target));
+    display: flex;
+    flex-wrap: wrap;
+    /* The count stays on the first line however many lines the tokens take. */
+    align-items: flex-start;
+    gap: var(--able-space-xs);
+    min-block-size: var(--able-_row);
+    min-inline-size: 0;
+  }
+  /*
+   * Tokens never widen the bar: they wrap within the width the menus and the
+   * count already set. Beside the count when there is room, under it when not.
+   */
+  .able-FilterBar-tokens {
+    display: flex;
+    flex: 1 1 12rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--able-space-xs);
+    align-content: flex-start;
+    min-inline-size: 0;
+    contain: inline-size;
+  }
+  .able-FilterBar-summary {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--able-space-xs);
+  }
+
+  /* Every label the slot can show sits in one grid cell, so it is as wide as the widest of them. */
+  .able-FilterBar-reserve {
+    display: inline-grid;
+    justify-items: stretch;
+    text-align: start;
+    align-items: center;
+  }
+  .able-FilterBar-reserve > * { grid-area: 1 / 1; white-space: nowrap; }
+  .able-FilterBar-reserve > [aria-hidden='true'] { visibility: hidden; }
+  .able-FilterBar-count {
     font: var(--able-text-footnote);
+    font-variant-numeric: tabular-nums;
     color: var(--able-color-secondary-label);
   }
+  .able-FilterBar-clear[data-hidden] { visibility: hidden; }
+
   .able-FilterBar .able-FilterBar-token {
     border-radius: var(--able-radius-toggle);
     corner-shape: round;

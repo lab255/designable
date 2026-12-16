@@ -3,4 +3,73 @@
     overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
   }
+  /* The trend colour runs from the neutral label at no change to the full status colour at
+     `fullAt`. Both ends meet 4.5:1 on the card and on the status wash, and the mix moves lightness
+     between them. Mixed in OKLCh so the middle keeps the status hue instead of turning brown. */
+  .able-StatCard[data-trend] {
+    --able-_ink: var(--able-color-label);
+    --able-_wash: transparent;
+  }
+  .able-StatCard[data-trend='good'] {
+    --able-_ink: color-mix(
+      in oklch,
+      var(--able-color-success-text) calc(var(--able-_strength) * 100%),
+      var(--able-color-label)
+    );
+    --able-_wash: color-mix(
+      in oklab,
+      var(--able-color-success-background) calc(var(--able-_strength) * 100%),
+      transparent
+    );
+  }
+  .able-StatCard[data-trend='bad'] {
+    --able-_ink: color-mix(
+      in oklch,
+      var(--able-color-danger-text) calc(var(--able-_strength) * 100%),
+      var(--able-color-label)
+    );
+    --able-_wash: color-mix(
+      in oklab,
+      var(--able-color-danger-background) calc(var(--able-_strength) * 100%),
+      transparent
+    );
+  }
+  .able-StatCard-arrow {
+    display: inline-grid;
+    place-items: center;
+    vertical-align: baseline;
+  }
+  /* A tinted disc behind the arrow: the arrow is the shape, the disc and its colour the judgement. */
+  .able-StatCard[data-trend] .able-StatCard-arrow {
+    inline-size: 1.5em;
+    block-size: 1.5em;
+    margin-block: -0.25em;
+    border-radius: var(--able-radius-full);
+    corner-shape: round;
+    color: var(--able-_ink);
+    background: var(--able-_wash);
+    font-weight: bold;
+  }
+  .able-StatCard[data-trend-tone='value'] .able-StatCard-value {
+    color: var(--able-_ink);
+  }
+  .able-StatCard[data-trend-tone='row'] .able-StatCard-delta {
+    align-self: start;
+    padding: var(--able-space-xxs) var(--able-space-sm) var(--able-space-xxs) var(--able-space-xxs);
+    color: var(--able-_ink);
+    background: var(--able-_wash);
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+  }
+  .able-StatCard[data-trend-tone='row'] .able-StatCard-arrow {
+    background: transparent;
+  }
+  @media (forced-colors: active) {
+    .able-StatCard[data-trend] .able-StatCard-arrow {
+      outline: var(--able-stroke-hairline) solid CanvasText;
+    }
+    .able-StatCard[data-trend-tone='row'] .able-StatCard-delta {
+      outline: var(--able-stroke-hairline) solid CanvasText;
+    }
+  }
 }
