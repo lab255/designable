@@ -499,11 +499,12 @@ Coverage the corpus must reach:
 - A `CHANGELOG.md` entry for the new option. It is not breaking, since the
   default does not change.
 
-### 8.2 Aluminium (cross-repo change; accepted in principle 2026-12-17)
+### 8.2 Aluminium (cross-repo change; scheduled for Aluminium wave 6, 2026-12-17)
 
-**Status:** the Aluminium coordinator accepted the proposal in principle and
-is putting it to the owner as a wave-6 addition (it needs a wire-protocol
-bump). Their decisions:
+**Status:** the owner scheduled Typable fonts as an Aluminium wave-6
+workstream on 2026-12-17, on the plan below (it needs a wire-protocol bump).
+Win32 uses GDI static instances plus a Tnum static; DirectWrite is not in
+wave 6. Aluminium is waiting for Typable's M3 date. Their decisions:
 - `FontFamily::Registered(FamilyId)` in process; **by family name on the
   wire**, interned at load. An unknown or unloadable name falls back to the
   role's system font with a diagnostic, never an error.
@@ -662,7 +663,7 @@ V1, V2 and the waves after 1.0 can overlap, within the concurrency budget.
 | Vertical metrics for all planned scripts | **Approved by the owner** 2026-12-17 (`docs/design/vertical-metrics.md` in the studio) |
 | Corpus v1 (300 English entries) | Done |
 | Name search | No font or US trademark conflict. Brand set to type.able.online / `@able.online/type`. **Owner to check** EU/UK/WIPO trademark registers (not reachable by agents) and ownership of the `able.online` npm org |
-| Aluminium font-registration design | Accepted in principle by Aluminium; proposed for its wave 6 (§8.2) |
+| Aluminium font-registration design | Scheduled as Aluminium wave 6 (owner, 2026-12-17); M3 date owed to Aluminium (§8.2) |
 
 ## 11. Risks
 
@@ -677,7 +678,7 @@ V1, V2 and the waves after 1.0 can overlap, within the concurrency budget.
 | **Thin weights (100–200)** fail at UI sizes | Medium | Low | Optical-size thickening; documented as display weights; the stem-darkness test |
 | **Variable-master incompatibility** | Medium | Medium | Point compatibility by construction, and a compatibility check in CI |
 | **Windows rendering** of the variable font at 100% | Medium | Medium | Hinted statics as a fallback; the measured decision in §6.4 |
-| **Aluminium needs new API** on three backends in a separate repo | Certain | Medium | Accepted in principle; proposed for Aluminium wave 6 (§8.2). Meanwhile Typable is tested on the web surfaces |
+| **Aluminium needs new API** on three backends in a separate repo | Certain | Medium | Scheduled as Aluminium wave 6 (§8.2). Meanwhile Typable is tested on the web surfaces |
 | **Win32 Aluminium is GDI-only**: no variable fonts and no `tnum` there | Certain | Medium | Hinted statics for every weight plus a Tnum static family (§6.4); DirectWrite migration is a separate owner decision |
 | **Aluminium has no RTL**, which blocks the Arabic wave in native apps | Certain | High for wave 3 | Aluminium RTL workstream scheduled before wave 3; flag the date to Aluminium early |
 | **CJK companion licence** (Source Han's Reserved Font Name and notices) | Low | Medium | Named "Typable CJK", Adobe's notice kept, marked as derived, licence check in the release step |
