@@ -186,9 +186,13 @@ and ı, Vietnamese), `case` (case-sensitive punctuation for all-caps labels),
 
 Stylistic sets for legibility in interfaces:
 - `ss01`: **disambiguated forms**, l with a tail, I with serifs, 1 with a flag.
-  The default in the **mono**, available in the sans for things like passwords
-  and codes.
-- `ss02`: single-storey a and g (an expressive alternate for friendly kits).
+  The default in the **mono**. In the **sans** the tailed l and flagged 1 are
+  already the default (M2 proofs: plain I and l were indistinguishable at
+  11–13 px), so `ss01` there adds the serifed I, for passwords and codes.
+- `ss02`: single-storey a (an expressive alternate for friendly kits). The
+  sans g is single-storey by default (a two-storey g clogs at 11–16 px from
+  Bold up); the two-storey g is a character variant, and a candidate default
+  for the Serif and Luxe.
 - `cv` variants in the mono: zero (slashed/dotted/plain), asterisk height,
   and braces.
 
