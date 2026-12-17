@@ -374,8 +374,13 @@ on macOS, Windows and Linux.
   (stem-darkness consistency and x-height rounding, §7.3). If it fails the
   threshold, hint the variable font too (ttfautohint's variable-font mode, or
   hand-edited control values on top of autohinting) before 1.0.
-- Aluminium on Windows uses the statics if the variable font is not good
-  enough. The choice is made per backend, not per app.
+- **Aluminium on Windows draws all text with GDI today** (no DirectWrite), so
+  it uses the **hinted statics only**: no variable axes and no OpenType
+  features there. Typable therefore ships a hinted static for every weight a
+  theme uses, plus a **Typable Sans Tnum** static family whose default figures
+  are tabular (GDI cannot turn on `tnum`; Aluminium's `MonoDigits` resolves to
+  it on Win32). The hinting quality of the statics is therefore a 1.0 gate,
+  whatever the variable-font decision.
 
 ### 6.5 QA (runs in the studio's CI on every pull request and for every parameter set; the gate for merging and release)
 
@@ -486,7 +491,28 @@ Coverage the corpus must reach:
 - A `CHANGELOG.md` entry for the new option. It is not breaking, since the
   default does not change.
 
-### 8.2 Aluminium (cross-repo change; the design doc goes to the Aluminium thread during M1)
+### 8.2 Aluminium (cross-repo change; accepted in principle 2026-12-17)
+
+**Status:** the Aluminium coordinator accepted the proposal in principle and
+is putting it to the owner as a wave-6 addition (it needs a wire-protocol
+bump). Their decisions:
+- `FontFamily::Registered(FamilyId)` in process; **by family name on the
+  wire**, interned at load. An unknown or unloadable name falls back to the
+  role's system font with a diagnostic, never an error.
+- Fonts can be registered at any time (startup is the documented pattern); a
+  change re-lays out affected text.
+- **Win32 is GDI-only** for v1 (`AddFontMemResourceEx(FR_PRIVATE)`, named
+  static instances; see §6.4 for the Tnum family). Moving Win32 text to
+  DirectWrite is a separate workstream and the owner's call.
+- Kit themes name families by name, resolved to a `FamilyId` at theme load;
+  `FontRoles` defaults to System.
+- Headless measures registered families with `skrifa`/`read-fonts`; system
+  roles keep the current heuristic.
+- **Aluminium has no RTL today** (no mirroring or bidi). The Arabic wave needs
+  an Aluminium RTL workstream first; tell Aluminium when wave 3 has a date.
+- Aluminium needs Typable's **M3 date** as its deadline.
+
+Original proposal: `typable-studio/docs/integration/aluminium-fonts.md`.
 
 Aluminium cannot use Typable today. `FontFamily` in
 `aluminium-core/src/protocol.rs` is `System | Mono | MonoDigits`, and every
