@@ -657,7 +657,9 @@ V1, V2 and the waves after 1.0 can overlap, within the concurrency budget.
 | **Thin weights (100–200)** fail at UI sizes | Medium | Low | Optical-size thickening; documented as display weights; the stem-darkness test |
 | **Variable-master incompatibility** | Medium | Medium | Point compatibility by construction, and a compatibility check in CI |
 | **Windows rendering** of the variable font at 100% | Medium | Medium | Hinted statics as a fallback; the measured decision in §6.4 |
-| **Aluminium needs new API** on three backends in a separate repo, plus RTL readiness | Certain | Medium | Design doc sent in M1; it can proceed in parallel; meanwhile Typable is tested in Aluminium with the system font registered under a test family name |
+| **Aluminium needs new API** on three backends in a separate repo | Certain | Medium | Accepted in principle; proposed for Aluminium wave 6 (§8.2). Meanwhile Typable is tested on the web surfaces |
+| **Win32 Aluminium is GDI-only**: no variable fonts and no `tnum` there | Certain | Medium | Hinted statics for every weight plus a Tnum static family (§6.4); DirectWrite migration is a separate owner decision |
+| **Aluminium has no RTL**, which blocks the Arabic wave in native apps | Certain | High for wave 3 | Aluminium RTL workstream scheduled before wave 3; flag the date to Aluminium early |
 | **CJK companion licence** (Source Han's Reserved Font Name and notices) | Low | Medium | Named "Typable CJK", Adobe's notice kept, marked as derived, licence check in the release step |
 | **Brand-build licences are hard to enforce** (AI authorship) | Medium | Medium | Rely on contract terms and on keeping the toolkit and parameter sets private |
 | **Name conflict** ("Typable") | Medium | Medium | Search at M1, before any public release; rename then if needed |
