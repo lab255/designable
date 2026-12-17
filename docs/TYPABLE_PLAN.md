@@ -1,6 +1,7 @@
 # Typable: plan for a parameterised type family for Design.able.online
 
-Status: **approved 2026-12-17, M1 in progress.** The owner's decisions are
+Status: **approved 2026-12-17; M1 deliverables done, gate pending** (see
+§10.1). The owner's decisions are
 recorded in §12. Glyph design starts only after the owner approves the
 direction at the M2 gate.
 
@@ -127,8 +128,8 @@ default is decided at 1.0, using the test data.
 ### 2.5 Parameter sets and variants
 
 The studio generates every font from a **parameter set**. A parameter set is a
-file of named values, for example: x-height, cap height, stem and hairline
-widths, contrast and its axis, aperture, terminal style, serif shape, curve
+file of named values, for example: x-height (within 495–545), ascender
+(730–780), descender (−200 to −240), stem and hairline widths, contrast and its axis, aperture, terminal style, serif shape, curve
 tension (how round or square curves are), ink-trap depth, overshoot, spacing
 and the `opsz` and `wght` behaviour of each. The construction code also
 provides **motif hooks**: replaceable terminal, joint and serif shapes, and
@@ -142,9 +143,10 @@ extra glyphs or ligatures added by name.
 | **Brand build** | Any custom set from the **marketing toolkit**: stretched stems, motifs (custom terminals, ink-trap styling, serifs), custom ligatures, logotype glyphs. Built under the brand's own font name | **Proprietary**, licensed per client | Individual marketing work |
 
 Rules that keep variants compatible:
-- **Vertical metrics are fixed across all variants.** UPM, ascender,
-  descender, line gap and baseline are not parameters. Variants can be swapped
-  without changing line heights.
+- **Vertical metrics are fixed across all variants.** UPM, cap height (700),
+  the line box (975/−275, a 1.25 line height) and the clipping box (1150/450)
+  are not parameters, and the studio rejects a parameter set that tries to set
+  them. Variants can be swapped without changing line heights.
 - Widths may differ between variants. The QA reports each variant's width
   difference from the default (§7.3), so anyone switching knows what reflows.
 - Every variant passes the same QA as the default (§6.5). A brand build that
@@ -643,6 +645,18 @@ estimate for the rest.
 | CJK | Companion | Typable CJK SC, TC, JP and KR, Sans then Serif | Owner review |
 
 V1, V2 and the waves after 1.0 can overlap, within the concurrency budget.
+
+### 10.1 M1 status (2026-12-17)
+
+| Deliverable | State |
+|---|---|
+| `lab255/typable-studio` (private), `lab255/typable` (public, README + OFL only) | Done |
+| Pipeline on placeholder glyphs: build (variable TTF, CFF2 print, hinted statics, woff2), QA (metrics contract, shaped extents, OTS, compatibility, originality vs 18 reference fonts, release allowlist, size, fontbakery), proofs, release step; 16 tests | Done locally on macOS |
+| CI on macOS, Windows, Linux | **Blocked**: GitHub assigns no runner to the private repo (likely Actions minutes or spending limit on the lab255 account) |
+| Vertical metrics for all planned scripts | Set (`docs/design/vertical-metrics.md` in the studio); **owner to approve** |
+| Corpus v1 (300 English entries) | Done |
+| Name search | No font or US trademark conflict. **Owner to check** typable.com (live, unidentified), EU/UK/WIPO trademark registers (not reachable by agents), and ownership of the `able.online` npm org |
+| Aluminium font-registration design | Accepted in principle by Aluminium; proposed for its wave 6 (§8.2) |
 
 ## 11. Risks
 
