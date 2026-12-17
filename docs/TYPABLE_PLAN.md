@@ -1,7 +1,6 @@
 # Typable: plan for a parameterised type family for Design.able.online
 
-Status: **approved 2026-12-17; M1 deliverables done, gate pending** (see
-§10.1). The owner's decisions are
+Status: **approved 2026-12-17; M1 done (§10.1); M2 in progress.** The owner's decisions are
 recorded in §12. Glyph design starts only after the owner approves the
 direction at the M2 gate.
 
@@ -660,7 +659,7 @@ V1, V2 and the waves after 1.0 can overlap, within the concurrency budget.
 | `lab255/typable-studio` (private), `lab255/typable` (public, README + OFL only) | Done |
 | Pipeline on placeholder glyphs: build (variable TTF, CFF2 print, hinted statics, woff2), QA (metrics contract, shaped extents, OTS, compatibility, originality vs 18 reference fonts, release allowlist, size, fontbakery), proofs, release step; 16 tests | Done locally on macOS |
 | CI on macOS, Windows, Linux | **Blocked**: GitHub assigns no runner to the private repo (likely Actions minutes or spending limit on the lab255 account) |
-| Vertical metrics for all planned scripts | Set (`docs/design/vertical-metrics.md` in the studio); **owner to approve** |
+| Vertical metrics for all planned scripts | **Approved by the owner** 2026-12-17 (`docs/design/vertical-metrics.md` in the studio) |
 | Corpus v1 (300 English entries) | Done |
 | Name search | No font or US trademark conflict. Brand set to type.able.online / `@able.online/type`. **Owner to check** EU/UK/WIPO trademark registers (not reachable by agents) and ownership of the `able.online` npm org |
 | Aluminium font-registration design | Accepted in principle by Aluminium; proposed for its wave 6 (§8.2) |
