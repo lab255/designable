@@ -250,6 +250,12 @@ from Source Han Sans and Source Han Serif** (Adobe, OFL 1.1):
 
 ## 4. Naming
 
+- **Brand and distribution** (owner, 2026-12-17): the family is published as
+  **type.able.online** (site, specimens, downloads) and on npm as
+  **`@able.online/type`**, alongside design.able.online and
+  `@able.online/design`. The font family names stay **Typable**: the brand
+  is where you get them, the family name is what appears in font menus and
+  CSS.
 - Member names: **Typable Sans**, **Typable Serif**, **Typable Mono**. CSS uses
   the same names.
 - House variants: **Typable Luxe Sans**, **Typable Luxe Serif**, **Typable
@@ -265,10 +271,11 @@ from Source Han Sans and Source Han Serif** (Adobe, OFL 1.1):
 - Variable fonts have STAT tables with named axis values, so variable menus in
   apps (Pages, InDesign, Affinity, Figma) list sensible style names.
 - PostScript names follow `TypableSans-SemiboldItalic`.
-- **M1 name search:** check that the name is free in the existing font
-  catalogues (Google Fonts, Adobe Fonts, MyFonts, Fontshare) and the trademark
-  registers in the markets we ship to, and check `typable` package names on
-  npm and PyPI. "Typable" is a common English word.
+- **M1 name search (done):** no font or US trademark named Typable;
+  `@able.online/type`, PyPI and crates.io names free. Before 1.0 the owner
+  checks the EU, UK and WIPO registers and confirms the `able.online` npm org.
+  The unrelated typable.com no longer matters for distribution, since the
+  brand lives under able.online.
 
 ## 5. Licensing
 
@@ -312,7 +319,7 @@ secrets. They are the real asset, and they stay private.
 | Repo | Visibility | Contains |
 |---|---|---|
 | **`lab255/typable-studio`** | **Private** | The toolkit: construction code, parameter sets (default, Luxe, Technical, brand builds), the build pipeline, QA tools, proofs, the test corpus, CI |
-| **`lab255/typable`** | Public | Only what is released: OTF/TTF/woff2 for the OFL families, `OFL.txt`, specimens (PDF/PNG), `@font-face` CSS, and the contents of the npm package `@able.online/typable` |
+| **`lab255/typable`** | Public | Only what is released: OTF/TTF/woff2 for the OFL families, `OFL.txt`, specimens (PDF/PNG), `@font-face` CSS, and the contents of the npm package `@able.online/type` |
 
 - The studio's **release step** builds, runs QA, and then copies only the
   release files into `lab255/typable`. It refuses to copy any file that is not
@@ -484,7 +491,7 @@ Coverage the corpus must reach:
   `-mono` and `-display` and the `GRAD` value per scheme. It is added in
   `src/tokens/build.ts` for every kit and documented in `DESIGN_LANGUAGE.md`.
 - `@able.online/design` does not bundle the fonts. It documents installing
-  `@able.online/typable` and importing its CSS, and `docs/ADOPTION.md` and
+  `@able.online/type` and importing its CSS, and `docs/ADOPTION.md` and
   `apps/tailwind` test that path.
 - New stories: `Typography/Typable` (specimen, every role in every kit,
   confusables, readouts, mixed-member lines, and each house variant), plus a
@@ -655,7 +662,7 @@ V1, V2 and the waves after 1.0 can overlap, within the concurrency budget.
 | CI on macOS, Windows, Linux | **Blocked**: GitHub assigns no runner to the private repo (likely Actions minutes or spending limit on the lab255 account) |
 | Vertical metrics for all planned scripts | Set (`docs/design/vertical-metrics.md` in the studio); **owner to approve** |
 | Corpus v1 (300 English entries) | Done |
-| Name search | No font or US trademark conflict. **Owner to check** typable.com (live, unidentified), EU/UK/WIPO trademark registers (not reachable by agents), and ownership of the `able.online` npm org |
+| Name search | No font or US trademark conflict. Brand set to type.able.online / `@able.online/type`. **Owner to check** EU/UK/WIPO trademark registers (not reachable by agents) and ownership of the `able.online` npm org |
 | Aluminium font-registration design | Accepted in principle by Aluminium; proposed for its wave 6 (§8.2) |
 
 ## 11. Risks
