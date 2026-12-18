@@ -5,6 +5,8 @@ name: Publish
 #   1. Set the version in packages/design/package.json and move the changelog's
 #      Unreleased entries under that version.
 #   2. Commit, then: git tag v<version> && git push origin main v<version>
+#   3. Approve the staged version with 2FA (npmjs.com > the package > Staged
+#      Packages, or npm stage list / npm stage approve <stage-id>).
 #
 # There is no npm token in this repository. npm trusts this workflow directly
 # (npmjs.com > the package > Settings > Trusted publisher: lab255/designable,
@@ -41,7 +43,7 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      # Trusted publishing needs npm 11.5.1 or later.
+      # Trusted publishing needs npm 11.5.1, staged publishing 11.15.0.
       - run: npm install --global npm@latest
       - run: bun install --frozen-lockfile
 
@@ -77,4 +79,7 @@ jobs:
             echo "::notice::$name@$version is already on npm. Nothing to publish."
             exit 0
           fi
-          npm publish --access public
+          # Staged, not published: a maintainer approves it with 2FA, on
+          # npmjs.com (the package > Staged Packages) or with
+          # `npm stage approve <stage-id>` (see `npm stage list`).
+          npm stage publish --access public

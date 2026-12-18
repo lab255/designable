@@ -42,11 +42,10 @@ a kit resolves to the same colours and sizes on both sides.
 ## Install
 
 ```sh
-npm i "git+https://github.com/lab255/designable.git#<commit>"
+npm i @able.online/design
 ```
 
-Use a commit from the `release` branch, which holds the built package; it is
-not on npm yet. It needs React 19. To add it to an app that already has its own
+It needs React 19. To add it to an app that already has its own
 styles, Tailwind or another component library, read
 [`docs/ADOPTION.md`](docs/ADOPTION.md). Changes are in the
 [`CHANGELOG`](CHANGELOG.md).

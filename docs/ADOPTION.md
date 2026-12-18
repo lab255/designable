@@ -6,15 +6,19 @@ How to bring `@able.online/design` into an app that already has styles, Tailwind
 
 ## Install
 
-The package is not on npm yet. Install it from the `release` branch, which holds the built package and nothing else, and pin a commit:
-
 ```sh
-npm i  "git+https://github.com/lab255/designable.git#<commit>"
-pnpm add "git+https://github.com/lab255/designable.git#<commit>"
-bun add "git+https://github.com/lab255/designable.git#<commit>"
+npm i @able.online/design
+pnpm add @able.online/design
+bun add @able.online/design
 ```
 
-Use a commit from `release`, not from `main`: `main` is the source workspace and has no built files. There are no install scripts and nothing is built on your side, so `npm ci`, `pnpm install --frozen-lockfile` and `bun install --frozen-lockfile` work from the lockfile as usual.
+There are no install scripts and nothing is built on your side. Releases are published from GitHub Actions with npm provenance, and each one is listed in the [changelog](../CHANGELOG.md).
+
+Builds between releases are on the `release` branch, which holds the built package and nothing else. To try one, pin a commit from `release` (not from `main`, which is the source workspace and has no built files):
+
+```sh
+npm i "git+https://github.com/lab255/designable.git#<commit>"
+```
 
 ## Stylesheets and their order
 
