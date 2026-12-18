@@ -1,0 +1,80 @@
+name: Publish
+
+# Publishes @able.online/design to npm when a version tag is pushed.
+#
+#   1. Set the version in packages/design/package.json and move the changelog's
+#      Unreleased entries under that version.
+#   2. Commit, then: git tag v<version> && git push origin main v<version>
+#
+# There is no npm token in this repository. npm trusts this workflow directly
+# (npmjs.com > the package > Settings > Trusted publisher: lab255/designable,
+# workflow publish.yml), and attaches provenance to each release.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Pack and check, but do not publish
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.x
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install --global npm@latest
+      - run: bun install --frozen-lockfile
+
+      - name: The tag must match the package version
+        if: github.ref_type == 'tag'
+        working-directory: packages/design
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package version $version"
+            exit 1
+          fi
+
+      - name: Typecheck
+        run: bunx tsc --noEmit -p packages/design
+      - name: Unit tests
+        run: bunx vitest run --root packages/design
+      - name: Kits are up to date
+        run: bun packages/design/scripts/export-kits.mjs --check
+
+      # prepack builds the package and copies the changelog in.
+      - name: Pack
+        working-directory: packages/design
+        run: npm pack --dry-run
+
+      - name: Publish
+        if: github.ref_type == 'tag'
+        working-directory: packages/design
+        run: |
+          name="$(node -p "require('./package.json').name")"
+          version="$(node -p "require('./package.json').version")"
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "::notice::$name@$version is already on npm. Nothing to publish."
+            exit 0
+          fi
+          npm publish --access public

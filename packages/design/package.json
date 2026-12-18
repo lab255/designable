@@ -14,7 +14,7 @@
   "publishConfig": { "access": "public" },
   "type": "module",
   "sideEffects": ["**/*.css"],
-  "files": ["dist"],
+  "files": ["dist", "CHANGELOG.md"],
   "exports": {
     ".": { "types": "./dist/types/index.d.ts", "default": "./dist/index.js" },
     "./react": { "types": "./dist/types/react/index.d.ts", "default": "./dist/react.js" },
@@ -32,6 +32,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs && node -e \"require('node:fs').copyFileSync('../../CHANGELOG.md','CHANGELOG.md')\"",
     "typecheck": "tsc -p tsconfig.json",
     "storybook": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build"
