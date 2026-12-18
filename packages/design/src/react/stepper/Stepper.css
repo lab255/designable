@@ -67,36 +67,28 @@
     min-inline-size: 0;
   }
   .able-Stepper-label { font-weight: var(--able-control-weight); }
-  .able-Stepper-optional,
   .able-Stepper-error { font: var(--able-text-footnote); }
 
-  /* Optional, as a mark: a small grey ring, explained once by the legend. Not an asterisk, which means required in a form. */
-  .able-Stepper-mark {
-    display: inline-block;
-    box-sizing: border-box;
-    inline-size: 0.5em;
-    block-size: 0.5em;
-    margin-inline-start: 0.375em;
-    /* Centred on the lower-case letters, so it reads as a mark, not a degree sign. */
-    vertical-align: 0.1em;
-    border: calc(var(--able-stroke-regular) * 1.5) solid var(--able-color-secondary-label);
-    border-radius: 50%;
+  /*
+   * The underline is one rule in both languages: under the whole step, from
+   * the start of its number to the end of its label, a strong stroke a small
+   * gap below. Only the ends differ: square in technical kits, round in
+   * friendly ones (the toggle radius). Every step reserves it, so moving on
+   * never changes a step's height.
+   */
+  .able-Stepper[data-underline] > li {
+    padding-block-end: calc(var(--able-space-xs) + var(--able-stroke-strong));
+  }
+  .able-Stepper[data-underline] > li::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    border-block-end: var(--able-stroke-strong) solid transparent;
+    border-radius: var(--able-radius-toggle);
     corner-shape: round;
   }
-  .able-Stepper > .able-Stepper-legend {
-    display: block;
-    flex-basis: 100%;
-    font: var(--able-text-footnote);
-  }
-  .able-Stepper-legend .able-Stepper-mark { margin-inline: 0 0.375em; }
-  .able-Stepper-tip { margin-block-start: calc((var(--able-_index) - 1lh) / 2 + 0.125lh); }
-
-  /* The underline is reserved on every step, so moving on never changes a step's height. */
-  .able-Stepper[data-underline] > li:not(.able-Stepper-legend) {
-    border-block-end: var(--able-stroke-strong) solid transparent;
-    padding-block-end: var(--able-space-xs);
-  }
-  .able-Stepper[data-underline] > li[aria-current] { border-block-end-color: currentColor; }
+  .able-Stepper[data-underline] > li[aria-current]::before { border-block-end-color: currentColor; }
   .able-Stepper > li[aria-current] {
     color: var(--able-color-label);
   }
@@ -110,16 +102,22 @@
   }
 
   /* A visited step is a button: quiet at rest, a wash under the pointer, the label underlined as a link would be. */
+  /*
+   * The wash reaches as far past the label's end as it does before the number,
+   * and the negative margin keeps the number and label exactly where a step
+   * that is not a button puts them.
+   */
   button.able-Stepper-step {
+    --able-_wash: var(--able-space-sm);
     position: relative;
-    margin: calc(-1 * var(--able-space-xxs));
-    padding: var(--able-space-xxs);
+    margin: calc(-1 * var(--able-space-xxs)) calc(-1 * var(--able-_wash));
+    padding: var(--able-space-xxs) var(--able-_wash);
     border-radius: var(--able-radius-small);
     background: transparent;
     cursor: pointer;
     transition: background-color var(--able-duration-short) var(--able-ease);
   }
-  li:not([aria-current]) > button.able-Stepper-step .able-Stepper-label {
+  .able-Stepper[data-underline] li:not([aria-current]) > button.able-Stepper-step .able-Stepper-label {
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
@@ -145,7 +143,7 @@
    * in the gap under each number down to the next. With progress it is filled
    * in the accent up to the current step.
    */
-  .able-Stepper[data-connector] > li:not(:last-of-type, .able-Stepper-legend, :has(+ .able-Stepper-legend))::after {
+  .able-Stepper[data-connector] > li:not(:last-of-type)::after {
     content: '';
     position: absolute;
     inset-inline-start: calc(var(--able-_index) / 2 - var(--able-stroke-regular) / 2);
@@ -168,10 +166,9 @@
     }
   }
   @media (forced-colors: active) {
-    .able-Stepper[data-underline] > li[aria-current] {
+    .able-Stepper[data-underline] > li[aria-current]::before {
       border-block-end-color: Highlight;
     }
-    .able-Stepper-mark { border-color: CanvasText; }
     .able-Stepper[data-connector] > li::after { background-color: GrayText; }
     .able-Stepper[data-connector='progress'] > li[data-passed]::after { background-color: Highlight; }
     button.able-Stepper-step[data-focus-visible] { outline-color: Highlight; }

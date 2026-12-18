@@ -185,14 +185,14 @@ function route(): Route {
   }
 }
 
-export const steps = [{ label: 'Pickup' }, { label: 'Updates', optional: true }, { label: 'Review' }];
+export const steps = [{ label: 'Pickup' }, { label: 'Updates' }, { label: 'Review' }];
 const destinations = navGroups.flatMap<readonly [string, string, Page]>((group) => group.items);
 const inboxCommands: Command[] = destinations.map(([label]) => ({ id: label, label, group: 'Workspace' }));
 const dispatchSteps = [
   { label: 'Order' },
   { label: 'Pickup' },
   { label: 'Service' },
-  { label: 'Updates', optional: true },
+  { label: 'Updates' },
   { label: 'Review' },
 ];
 const orderFilters = [
@@ -679,7 +679,7 @@ export function Workspace({ page, state = 'Ready' }: { page: Page; state?: strin
                 }}
                 description={draft.length + ' characters · Included on the delivery slip'}
               />
-              <Divider />
+              <Divider className="Harbour-rule" />
               <Items order={order} />
             </Stack>
           </Surface>
@@ -694,7 +694,7 @@ export function Workspace({ page, state = 'Ready' }: { page: Page; state?: strin
                 <Radio value="door">At the door</Radio>
                 <Radio value="locker">Parcel locker</Radio>
               </RadioGroup>
-              <Divider />
+              <Divider className="Harbour-rule" />
               <Switch isSelected={options.sign} onChange={(sign) => configure({ ...options, sign })}>
                 Require signature
               </Switch>

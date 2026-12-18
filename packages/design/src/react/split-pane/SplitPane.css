@@ -62,6 +62,16 @@
     --able-_line: var(--able-color-accent-indicator);
     --able-_line-width: var(--able-stroke-regular);
   }
+  /* The grip at the top of the separator (the start of a stacked one), level with the panes' headers. */
+  .able-SplitPane[data-handle-align='start'] > .able-SplitPane-track > .able-SplitPane-tools {
+    align-items: start;
+  }
+  .able-SplitPane[data-handle-align='start'][data-orientation='vertical'] > .able-SplitPane-track > .able-SplitPane-tools {
+    align-items: center;
+    justify-items: start;
+  }
+  /* The preset's picture of the split: the separator is drawn where the size puts it. */
+  .able-SplitPane-preset { flex: none; }
   .able-SplitPane-separator {
     position: absolute;
     inset: 0;

@@ -24,6 +24,7 @@ import type { Strings } from '../messages/catalogue';
 import { useMessages } from '../messages/Messages';
 import { TextMorph } from '../text-morph/TextMorph';
 import { rx, type Size, type Tone, type Variant } from '../shared';
+import { SpinnerShapes, type SpinnerStyle } from '../spinner/SpinnerShapes';
 import { useMergedRef } from '../useMergedRef';
 
 export interface ButtonLook {
@@ -101,6 +102,11 @@ export interface ButtonProps extends Omit<AriaButtonProps, 'children'>, ButtonLo
   stateIndicator?: 'icon' | 'label';
   /** Replaces the kit's spinner. Decorative: the state is announced in words. */
   spinner?: ReactNode;
+  /**
+   * How the default spinner is drawn: `ring`, `dots` or `slashes`. Leave it
+   * out to follow the kit's `spinner` (a ring unless the kit says otherwise).
+   */
+  spinnerVariant?: SpinnerStyle;
   /** Replaces the tick shown on success. */
   successIcon?: ReactNode;
   /** Replaces the alert shown on failure. */
@@ -120,10 +126,11 @@ export interface ButtonProps extends Omit<AriaButtonProps, 'children'>, ButtonLo
    *   Nothing grows or moves. The default.
    * - `zoom`: the words cross-fade while the glyph grows in from smaller.
    *   Livelier; the behaviour before `labelTransition` existed.
-   * - `morph`: the part two labels start with stays still and only the rest
-   *   changes, so "Verify" becomes "Verifying…" and then "Verified". The
-   *   label sits at the start of a box as wide as the longest label. Needs
-   *   labels that are plain text; anything else fades. See `TextMorph`.
+   * - `morph`: the part two labels start with slides sideways to its new
+   *   centred place while the rest cross-fades, so "Verify" becomes
+   *   "Verifying…" and then "Verified". At rest every label is centred, as
+   *   with `fade`, and nothing moves up or down. Needs labels that are plain
+   *   text; anything else fades. See `TextMorph`.
    * - `none`: an instant swap.
    *
    * Under reduced motion every one is an instant swap.
@@ -245,20 +252,15 @@ function useLongPress(onLongPress: ButtonProps['onLongPress'], isDisabled: boole
 }
 
 /**
- * The kit's spinner for a button: an arc that turns in a friendly kit, eight
- * ticks that step round in a technical one. It takes the size and colour of
- * the text beside it. Decorative; say what is happening in words.
+ * The kit's spinner for a button: a ring turning smoothly unless the kit or
+ * `variant` asks for dots or slashes. It takes the size and colour of the
+ * text beside it. Decorative; say what is happening in words.
  */
-export function ButtonSpinner() {
+export function ButtonSpinner({ variant }: { variant?: SpinnerStyle } = {}) {
   return (
-    <svg className="able-Button-spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+    <svg className="able-Button-spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false" data-spinner={variant}>
       <circle className="able-Button-spinner-arc" cx="12" cy="12" r="8.5" pathLength={100} />
-      <g className="able-Button-spinner-ticks">
-        {/* Brightest first, the rest trailing behind it as the ring steps clockwise. */}
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((step) => (
-          <line key={step} x1="12" y1="2.75" x2="12" y2="7.25" transform={`rotate(${step * -45} 12 12)`} />
-        ))}
-      </g>
+      <SpinnerShapes size={24} />
     </svg>
   );
 }
@@ -268,12 +270,13 @@ interface GlyphsProps {
   /** The button's own icon, when the states borrow its box. */
   idle?: ReactNode;
   spinner?: ReactNode;
+  spinnerVariant?: SpinnerStyle;
   successIcon?: ReactNode;
   errorIcon?: ReactNode;
 }
 
 /** Every state's glyph in one cell; only the current one shows. */
-function Glyphs({ current, idle, spinner, successIcon, errorIcon }: GlyphsProps) {
+function Glyphs({ current, idle, spinner, spinnerVariant, successIcon, errorIcon }: GlyphsProps) {
   const glyph = (state: ButtonState, content: ReactNode) => (
     <span
       className="able-Button-glyph"
@@ -287,7 +290,7 @@ function Glyphs({ current, idle, spinner, successIcon, errorIcon }: GlyphsProps)
   return (
     <>
       {idle !== undefined && glyph('idle', idle)}
-      {glyph('pending', spinner ?? <ButtonSpinner />)}
+      {glyph('pending', spinner ?? <ButtonSpinner variant={spinnerVariant} />)}
       {glyph('success', successIcon ?? <Icon name="check" />)}
       {glyph('error', errorIcon ?? <Icon name="danger" />)}
     </>
@@ -354,6 +357,7 @@ export function Button({
   errorLabel,
   stateIndicator,
   spinner,
+  spinnerVariant,
   successIcon,
   errorIcon,
   iconTransition = 'fade',
@@ -427,7 +431,7 @@ export function Button({
     if (morph && element.current) measureStrokes(element.current);
   });
 
-  const glyphs = { current, spinner, successIcon, errorIcon };
+  const glyphs = { current, spinner, spinnerVariant, successIcon, errorIcon };
   const icon = (slot: 'start' | 'end', content: ReactNode) =>
     content != null && (
       <span className="able-Button-icon" data-slot={slot} data-stack={place === slot ? '' : undefined}>

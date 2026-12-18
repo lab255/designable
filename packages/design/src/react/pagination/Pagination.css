@@ -58,6 +58,7 @@
     outline: 0 solid transparent;
     transition: border-color var(--able-duration-short) var(--able-ease), outline-color var(--able-duration-short) var(--able-ease);
   }
+  .able-Pagination-input:not(:disabled) { cursor: text; }
   .able-Pagination-input:focus-visible {
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
     outline-offset: var(--able-focus-offset);

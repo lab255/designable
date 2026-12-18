@@ -109,6 +109,45 @@ export const OpenWithZone: Story = {
   render: () => <DatePicker label="Launch" granularity="minute" timeZones defaultOpen defaultValue={parseZonedDateTime('2026-03-18T13:30[Asia/Tokyo]')} />,
 };
 
+/**
+ * Journey: find a zone by city, clear the field and search again, and see
+ * what happens to text that names no zone: it stays, and says so.
+ */
+export const ClearZone: Story = {
+  ...OpenWithZone,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const page = within(canvasElement.ownerDocument.body);
+    const field = await page.findByRole('combobox', { name: 'Time zone' });
+    await expect(field).toHaveValue('Tokyo, GMT+9');
+    // Selecting the text and deleting it empties the field.
+    await userEvent.clear(field);
+    await expect(field).toHaveValue('');
+    await userEvent.keyboard('new y');
+    await expect(field).toHaveValue('new y');
+    const york = await page.findByRole('option', { name: /New York/ });
+    await waitFor(() => expect(page.getAllByRole('option')[0]).toBe(york));
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect((field as HTMLInputElement).value).toMatch(/^New York, GMT[-−][45]$/));
+    // The clear button empties the field and leaves focus in it; the zone stays until another is chosen.
+    await userEvent.click(page.getByRole('button', { name: 'Clear time zone' }));
+    await expect(field).toHaveValue('');
+    await expect(field).toHaveFocus();
+    await userEvent.keyboard('Lond');
+    const london = await page.findByRole('option', { name: /London/ });
+    await waitFor(() => expect(london).toBeVisible());
+    // Text that names no zone stays as typed, and the list says so.
+    await userEvent.clear(field);
+    await userEvent.keyboard('zzq');
+    const none = await page.findByText(/No zone matches “zzq”/);
+    await waitFor(() => expect(none).toBeVisible());
+    await userEvent.tab();
+    await expect(field).toHaveValue('zzq');
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toHaveAccessibleDescription(/No zone matches “zzq”/);
+  },
+};
+
 export const OpenRange: Story = {
   tags: ['!autodocs'],
   parameters: { layout: 'fullscreen' },
@@ -123,7 +162,7 @@ export const OpenRange: Story = {
 /** Journey: type a date, then open the calendar from the keyboard and choose another. */
 export const TypeOrPick: Story = {
   tags: ['!autodocs'],
-  render: () => <I18nProvider locale="en-GB"><DatePicker label="Delivery day" isDateUnavailable={(date) => isWeekend(date, 'en-GB')} errorMessage="We deliver Monday to Friday." /></I18nProvider>,
+  render: () => <I18nProvider locale="en-GB"><DatePicker label="Delivery day" description="We deliver Monday to Friday." isDateUnavailable={(date) => isWeekend(date, 'en-GB')} errorMessage="That is a weekend. Choose a day from Monday to Friday." /></I18nProvider>,
   play: async ({ canvasElement, globals }) => {
     if (globals.kits === 'all') return;
     const canvas = within(canvasElement);

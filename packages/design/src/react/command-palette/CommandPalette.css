@@ -70,6 +70,16 @@
     flex: 1;
     min-inline-size: 0;
   }
+  /* The simple list: one line under the title, cut at the end of the row rather than wrapped. */
+  .able-CommandPalette-line {
+    display: block;
+    margin-block-start: var(--able-space-xxs);
+    overflow: hidden;
+    font: var(--able-text-footnote);
+    color: var(--able-color-secondary-label);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
   .able-CommandPalette-snippet {
     display: block;
     margin-block-start: var(--able-space-xxs);

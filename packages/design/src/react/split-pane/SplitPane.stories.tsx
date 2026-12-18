@@ -11,7 +11,7 @@ export default {
     docs: {
       description: {
         component:
-          'Use a split pane when people need two related views at once and should decide how much room each gets: a list beside the item it opens, a source beside its preview, a map above its results. Drag the separator, use the arrow keys on it, or press its grip for a menu of sizes; Enter or the menu hides the leading pane.',
+          'Use a split pane when people need two related views at once and should decide how much room each gets: a list beside the item it opens, a source beside its preview, a map above its results. Drag the separator, use the arrow keys on it, or press its grip for a menu of sizes (one third, half, two thirds, each with a picture of the split); Enter or the menu hides the leading pane.',
       },
     },
   },
@@ -218,7 +218,28 @@ export const Keyboard: Story = {
   },
 };
 
-/** Without dragging: the grip opens a menu of sizes. */
+/**
+ * The grip at the top of the separator (`handleAlign="start"`), level with the
+ * panes' headings, and presets of your own with a line that says what each is for.
+ */
+function HandleAtTopDemo({ globals }: { globals: Record<string, unknown> }) {
+  const [list, detail] = useInbox();
+  return (
+    <SplitPane style={frame(globals, '26rem')} fill label="Conversations" defaultSize={38} handleAlign="start" primary={list}
+      presets={[
+        { size: 25, label: 'Quarter', description: 'Most room to read' },
+        { size: 100 / 3, label: 'One third', description: 'Read and scan together' },
+        { size: 50, label: 'Half', description: 'Triage a long queue' },
+      ]}>
+      {detail}
+    </SplitPane>
+  );
+}
+export const HandleAtTop: Story = {
+  render: (_args: unknown, { globals }: Globals) => <HandleAtTopDemo globals={globals} />,
+};
+
+/** Without dragging: the grip opens a menu of sizes, each with a picture of the split. Wider and narrower are the arrow keys' job. */
 export const GripMenu: Story = {
   ...Default,
   play: async ({ canvasElement, globals }) => {
@@ -229,12 +250,21 @@ export const GripMenu: Story = {
     if (!separator) return;
     await userEvent.click(canvas.getByRole('button', { name: 'Resize Conversations' }));
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await body.findByRole('menuitem', { name: 'Equal sizes' }));
+    const half = await body.findByRole('menuitemradio', { name: 'Half' });
+    await expect(body.getByRole('menuitemradio', { name: 'One third' })).toBeInTheDocument();
+    await expect(body.getByRole('menuitemradio', { name: 'Two thirds' })).toBeInTheDocument();
+    await expect(body.queryByRole('menuitem', { name: /wider|narrower/ })).toBeNull();
+    await userEvent.click(half);
     await expect(separator).toHaveAttribute('aria-valuenow', '50');
+    // The size in use is ticked next time.
+    await userEvent.click(canvas.getByRole('button', { name: 'Resize Conversations' }));
+    await expect(await body.findByRole('menuitemradio', { name: 'Half' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(body.getByRole('menuitemradio', { name: 'Two thirds' }));
+    await expect(separator).toHaveAttribute('aria-valuenow', '67');
     await userEvent.click(canvas.getByRole('button', { name: 'Resize Conversations' }));
     await userEvent.click(await body.findByRole('menuitem', { name: 'Hide Conversations' }));
     await expect(separator).toHaveAttribute('aria-valuetext', 'Hidden');
     await userEvent.click(canvas.getByRole('button', { name: 'Show Conversations' }));
-    await waitFor(() => expect(separator).toHaveAttribute('aria-valuenow', '50'));
+    await waitFor(() => expect(separator).toHaveAttribute('aria-valuenow', '67'));
   },
 };

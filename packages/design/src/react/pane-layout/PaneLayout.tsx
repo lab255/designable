@@ -19,7 +19,7 @@ import { Menu, MenuItem, MenuSection, MenuHeader, MenuTrigger } from '../menu/Me
 import { Popover } from '../popover/Popover';
 import { Button } from '../button/Button';
 import { Icon } from '../icon/Icon';
-import { SplitPane } from '../split-pane/SplitPane';
+import { SplitPane, type SplitPanePreset } from '../split-pane/SplitPane';
 import { useLiveRegion } from '../live-region/useLiveRegion';
 import { cx } from '../shared';
 import {
@@ -64,6 +64,10 @@ export interface PaneLayoutProps extends Omit<ComponentPropsWithRef<'div'>, 'chi
   storageKey?: string;
   /** Shown when every pane is closed. */
   emptyState?: ReactNode;
+  /** Sizes each separator's menu offers. One third, half and two thirds by default (see `SplitPane`). */
+  presets?: readonly SplitPanePreset[];
+  /** Where each separator's grip sits: `center` (default) or `start`, level with the groups' tab bars. */
+  handleAlign?: 'center' | 'start';
 }
 
 type Drop = { group: string; zone: 'tabs'; index: number; offset: number } | { group: string; zone: PaneEdge | 'center' };
@@ -93,6 +97,8 @@ export function PaneLayout({
   minSize = 15,
   storageKey,
   emptyState,
+  presets,
+  handleAlign,
   strings,
   className,
   ...rest
@@ -488,6 +494,8 @@ export function PaneLayout({
         size={node.size}
         defaultSize={50}
         onSizeChange={(size) => change(resizeSplit(latest.current, node.id, size))}
+        presets={presets}
+        handleAlign={handleAlign}
         primary={a}
       >
         {b}

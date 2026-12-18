@@ -91,8 +91,8 @@ function PressKit({ press, children }: { press: PressLevel; children: ReactNode 
 }
 
 const presses: Array<{ press: PressLevel; note: string }> = [
-  { press: 'none', note: 'Colour alone answers. The default in technical kits.' },
-  { press: 'subtle', note: 'Each edge comes in 0.25 px. The default in friendly kits.' },
+  { press: 'none', note: 'Colour alone answers. The default in technical kits and in machine kits.' },
+  { press: 'subtle', note: 'Each edge comes in 0.25 px. The default in friendly product and marketing kits.' },
   { press: 'firm', note: 'Each edge comes in 1 px.' },
   { press: 'exaggerated', note: 'Each edge comes in 2.5 px.' },
 ];
@@ -101,7 +101,7 @@ const presses: Array<{ press: PressLevel; note: string }> = [
  * The kit's `press` parameter: `none`, `subtle`, `firm` or `exaggerated`. Each pair shows a
  * button at rest and held down. The body draws in by the same few pixels on a
  * wide button as on a small one; the label, the box and the focus ring do not
- * move. A `still` kit (the machine purpose) never moves, whatever the setting.
+ * move. Machine kits default to `none`, but any level set on purpose applies there too.
  */
 export const Press: Story = {
   render: () => (
@@ -207,6 +207,26 @@ export const StateIndicator: Story = {
   ),
 };
 
+/**
+ * `spinnerVariant` draws the waiting spinner as a `ring` (the default), `dots`
+ * or `slashes`. The ring and the slashes move smoothly; the dots step round
+ * one dot at a time. Leave it out to follow the kit's `spinner` parameter.
+ */
+export const SpinnerStyles: Story = {
+  render: () => (
+    <Stack gap="lg">
+      {(['ring', 'dots', 'slashes'] as const).map((style) => (
+        <Inline key={style} gap="md">
+          <Button variant="solid" state="pending" spinnerVariant={style} iconStart={<Icon name="upload" />}>Upload</Button>
+          <Button state="pending" spinnerVariant={style}>Save changes</Button>
+          <Button variant="soft" state="pending" spinnerVariant={style} iconOnly aria-label="Refreshing"><Icon name="retry" /></Button>
+          <Button size="small" state="pending" spinnerVariant={style} pendingLabel="Sending…" stateIndicator="icon" iconStart={<Icon name="arrow-right" />}>Send</Button>
+        </Inline>
+      ))}
+    </Stack>
+  ),
+};
+
 /** A spinner of your own, a tick and an alert of your own. The kit's spinner is the default. */
 export const CustomIndicators: Story = {
   render: () => (
@@ -274,7 +294,7 @@ export const ControlledState: Story = { render: () => <Controlled /> };
 
 const transitions = [
   { mode: 'fade', note: 'The default. The old words go, then the new ones come.' },
-  { mode: 'morph', note: '“Verif” stays put; only the end of the word changes.' },
+  { mode: 'morph', note: '“Verif” slides to its new centre while the end of the word changes.' },
   { mode: 'zoom', note: 'The words cross-fade and the glyph grows in.' },
   { mode: 'none', note: 'An instant swap.' },
 ] as const;
@@ -315,6 +335,30 @@ export const LabelTransition: Story = {
     const canvas = within(canvasElement);
     const verify = canvas.getAllByRole('button', { name: 'Verify' });
     const boxes = verify.map((button) => button.getBoundingClientRect());
+    // Morph labels sit centred in their box at rest, exactly where a fading label sits.
+    const offCentre = () => [...canvasElement.querySelectorAll('.able-TextMorph')].map((morph) => {
+      const box = morph.getBoundingClientRect();
+      const text = morph.querySelector('.able-TextMorph-line')!.getBoundingClientRect();
+      return Math.abs(text.left + text.width / 2 - (box.left + box.width / 2)) <= 0.5;
+    });
+    await expect(offCentre().every(Boolean)).toBe(true);
+    const morphLabels = [...canvasElement.querySelectorAll<HTMLElement>('.able-Button-label[data-morph]')];
+    const fadeLabels = [...canvasElement.querySelectorAll<HTMLElement>('[data-label-transition="fade"] .able-Button-label')];
+    // As wide as the fading labels: both reserve the longest wording.
+    await expect(morphLabels.map((label, i) => Math.abs(label.getBoundingClientRect().width - fadeLabels[i]!.getBoundingClientRect().width) <= 0.5)).toEqual([true, true]);
+    await userEvent.click(canvas.getByRole('radio', { name: 'pending' }));
+    // While the words change, nothing in a morph label moves up or down: the baseline holds at every frame.
+    const tops = new Map<Element, Set<number>>();
+    for (let frame = 0; frame < 30; frame += 1) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      for (const label of morphLabels) {
+        const at = tops.get(label) ?? new Set<number>();
+        for (const part of label.querySelectorAll('.able-TextMorph-part')) at.add(Math.round((part.getBoundingClientRect().top - label.getBoundingClientRect().top) * 100));
+        tops.set(label, at);
+      }
+    }
+    for (const at of tops.values()) await expect(at.size).toBe(1);
+    await waitFor(() => expect(offCentre().every(Boolean)).toBe(true));
     await userEvent.click(canvas.getByRole('radio', { name: 'success' }));
     // One clean name in every mode, morph included: no doubled or hidden words are read.
     await waitFor(() => expect(canvas.getAllByRole('button', { name: 'Verified' })).toHaveLength(4));

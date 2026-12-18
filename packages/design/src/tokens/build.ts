@@ -597,8 +597,10 @@ function build(kit: AbleKit): TokenSet {
   // A scale is relative, so a wide button would travel further than a small
   // one. Components pair this with --able-press-inset where they can size it
   // in px; the scale is the fallback for everything else.
-  v['--able-press-scale'] = web.expression === 'still' ? '1' : PRESS[web.press].scale;
-  v['--able-press-inset'] = web.expression === 'still' ? '0px' : PRESS[web.press].inset;
+  // A still kit defaults to `none` (see createKit), but a level set on
+  // purpose applies there too.
+  v['--able-press-scale'] = PRESS[web.press].scale;
+  v['--able-press-inset'] = PRESS[web.press].inset;
   v['--able-icon-stroke'] = technical ? '1.5' : '1.75';
   v['--able-icon-cap'] = kit.language === 'technical' ? 'square' : 'round';
   v['--able-icon-join'] = kit.language === 'technical' ? 'miter' : 'round';
@@ -903,6 +905,7 @@ export function kitRootProps(kit: AbleKit, options: KitRootOptions = {}): Record
     'data-able-expression': kit.web.expression,
     'data-able-relief': kit.web.relief,
     'data-able-press': kit.web.press,
+    'data-able-spinner': kit.web.spinner,
     'data-able-corners': kit.web.corners === 'round' ? undefined : 'squircle',
     'data-able-paint': options.paint ? '' : undefined,
   };

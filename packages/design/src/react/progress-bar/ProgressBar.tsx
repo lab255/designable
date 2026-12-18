@@ -21,8 +21,8 @@ export interface ProgressBarProps extends Omit<ComponentPropsWithRef<typeof Root
 /**
  * A labelled task with a localised value. Use `isIndeterminate` when the total
  * is unknown: the bar then always moves, in every kit, because a still bar
- * cannot be told from a stuck one. Machine kits step instead of gliding, and
- * under reduced motion the bar stays put and pulses slowly.
+ * cannot be told from a stuck one. It glides in every kit, machine kits at a
+ * calmer pace, and under reduced motion the bar stays put and pulses slowly.
  */
 export function ProgressBar({ label, showValue = true, indeterminateStyle = 'sweep', className, ...rest }: ProgressBarProps) {
   return (

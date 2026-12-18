@@ -4,7 +4,9 @@ import type { Strings } from '../messages/catalogue';
 import type { ComponentPropsWithRef, CSSProperties, ReactNode } from 'react';
 import { Surface } from '../surface/Surface';
 import { Text } from '../text/Text';
-import { Stack, Inline } from '../layout/Layout';
+import { Stack } from '../layout/Layout';
+import { Icon } from '../icon/Icon';
+import type { IconName } from '../icon/icons';
 import { cx } from '../shared';
 export interface StatCardDelta {
   direction: 'up' | 'down' | 'steady';
@@ -21,6 +23,12 @@ export interface StatCardProps extends ComponentPropsWithRef<'div'> {
   label: string;
   value: ReactNode;
   unit?: string;
+  /**
+   * Where the unit sits beside the value. `baseline` (the default) sets it on the value's baseline,
+   * like `16 min`; `top` hangs it from the top of the value's capitals, like a price `€84`.
+   * The unit always follows the value at about a thin space.
+   */
+  unitAlign?: 'baseline' | 'top';
   delta?: StatCardDelta;
   sparkline?: ReactNode;
   /**
@@ -31,18 +39,25 @@ export interface StatCardProps extends ComponentPropsWithRef<'div'> {
   trendTone?: 'none' | 'icon' | 'value' | 'row';
   /** Which direction is good for this measure: `up` for orders, `down` for dispatch time. Defaults to `up`. */
   goodDirection?: 'up' | 'down';
-  /** The change, as a fraction, at which the colour reaches full strength. Smaller changes are paler. Defaults to `0.1` (10 %). */
+  /**
+   * The change, as a fraction, at which the colour reaches full strength. Smaller changes are
+   * paler, and a change under half of it is drawn as a slight trend (a zig-zag) rather than a
+   * strong one (a single bent stroke). Defaults to `0.1` (10 %).
+   */
   fullAt?: number;
 }
 /**
  * One measure with a comparison period. Direction describes change independently of whether it
- * is desirable; set `goodDirection` and a `trendTone` to also show whether the change is good,
- * with a colour whose strength follows the size of the change.
+ * is desirable: the trend icon rises or falls, and is a zig-zag for a slight change (under half of
+ * `fullAt`) or a single bent stroke for a strong one; the word says Up, Down or Steady. Set
+ * `goodDirection` and a `trendTone` to also show whether the change is good, with a colour whose
+ * strength follows the size of the change.
  */
 export function StatCard({
   label,
   value,
   unit,
+  unitAlign = 'baseline',
   delta,
   sparkline,
   trendTone = 'none',
@@ -57,12 +72,14 @@ export function StatCard({
   const toned = trendTone !== 'none' && delta != null;
   const trend =
     !toned || delta.direction === 'steady' ? 'steady' : delta.direction === goodDirection ? 'good' : 'bad';
-  const strength =
-    trend === 'steady'
-      ? 0
-      : delta?.change == null || !(fullAt > 0)
-        ? 1
-        : Math.min(1, Math.abs(delta.change) / fullAt);
+  // How large the change is against `fullAt`, from 0 to 1. Unknown sizes count as full.
+  const size = delta?.change == null || !(fullAt > 0) ? 1 : Math.min(1, Math.abs(delta.change) / fullAt);
+  const strength = trend === 'steady' ? 0 : size;
+  const glyph: IconName | undefined =
+    delta &&
+    (delta.direction === 'steady'
+      ? 'arrow-right'
+      : (('trend-' + delta.direction + (size < 0.5 ? '-slight' : '')) as IconName));
   return (
     <Surface
       {...rest}
@@ -75,20 +92,18 @@ export function StatCard({
         <Text role="callout" tone="secondary">
           {label}
         </Text>
-        <Inline align="baseline">
-          <Text role="large-title" numeric className="able-StatCard-value" style={unit ? undefined : { flex: 1 }}>
-            {value}
-          </Text>
+        <p className="able-StatCard-figure" data-unit-align={unit ? unitAlign : undefined}>
+          <span className="able-StatCard-value">{value}</span>
           {unit && (
-            <Text as="span" tone="secondary">
-              {unit}
-            </Text>
+            <span className="able-StatCard-unit">
+              <span className="able-StatCard-unit-text">{unit}</span>
+            </span>
           )}
-        </Inline>
+        </p>
         {delta && (
           <Text role="footnote" numeric className="able-StatCard-delta">
-            <span aria-hidden className="able-StatCard-arrow">
-              {{ up: '↑', down: '↓', steady: '→' }[delta.direction]}
+            <span aria-hidden className="able-StatCard-arrow" data-size={delta.direction === 'steady' ? undefined : size < 0.5 ? 'slight' : 'strong'}>
+              <Icon name={glyph!} data-flip="" />
             </span>{' '}
             {m[delta.direction]}
             {trend !== 'steady' && <span className="able-visually-hidden">, {m[trend === 'good' ? 'better' : 'worse']},</span>}{' '}

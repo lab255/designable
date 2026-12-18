@@ -245,11 +245,13 @@ function Queue({
   selected = false,
   reorder = false,
   handle,
+  handleSide,
 }: {
   paged?: boolean;
   selected?: boolean;
   reorder?: boolean;
   handle?: 'grip' | 'edge';
+  handleSide?: 'start' | 'top' | 'end';
 }) {
   const [rows, setRows] = useState(() =>
     paged
@@ -266,6 +268,7 @@ function Queue({
       onSelectionChange={setIds}
       onReorder={reorder ? setRows : undefined}
       handle={handle}
+      handleSide={handleSide}
       sort={sort}
       onSortChange={setSort}
       onClearSort={() => setSort(undefined)}
@@ -290,8 +293,12 @@ function Queue({
 /** Drag a row by its handle and the others slide aside to show where it will land. The handle is the
  * first column; the Move menu at the end of each row does the same without dragging. */
 export const CustomOrder = { render: () => <Queue reorder /> };
-/** The edge handle: the whole start of each row is the grip, and in the narrow list the top of each card. */
+/** The edge handle: a quiet strip down the start of each row, and of each card in the narrow list, is the grip. */
 export const EdgeHandle = { render: () => <Queue reorder handle="edge" /> };
+/** `handleSide="top"`: in the narrow list the strip runs along the top of each card. A table row keeps it at the start. */
+export const EdgeHandleTop = { render: () => <Queue reorder handle="edge" handleSide="top" /> };
+/** `handleSide="end"`: the strip runs down the end of each row, after the Move menu. */
+export const EdgeHandleEnd = { render: () => <Queue reorder handle="edge" handleSide="end" /> };
 export const Paginated = { render: () => <Queue paged /> };
 export const ClearSelection = { render: () => <Queue selected /> };
 export const Wave = { render: () => <DataGrid {...props} loading loadingAnimation="wave" /> };

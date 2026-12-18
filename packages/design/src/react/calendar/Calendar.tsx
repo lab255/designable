@@ -26,7 +26,7 @@ interface CalendarLook {
    * How days that can be chosen stand out when `isDateUnavailable` says some
    * cannot. `accent`, the default, sets each free day on a tile of the accent
    * tint, in a heavier weight, so the free days are found at a glance. `text`
-   * colours only the figures; `plain` leaves them as they are, for when nearly
+   * marks only the figures: heavier, in the accent, and underlined; `plain` leaves them as they are, for when nearly
    * every day is free. Days that are taken are struck through either way.
    */
   availability?: 'accent' | 'text' | 'plain';

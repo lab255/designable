@@ -37,6 +37,20 @@ export const States: Story = {
   ),
 };
 
+/**
+ * Indeterminate, `spinnerVariant` draws it as a ring, dots or slashes; the
+ * kit's `spinner` parameter decides when it is left out. A value is always a ring.
+ */
+export const IndeterminateVariants: Story = {
+  render: () => (
+    <Inline gap="md">
+      <ProgressCircle aria-label="Syncing contacts" isIndeterminate spinnerVariant="ring" />
+      <ProgressCircle aria-label="Syncing notes" isIndeterminate spinnerVariant="dots" />
+      <ProgressCircle aria-label="Syncing files" isIndeterminate spinnerVariant="slashes" />
+    </Inline>
+  ),
+};
+
 export const Workflow: Story = { render: () => <WorkflowExample /> };
 
 export const Keyboard: Story = {

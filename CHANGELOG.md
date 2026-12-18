@@ -8,6 +8,54 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 
 ## [Unreleased]
 
+### Busy indicators and press
+
+- **Breaking:** busy indicators no longer step in machine kits. Spinner, indeterminate ProgressCircle and ProgressBar, and a waiting Button turn or glide smoothly there too, at a calmer pace.
+- **Breaking:** a waiting Button in a technical kit shows a turning ring, not eight stepping ticks. Pass `spinner: 'dots'` to `createKit`, or `spinnerVariant="dots"` to the button, for discrete marks.
+- **Breaking:** an explicit `press` level now applies in machine kits, which used to force it to 0. Their default is still `none`. Friendly machine kits now report `press: 'none'` instead of `'subtle'`; what they draw is unchanged.
+- Added: `Spinner variant="ring" | "dots" | "slashes"`, `spinnerVariant` on ProgressCircle, Button and ComboBox, and a kit-level `spinner` parameter (`data-able-spinner` on the scope). `SLASH_LEAN_DEG` (20°) is the lean of the slashes.
+- Fixed: a dot in the middle of Spinner, ProgressCircle and the ComboBox loading spinner. The undrawn completion tick painted a round cap at its start; it is no longer drawn until the value completes.
+
+### Text, buttons and small controls
+
+- **Breaking:** `TextMorph` (and `Button labelTransition="morph"`) centres its text in a box that never changes size, instead of setting it at the start. On a change the shared start slides sideways to its new centred place while the rest cross-fades; nothing moves up or down. The markup inside is now `.able-TextMorph-text > .able-TextMorph-line` (prefix, `.able-TextMorph-leaving`, `.able-TextMorph-part`); `.able-TextMorph-tail` is gone.
+- **Breaking:** every seam in a joined `ButtonGroup` is one hairline in the control border colour, in every kit and state. Filled buttons used to be parted by a gap showing what was behind them, and ghost buttons had no line.
+- **Breaking:** `Banner`'s dismiss button always sits in the top trailing corner, level with the first line, instead of moving under the text with the action. The action shares the first line only when the whole message fits on one line beside it; otherwise it sits under the text. The glyph and the close glyph are inset as far from the side as from the top, so the start padding grows slightly. `.able-Banner-controls` is gone.
+- **Breaking:** `PropertyList` with `actionPlacement="end"` puts every row's actions in one trailing column, each as wide as the widest, so Copy and Edit line up and centre alike. The list is a grid with subgrid rows when any row has an action.
+- Fixed: a `HelpTip` already open from hover no longer closes and reopens when it is pressed; the press pins it.
+- Fixed: a checkbox or radio box keeps its press origin at its centre while the press eases out, even when an app sets `transform-origin` on its elements.
+
+### Navigation and panes
+
+- **Breaking:** `Stepper` and `Wizard` no longer mark optional steps. The `optionalDisplay` prop, the `optional` field on a step and the `stepper` messages `optional` and `optionalTip` are removed; say what a step needs in its own content instead.
+- **Breaking:** the current step's underline in `Stepper` is one rule in every kit: under the whole step, square-ended in technical kits and round-ended in friendly ones.
+- **Breaking:** with `underline={false}`, steps you can go back to are no longer underlined as links either. They answer the pointer with a wash, now as wide after the label as before the number.
+- **Breaking:** a step with an error shows a plain exclamation mark in its number's frame, not the danger octagon. New icon: `exclamation`.
+- **Breaking:** `TabList` is wrapped in a `.able-TabList-frame`, which now draws the list's rule. Tabs that overflow scroll without a scrollbar or gutter; the side that hides tabs fades, and a chevron there scrolls by a page for a pointer. CSS that targeted `.able-Tabs > .able-TabList` must target `.able-Tabs > .able-TabList-frame > .able-TabList`.
+- **Breaking:** the grip menu of `SplitPane` (and of `PaneLayout`'s separators) offers sizes, One third, Half and Two thirds, each with a small picture of the split, instead of wider, narrower and equal sizes. The arrow keys still make the pane wider or narrower. The `splitPane` messages `wider`, `narrower`, `taller`, `shorter` and `equal` are no longer shown.
+- Added: `presets` on `SplitPane` and `PaneLayout` (`{ size, label, description? }`), and `handleAlign="center" | "start"` to put the grip at the top of a separator. New `splitPane` messages: `oneThird`, `half`, `twoThirds`, `sizes`, `more`.
+
+### StatCard and tables
+
+- **Breaking:** `StatCard` sets its unit about a thin space after the value instead of a control gap. The value and unit are now one `.able-StatCard-figure` paragraph (`.able-StatCard-value`, `.able-StatCard-unit`) rather than two `Text`s; CSS that resized the value through `.able-Text[data-role='large-title']` must target `.able-StatCard-figure`.
+- **Breaking:** `StatCard`'s trend is drawn as an icon instead of a text arrow: a single bent stroke for a strong change and a zig-zag for a slight one (under half of `fullAt`), rising or falling; steady keeps a level arrow. New icons: `trend-up`, `trend-down`, `trend-up-slight`, `trend-down-slight`.
+- Added: `unitAlign="baseline" | "top"` on `StatCard`; `top` hangs the unit from the top of the value's figures.
+- **Breaking:** in friendly kits, `Table` and `PropertyList` drop the hairlines between rows (and under the table header) and group by space and the tinted header. Under the table's rounded corners, the first and last columns, the header and the last row are inset so text sits as far from the side as from the top or bottom edge. Technical kits are unchanged.
+
+### Data, dates and search
+
+- **Breaking:** `DataGrid`'s edge handle (`handle="edge"`) has no divider line; it is a tonal strip that darkens on hover and press. In cards it sits at the start by default.
+- **Breaking:** buttons in `DataGrid`'s bulk bar use footnote type, so each is exactly a small button, like the grid's other controls.
+- **Breaking:** `Pagination` shows the typeable page field by default when there are more than 7 pages; pass `pageInput={false}` for numbered buttons. Beside the field the previous and next arrows are ghost buttons, so the field is the only box.
+- **Breaking:** `CommandPalette` defaults to one column: icon, title, tags and one line under the title (the description, or the matching snippet when the query matches it). The two-pane layout is `preview="pane"`; `showPreview` is deprecated and means the same.
+- **Breaking:** an applied `DateRangeFilter` is marked with a small dot on its calendar icon instead of tinting the icon in the accent. Its border stays neutral.
+- Added: `handleSide="start" | "top" | "end"` on `DataGrid` for the edge handle; `top` lays the grip across the top of each card (in a table it stays at the start).
+- Added: `suffix` on `ComboBox`, for a clear button or similar inside the field before the chevron. Buttons in it do not open the list.
+- Added: the date picker's time zone field has a clear button (`datePicker.clearZone` message). Select-all and delete also empties it.
+- Fixed: the time zone field filters by city, country or abbreviation as you type, and is fast enough to keep up: the list is capped at 12 matches, drawn a moment after the text, and no longer virtualised. Text that names no zone stays in the field with a "No zone matches" error instead of reverting.
+- Fixed: `Calendar availability="text"` underlines available dates in the accent as well as setting them heavier, so they are marked in every kit and scheme, and do not read as today.
+- Fixed: the separators in an empty `DatePicker` field are as faint as the dd/mm/yyyy placeholders.
+
 ## [0.1.0] - 2026-12-18
 
 The first release on npm.

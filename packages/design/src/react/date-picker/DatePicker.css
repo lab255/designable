@@ -84,6 +84,7 @@
   .able-PresetList > .able-ToggleButton[data-selected] .able-PresetList-check { visibility: visible; }
   .able-PresetList > .able-ToggleButton[data-selected][data-disabled] .able-PresetList-check { color: var(--able-color-tertiary-label); }
   @media (forced-colors: active) {
+    .able-DateRangeFilter-trigger[data-applied]:not([data-disabled]) > .able-Field-adornment::after { background-color: Highlight; forced-color-adjust: none; box-shadow: 0 0 0 var(--able-stroke-strong) Canvas; }
     /* The system's own colours: text and an edge, with the tick to say which. */
     .able-PresetList > .able-Button.able-ToggleButton[data-selected] { color: ButtonText; }
     .able-PresetList > .able-Button.able-ToggleButton[data-selected]::after { background-color: transparent; border-color: ButtonText; }
@@ -141,13 +142,35 @@
   .able-DatePicker-times > .able-Field { flex: 1 1 6rem; }
   /* The zone has a row of its own: its names are long. */
   .able-DatePicker-times > .able-DatePicker-zonePicker { flex-basis: 100%; }
+  /* An empty part's separator is as quiet as the part it leads to: "dd / mm / yyyy" reads as one placeholder. */
+  .able-DatePicker .able-DateSegment[data-type='literal']:has(+ .able-DateSegment[data-placeholder]) { color: var(--able-color-placeholder); }
+  /* The zone's clear button sits before the chevron. It keeps its place when there is nothing to clear, so the text never reflows. */
+  .able-DatePicker-zoneClear.able-Field-button { margin-inline-end: 0; }
+  .able-DatePicker-zonePicker:is([data-empty], [data-disabled]) .able-DatePicker-zoneClear { visibility: hidden; }
   .able-DatePicker-times { contain: inline-size; }
 
   /* The filter's field: what was asked for. The days it means are on a line below, which keeps its room while there are none. */
   .able-DateRangeFilter-value { flex: 1; min-inline-size: 0; }
   .able-DateRangeFilter-trigger[data-disabled] .able-DateRangeFilter-value { color: var(--able-color-tertiary-label); }
-  /* A filter in force: its icon takes the accent. The edge stays the neutral field border; the words say which range. */
-  .able-DateRangeFilter-trigger[data-applied]:not([data-disabled]) > .able-Field-adornment { color: var(--able-color-accent-indicator); }
+  /*
+   * A filter in force: a small dot on the corner of the calendar icon, the only accent on the trigger.
+   * The edge stays the neutral field border and the icon its usual grey; the words say which range,
+   * and the dot says it is in force without colouring the field.
+   */
+  .able-DateRangeFilter-trigger > .able-Field-adornment { position: relative; }
+  .able-DateRangeFilter-trigger[data-applied]:not([data-disabled]) > .able-Field-adornment::after {
+    content: '';
+    position: absolute;
+    inset-block-start: calc(50% - 0.6em);
+    inset-inline-end: -0.05em;
+    inline-size: 0.35em;
+    block-size: 0.35em;
+    border-radius: var(--able-radius-full);
+    corner-shape: round;
+    background-color: var(--able-color-accent-indicator);
+    /* A cut in the icon's stroke around the dot, so the two never merge. */
+    box-shadow: 0 0 0 var(--able-stroke-strong) var(--able-color-control-background);
+  }
   .able-DateRangeFilter-days {
     min-block-size: 1lh;
     font: var(--able-text-footnote);

@@ -51,7 +51,11 @@ export const Tones: Story = {
   ),
 };
 
-/** The action sits on the trailing side while it fits beside the message. With or without one, the text lines up the same way. */
+/**
+ * The action sits on the trailing side while it fits beside the message, and
+ * under the text when the message wraps. The dismiss button always stays in
+ * the top trailing corner, level with the first line.
+ */
 export const WithAction: Story = {
   play: async ({ canvasElement }) => {
     await expect(measureBanners(canvasElement)).toEqual([]);
@@ -81,8 +85,8 @@ export const TitleAndAction: Story = {
 
 /**
  * In a narrow column the action moves under the message, in line with the
- * text, and the dismiss button comes down with it: the two always share a
- * line. The glyph stays with the first line of text.
+ * text. The glyph and the dismiss button stay on the first line, in the top
+ * corners.
  */
 export const Narrow: Story = {
   play: async ({ canvasElement }) => {
@@ -104,41 +108,57 @@ const middle = (el: Element) => {
   return box.top + box.height / 2;
 };
 
-/** Checks the alignment rule in every banner on the canvas, in whatever kit it is drawn. */
+/** Checks the alignment rules in every banner on the canvas, in whatever kit it is drawn. */
 function measureBanners(canvasElement: HTMLElement) {
   const report: string[] = [];
+  const near = (a: number, b: number) => Math.abs(a - b) <= 0.5;
   for (const banner of canvasElement.querySelectorAll<HTMLElement>('.able-Banner')) {
-    const icon = banner.querySelector('.able-Banner-icon')!;
-    const body = banner.querySelector('.able-Banner-body')!;
-    // Where the first line's capitals sit: its baseline, less half the height of a capital in its font.
-    const first = (body.querySelector('.able-Banner-title') ?? body) as HTMLElement;
-    const probe = document.createElement('span');
-    probe.style.cssText = 'display:inline-block;inline-size:0;block-size:0';
-    first.prepend(probe);
-    const baseline = probe.getBoundingClientRect().bottom;
-    probe.remove();
-    const context = document.createElement('canvas').getContext('2d')!;
-    context.font = getComputedStyle(first).font;
-    const cap = context.measureText('H').actualBoundingBoxAscent;
-    const line = baseline - cap / 2;
-    // The glyph centres on the middle of the first line's capitals.
-    if (Math.abs(middle(icon) - line) > 0.5) report.push(`glyph ${(middle(icon) - line).toFixed(2)}`);
-    const action = banner.querySelector('.able-Banner-action');
-    const dismiss = banner.querySelector('.able-Banner-dismiss');
-    // The action and the dismiss button share one, wherever they are.
-    if (action && dismiss && Math.abs(middle(action) - middle(dismiss)) > 0.5) report.push(`controls ${middle(action) - middle(dismiss)}`);
     const own = banner.getBoundingClientRect();
-    const content = [...banner.querySelectorAll('.able-Banner-lead, .able-Banner-body, .able-Banner-controls, .able-Banner > .able-Banner-dismiss')]
+    const rtl = getComputedStyle(banner).direction === 'rtl';
+    const icon = banner.querySelector('.able-Banner-icon')!.getBoundingClientRect();
+    const body = banner.querySelector<HTMLElement>('.able-Banner-body')!;
+    const box = body.getBoundingClientRect();
+    // The middle of the first line: the body's top, past its padding, plus half a line.
+    const style = getComputedStyle(body.querySelector('.able-Banner-title') ?? body);
+    const line = box.top + Number.parseFloat(getComputedStyle(body).paddingTop) + Number.parseFloat(style.lineHeight) / 2;
+    const middle = (r: DOMRect) => r.top + r.height / 2;
+    if (!near(middle(icon), line)) report.push(`glyph off the first line by ${(middle(icon) - line).toFixed(2)}`);
+    // The glyph is as far from the start edge as from the top.
+    const start = rtl ? own.right - icon.right : icon.left - own.left;
+    if (!near(start, icon.top - own.top)) report.push(`glyph inset ${start.toFixed(2)} from the side, ${(icon.top - own.top).toFixed(2)} from the top`);
+    const dismiss = banner.querySelector('.able-Banner-dismiss');
+    if (dismiss) {
+      // Top trailing corner, centred on the first line, its glyph inset alike from the end and the top.
+      if (dismiss.parentElement !== banner) report.push('dismiss is not in the corner column');
+      if (!near(middle(dismiss.getBoundingClientRect()), line)) report.push(`dismiss off the first line by ${(middle(dismiss.getBoundingClientRect()) - line).toFixed(2)}`);
+      const glyph = dismiss.querySelector('svg')!.getBoundingClientRect();
+      const end = rtl ? glyph.left - own.left : own.right - glyph.right;
+      if (!near(end, glyph.top - own.top)) report.push(`close glyph inset ${end.toFixed(2)} from the side, ${(glyph.top - own.top).toFixed(2)} from the top`);
+    }
+    const action = banner.querySelector('.able-Banner-action');
+    if (action) {
+      const r = action.getBoundingClientRect();
+      const beside = r.top < box.bottom - 0.5;
+      // Beside the text it centres on the first line; under it, it lines up with the text.
+      if (beside && !near(middle(r), line)) report.push(`action off the first line by ${(middle(r) - line).toFixed(2)}`);
+      if (!beside && !near(rtl ? r.right : r.left, rtl ? box.right : box.left)) report.push('action not under the text');
+    }
+    const content = [...banner.querySelectorAll('.able-Banner-lead, .able-Banner-body, .able-Banner-action, .able-Banner-dismiss')]
       .map((el) => el.getBoundingClientRect());
     const top = Math.min(...content.map((r) => r.top)) - own.top;
     const bottom = own.bottom - Math.max(...content.map((r) => r.bottom));
     // Equal room above and below whatever the banner holds.
-    if (Math.abs(top - bottom) > 0.5) report.push(`padding ${top} ${bottom}`);
+    if (!near(top, bottom)) report.push(`padding ${top} ${bottom}`);
   }
   return report;
 }
 
-export const Workflow: Story = { render: () => <WorkflowExample /> };
+export const Workflow: Story = {
+  render: () => <WorkflowExample />,
+  play: async ({ canvasElement }) => {
+    await expect(measureBanners(canvasElement)).toEqual([]);
+  },
+};
 
 export const Keyboard: Story = {
   ...Workflow,

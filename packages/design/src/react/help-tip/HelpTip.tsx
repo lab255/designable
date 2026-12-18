@@ -54,6 +54,8 @@ export function HelpTip({ children, label, 'aria-label': ariaLabel, placement = 
   const bubble = useRef<HTMLDivElement>(null);
   // Pressing on the bubble (to select its text, say) blurs the button without leaving it.
   const onBubble = useRef(false);
+  // Whether the tip was pinned when the current press began: that press unpins it, any other pins it.
+  const wasPinned = useRef(false);
 
   const own = useId();
   const open = !isDisabled && (pinned || shown);
@@ -105,7 +107,13 @@ export function HelpTip({ children, label, 'aria-label': ariaLabel, placement = 
           aria-label={ariaLabel ?? (label ? m.about(label) : m.help)}
           isDisabled={isDisabled}
           data-pinned={pinned || undefined}
-          onPress={() => setPinned((on) => !on)}
+          // Pin as the press begins, in the same update in which the tooltip asks to close for the press,
+          // so a tip already open from hover stays open: it never closes and reopens.
+          onPressStart={() => {
+            wasPinned.current = pinned;
+            setPinned(true);
+          }}
+          onPress={() => { if (wasPinned.current) setPinned(false); }}
           onBlur={() => { if (!onBubble.current) setPinned(false); }}
         >
           <Icon name="info" className="able-HelpTip-icon" />

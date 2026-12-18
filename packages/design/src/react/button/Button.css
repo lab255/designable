@@ -343,9 +343,9 @@
   }
 
   /*
-   * The default spinner, in the kit's own hand: one round arc turning smoothly
-   * in a friendly kit; eight square ticks stepping round in a technical one.
-   * The nearest kit decides, so a nested scope gets its own.
+   * The default spinner: one arc turning smoothly, in every kit, unless the
+   * kit or the button asks for dots or slashes (drawn and chosen in
+   * Spinner.css). The arc's ends follow the kit's icon cap.
    */
   .able-Button-spinner {
     display: block;
@@ -357,33 +357,22 @@
     overflow: visible;
   }
   .able-Button-spinner-arc {
-    display: var(--able-_spinner-arc, inline);
     stroke-dasharray: 70 100;
-    stroke-linecap: round;
+    stroke-linecap: var(--able-icon-cap);
     transform-origin: 12px 12px;
   }
-  .able-Button-spinner-ticks {
-    display: var(--able-_spinner-ticks, none);
-    stroke-linecap: butt;
-    transform-origin: 12px 12px;
-  }
-  .able-Button-spinner-ticks > :nth-child(2) { opacity: 0.86; }
-  .able-Button-spinner-ticks > :nth-child(3) { opacity: 0.72; }
-  .able-Button-spinner-ticks > :nth-child(4) { opacity: 0.58; }
-  .able-Button-spinner-ticks > :nth-child(5) { opacity: 0.44; }
-  .able-Button-spinner-ticks > :nth-child(n + 6) { opacity: 0.3; }
 
   /*
    * Waiting is essential motion: a spinner that does not move cannot be told
    * from one that has stopped, so it moves in every kit. The durations are
    * fixed on purpose: the kit's duration tokens are zero under reduced motion.
-   * A still (machine) kit steps round, a calm 200 ms a step with no easing.
-   * Under reduced motion nothing turns; the spinner breathes in place.
+   * A still (machine) kit turns at a calmer pace, still smoothly: a stepped
+   * turn reads as a stutter. Under reduced motion nothing turns; the spinner
+   * breathes in place.
    */
   [data-active] > .able-Button-spinner .able-Button-spinner-arc { animation: able-spin var(--able-_spinner-arc-turn, 0.8s linear infinite); }
-  [data-active] > .able-Button-spinner .able-Button-spinner-ticks { animation: able-spin var(--able-_spinner-tick-turn, 0.8s steps(8, end) infinite); }
   @media (prefers-reduced-motion: reduce) {
-    [data-active] > .able-Button-spinner :is(.able-Button-spinner-arc, .able-Button-spinner-ticks) { animation: none; }
+    [data-active] > .able-Button-spinner .able-Button-spinner-arc { animation: none; }
     [data-active] > .able-Button-spinner { animation: able-button-breathe 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
   }
 
@@ -412,11 +401,8 @@
   to { rotate: 1turn; }
 }
 
-/* Which spinner a kit draws. Private to the button; inherited, so the nearest kit wins. */
+/* A still kit turns the arc at a calmer pace, smoothly. Inherited, so the nearest kit wins. */
 @layer able.components {
-  [data-able-language='friendly'] { --able-_spinner-arc: inline; --able-_spinner-ticks: none; }
-  [data-able-language='technical'] { --able-_spinner-arc: none; --able-_spinner-ticks: inline; }
-  /* A still kit steps round, eight positions at 200 ms each. The nearest kit wins. */
-  [data-able-expression='still'] { --able-_spinner-arc-turn: 1.6s steps(8, end) infinite; --able-_spinner-tick-turn: 1.6s steps(8, end) infinite; }
-  [data-able-expression]:not([data-able-expression='still']) { --able-_spinner-arc-turn: initial; --able-_spinner-tick-turn: initial; }
+  [data-able-expression='still'] { --able-_spinner-arc-turn: 1.6s linear infinite; }
+  [data-able-expression]:not([data-able-expression='still']) { --able-_spinner-arc-turn: initial; }
 }

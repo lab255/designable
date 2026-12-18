@@ -58,10 +58,28 @@ describe('press', () => {
     expect([v['--able-press-inset'], v['--able-press-scale']]).toEqual([inset, scale]);
   });
 
-  it('friendly kits give subtly, technical kits not at all, and a still kit never moves', () => {
+  it('friendly kits give subtly, technical and still kits not at all by default', () => {
     expect(vars({ language: 'friendly' })['--able-press-inset']).toBe('0.25px');
     expect(vars({ language: 'technical' })['--able-press-inset']).toBe('0px');
-    expect(vars({ purpose: 'machine', press: 'exaggerated' })['--able-press-inset']).toBe('0px');
+    expect(vars({ language: 'friendly', purpose: 'machine' })['--able-press-inset']).toBe('0px');
+    expect(vars({ language: 'technical', purpose: 'machine' })['--able-press-inset']).toBe('0px');
+  });
+
+  it('a level set on purpose applies in every kit, machine kits included', () => {
+    for (const language of ['technical', 'friendly'] as const) {
+      expect(vars({ language, purpose: 'machine', press: 'firm' })['--able-press-inset']).toBe('1px');
+      expect(vars({ language, purpose: 'machine', press: 'exaggerated' })['--able-press-inset']).toBe('2.5px');
+      expect(createKit({ language, purpose: 'machine', press: 'firm' }).web.press).toBe('firm');
+    }
+  });
+});
+
+describe('spinner', () => {
+  it('is absent unless set, and then carried on the scope', () => {
+    expect(createKit().web.spinner).toBeUndefined();
+    expect(kitRootProps(createKit())['data-able-spinner']).toBeUndefined();
+    expect(kitRootProps(createKit({ spinner: 'slashes' }))['data-able-spinner']).toBe('slashes');
+    expect(createKit({ web: { spinner: 'dots' } }).web.spinner).toBe('dots');
   });
 });
 

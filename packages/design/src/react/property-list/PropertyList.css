@@ -14,8 +14,10 @@
     padding-block: var(--able-space-sm);
     overflow-wrap: anywhere;
   }
+  /* A hairline between rows in technical kits; friendly kits group the rows by space alone. */
   .able-PropertyList > div + div {
-    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+    border-block-start: var(--able-stroke-hairline) solid
+      color-mix(in srgb, var(--able-color-separator) calc(var(--able-structure) * 100%), transparent);
   }
   .able-PropertyList dt,
   .able-PropertyList-error {
@@ -35,6 +37,36 @@
   .able-PropertyList dd[data-actions] {
     grid-template-columns: minmax(0, 1fr) auto;
   }
+  /*
+   * End placement: every row's actions share one trailing column, as wide as
+   * the widest action, and each action fills it. Copy and Edit, or Edit and
+   * Done, are the same size, centred on the same line, on the same baseline.
+   * The rows and their values are subgrids of the list's three columns.
+   */
+  .able-PropertyList[data-action-placement='end']:has(dd[data-actions]) {
+    display: grid;
+    grid-template-columns: 32% minmax(0, 1fr) auto;
+    column-gap: var(--able-space-control);
+  }
+  .able-PropertyList[data-action-placement='end']:has(dd[data-actions]) > div { grid-column: 1 / -1; }
+  /* Narrower, each row stacks on its own (below), and the shared column gives way. */
+  @container (width >= 20rem) {
+    .able-PropertyList[data-action-placement='end']:has(dd[data-actions]) > div { grid-template-columns: subgrid; }
+    .able-PropertyList[data-action-placement='end']:has(dd[data-actions]) dd {
+      grid-column: 2 / -1;
+      grid-template-columns: subgrid;
+    }
+    .able-PropertyList[data-action-placement='end']:has(dd[data-actions]) dd:not([data-actions]) > .able-PropertyList-value {
+      grid-column: 1 / -1;
+    }
+  }
+  .able-PropertyList[data-action-placement='end'] .able-PropertyList-actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    align-items: baseline;
+  }
+  .able-PropertyList[data-action-placement='end'] .able-PropertyList-actions > .able-Button { inline-size: 100%; }
   /* Inline: the action follows the value at a small gap, for tight panels. The trailing flexible
      track takes the width of a failure message below, so showing it never moves the action. */
   .able-PropertyList[data-action-placement='inline'] dd[data-actions] {

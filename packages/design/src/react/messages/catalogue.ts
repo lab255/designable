@@ -277,12 +277,19 @@ export const enMessages = {
     /** No longer shown. */
     width: (label: string) => label + ' width (%)',
     hidden: 'Hidden',
+    /** No longer shown: the arrow keys on the separator make the pane wider or narrower. */
     wider: (label: string) => 'Make ' + label + ' wider',
     narrower: (label: string) => 'Make ' + label + ' narrower',
     taller: (label: string) => 'Make ' + label + ' taller',
     shorter: (label: string) => 'Make ' + label + ' shorter',
+    /** No longer shown: the menu offers sizes (`oneThird`, `half`, `twoThirds`) and the arrow keys step. */
     equal: 'Equal sizes',
     reset: 'Reset size',
+    sizes: 'Sizes',
+    more: 'More',
+    oneThird: 'One third',
+    half: 'Half',
+    twoThirds: 'Two thirds',
   }),
   ...defineMessages('paneLayout', {
     group: (n: number) => 'Pane group ' + n,
@@ -315,8 +322,6 @@ export const enMessages = {
   ...defineMessages('stepper', {
     error: 'Error',
     complete: 'Complete',
-    optional: 'Optional',
-    optionalTip: 'Optional. You can skip this step and come back to it later.',
     finish: 'Finish',
     back: 'Back',
     continue: 'Continue',
@@ -521,6 +526,7 @@ export const enMessages = {
     noZone: (text: string) => 'No zone matches “' + text + '”. Try a large city nearby, or the country.',
     /** Under the zone field: what it can be searched by. */
     zoneHint: 'Type a city, a country or an abbreviation such as PST.',
+    clearZone: 'Clear time zone',
     zone: (city: string, offset: string) => city + ' time, ' + offset,
     ownZone: 'Your own time zone',
     youAreIn: (zone: string) => 'You are in ' + zone,

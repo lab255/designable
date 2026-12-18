@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { useContext, useDeferredValue, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import {
   Button as AriaButton,
   DatePicker as AriaDatePicker,
@@ -8,8 +8,6 @@ import {
   DateRangePicker as AriaDateRangePicker,
   DateRangePickerStateContext,
   Dialog as AriaDialog,
-  ListLayout,
-  Virtualizer,
   useLocale,
   type DatePickerProps as AriaDatePickerProps,
   type DateRangePickerProps as AriaDateRangePickerProps,
@@ -157,52 +155,103 @@ function ZoneStatement({ id, zone, onZone }: { id: string; zone: string; onZone:
 /**
  * The zone, as a ComboBox: type a city, a country, an abbreviation or an
  * offset ("lisbon", "japan", "pst", "+5:30"). The words are worked out once
- * when the picker first opens, so a keystroke only compares strings, and the
- * list draws just the rows in view.
+ * when the picker first opens, so a keystroke only compares strings. The text
+ * echoes at once; the list follows in the next idle moment and gives way to
+ * the next key, and it holds only the best matches, so typing never waits.
+ *
+ * The clear button, or selecting the text and deleting it, empties the field
+ * to type afresh; the zone stays until another is chosen. Leaving the field
+ * takes the best match, as Tab does. Text that matches no zone stays as typed
+ * and says so; leaving it empty puts the zone's name back.
  */
 function ZonePicker({ zones, zone, size, onZone }: { zones: boolean | string[]; zone: string; size?: Size; onZone: (zone: string) => void }) {
   const state = useContext(DatePickerStateContext)!;
   const { locale } = useLocale();
   const m = useMessages('datePicker');
   const index = useZoneIndex(zones, zone, state.value ? state.value.toDate(zone) : null, locale);
-  const [query, setQuery] = useState<string | null>(null);
-  const chosen = index.entries.find(({ id }) => id === zone);
-  // The field shows the chosen zone's name until someone types: that is not a search. Then the
-  // chosen zone, your own and UTC come first. Only the best matches are offered: the list is for
-  // picking from what was typed, and a short list keeps every keystroke cheap.
   const { ready, entries } = index;
+  const chosen = entries.find(({ id }) => id === zone);
+  // The field's text is held here: typing never reverts it, and a choice writes the chosen name.
+  const [text, setText] = useState<string | null>(null);
+  const shown = text ?? chosen?.label ?? '';
+  // The list follows the text a moment later, so a keystroke only redraws the field.
+  const query = useDeferredValue(shown);
+  const [unmatched, setUnmatched] = useState(false);
+  // Until someone types, the field shows the chosen zone's name: that is not a search. Then the
+  // chosen zone, your own and UTC come first.
   const items = useMemo(() => {
     // Still being prepared: the chosen zone alone, so the field can name it.
     if (!ready) return entries;
-    const searching = query != null && query.trim() !== '' && query !== chosen?.label;
-    if (searching) return searchZones(entries, query).slice(0, ZONE_MATCHES);
+    if (query.trim() !== '' && query !== chosen?.label) return searchZones(entries, query).slice(0, ZONE_MATCHES);
     const first = [zone, getLocalTimeZone(), 'UTC'];
     const lead = first.map((id) => entries.find((entry) => entry.id === id)).filter((entry, at, all): entry is ZoneEntry => !!entry && all.indexOf(entry) === at);
     return [...lead, ...entries.filter((entry) => !lead.includes(entry))].slice(0, ZONE_MATCHES);
   }, [ready, entries, query, chosen, zone]);
+  const choose = (id: string) => {
+    setText(null);
+    setUnmatched(false);
+    onZone(id);
+  };
+  // Leaving the field: empty puts the name back, a partial name takes the best match, and text that
+  // names no zone stays, marked, so it can be corrected rather than lost.
+  const settle = () => {
+    if (text == null || text === chosen?.label) return setText(null);
+    if (text.trim() === '') return setText(null);
+    const best = searchZones(index.finish(), text)[0];
+    if (best) choose(best.id);
+    else setUnmatched(true);
+  };
   return (
-    <Virtualizer layout={ListLayout} layoutOptions={ZONE_ROWS}>
-      <ComboBox
-        label={m.timeZone}
-        description={m.zoneHint}
-        size={size}
-        className="able-DatePicker-zonePicker"
-        items={items}
-        value={zone}
-        menuTrigger="focus"
-        noMatchesState={m.noZone}
-        onInputChange={setQuery}
-        // Pressing in the field selects its text, so what is typed replaces the zone instead of joining it.
-        onFocus={(event) => {
-          index.finish();
-          const input = event.target as HTMLInputElement;
-          requestAnimationFrame(() => { if (input.ownerDocument.activeElement === input) input.select(); });
-        }}
-        onChange={(key) => key != null && onZone(String(key))}
-      >
-        {(item) => <ListBoxItem id={item.id} textValue={item.label} description={item.country || item.region || undefined} className="able-DatePicker-zoneOption">{item.label}</ListBoxItem>}
-      </ComboBox>
-    </Virtualizer>
+    <ComboBox
+      label={m.timeZone}
+      description={m.zoneHint}
+      errorMessage={unmatched ? m.noZone(shown.trim()) : undefined}
+      isInvalid={unmatched}
+      size={size}
+      className="able-DatePicker-zonePicker"
+      data-empty={shown === '' || undefined}
+      items={items}
+      value={zone}
+      inputValue={shown}
+      allowsCustomValue
+      // Typed text that matches nothing keeps the list open to say so.
+      allowsEmptyCollection
+      menuTrigger="focus"
+      noMatchesState={m.noZone}
+      onInputChange={(next) => {
+        setText(next);
+        setUnmatched(false);
+      }}
+      // Pressing in the field selects its text, so what is typed replaces the zone instead of joining it.
+      onFocus={(event) => {
+        index.finish();
+        const target = event.target as HTMLInputElement;
+        // Only if nothing has been typed since: selecting later would swallow the first key.
+        const before = target.value;
+        if (before === '') return;
+        requestAnimationFrame(() => { if (target.ownerDocument.activeElement === target && target.value === before) target.select(); });
+      }}
+      onBlur={settle}
+      onChange={(key) => key != null && choose(String(key))}
+      suffix={
+        // Always laid out, shown only when there is text, so the field never changes width.
+        <AriaButton
+          className="able-Field-button able-DatePicker-zoneClear"
+          aria-label={m.clearZone}
+          excludeFromTabOrder
+          isDisabled={shown === ''}
+          onPress={(event) => {
+            setText('');
+            setUnmatched(false);
+            event.target.closest('.able-Field-control')?.querySelector('input')?.focus();
+          }}
+        >
+          <Icon name="close" />
+        </AriaButton>
+      }
+    >
+      {(item) => <ListBoxItem id={item.id} textValue={item.label} description={item.country || item.region || undefined} className="able-DatePicker-zoneOption">{item.label}</ListBoxItem>}
+    </ComboBox>
   );
 }
 
@@ -231,14 +280,17 @@ function useZoneIndex(zones: boolean | string[], zone: string, at: Date | null, 
   return {
     ready: entries != null,
     entries: entries ?? fallback,
-    finish: () => { if (!entries) setEntries(build.finish()); },
+    finish: (): ZoneEntry[] => {
+      if (entries) return entries;
+      const all = build.finish();
+      setEntries(all);
+      return all;
+    },
   };
 }
 
-/** Rows are measured as they appear; this is only the first guess, so the scroll bar starts near the right size. */
-const ZONE_ROWS = { estimatedRowSize: 52 };
-/** How many matches the zone list offers at once. */
-const ZONE_MATCHES = 50;
+/** How many matches the zone list offers at once: enough to choose between, few enough to draw within a frame. */
+const ZONE_MATCHES = 12;
 
 function DatePanel({ presets, presetsLabel, visibleMonths, availability, limits, size, zonePicker }: Pick<DatePickerProps<DateValue>, 'presets' | 'presetsLabel' | 'visibleMonths' | 'availability' | 'size'> & { limits: Limits; zonePicker?: ReactNode }) {
   const state = useContext(DatePickerStateContext)!;

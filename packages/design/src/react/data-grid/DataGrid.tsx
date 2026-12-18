@@ -123,10 +123,14 @@ export interface DataGridProps<T extends { id: string }> extends Omit<ComponentP
   pageSizeOptions?: readonly number[];
   /** Supply a handler to enable custom ordering. Persist the returned full ordered array. */
   onReorder?: (rows: T[]) => void;
-  /** The drag handle of a reorderable grid, always the first column. `grip` is a dotted handle;
-   * `edge` is a full-height strip at the start of each row (a full-width strip on top of each card
-   * in the narrow list). Dots are square in technical kits and round in friendly ones. */
+  /** The drag handle of a reorderable grid. `grip` is a dotted handle in the first column; `edge` is a
+   * strip along one side of each row, set by `handleSide`. Dots are square in technical kits and round
+   * in friendly ones. */
   handle?: 'grip' | 'edge';
+  /** Where the `edge` handle runs: down the start of each row (the default), along the top of each card
+   * in the narrow list, or down the end of each row. A table row has no top, so `top` puts it at the
+   * start there. The strip is a quiet tonal fill with no line between it and the row. */
+  handleSide?: 'start' | 'top' | 'end';
   /** Clear a controlled sort when Custom order is chosen. */
   onClearSort?: () => void;
   error?: string;
@@ -214,6 +218,7 @@ function GridContent<T extends { id: string }>({
   pageSizeOptions = [10, 25, 50, 100],
   onReorder,
   handle = 'grip',
+  handleSide = 'start',
   onClearSort,
   error,
   onRetry,
@@ -667,11 +672,11 @@ function GridContent<T extends { id: string }>({
         aria-label={m.drag(name(row))}
         isDisabled={!moveEnabled}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="able-DataGrid-dots">
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="able-Icon able-DataGrid-dots">
           <path
             d={
               handle === 'edge'
-                ? small
+                ? small && handleSide === 'top'
                   ? 'M7 12h0M12 12h0M17 12h0'
                   : 'M12 7h0M12 12h0M12 17h0'
                 : 'M9 6h0M15 6h0M9 12h0M15 12h0M9 18h0M15 18h0'
@@ -796,7 +801,7 @@ function GridContent<T extends { id: string }>({
       onSortChange={changeSort}
     >
       <TableHeader className="able-DataGrid-head">
-        {onReorder && (
+        {onReorder && !(handle === 'edge' && handleSide === 'end') && (
           <Column
             id="handle"
             aria-label={m.reorder}
@@ -868,11 +873,23 @@ function GridContent<T extends { id: string }>({
             <span className="able-visually-hidden">{m.moveColumn}</span>
           </Column>
         )}
+        {onReorder && handle === 'edge' && handleSide === 'end' && (
+          <Column
+            id="handle"
+            aria-label={m.reorder}
+            data-utility=""
+            data-handle={handle}
+            minWidth={handleWidth}
+            width={handleWidth}
+          >
+            <span className="able-visually-hidden">{m.reorder}</span>
+          </Column>
+        )}
       </TableHeader>
       <TableBody items={visible} renderEmptyState={noMatches} dependencies={dependencies}>
         {(row) => (
           <Row {...joins(row)} id={row.id} textValue={name(row)}>
-            {onReorder && (
+            {onReorder && !(handle === 'edge' && handleSide === 'end') && (
               <Cell data-utility="" data-handle={handle}>
                 {grip(row)}
               </Cell>
@@ -894,6 +911,11 @@ function GridContent<T extends { id: string }>({
               </Cell>
             ))}
             {onReorder && <Cell data-utility="">{movers(row)}</Cell>}
+            {onReorder && handle === 'edge' && handleSide === 'end' && (
+              <Cell data-utility="" data-handle={handle}>
+                {grip(row)}
+              </Cell>
+            )}
           </Row>
         )}
       </TableBody>
@@ -907,6 +929,7 @@ function GridContent<T extends { id: string }>({
       data-expandable={!!details || undefined}
       data-reorderable={(!!onReorder && moveEnabled) || undefined}
       data-handle={onReorder ? handle : undefined}
+      data-handle-side={onReorder && handle === 'edge' ? handleSide : undefined}
       data-bulk={bulk || undefined}
       data-loading={loading || undefined}
       data-virtual={virtual || undefined}

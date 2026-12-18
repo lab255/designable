@@ -7,8 +7,8 @@ import { Pagination } from '../overlays';
 export default { title: 'Components/Pagination', component: Pagination } satisfies Meta<typeof Pagination>;
 type Story = StoryObj<typeof Pagination>;
 
-/** Past a handful of pages, let people type the page they want. */
-export const Default: Story = { args: { pageCount: 42, defaultPage: 3, pageInput: true } };
+/** Past seven pages, people type the page they want: the field is the default. */
+export const Default: Story = { args: { pageCount: 42, defaultPage: 3 } };
 export const Buttons: Story = { args: { pageCount: 5, defaultPage: 2 } };
 export const PageInputDisabled: Story = { args: { pageCount: 42, defaultPage: 3, pageInput: true, isDisabled: true } };
 export const PageInputNarrow: Story = { args: { pageCount: 1250, defaultPage: 3, pageInput: true, style: { inlineSize: 'min(18rem, 88vw)' } } };
@@ -41,16 +41,17 @@ export const TypePage: Story = {
     await expect(field).toHaveValue('41');
   },
 };
-export const Many: Story = { args: { pageCount: 42, defaultPage: 21 } };
+/** `pageInput={false}`: a button for each nearby page, with the first and last always in reach. */
+export const Many: Story = { args: { pageCount: 42, defaultPage: 21, pageInput: false } };
 export const Wide: Story = {
   ...Many,
   parameters: { layout: 'fullscreen' },
   decorators: [Story => <div style={{ paddingBlock: 'var(--able-space-lg)' }}><Story /></div>],
 };
-export const First: Story = { args: { pageCount: 8 } };
-export const Last: Story = { args: { pageCount: 8, defaultPage: 8 } };
-export const Disabled: Story = { args: { pageCount: 8, isDisabled: true } };
-export const Compact: Story = { args: { pageCount: 42, defaultPage: 21, style: { inlineSize: 'min(18rem, 88vw)' } } };
+export const First: Story = { args: { pageCount: 8, pageInput: false } };
+export const Last: Story = { args: { pageCount: 8, defaultPage: 8, pageInput: false } };
+export const Disabled: Story = { args: { pageCount: 8, isDisabled: true, pageInput: false } };
+export const Compact: Story = { args: { pageCount: 42, defaultPage: 21, pageInput: false, style: { inlineSize: 'min(18rem, 88vw)' } } };
 
 export const Keyboard: Story = {
   args: { pageCount: 5, defaultPage: 2, style: { inlineSize: 'min(18rem, 88vw)' } },

@@ -52,7 +52,15 @@ export interface CommandPaletteProps extends Omit<ComponentPropsWithRef<'div'>, 
   /** Off by default. True registers Command+K on Apple platforms and Control+K elsewhere. */
   shortcut?: boolean | { key?: string; allowInEditable?: boolean };
   commands: readonly Command[];
-  /** Reserve a preview pane for results from an asynchronous source. */
+  /**
+   * How much of each result shows beside its title. `line` (the default): one
+   * column, each result with its icon, title, tags and one line under the
+   * title, the snippet a search matched or else the description. `pane`: the
+   * description and snippet in the list, and a second pane that shows the
+   * highlighted result's `preview` when the dialog is wide enough.
+   */
+  preview?: 'line' | 'pane';
+  /** @deprecated Use `preview="pane"`. */
   showPreview?: boolean;
   recent?: readonly string[];
   search?: (query: string, signal: AbortSignal) => Promise<readonly Command[]>;
@@ -83,7 +91,8 @@ function Preview({ items, hovered, label }: { label: string; items: Command[]; h
 export function CommandPalette({
   commands,
   recent = [],
-  showPreview = commands.some((c) => c.preview != null),
+  showPreview: legacyPreview,
+  preview = legacyPreview ? 'pane' : 'line',
   search,
   onSelect,
   isOpen,
@@ -183,6 +192,10 @@ export function CommandPalette({
     if (!groups.has(c.group)) groups.set(c.group, []);
     groups.get(c.group)!.push(c);
   }
+  const showPreview = preview === 'pane';
+  /** One line under a title: the snippet when the search matched it, else the description. */
+  const line = (c: Command) =>
+    (q && c.snippet?.toLowerCase().includes(q.toLowerCase()) ? c.snippet : c.description) ?? c.snippet;
   const triggerProps = {
     'aria-keyshortcuts': key && apple !== undefined ? (apple ? 'Meta+' : 'Control+') + key : undefined,
     'aria-haspopup': 'dialog' as const,
@@ -217,7 +230,11 @@ export function CommandPalette({
         isOpen={open}
         onOpenChange={change}
       >
-        <Modal className="able-Modal able-CommandPalette-modal" data-preview={showPreview || undefined}>
+        <Modal
+          className="able-Modal able-CommandPalette-modal"
+          data-preview={showPreview || undefined}
+          data-layout={preview}
+        >
           <Dialog aria-label={m.title} className="able-CommandPalette-dialog">
             <Autocomplete inputValue={input} onInputChange={setInput}>
               <div onKeyDownCapture={() => setHovered(undefined)}>
@@ -282,13 +299,20 @@ export function CommandPalette({
                             }
                           >
                             <span className="able-CommandPalette-caption">
-                              <span>
-                                {c.label}
-                                {c.description && (
-                                  <span className="able-MenuItem-description">{c.description}</span>
-                                )}
-                                {c.snippet && <span className="able-CommandPalette-snippet">{c.snippet}</span>}
-                              </span>
+                              {showPreview ? (
+                                <span>
+                                  {c.label}
+                                  {c.description && (
+                                    <span className="able-MenuItem-description">{c.description}</span>
+                                  )}
+                                  {c.snippet && <span className="able-CommandPalette-snippet">{c.snippet}</span>}
+                                </span>
+                              ) : (
+                                <span>
+                                  {c.label}
+                                  {line(c) && <span className="able-CommandPalette-line">{line(c)}</span>}
+                                </span>
+                              )}
                               {c.tags?.length ? (
                                 <span className="able-CommandPalette-tags">
                                   {c.tags.map((tag) => (

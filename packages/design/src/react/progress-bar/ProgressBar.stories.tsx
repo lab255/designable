@@ -38,8 +38,8 @@ export const States: Story = {
 /**
  * Two ways for a bar of unknown length to move. `sweep` (the default) glides
  * from end to end and back; `pass` runs through and leaves at the end, which
- * suits work that comes in batches. Machine kits step instead of gliding;
- * with reduced motion both breathe in place.
+ * suits work that comes in batches. Both glide in every kit, machine kits
+ * at a calmer pace; with reduced motion both breathe in place.
  */
 export const IndeterminateStyles: Story = {
   render: () => (

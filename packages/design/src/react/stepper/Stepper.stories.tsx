@@ -9,10 +9,10 @@ export default { title: 'Components/Stepper', component: Stepper };
 
 /**
  * A three-step wizard. Steps already visited are buttons (`onStepChange`), so
- * people can go back by choosing one; the optional step carries a grey ring,
- * explained by the legend.
+ * people can go back by choosing one. The current step is underlined: square
+ * ends in technical kits, round ends in friendly ones.
  */
-function Setup(props: Pick<StepperProps, 'optionalDisplay' | 'underline'>) {
+function Setup(props: Pick<StepperProps, 'underline'>) {
   const [current, set] = useState(1);
   const [pickup, change] = useState('North Pier');
   const [reminders, toggle] = useState(true);
@@ -55,32 +55,20 @@ export const Default = { render: () => <Setup /> };
 
 const commissioning = [
   { label: 'Connect the scanner', complete: true },
-  { label: 'Choose a label printer', complete: true, optional: true },
+  { label: 'Choose a label printer', complete: true },
   { label: 'Test a delivery label' },
-  { label: 'Invite drivers', optional: true },
+  { label: 'Invite drivers' },
   { label: 'Go live' },
 ];
 
-/** The three ways an optional step can say so: a ring with a legend (default), small text, or an info tip. */
-export const OptionalDisplay = {
-  render: () => (
-    <Stack gap="xl" style={{ maxInlineSize: '40rem' }}>
-      {(['mark', 'text', 'tip'] as const).map((display) => (
-        <Stepper
-          key={display}
-          aria-label={'Commissioning, optional shown as ' + display}
-          steps={commissioning}
-          current={2}
-          optionalDisplay={display}
-        />
-      ))}
-    </Stack>
-  ),
-};
-
-/** `underline={false}`: the current step is known by its filled number and its darker label alone. */
+/**
+ * `underline={false}`: no step draws a line, not even Pickup, which you can go
+ * back to. The current step is known by its filled number and its darker
+ * label; steps you can return to answer the pointer with a wash.
+ */
 export const WithoutUnderline = { render: () => <Setup underline={false} /> };
 
+/** An error takes the step's number: a plain exclamation mark in the step's frame, with the message under the label. */
 export const Vertical = {
   render: () => (
     <Stepper

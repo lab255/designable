@@ -1,7 +1,88 @@
 @layer able.components {
   .able-Spinner .able-ProgressCircle-track { stroke: none; }
 
+  /*
+   * The three drawings of a busy indicator, shared by Spinner, ProgressCircle
+   * and the button's spinner. Each host draws its own ring; dots and slashes
+   * come from SpinnerShapes. Which one shows: the instance's `data-spinner`,
+   * else the nearest kit's `data-able-spinner`, else the ring.
+   *
+   * Motion: the ring turns and the slashes pass their emphasis along
+   * continuously, eased or linear, in every kit. The dots alone step, one dot
+   * a step, because the drawing itself is discrete. Durations are fixed on
+   * purpose: the kit's duration tokens are zero under reduced motion, and the
+   * hosts breathe instead there.
+   */
+  .able-SpinnerShapes-dots,
+  .able-SpinnerShapes-slashes { display: none; fill: currentColor; stroke: none; }
+  .able-SpinnerShapes-dots {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: able-spinner-step var(--able-_spinner-dots-turn, 0.8s) steps(8, end) infinite;
+  }
+  /* Friendly marks are round dots; technical ones are short radial ticks, square-ended like its icons. */
+  .able-SpinnerShapes-round { display: var(--able-_spinner-dot-round, inline); }
+  .able-SpinnerShapes-tick { display: var(--able-_spinner-dot-tick, none); }
+  .able-SpinnerShapes-dot:nth-child(2) { opacity: 0.86; }
+  .able-SpinnerShapes-dot:nth-child(3) { opacity: 0.72; }
+  .able-SpinnerShapes-dot:nth-child(4) { opacity: 0.58; }
+  .able-SpinnerShapes-dot:nth-child(5) { opacity: 0.44; }
+  .able-SpinnerShapes-dot:nth-child(n + 6) { opacity: 0.3; }
+
+  /* The emphasis passes from the first bar to the last, then rests, and comes round again. */
+  .able-SpinnerShapes-slash {
+    opacity: 0.4;
+    animation: able-spinner-pass var(--able-_spinner-pass, 1.2s) cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+  .able-SpinnerShapes-slash:nth-child(1) { animation-delay: calc(-1 * var(--able-_spinner-pass, 1.2s)); }
+  .able-SpinnerShapes-slash:nth-child(2) { animation-delay: calc(-0.8 * var(--able-_spinner-pass, 1.2s)); }
+  .able-SpinnerShapes-slash:nth-child(3) { animation-delay: calc(-0.6 * var(--able-_spinner-pass, 1.2s)); }
+
+  @keyframes able-spinner-step { to { rotate: 1turn; } }
+  @keyframes able-spinner-pass {
+    0%, 60%, 100% { opacity: 0.4; }
+    25% { opacity: 1; }
+  }
+
+  .able-ProgressCircle[data-indeterminate] .able-ProgressCircle-ring,
+  .able-Button-spinner-arc { display: var(--able-_spinner-ring, inline); }
+  .able-ProgressCircle[data-indeterminate] .able-SpinnerShapes-dots,
+  .able-Button-spinner .able-SpinnerShapes-dots { display: var(--able-_spinner-dots, none); }
+  .able-ProgressCircle[data-indeterminate] .able-SpinnerShapes-slashes,
+  .able-Button-spinner .able-SpinnerShapes-slashes { display: var(--able-_spinner-slashes, none); }
+
+  /* A button's spinner moves only while it shows. */
+  .able-Button-glyph:not([data-active]) > .able-Button-spinner :is(.able-SpinnerShapes-dots, .able-SpinnerShapes-slash) { animation: none; }
+
+  /* Reduced motion: nothing steps or travels; the host breathes. Slashes rest at full strength. */
+  @media (prefers-reduced-motion: reduce) {
+    .able-SpinnerShapes-dots, .able-SpinnerShapes-slash { animation: none; }
+    .able-SpinnerShapes-slash { opacity: 1; }
+  }
+
   @media (forced-colors: active) {
     .able-Spinner .able-ProgressCircle-value { stroke: CanvasText; }
+    .able-Spinner :is(.able-SpinnerShapes-dots, .able-SpinnerShapes-slashes) { fill: CanvasText; }
+    .able-ProgressCircle:not(.able-Spinner) :is(.able-SpinnerShapes-dots, .able-SpinnerShapes-slashes) { fill: Highlight; }
   }
+}
+
+/*
+ * Which drawing shows. The kit sets it on its scope; an instance overrides it
+ * on itself. Inherited, so the nearest kit wins: a nested kit that says
+ * nothing goes back to the ring.
+ */
+@layer able.components {
+  :is([data-able-kit], [data-able-tokens]):not([data-able-spinner]) {
+    --able-_spinner-ring: initial; --able-_spinner-dots: initial; --able-_spinner-slashes: initial;
+  }
+  :is([data-able-spinner='ring'], [data-spinner='ring']) { --able-_spinner-ring: inline; --able-_spinner-dots: none; --able-_spinner-slashes: none; }
+  :is([data-able-spinner='dots'], [data-spinner='dots']) { --able-_spinner-ring: none; --able-_spinner-dots: inline; --able-_spinner-slashes: none; }
+  :is([data-able-spinner='slashes'], [data-spinner='slashes']) { --able-_spinner-ring: none; --able-_spinner-dots: none; --able-_spinner-slashes: inline; }
+
+  [data-able-language='technical'] { --able-_spinner-dot-round: none; --able-_spinner-dot-tick: inline; }
+  [data-able-language='friendly'] { --able-_spinner-dot-round: inline; --able-_spinner-dot-tick: none; }
+  /* A still kit moves at a calmer pace. */
+  [data-able-expression='still'] { --able-_spinner-dots-turn: 1.6s; --able-_spinner-pass: 1.6s; }
+  [data-able-expression]:not([data-able-expression='still']) { --able-_spinner-dots-turn: initial; --able-_spinner-pass: initial; }
 }

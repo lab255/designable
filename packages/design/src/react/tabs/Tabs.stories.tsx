@@ -1,7 +1,7 @@
 'use client';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Icon } from '../icon/Icon';
 import { Tabs, TabList, Tab, TabPanel, type TabsProps } from '../overlays';
 import { Stack } from '../layout/Layout';
@@ -51,7 +51,11 @@ export const AttachedVertical: Story = { render: () => <Account variant="attache
 
 const sections = ['Summary', 'Items', 'Shipping', 'Payments', 'Returns', 'Notes', 'History'];
 
-/** Seven tabs in a narrow column: every variant keeps scrolling its tabs rather than wrapping them. */
+/**
+ * Seven tabs in a narrow column. Every variant scrolls its tabs rather than
+ * wrapping them, with no scrollbar: the side that hides tabs fades, and its
+ * chevron scrolls by a page. The arrow keys bring each tab into view.
+ */
 export const Overflow: Story = {
   render: () => (
     <Stack gap="xl" style={{ inlineSize: '20rem', maxInlineSize: '100%' }}>
@@ -114,5 +118,24 @@ export const KeyboardAttachedVertical: Story = {
     await expect(canvas.getByRole('tabpanel', { name: 'Security' })).toHaveTextContent('Two devices');
     await userEvent.tab();
     await expect(canvas.getByRole('tabpanel', { name: 'Security' })).toHaveFocus();
+  },
+};
+
+/** The fade follows the scroll: at the start only the end fades; after End, only the start. */
+export const OverflowKeyboard: Story = {
+  ...Overflow,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    const list = canvas.getByRole('tablist', { name: 'Order 4417, underline tabs' });
+    const frame = list.parentElement!;
+    await waitFor(() => expect(frame).toHaveAttribute('data-overflow-end'));
+    await expect(frame).not.toHaveAttribute('data-overflow-start');
+    within(list).getByRole('tab', { name: 'Summary' }).focus();
+    await userEvent.keyboard('{End}');
+    const last = within(list).getByRole('tab', { name: 'History' });
+    await expect(last).toHaveFocus();
+    await waitFor(() => expect(frame).toHaveAttribute('data-overflow-start'));
+    await waitFor(() => expect(frame).not.toHaveAttribute('data-overflow-end'));
   },
 };

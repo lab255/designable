@@ -72,11 +72,10 @@
     padding-inline-end: var(--able-space-xs);
     border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
   }
-  .able-PaneLayout-tablist.able-TabList {
+  .able-PaneLayout-bar > .able-TabList-frame {
     flex: 1;
     min-inline-size: 0;
     border-block-end: none;
-    scrollbar-width: thin;
   }
   .able-PaneLayout-tab.able-Tab {
     min-block-size: max(var(--able-hit-target), var(--able-control-height-regular));

@@ -6,25 +6,18 @@ import { Icon } from '../icon/Icon';
 import { Button } from '../button/Button';
 import { Inline, Stack } from '../layout/Layout';
 import { Button as AriaButton } from 'react-aria-components';
-import { HelpTip } from '../help-tip/HelpTip';
 import { cx } from '../shared';
 export interface StepperProps extends ComponentPropsWithRef<'ol'> {
   strings?: Strings<'stepper'>;
-  steps: readonly { label: string; optional?: boolean; error?: string; complete?: boolean }[];
+  steps: readonly { label: string; error?: string; complete?: boolean }[];
   /** Zero-based index. */
   current: number;
   orientation?: 'horizontal' | 'vertical';
   /**
-   * How an optional step says so.
-   * - `mark` (default): a small grey ring after the label, explained once by a
-   *   legend after the steps. Screen readers hear "Optional" with the step.
-   * - `text`: the word "Optional" in small type under the label.
-   * - `tip`: an info button beside the label whose tip says the step can be skipped.
-   *
-   * The ring is deliberately not an asterisk: in forms an asterisk means required.
+   * Underline the current step. On by default. Every step reserves the line, so
+   * moving on never shifts the steps. With `false` no step draws a line of any
+   * kind, including the link underline on steps you can go back to.
    */
-  optionalDisplay?: 'text' | 'mark' | 'tip';
-  /** Underline the current step. On by default. Every step reserves the line, so moving on never shifts the steps. */
   underline?: boolean;
   /**
    * Called with a step's index when someone chooses it. When given, completed
@@ -47,7 +40,6 @@ export function Stepper({
   steps,
   current,
   orientation = 'horizontal',
-  optionalDisplay = 'mark',
   underline = true,
   onStepChange,
   connector = 'none',
@@ -57,7 +49,6 @@ export function Stepper({
   ...rest
 }: StepperProps) {
   const m = useMessages('stepper', strings);
-  const legend = optionalDisplay === 'mark' && steps.some((step) => step.optional);
   return (
     <ol
       role="list"
@@ -67,12 +58,12 @@ export function Stepper({
       data-underline={underline || undefined}
       data-connector={orientation === 'vertical' && connector === 'line' ? connectorFill : undefined}
     >
-      {steps.map(({ label, error, optional, complete }, i) => {
+      {steps.map(({ label, error, complete }, i) => {
         const body = (
           <>
             <span className="able-Stepper-index">
               {error ? (
-                <Icon name="danger" label={m.error} />
+                <Icon name="exclamation" label={m.error} />
               ) : complete ? (
                 <Icon name="check" label={m.complete} />
               ) : (
@@ -80,16 +71,7 @@ export function Stepper({
               )}
             </span>
             <span className="able-Stepper-text">
-              <strong className="able-Stepper-label">
-                {label}
-                {optional && optionalDisplay !== 'text' && (
-                  <>
-                    {optionalDisplay === 'mark' && <span className="able-Stepper-mark" aria-hidden="true" />}
-                    <span className="able-visually-hidden">, {m.optional}</span>
-                  </>
-                )}
-              </strong>
-              {optional && optionalDisplay === 'text' && <span className="able-Stepper-optional">{m.optional}</span>}
+              <strong className="able-Stepper-label">{label}</strong>
               {error && <span className="able-Stepper-error">{error}</span>}
             </span>
           </>
@@ -111,20 +93,9 @@ export function Stepper({
             ) : (
               <span className="able-Stepper-step">{body}</span>
             )}
-            {optional && optionalDisplay === 'tip' && (
-              <HelpTip label={label} className="able-Stepper-tip">
-                {m.optionalTip}
-              </HelpTip>
-            )}
           </li>
         );
       })}
-      {legend && (
-        <li className="able-Stepper-legend" aria-hidden="true">
-          <span className="able-Stepper-mark" />
-          {m.optional}
-        </li>
-      )}
     </ol>
   );
 }
@@ -132,7 +103,7 @@ export interface WizardProps
   extends ComponentPropsWithRef<'div'>,
     Pick<
       StepperProps,
-      'current' | 'orientation' | 'steps' | 'optionalDisplay' | 'underline' | 'onStepChange' | 'connector' | 'connectorFill'
+      'current' | 'orientation' | 'steps' | 'underline' | 'onStepChange' | 'connector' | 'connectorFill'
     > {
   strings?: Strings<'stepper'>;
   onBack: () => void;
@@ -153,7 +124,6 @@ export function Wizard({
   children,
   className,
   strings,
-  optionalDisplay,
   underline,
   onStepChange,
   connector,
@@ -174,7 +144,6 @@ export function Wizard({
         steps={steps}
         current={current}
         orientation={orientation}
-        optionalDisplay={optionalDisplay}
         underline={underline}
         onStepChange={isPending ? undefined : onStepChange}
         connector={connector}

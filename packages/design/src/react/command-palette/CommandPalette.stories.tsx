@@ -73,11 +73,12 @@ const everything: Command[] = [
     preview: 'One parcel, 0.8 kg. With the courier since 11:15, expected by 15:30.',
   },
 ];
-function Search() {
+function Search({ preview }: { preview?: 'line' | 'pane' }) {
   const [label, set] = useState('');
   return (
     <>
       <CommandPalette
+        preview={preview}
         commands={everything}
         recent={['orders']}
         search={async (q) =>
@@ -91,7 +92,24 @@ function Search() {
     </>
   );
 }
+/** A typeahead in one column: each result with its icon, title, tags and one line under the title. */
 export const Default = { render: () => <Search /> };
+/** `preview="pane"`: the description and the matched snippet in the list, and the highlighted result's
+ * preview in a second pane when the dialog is wide enough. */
+export const PreviewPane: StoryObj = {
+  render: () => <Search preview="pane" />,
+  play: async ({ globals }) => {
+    if (globals.kits === 'all') return;
+    const body = within(document.body);
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+    const box = await body.findByRole('searchbox');
+    await waitFor(() => expect(box).toHaveFocus());
+    await userEvent.keyboard('{ArrowDown}');
+    const preview = body.queryByRole('group', { name: 'Preview' });
+    if (preview) await waitFor(() => expect(preview).toHaveTextContent('Every order, newest first'));
+  },
+};
 /** Typing narrows the results; a match in a note shows as the snippet under the order. */
 export const RichResults: StoryObj = {
   ...Default,
@@ -197,7 +215,7 @@ function DirectorySearch() {
     <Stack style={{ padding: 'var(--able-space-lg)' }}>
       <Inline justify="between">
         <Text role="title3">Harbour</Text>
-        <CommandPalette shortcut commands={directory} showPreview onSelect={setChosen} />
+        <CommandPalette shortcut commands={directory} preview="pane" onSelect={setChosen} />
       </Inline>
       <Divider />
       <div role="status">

@@ -34,14 +34,15 @@ kit can be handed to Aluminium unchanged (`toAluminiumToml(kit)`).
 
 ### Shape and relief parameters
 
-Four parameters sit beside the dials and work with any of the six kits:
+Five parameters sit beside the dials and work with any of the six kits:
 
 | Parameter | Values | What it does |
 | --- | --- | --- |
 | `radius` | a number of px, `'pill'`, `{ base, style }`, or named steps such as `{ control: 6, xl: 12 }` | The corner radius of a control; the whole radius scale follows it, except steps set by name. Maps to Aluminium's `radius`; named steps are web only. |
 | `corners` | `'round'` · `'squircle'` · a superellipse exponent | Corner geometry. A squircle is a true superellipse drawn with CSS `corner-shape`; radii grow by about 1.6× so it keeps the optical roundness of the arc it replaces. Browsers without `corner-shape` draw the arc at the original radius. Web only. |
 | `relief` | `'inset'` · `'flat'` · `'pop'` | How controls sit on the surface: recessed wells, no depth, or raised with a highlight, shade and contact shadow. Defaults to `flat` in every kit. Web only. |
-| `press` | `'none'` · `'subtle'` · `'firm'` · `'exaggerated'` | How much a control gives when pressed: how far each edge moves in, whatever the control's size. `none` 0 px (colour alone answers), `subtle` 0.25 px, `firm` 1 px, `exaggerated` 2.5 px (a visible squeeze, for playful or touch-first products). Defaults to `subtle` in friendly kits and `none` in technical ones. Web only. |
+| `press` | `'none'` · `'subtle'` · `'firm'` · `'exaggerated'` | How much a control gives when pressed: how far each edge moves in, whatever the control's size. `none` 0 px (colour alone answers), `subtle` 0.25 px, `firm` 1 px, `exaggerated` 2.5 px (a visible squeeze, for playful or touch-first products). Defaults to `subtle` in friendly product and marketing kits, and `none` in technical and machine kits; a level set explicitly applies in every kit, machine included. Web only. |
+| `spinner` | `'ring'` · `'dots'` · `'slashes'` | How every busy indicator under the kit is drawn (Spinner, an indeterminate ProgressCircle, a waiting Button, a loading ComboBox) unless the component says otherwise (`variant` / `spinnerVariant`). `ring` is the default. Carried as `data-able-spinner` on the scope. Web only. |
 
 ```ts
 createKit({ language: 'friendly', purpose: 'product', radius: 14, corners: 'squircle', relief: 'pop' });
@@ -72,8 +73,8 @@ Rules for components:
    or how far you have scrolled. It is interruptible, it never blocks input,
    and it disappears under `prefers-reduced-motion` and in `still` kits.
    One exception: an indeterminate progress indicator is essential motion
-   (still reads as stuck). It steps in `still` kits and pulses slowly in place
-   under reduced motion; it never stops.
+   (still reads as stuck). It moves in every kit, `still` kits included, and
+   pulses slowly in place under reduced motion; it never stops.
 5. **State is never colour alone.** Status pairs colour with a glyph, a label
    or a shape. This is a hard rule for machine interfaces.
 6. **Every state is designed.** Rest, hover, pressed, focus-visible, disabled,
@@ -319,6 +320,22 @@ A state change never moves or resizes anything the person did not ask to change.
 | Exit | short | in | Exits are faster than entrances. |
 | Page reveal on scroll | long | out | Once. Opacity plus ≤ `--able-motion-distance`. Staggers ≤ 60ms, ≤ 6 items. |
 | Parallax / zoom | scroll-linked | linear | Transform and opacity only. Depth × `--able-expression`. |
+
+### Busy indicators
+
+Rings, bars, sweeps and the slashes' travelling emphasis move continuously in
+every kit, with linear or eased motion and never in steps: stepped motion
+reads as a stutter. `still` (machine) kits move them at a calmer pace, not
+in steps. Steps are allowed only where the drawing itself is discrete: the
+`dots` spinner advances one dot per step. Under reduced motion nothing turns
+or travels; the indicator pulses its opacity slowly in place (a dashed ring
+or striped bar, so it cannot be read as a value). An in-progress or
+indeterminate indicator draws nothing but itself: no tick, centre glyph or
+zero-length stroke until the value is complete.
+
+The `slashes` drawing is three parallelograms leaning forward like `///`,
+20° from vertical (`SLASH_LEAN_DEG`, provisional until the brand angle is
+confirmed), with emphasis passing from the first bar to the last.
 
 Scroll-linked effects use CSS scroll timelines where available and fall back
 to a rAF hook; they never run layout. Nothing moves more than the user did.

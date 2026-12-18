@@ -23,7 +23,8 @@
 
   /*
    * Indeterminate. This is essential motion: a bar that does not move cannot
-   * be told from one that has stopped, so it moves in every kit. The durations
+   * be told from one that has stopped, so it moves in every kit, always
+   * smoothly, never in steps. The durations
    * are fixed here on purpose: the kit's duration tokens are zero in reduced
    * motion, and this has its own reduced-motion form below.
    *
@@ -78,13 +79,13 @@
 }
 
 /*
- * A still kit (machine) steps instead of gliding: discrete positions, no
- * easing, at a calm rate. Inherited, so the nearest kit decides.
+ * A still kit (machine) glides at a calmer rate, with the same easing: a
+ * stepped bar reads as a stutter. Inherited, so the nearest kit decides.
  */
 @layer able.components {
   [data-able-expression='still'] {
-    --able-_progress-sweep: 1.8s steps(8, jump-none) infinite alternate;
-    --able-_progress-pass: 2.4s steps(12, jump-none) infinite;
+    --able-_progress-sweep: 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+    --able-_progress-pass: 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   }
   [data-able-expression]:not([data-able-expression='still']) {
     --able-_progress-sweep: initial;

@@ -232,6 +232,20 @@ export const LoadingInField: Story = {
   ),
 };
 
+/** `spinnerVariant` draws the loading spinners as dots or slashes instead of the kit's default. */
+export const LoadingSpinnerStyles: Story = {
+  render: () => (
+    <Stack gap="group">
+      <ComboBox label="Assignee" placeholder="Search people" isLoading spinnerVariant="dots" defaultItems={people.slice(0, 3)}>
+        {(p) => person(p as Person)}
+      </ComboBox>
+      <ComboBox label="Team" placeholder="Search teams" prefix={<Icon name="search" />} isLoading spinnerVariant="slashes" defaultItems={people.slice(0, 3)}>
+        {(p) => person(p as Person)}
+      </ComboBox>
+    </Stack>
+  ),
+};
+
 /** Nothing to choose from at all. */
 export const Empty: Story = {
   args: { label: 'Shift', placeholder: 'Search shifts' },

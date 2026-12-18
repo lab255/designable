@@ -30,8 +30,9 @@ if (typeof window !== 'undefined' && window.parent !== window && new URLSearchPa
  * combination at once, which is how parameterisation is reviewed.
  */
 const withKit: Decorator = (Story, context) => {
-  const { language, purpose, scheme, accent, kits, corners, relief, radius, press } = context.globals as {
-    press: 'kit' | 'none' | 'subtle' | 'firm';
+  const { language, purpose, scheme, accent, kits, corners, relief, radius, press, spinner } = context.globals as {
+    press: 'kit' | 'none' | 'subtle' | 'firm' | 'exaggerated';
+    spinner: 'kit' | 'ring' | 'dots' | 'slashes';
     corners: 'round' | 'squircle';
     relief: 'kit' | 'inset' | 'flat' | 'pop';
     radius: string;
@@ -46,6 +47,7 @@ const withKit: Decorator = (Story, context) => {
     ...(corners === 'squircle' ? { corners } : {}),
     ...(relief && relief !== 'kit' ? { relief } : {}),
     ...(press && press !== 'kit' ? { press } : {}),
+    ...(spinner && spinner !== 'kit' ? { spinner } : {}),
     ...(String(radius ?? 'kit') !== 'kit' && String(radius) !== '' ? { radius: String(radius) === 'pill' ? ('pill' as const) : Number(radius) } : {}),
   };
   const pick = (l: Language, p: Purpose) => createKit({ language: l, purpose: p, ...(accent ? { accent } : {}), ...shape });
@@ -175,6 +177,21 @@ const preview: Preview = {
           { value: 'none', title: 'Press: none' },
           { value: 'subtle', title: 'Press: subtle' },
           { value: 'firm', title: 'Press: firm' },
+          { value: 'exaggerated', title: 'Press: exaggerated' },
+        ],
+        dynamicTitle: true,
+      },
+    },
+    spinner: {
+      description: 'How busy indicators are drawn',
+      toolbar: {
+        title: 'Spinner',
+        icon: 'sync',
+        items: [
+          { value: 'kit', title: 'Spinner: kit' },
+          { value: 'ring', title: 'Ring' },
+          { value: 'dots', title: 'Dots' },
+          { value: 'slashes', title: 'Slashes' },
         ],
         dynamicTitle: true,
       },
@@ -206,7 +223,7 @@ const preview: Preview = {
       },
     },
   },
-  initialGlobals: { language: 'friendly', purpose: 'product', scheme: 'light', accent: '', kits: 'one', radius: 'kit', corners: 'round', relief: 'kit', press: 'kit' },
+  initialGlobals: { language: 'friendly', purpose: 'product', scheme: 'light', accent: '', kits: 'one', radius: 'kit', corners: 'round', relief: 'kit', press: 'kit', spinner: 'kit' },
   parameters: {
     layout: 'centered',
     controls: { expanded: true, sort: 'requiredFirst' },

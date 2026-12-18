@@ -71,7 +71,7 @@ export const Availability: Story = {
   render: () => <Calendar aria-label="Appointment" {...bookable} />,
 };
 
-/** `availability="text"` colours only the figures of the free days: quieter, for a calendar beside other accented things. */
+/** `availability="text"` marks only the figures of the free days, underlined as taken ones are struck through: quieter, for a calendar beside other accented things. */
 export const AvailabilityText: Story = {
   render: () => <Calendar aria-label="Appointment" availability="text" {...bookable} />,
 };

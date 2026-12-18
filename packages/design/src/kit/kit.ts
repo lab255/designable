@@ -61,14 +61,20 @@ export interface WebKit {
   relief: Relief;
   /**
    * How much a control gives under the pointer.
-   * - `none`: colour alone answers a press. The default for technical kits.
+   * - `none`: colour alone answers a press. The default for technical kits
+   *   and for still (machine) kits.
    * - `subtle`: each edge draws in a quarter of a pixel. The default for
-   *   friendly kits.
+   *   friendly kits that move.
    * - `firm`: each edge draws in a pixel.
    * - `exaggerated`: each edge draws in 2.5 px, a clearly visible squeeze for
    *   playful or touch-first products.
    */
   press: Press;
+  /**
+   * How a busy indicator is drawn when a component does not say: `ring` (the
+   * default), `dots` or `slashes`. Present only when set.
+   */
+  spinner?: SpinnerStyle;
   /** Radii set by hand, in px, where the scale that follows the control radius does not suit. */
   radii?: Partial<RadiusSteps>;
   /** Control heights set by hand, in px. They are final: density does not scale them. */
@@ -129,6 +135,14 @@ export const DEFAULT_LAYERS: Layers = { sticky: 10, header: 20, progress: 30, ov
 export type Corners = 'round' | 'squircle' | number;
 export type Relief = 'inset' | 'flat' | 'pop';
 export type Press = 'none' | 'subtle' | 'firm' | 'exaggerated';
+/**
+ * The drawing of a busy indicator.
+ * - `ring`: an arc turning smoothly round a circle. The default.
+ * - `dots`: eight dots, the brightest stepping round one dot at a time.
+ * - `slashes`: three forward-leaning bars, `///`, with emphasis passing
+ *   from the first to the last.
+ */
+export type SpinnerStyle = 'ring' | 'dots' | 'slashes';
 
 /**
  * A kit: Aluminium's `DesignKit` parameters plus the web's. One of these
@@ -178,6 +192,8 @@ export interface KitOptions extends Omit<KitInput, 'radius' | 'controlHeight' | 
   relief?: Relief;
   /** Shorthand for `web.press`. */
   press?: Press;
+  /** Shorthand for `web.spinner`. */
+  spinner?: SpinnerStyle;
   /** Square and technical, or rounded and friendly. Defaults to `friendly`. */
   language?: Language;
   /** Marketing site, product interface, or machine panel. Defaults to `product`. */
@@ -298,7 +314,7 @@ function title(word: string): string {
  * `createKit({ language: 'technical', purpose: 'machine' })` is complete.
  */
 export function createKit(options: KitOptions = {}): AbleKit {
-  const { language = 'friendly', purpose = 'product', web: webOverride, radius, corners, relief, press, controlHeight, motion, layerBase = 0, layers, ...overrides } = options;
+  const { language = 'friendly', purpose = 'product', web: webOverride, radius, corners, relief, press, spinner, controlHeight, motion, layerBase = 0, layers, ...overrides } = options;
   const lang = LANGUAGE[language];
   const purp = PURPOSE[purpose][language];
   const { control, small, medium, large, xl, group, ...coreRadius } = typeof radius === 'object' ? radius : {};
@@ -343,8 +359,13 @@ export function createKit(options: KitOptions = {}): AbleKit {
     // Flat is the default everywhere. Depth is a choice: prefer `pop`, and
     // keep `inset` for the few places that should read as cut into a panel.
     relief: relief ?? webOverride?.relief ?? 'flat',
-    press: press ?? webOverride?.press ?? (language === 'friendly' ? 'subtle' : 'none'),
+    // A still kit answers a press with colour unless asked for more; any
+    // level set explicitly applies in every kit.
+    press: 'none',
   };
+  web.press = press ?? webOverride?.press ?? (language === 'friendly' && web.expression !== 'still' ? 'subtle' : 'none');
+  const spinnerStyle = spinner ?? webOverride?.spinner;
+  if (spinnerStyle) web.spinner = spinnerStyle;
   // Parameters most kits leave alone: present only when set, so they cost a
   // kit nothing and its identity does not change.
   const radii = steps<keyof RadiusSteps>({ ...webOverride?.radii, ...steps({ small, medium, large, xl, group }) });

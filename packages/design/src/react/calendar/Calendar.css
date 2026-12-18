@@ -167,8 +167,8 @@
   /*
    * Free days, beside days that are struck through. `accent`: each sits on a
    * tile of the accent tint, a little inset so neighbours never join into
-   * something that reads as a range. `text`: the figures alone. Both are
-   * heavier, so colour is never the only sign. Every day takes the inset in
+   * something that reads as a range. `text`: the figures alone, underlined.
+   * Both are heavier, so colour is never the only sign. Every day takes the inset in
    * this mode, so a chosen day is the same tile, filled.
    */
   .able-Calendar[data-availability='accent'] .able-Calendar-day { margin: calc(var(--able-space-xxs) / 2); }
@@ -183,9 +183,16 @@
   .able-Calendar[data-availability='accent'] .able-Calendar-cell:not([data-unavailable], [data-disabled], [data-selected])[data-pressed] .able-Calendar-day {
     background-image: linear-gradient(var(--able-color-fill-pressed), var(--able-color-fill-pressed));
   }
+  /* `text`: the figure is underlined, as a taken one is struck through, so a free day is found by its
+     mark in any kit and any accent, not only by colour or weight. */
   .able-Calendar[data-availability='text'] .able-Calendar-cell:not([data-unavailable], [data-disabled], [data-selected]) .able-Calendar-day {
     color: var(--able-color-accent-text);
     font-weight: var(--able-text-headline-weight);
+    text-decoration-line: underline;
+    text-decoration-color: var(--able-color-accent-indicator);
+    text-decoration-thickness: var(--able-stroke-strong);
+    text-underline-offset: 0.3em;
+    text-decoration-skip-ink: none;
   }
 
   .able-Calendar-cell[data-selected] .able-Calendar-day {

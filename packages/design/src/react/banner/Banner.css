@@ -1,56 +1,62 @@
 @layer able.components {
+  /*
+   * Three columns: the glyph, the content (message, then the action), and the
+   * dismiss button. One alignment band runs along the top: as tall as a small
+   * button or the first line of text, whichever is taller. The glyph, the
+   * first line, an action that fits beside the text, and the dismiss button
+   * are all centred in it.
+   *
+   * The corners match. The glyph sits as far from the start edge as from the
+   * top edge, and the close glyph as far from the end edge as from the top,
+   * so both are inset by the padding plus half of what the band leaves around
+   * them.
+   */
   .able-Banner {
+    --able-_line: var(--able-text-body-line);
+    --able-_band: max(var(--able-control-height-small), var(--able-_line));
+    --able-_trim: calc((var(--able-_band) - var(--able-_line)) / 2);
+    --able-_icon: calc(1.25 * var(--able-text-body-size));
+    --able-_pad: var(--able-space-md);
     display: flex;
     inline-size: 100%;
+    box-sizing: border-box;
     border: calc(var(--able-structure) * var(--able-stroke-hairline)) solid color-mix(in srgb, var(--able-_ink) 42%, transparent);
     align-items: start;
     gap: var(--able-space-sm);
-    padding: var(--able-space-md);
+    padding: var(--able-_pad);
+    padding-inline-start: calc(var(--able-_pad) + (var(--able-_band) - var(--able-_icon)) / 2);
     border-radius: min(var(--able-radius-group), var(--able-radius-medium));
     font: var(--able-text-body);
     background-color: var(--able-_tint);
     color: var(--able-color-label);
     overflow-wrap: anywhere;
   }
+  .able-Banner:has(> .able-Banner-dismiss) {
+    padding-inline-end: calc(var(--able-_pad) + (var(--able-_band) - var(--able-control-height-small)) / 2);
+  }
+  .able-Banner[data-titled] { --able-_line: var(--able-text-headline-line); }
   .able-Banner[data-tone='info'] { --able-_tint: var(--able-color-info-background); --able-_ink: var(--able-color-info-text); }
   .able-Banner[data-tone='danger'] { --able-_tint: var(--able-color-danger-background); --able-_ink: var(--able-color-danger-text); }
   .able-Banner[data-tone='success'] { --able-_tint: var(--able-color-success-background); --able-_ink: var(--able-color-success-text); }
   .able-Banner[data-tone='warning'] { --able-_tint: var(--able-color-warning-background); --able-_ink: var(--able-color-warning-text); }
-  /*
-   * One alignment band runs along the top of every banner: as tall as a small
-   * button or the first line of text, whichever is taller. The first line of
-   * text, the glyph, the action and the dismiss button are all centred in it.
-   * The message gets the same room under its last line as over its first, so
-   * a one-line banner is centred top to bottom and a longer one has even
-   * padding. When the controls move under a wrapped message they move as a
-   * row, the action under the text and the dismiss button at the end.
-   */
-  .able-Banner {
-    --able-_line: var(--able-text-body-line);
-    --able-_band: max(var(--able-control-height-small), var(--able-_line));
-    --able-_trim: calc((var(--able-_band) - var(--able-_line)) / 2);
-  }
-  .able-Banner[data-titled] { --able-_line: var(--able-text-headline-line); }
-  /*
-   * A line box in the first line's own type: its baseline is where the text's
-   * is. The glyph stands on it, raised so its centre meets the middle of the
-   * capitals, which is where the eye puts the middle of a line.
-   */
+
   .able-Banner-lead {
     flex: none;
-    display: block;
-    padding-block-start: var(--able-_trim);
-    font: var(--able-text-body);
-    line-height: var(--able-_line);
+    display: flex;
+    align-items: center;
+    block-size: var(--able-_band);
     color: var(--able-_ink);
   }
-  .able-Banner[data-titled] .able-Banner-lead { font: var(--able-text-headline); line-height: var(--able-_line); }
   .able-Banner-icon.able-Icon {
-    display: inline-block;
-    inline-size: calc(1.25 * var(--able-text-body-size));
-    block-size: calc(1.25 * var(--able-text-body-size));
-    vertical-align: calc(0.5cap - 0.625 * var(--able-text-body-size));
+    display: block;
+    inline-size: var(--able-_icon);
+    block-size: var(--able-_icon);
   }
+  /*
+   * The action shares the first line only when the whole message fits on one
+   * line beside it: the body's basis is its one-line width, so a message that
+   * would wrap pushes the action onto a line of its own, under the text.
+   */
   .able-Banner-content {
     display: flex;
     flex: 1;
@@ -59,35 +65,25 @@
     gap: var(--able-space-sm) var(--able-space-md);
     min-inline-size: 0;
   }
-  /* The body keeps a readable measure before it lets the controls share its line. */
+  /* The message gets the same room under its last line as over its first. */
   .able-Banner-body {
-    flex: 999 1 16rem;
+    flex: 1 1 auto;
     box-sizing: border-box;
     min-inline-size: 0;
     min-block-size: var(--able-_band);
     padding-block: var(--able-_trim);
   }
-  /*
-   * Beside the message the row is as wide as its buttons; on a line of its
-   * own it spans the banner, so the dismiss button lands at the end, on the
-   * same centre line as the action.
-   */
-  .able-Banner-controls {
+  .able-Banner-action {
     display: flex;
-    flex: 1 0 auto;
+    flex: none;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--able-space-sm);
     max-inline-size: 100%;
     min-block-size: var(--able-_band);
   }
-  .able-Banner-action { display: flex; flex: none; max-inline-size: 100%; }
   .able-Banner-dismiss {
     flex: none;
-    margin-inline-end: calc(-1 * var(--able-space-xs));
+    margin-block-start: calc((var(--able-_band) - var(--able-control-height-small)) / 2);
   }
-  /* Without an action the dismiss button stands alone in the band at the trailing corner. */
-  .able-Banner > .able-Banner-dismiss { margin-block-start: calc((var(--able-_band) - var(--able-control-height-small)) / 2); }
   .able-Banner-title { display: block; font: var(--able-text-headline); }
   @media (forced-colors: active) {
     .able-Banner { border: var(--able-stroke-regular) solid CanvasText; }

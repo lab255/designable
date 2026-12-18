@@ -266,6 +266,81 @@ export const KeyboardTip: Story = {
   },
 };
 
+/**
+ * Journey: point at a tip until it opens, then press it. The tip that is
+ * already open stays open through the press, with no close and reopen, and is
+ * pinned once the pointer leaves.
+ */
+export const HoverThenPressTip: Story = {
+  args: { descriptionDisplay: 'tip', description: 'Pages you visit and features you use, without your name.', children: 'Usage analytics' },
+  tags: ['!autodocs'],
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const body = within(document.body);
+    const tip = within(canvasElement).getByRole('button', { name: 'About Usage analytics' });
+    // Tooltips open on hover once the pointer is the way in use: a press on empty canvas says so.
+    await userEvent.click(canvasElement);
+    await userEvent.hover(tip);
+    const bubble = await body.findByRole('tooltip', undefined, { timeout: 3000 });
+    // The bubble starting to leave, or leaving the page, counts as a close.
+    let closed = 0;
+    const watch = new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.type === 'attributes' && record.target === bubble && bubble.hasAttribute('data-exiting')) closed += 1;
+        for (const node of record.removedNodes) {
+          if (node === bubble || (node instanceof Element && node.contains(bubble))) closed += 1;
+        }
+      }
+    });
+    watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-exiting'] });
+    await userEvent.click(tip);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    watch.disconnect();
+    await expect(closed).toBe(0);
+    await expect(body.getByRole('tooltip')).toBe(bubble);
+    await userEvent.unhover(tip);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await expect(body.getByRole('tooltip')).toBeVisible();
+    // A second press puts it away.
+    await userEvent.click(tip);
+    await waitFor(() => expect(body.queryByRole('tooltip')).toBeNull());
+  },
+};
+
+/**
+ * Journey: a held box gives from its centre, in a settings column as
+ * anywhere. Its centre stays put while it is held and after it is let go.
+ */
+export const PressFromCentre: Story = {
+  ...SettingsColumn,
+  tags: ['!autodocs'],
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const middle = (el: Element): [number, number] => {
+      const r = el.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    };
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    for (const row of canvasElement.querySelectorAll('.able-Checkbox:not([data-disabled])')) {
+      const box = row.querySelector('.able-Checkbox-box')!;
+      const rest = middle(box);
+      const button = row.querySelector('.able-Checkbox-button')!;
+      await userEvent.pointer({ keys: '[MouseLeft>]', target: button });
+      for (let i = 0; i < 4; i += 1) {
+        await frame();
+        const [x, y] = middle(box);
+        await expect(Math.abs(x - rest[0]) + Math.abs(y - rest[1])).toBeLessThan(0.05);
+      }
+      await userEvent.pointer({ keys: '[/MouseLeft]', target: button });
+      for (let i = 0; i < 4; i += 1) {
+        await frame();
+        const [x, y] = middle(box);
+        await expect(Math.abs(x - rest[0]) + Math.abs(y - rest[1])).toBeLessThan(0.05);
+      }
+    }
+  },
+};
+
 /** Journey: reach it with Tab, toggle with Space, and the state is exposed as a checkbox. */
 export const KeyboardToggle: Story = {
   args: { description: 'One message on Monday mornings. Nothing else.' },

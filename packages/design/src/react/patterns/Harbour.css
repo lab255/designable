@@ -76,8 +76,9 @@
   .Harbour-page .Harbour-kpis {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .Harbour-kpis .able-StatCard .able-Text[data-role='large-title'] {
+  .Harbour-kpis .able-StatCard-figure {
     font: var(--able-text-title1);
+    letter-spacing: var(--able-text-title1-tracking);
   }
   .Harbour-kpis .able-StatCard {
     padding: var(--able-space-md);
@@ -108,9 +109,20 @@
   .Harbour-page .Harbour-items :is(th, td):not(:first-child) {
     text-align: end;
   }
-  .Harbour-page .Harbour-items :is(th, td) {
-    padding-inline: var(--able-space-xs);
-    padding-block: var(--able-space-sm);
+  /* A rule that structures a technical panel. Friendly kits let space and grouping do it, so the
+     line fades out and its gap remains. */
+  .Harbour .Harbour-rule {
+    background-color: color-mix(in srgb, var(--able-color-separator) calc(var(--able-structure) * 100%), transparent);
+  }
+  /* On the paper the rule sits in an extra-large gap; without the line, a gap and a half is
+     enough to part the note from the line items. */
+  .Harbour-paper .Harbour-rule {
+    margin-block: calc((var(--able-structure) - 1) * var(--able-space-xl) / 4);
+  }
+  @media (forced-colors: active) {
+    .Harbour .Harbour-rule {
+      background-color: CanvasText;
+    }
   }
   .Harbour-page .Harbour-submit {
     position: sticky;

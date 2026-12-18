@@ -1,34 +1,41 @@
 @layer able.components {
   /*
    * Every text it may show is laid out, unseen, in one grid cell, so the box
-   * is as wide as the widest from the start. The visible text sits on top of
-   * them at the start edge: the shared start of two texts is drawn in the
-   * same place in both.
+   * is as wide as the widest from the start and never changes size. The
+   * visible text shares the cell, centred, and sits on the same baseline as
+   * the unseen ones: at rest it is drawn exactly where a plain centred label
+   * would be.
    */
   .able-TextMorph {
-    position: relative;
     display: inline-grid;
-    justify-items: start;
+    justify-items: center;
     align-items: baseline;
     max-inline-size: 100%;
     white-space: pre;
   }
   .able-TextMorph-size { grid-area: 1 / 1; visibility: hidden; }
-  /* Laid over the unseen texts and out of flow, so only they size the box: split text can round a hair wider than whole. */
+  /*
+   * The visible text spans the cell but adds nothing to its width: split
+   * into parts, text can measure a hair wider than whole, and the box must
+   * not change by even that. The line inside is centred and is what slides.
+   */
   .able-TextMorph-text {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    display: inline-block;
+    grid-area: 1 / 1;
+    justify-self: stretch;
+    contain: inline-size;
+    text-align: center;
   }
-
-  /* The changing end: what leaves and what arrives share one cell, clipped on the inline axis only while its width slides. */
-  .able-TextMorph-tail {
-    display: inline-grid;
-    justify-items: start;
+  .able-TextMorph-line { display: inline-block; vertical-align: baseline; }
+  /*
+   * The tail that is leaving takes no room: it starts where the arriving
+   * tail starts and spills over it while it fades. A box of no width that
+   * lets its text overflow keeps that text on the line's own baseline.
+   */
+  .able-TextMorph-leaving {
+    display: inline-block;
+    inline-size: 0;
+    overflow: visible;
     vertical-align: baseline;
   }
-  .able-TextMorph-tail[data-moving] { overflow-x: clip; overflow-y: visible; }
-  .able-TextMorph-part { grid-area: 1 / 1; }
   /* Forced colours: nothing to change. The text takes the system's colour from its parent. */
 }

@@ -171,7 +171,12 @@ export const Default: Story = {
   ),
 };
 
-/** The opt-in: `mainLayout="panes"` gives AppShell's main region to the layout, edge to edge. */
+/**
+ * The opt-in: `mainLayout="panes"` gives AppShell's main region to the layout,
+ * edge to edge. Here the grips sit at the top of each separator
+ * (`handleAlign="start"`), level with the tab bars; each opens one third,
+ * half and two thirds.
+ */
 export const InAppShell: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => (
@@ -187,7 +192,7 @@ export const InAppShell: Story = {
         </Sidebar>
       }
     >
-      <PaneLayout label="Dispatch workspace" panes={panes} defaultLayout={start} />
+      <PaneLayout label="Dispatch workspace" panes={panes} defaultLayout={start} handleAlign="start" />
     </AppShell>
   ),
 };
@@ -246,5 +251,23 @@ export const Keyboard: Story = {
     separator.focus();
     await userEvent.keyboard('{ArrowRight}');
     await expect(separator).toHaveAttribute('aria-valuenow', '34');
+  },
+};
+
+/** A separator's grip offers one third, half and two thirds, each with a picture of the split. */
+export const GripPresets: Story = {
+  ...Default,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    if (canvasElement.querySelector('.able-PaneLayout[data-compact]')) return;
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const separator = canvas.getAllByRole('separator')[0]!;
+    await userEvent.click(canvas.getAllByRole('button', { name: /^Resize / })[0]!);
+    await userEvent.click(await body.findByRole('menuitemradio', { name: 'Half' }));
+    await expect(separator).toHaveAttribute('aria-valuenow', '50');
+    await userEvent.click(canvas.getAllByRole('button', { name: /^Resize / })[0]!);
+    await userEvent.click(await body.findByRole('menuitemradio', { name: 'One third' }));
+    await expect(separator).toHaveAttribute('aria-valuenow', '33');
   },
 };

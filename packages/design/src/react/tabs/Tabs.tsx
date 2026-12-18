@@ -1,7 +1,9 @@
 'use client';
 
-import type { ComponentPropsWithRef } from 'react';
-import { Tabs as Root, TabList as List, Tab as Item, TabPanel as Panel } from 'react-aria-components';
+import { useLayoutEffect, useRef, useState, type ComponentPropsWithRef } from 'react';
+import { Button, Tabs as Root, TabList as List, Tab as Item, TabPanel as Panel } from 'react-aria-components';
+import { Icon } from '../icon/Icon';
+import { useMergedRef } from '../useMergedRef';
 import { rx } from '../shared';
 
 export interface TabsProps extends ComponentPropsWithRef<typeof Root> {
@@ -28,9 +30,77 @@ export function Tabs({ variant = 'underline', className, ...rest }: TabsProps) {
   return <Root {...rest} data-variant={variant} className={rx('able-Tabs', className)} />;
 }
 
-/** Name the group here with aria-label or aria-labelledby. */
-export function TabList<T extends object>({ className, ...rest }: TabListProps<T>) {
-  return <List {...rest} className={rx('able-TabList', className)} />;
+/**
+ * Name the group here with aria-label or aria-labelledby.
+ *
+ * When the tabs do not fit, the list scrolls without a scrollbar. The side
+ * that hides tabs fades out, and a chevron on that side scrolls by a page for
+ * a pointer. The arrow keys reach every tab and bring it into view.
+ */
+export function TabList<T extends object>({ className, ref, ...rest }: TabListProps<T>) {
+  const list = useRef<HTMLDivElement>(null);
+  const merged = useMergedRef<HTMLDivElement>(list, ref);
+  const [edges, setEdges] = useState({ start: false, end: false });
+
+  useLayoutEffect(() => {
+    const node = list.current;
+    if (!node) return;
+    const update = () => {
+      const vertical = node.getAttribute('aria-orientation') === 'vertical';
+      const room = vertical ? node.scrollHeight - node.clientHeight : node.scrollWidth - node.clientWidth;
+      // scrollLeft runs negative in right-to-left text; the distance from the start is what counts.
+      const at = Math.abs(vertical ? node.scrollTop : node.scrollLeft);
+      const start = room > 1 && at > 1;
+      const end = room > 1 && at < room - 1;
+      setEdges((was) => (was.start === start && was.end === end ? was : { start, end }));
+    };
+    update();
+    const sizes = new ResizeObserver(update);
+    const watch = () => {
+      sizes.disconnect();
+      sizes.observe(node);
+      for (const child of node.children) sizes.observe(child);
+      update();
+    };
+    watch();
+    const rows = new MutationObserver(watch);
+    rows.observe(node, { childList: true });
+    node.addEventListener('scroll', update, { passive: true });
+    return () => {
+      sizes.disconnect();
+      rows.disconnect();
+      node.removeEventListener('scroll', update);
+    };
+  }, []);
+
+  const page = (toward: 1 | -1) => {
+    const node = list.current;
+    if (!node) return;
+    const vertical = node.getAttribute('aria-orientation') === 'vertical';
+    const rtl = getComputedStyle(node).direction === 'rtl';
+    const distance = (vertical ? node.clientHeight : node.clientWidth) * 0.8 * toward;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    node.scrollBy({
+      left: vertical ? 0 : rtl ? -distance : distance,
+      top: vertical ? distance : 0,
+      behavior: still ? 'auto' : 'smooth',
+    });
+  };
+
+  return (
+    <div className="able-TabList-frame" data-overflow-start={edges.start || undefined} data-overflow-end={edges.end || undefined}>
+      <List {...rest} ref={merged} className={rx('able-TabList', className)} />
+      {/* For a pointer only: the arrow keys already reach every tab, so these stay out of the tab order and the accessibility tree. */}
+      <span className="able-TabList-scrollers" aria-hidden="true">
+        <Button className="able-TabList-scroll" data-side="start" excludeFromTabOrder preventFocusOnPress onPress={() => page(-1)}>
+          <Icon name="chevron-left" data-flip="" />
+        </Button>
+        <Button className="able-TabList-scroll" data-side="end" excludeFromTabOrder preventFocusOnPress onPress={() => page(1)}>
+          <Icon name="chevron-right" data-flip="" />
+        </Button>
+      </span>
+    </div>
+  );
 }
 
 /** Match its id to the corresponding TabPanel. */

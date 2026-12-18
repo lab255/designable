@@ -50,6 +50,13 @@
     box-shadow: var(--able-shadow-inset);
     color: var(--able-color-on-accent-indicator);
     outline: 0 solid transparent;
+    /*
+     * A press gives from the box's centre, going in and coming back out, in
+     * every control position, whatever an app sets on its elements. Set at
+     * rest too: an origin set only while pressed would snap back to the
+     * app's own as the release eases out.
+     */
+    transform-origin: 50% 50%;
     transition:
       background-color var(--able-duration-short) var(--able-ease),
       border-color var(--able-duration-short) var(--able-ease),
@@ -164,8 +171,6 @@
    * kit's press distance. `tan(atan2(a, b))` is a ÷ b as a plain number.
    */
   :is(.able-Checkbox-button, .able-Radio-button)[data-pressed] :is(.able-Checkbox-box, .able-Radio-box) {
-    /* From the box's centre in every control position, whatever an app sets on its elements. */
-    transform-origin: 50% 50%;
     scale: calc(1 - tan(atan2(var(--able-press-inset), var(--able-_box))));
     transition-duration: 0s, 0s, var(--able-duration-short);
   }

@@ -5,12 +5,12 @@ import { cx } from '../shared';
 import { useMergedRef } from '../useMergedRef';
 
 export interface TextMorphProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
-  /** The text to show. When it changes, the part it shares with the last text stays put and the rest morphs. */
+  /** The text to show. When it changes, the part it shares with the last text slides to its new place and the rest cross-fades. */
   children: string;
   /**
    * Every other text this may show, such as `['Copied']` beside `Copy`. The
-   * box is as wide as the widest of them from the start, so nothing outside
-   * it moves when the text changes.
+   * box is as wide as the widest of them from the start and never changes
+   * size, so nothing outside it moves when the text changes.
    */
   reserve?: readonly string[];
   ref?: Ref<HTMLSpanElement>;
@@ -62,15 +62,20 @@ function run(el: Element, keyframes: Keyframe[], options: KeyframeAnimationOptio
   }
 }
 
+/** Where the text starts, from the box's left edge, as drawn now (mid-slide included). */
+function offset(text: Element, box: Element): number {
+  return text.getBoundingClientRect().left - box.getBoundingClientRect().left;
+}
+
 /**
  * A short piece of text that morphs into the next: "Copy" becomes "Copied",
- * "Verify" becomes "Verifying…" and then "Verified". The characters the two
- * texts start with stay perfectly still; the rest cross-fades while its
- * width slides on the inline axis. The box is as wide as the widest text in
- * `reserve` from the start, and the text sits at its start edge, so nothing
- * around it moves. Use it in a button whose label changes with its state
- * (`Button` does, with `labelTransition="morph"`), or anywhere a word
- * changes in place.
+ * "Verify" becomes "Verifying…" and then "Verified". The box is as wide as
+ * the widest text in `reserve` from the start and never changes size, and
+ * the text is always centred in it. On a change, the characters the two
+ * texts start with slide sideways from where they were centred to where
+ * they are centred now, while the rest cross-fades. Nothing moves up or
+ * down. Use it in a button whose label changes with its state (`Button`
+ * does, with `labelTransition="morph"`), or anywhere a word changes in place.
  *
  * Assistive technology reads only the current text, once. Under reduced
  * motion, and in a still kit, the text is simply replaced. The text does not
@@ -94,19 +99,19 @@ export function TextMorph({ children, reserve, className, ref, ...rest }: TextMo
 
   const root = useRef<HTMLSpanElement>(null);
   const merged = useMergedRef(root, ref);
-  const track = useRef<HTMLSpanElement>(null);
+  const line = useRef<HTMLSpanElement>(null);
   const entering = useRef<HTMLSpanElement>(null);
   const leaving = useRef<HTMLSpanElement>(null);
-  const width = useRef(0);
+  /** Where the text started last time it was drawn, so a change can slide from there. */
+  const was = useRef<number | null>(null);
 
   useLayoutEffect(() => {
     const el = root.current;
-    const box = track.current;
-    const next = entering.current;
-    if (!el || !box || !next) return;
-    const to = next.getBoundingClientRect().width;
-    const from = leaving.current ? leaving.current.getBoundingClientRect().width : width.current;
-    width.current = to;
+    const text = line.current;
+    if (!el || !text) return;
+    const to = offset(text, el);
+    const from = was.current;
+    was.current = to;
     if (parts.leaving === null) return;
 
     const finish = () => setParts((p) => (p.turn === parts.turn ? { ...p, leaving: null } : p));
@@ -121,9 +126,13 @@ export function TextMorph({ children, reserve, className, ref, ...rest }: TextMo
     const ease = token(el, '--able-ease') || 'ease';
     const easeIn = token(el, '--able-ease-in') || 'ease-in';
     const easeOut = token(el, '--able-ease-out') || 'ease-out';
+    // Sideways only: a translate on the inline axis is paint, so the baseline cannot move.
+    const shift = from === null ? 0 : from - to;
     const animations = [
-      run(box, [{ inlineSize: `${from}px` }, { inlineSize: `${to}px` }], { duration: medium, easing: ease }),
-      run(next, [{ opacity: 0 }, { opacity: 1 }], { duration: medium, delay: short * 0.5, easing: easeOut, fill: 'backwards' }),
+      shift !== 0 ? run(text, [{ translate: `${shift}px 0` }, { translate: '0 0' }], { duration: medium, easing: ease }) : null,
+      entering.current
+        ? run(entering.current, [{ opacity: 0 }, { opacity: 1 }], { duration: medium, delay: short * 0.5, easing: easeOut, fill: 'backwards' })
+        : null,
       leaving.current
         ? run(leaving.current, [{ opacity: 1 }, { opacity: 0 }], { duration: short, easing: easeIn, fill: 'forwards' })
         : null,
@@ -132,6 +141,8 @@ export function TextMorph({ children, reserve, className, ref, ...rest }: TextMo
     Promise.all(animations.map((a) => a.finished)).then(() => live && finish(), () => {});
     return () => {
       live = false;
+      // Interrupted mid-slide: the next change starts from where the text is now, not from where it was heading.
+      was.current = offset(text, el);
       for (const a of animations) a.cancel();
     };
   }, [parts.turn, parts.leaving]);
@@ -144,10 +155,10 @@ export function TextMorph({ children, reserve, className, ref, ...rest }: TextMo
         <span key={text} className="able-TextMorph-size" aria-hidden="true">{text}</span>
       ))}
       <span className="able-TextMorph-text" aria-hidden="true">
-        {current.prefix}
-        <span ref={track} className="able-TextMorph-tail" data-moving={current.leaving !== null || undefined}>
-          {current.leaving !== null && (
-            <span key={`out-${current.turn}`} ref={leaving} className="able-TextMorph-part">{current.leaving}</span>
+        <span ref={line} className="able-TextMorph-line">
+          {current.prefix}
+          {current.leaving && (
+            <span key={`out-${current.turn}`} ref={leaving} className="able-TextMorph-leaving">{current.leaving}</span>
           )}
           <span key={`in-${current.turn}`} ref={entering} className="able-TextMorph-part">{current.tail}</span>
         </span>

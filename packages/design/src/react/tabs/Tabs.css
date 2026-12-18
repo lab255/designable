@@ -1,11 +1,70 @@
 @layer able.components {
   .able-Tabs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--able-space-md); min-inline-size: 0; max-inline-size: 100%; }
-  .able-TabList {
+  /*
+   * The list scrolls when the tabs do not fit, with no scrollbar and no gutter.
+   * The side that hides tabs fades out (a mask, so nothing moves as it comes
+   * and goes), and a chevron there scrolls by a page for a pointer.
+   */
+  .able-TabList-frame {
+    /* The chevron's strip is clear; the tabs fade in beyond it. */
+    --able-_clear: var(--able-hit-target);
+    --able-_fade: calc(var(--able-hit-target) + var(--able-space-xl));
+    --able-_toward: right;
+    position: relative;
     display: flex;
-    overflow: auto;
-    gap: var(--able-space-control);
+    min-inline-size: 0;
     border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
   }
+  .able-TabList-frame:dir(rtl) { --able-_toward: left; }
+  .able-TabList-frame:has(> [aria-orientation='vertical']) { --able-_toward: bottom; }
+  .able-TabList-frame[data-overflow-start] { --able-_from: var(--able-_fade); --able-_from-clear: var(--able-_clear); }
+  .able-TabList-frame[data-overflow-end] { --able-_to: var(--able-_fade); --able-_to-clear: var(--able-_clear); }
+  .able-TabList {
+    display: flex;
+    flex: 1;
+    min-inline-size: 0;
+    overflow: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    /* A tab reached by the arrow keys comes into view clear of the fade. */
+    scroll-padding-inline: var(--able-_fade);
+    gap: var(--able-space-control);
+    mask-image: linear-gradient(
+      to var(--able-_toward),
+      transparent var(--able-_from-clear, 0px),
+      currentColor var(--able-_from, 0px),
+      currentColor calc(100% - var(--able-_to, 0px)),
+      transparent calc(100% - var(--able-_to-clear, 0px))
+    );
+  }
+  .able-TabList::-webkit-scrollbar { display: none; }
+  .able-TabList-scrollers { display: contents; }
+  .able-TabList-scroll {
+    all: unset;
+    position: absolute;
+    inset-block: 0;
+    display: none;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: var(--able-hit-target);
+    color: var(--able-color-secondary-label);
+    cursor: default;
+    transition: color var(--able-duration-short) var(--able-ease);
+  }
+  .able-TabList-scroll[data-side='start'] { inset-inline-start: 0; }
+  .able-TabList-scroll[data-side='end'] { inset-inline-end: 0; }
+  .able-TabList-frame[data-overflow-start] > .able-TabList-scrollers > .able-TabList-scroll[data-side='start'],
+  .able-TabList-frame[data-overflow-end] > .able-TabList-scrollers > .able-TabList-scroll[data-side='end'] { display: grid; }
+  .able-TabList-scroll[data-hovered] { color: var(--able-color-label); }
+  .able-TabList-scroll[data-pressed] { color: var(--able-color-accent-text); }
+  .able-TabList-frame:has(> [aria-orientation='vertical']) > .able-TabList-scrollers > .able-TabList-scroll {
+    inset-inline: 0;
+    inline-size: auto;
+    block-size: var(--able-hit-target);
+  }
+  .able-TabList-frame:has(> [aria-orientation='vertical']) > .able-TabList-scrollers > .able-TabList-scroll[data-side='start'] { inset-block: 0 auto; }
+  .able-TabList-frame:has(> [aria-orientation='vertical']) > .able-TabList-scrollers > .able-TabList-scroll[data-side='end'] { inset-block: auto 0; }
+  .able-TabList-frame:has(> [aria-orientation='vertical']) > .able-TabList-scrollers > .able-TabList-scroll .able-Icon { rotate: 90deg; }
   .able-Tab {
     flex: none;
     position: relative;
@@ -40,6 +99,10 @@
   .able-Tabs[data-orientation='vertical'] > .able-TabPanel { grid-area: 1 / 2; }
   .able-TabList[data-orientation='vertical'] {
     flex-direction: column;
+    scroll-padding-inline: 0;
+    scroll-padding-block: var(--able-_fade);
+  }
+  .able-TabList-frame:has(> .able-TabList[data-orientation='vertical']) {
     border-block-end: none;
     border-inline-end: var(--able-stroke-hairline) solid var(--able-color-separator);
   }
@@ -62,9 +125,9 @@
    * the accent indicator, the colour of a ticked box or a switch that is on,
    * so the choice is plain on every surface.
    */
-  .able-Tabs[data-variant='pill'] > .able-TabList {
+  .able-Tabs[data-variant='pill'] > .able-TabList-frame { border: none; }
+  .able-Tabs[data-variant='pill'] > .able-TabList-frame > .able-TabList {
     gap: var(--able-space-xxs);
-    border: none;
   }
   .able-Tabs[data-variant='pill'] .able-Tab {
     min-block-size: max(var(--able-hit-target), var(--able-control-height-regular));
@@ -83,10 +146,10 @@
   .able-Tabs[data-variant='pill'] .able-Tab[data-selected][data-hovered] { background-color: var(--able-color-accent-indicator-hover); }
   .able-Tabs[data-variant='pill'] .able-Tab[data-selected][data-pressed] { background-color: var(--able-color-accent-indicator-pressed); }
   /* The ring sits just outside the filled pill, inside the list's scroll box. */
-  .able-Tabs[data-variant='pill'] > .able-TabList { padding: calc(var(--able-focus-width) + var(--able-focus-offset)); margin: calc(-1 * (var(--able-focus-width) + var(--able-focus-offset))); }
+  .able-Tabs[data-variant='pill'] > .able-TabList-frame > .able-TabList { padding: calc(var(--able-focus-width) + var(--able-focus-offset)); margin: calc(-1 * (var(--able-focus-width) + var(--able-focus-offset))); }
   .able-Tabs[data-variant='pill'] .able-Tab[data-focus-visible] { outline-offset: var(--able-focus-offset); }
   .able-Tabs[data-variant='pill'] .able-Tab[data-selected]::after { content: none; }
-  .able-Tabs[data-variant='pill'][data-orientation='vertical'] > .able-TabList { gap: var(--able-space-xxs); }
+  .able-Tabs[data-variant='pill'][data-orientation='vertical'] > .able-TabList-frame > .able-TabList { gap: var(--able-space-xxs); }
   .able-Tabs[data-variant='pill'][data-orientation='vertical'] { column-gap: var(--able-space-lg); }
 
   /*
@@ -102,11 +165,12 @@
     --able-_corner: min(var(--able-radius-control), var(--able-radius-medium));
     gap: 0;
   }
-  .able-Tabs[data-variant='attached'] > .able-TabList {
-    position: relative;
+  .able-Tabs[data-variant='attached'] > .able-TabList-frame {
     z-index: 1;
-    gap: var(--able-space-xxs);
     border: none;
+  }
+  .able-Tabs[data-variant='attached'] > .able-TabList-frame > .able-TabList {
+    gap: var(--able-space-xxs);
   }
   .able-Tabs[data-variant='attached'] .able-Tab {
     /* The tab's label starts where the panel's text does. */
@@ -171,6 +235,7 @@
     }
     .able-Tabs[data-variant='attached'] .able-Tab[data-selected] { border-color: CanvasText; }
     .able-Tab[data-disabled] { color: GrayText; }
+    .able-TabList-scroll { color: ButtonText; }
     :is(.able-Tab, .able-TabPanel)[data-focus-visible] { outline-color: Highlight; }
   }
 }

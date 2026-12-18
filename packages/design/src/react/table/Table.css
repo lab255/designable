@@ -1,4 +1,9 @@
 @layer able.components {
+  @property --able-_d {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+  }
   .able-Table-scroll {
     isolation: isolate;
     inline-size: 100%;
@@ -22,12 +27,44 @@
     --able-_inset: var(--able-space-row-inset-y);
   }
   .able-Table[data-dense] { --able-_inset: var(--able-space-xs); font: var(--able-text-callout); }
+  /* Under a rounded corner (friendly kits), text sits as far from the side as from the top of the
+     header and the bottom of the last row, measured to the capitals: one distance, `d`. It is the
+     largest of the row inset, the distance the row height already gives (half the slack plus the
+     half-leading, in the body font) and three quarters of the corner radius. Resolved here, in the
+     table's font, so the header and every row share one column edge. Technical kits keep their
+     plain insets. */
+  .able-Table {
+    --able-_d: max(
+      var(--able-space-row-inset-x),
+      max(var(--able-hit-target) - 1lh, 2 * var(--able-_inset)) / 2 + (1lh - 1cap) / 2,
+      0.75 * var(--able-radius-group)
+    );
+  }
   .able-Table :is(th, td) {
     padding: var(--able-_inset) var(--able-space-row-inset-x);
     block-size: var(--able-hit-target);
     text-align: start;
-    border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
+    border-block-end: var(--able-stroke-hairline) solid var(--able-_rule);
+    /* Rows are told apart by a hairline in technical kits. Friendly kits drop it and group by
+       space, the tinted header and the hover wash instead. */
+    --able-_rule: color-mix(in srgb, var(--able-color-separator) calc(var(--able-structure) * 100%), transparent);
+    --able-_edge: calc(var(--able-structure) * var(--able-space-row-inset-x) + (1 - var(--able-structure)) * var(--able-_d));
+    --able-_edge-block: calc(
+      var(--able-structure) * var(--able-_inset) + (1 - var(--able-structure)) * (var(--able-_d) - (1lh - 1cap) / 2)
+    );
   }
+  .able-Table thead th { padding-block: var(--able-_edge-block); }
+  /* The last row reaches the bottom corner: its top padding takes up any slack the hit target
+     leaves, so the text sits `d` above the edge. */
+  .able-Table tbody tr:last-child > td {
+    padding-block-start: calc(
+      var(--able-structure) * var(--able-_inset) + (1 - var(--able-structure)) *
+        max(var(--able-_inset), var(--able-hit-target) - 1lh - var(--able-_edge-block))
+    );
+    padding-block-end: var(--able-_edge-block);
+  }
+  .able-Table :is(th, td):first-child { padding-inline-start: var(--able-_edge); }
+  .able-Table :is(th, td):last-child { padding-inline-end: var(--able-_edge); }
   .able-Table tbody tr:last-child > td { border-block-end: none; }
   .able-Table th {
     background-color: var(--able-color-sidebar-background);
@@ -38,7 +75,7 @@
   }
   .able-Table th[data-align='end'], .able-Table td:has(> [data-align='end']) { text-align: end; font-variant-numeric: tabular-nums; }
   .able-Table th[data-align='end'] .able-Table-label { flex-direction: row-reverse; }
-  .able-Table:has(.able-Table-mark) th:last-child { padding-inline-end: calc(var(--able-space-row-inset-x) + var(--able-space-sm) + var(--able-text-body-line)); }
+  .able-Table:has(.able-Table-mark) th:last-child { padding-inline-end: calc(var(--able-_edge) + var(--able-space-sm) + var(--able-text-body-line)); }
   .able-Table-value:has(.able-Table-mark) { display: flex; gap: var(--able-space-sm); align-items: center; }
   .able-Table-value[data-align='end'] { justify-content: flex-end; }
   .able-Table-mark { display: inline-flex; justify-content: end; inline-size: var(--able-text-body-line); color: var(--able-color-accent-text); }

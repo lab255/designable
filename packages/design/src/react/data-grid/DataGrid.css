@@ -250,7 +250,8 @@
     inline-size: var(--able-hit-target);
   }
   /* The grip: six dots drawn with the kit's line cap, square in technical kits and round in friendly ones. */
-  .able-DataGrid-dots {
+  /* It is the grip's icon (`able-Icon`); this rule wins over the icon's own stroke. */
+  svg.able-DataGrid-dots {
     inline-size: 1.25em;
     block-size: 1.25em;
     fill: none;
@@ -269,7 +270,7 @@
   .able-DataGrid:not([data-reorderable]) :is(.able-DataGrid-grip, .able-DataGrid-movers) {
     visibility: hidden;
   }
-  /* Edge: the whole start of the row is the handle. */
+  /* Edge: one whole side of the row is the handle. */
   .able-DataGrid-table [role='gridcell'][data-handle='edge'] {
     position: relative;
     padding: 0;
@@ -282,10 +283,9 @@
     block-size: auto;
     min-block-size: 0;
     border: 0;
-    /* The rail itself is the affordance: a control-strength edge, with the wash only under the pointer. */
-    border-inline-end: var(--able-stroke-regular) solid var(--able-color-control-border);
     border-radius: 0;
-    background-color: transparent;
+    /* The strip is the affordance: a quiet tonal fill, with no line between it and the row. It deepens under the pointer. */
+    background-color: var(--able-color-fill-hover);
     box-shadow: none;
   }
   .able-DataGrid-grip.able-Button[data-handle='edge']:is([data-hovered], [data-pressed]) {
@@ -295,16 +295,21 @@
   .able-DataGrid-grip.able-Button[data-handle='edge'][data-focus-visible] {
     outline-offset: calc(-1 * var(--able-focus-width));
   }
-  /* In a card the edge runs along the top. */
+  /* In a card the strip runs down the start (the default), along the top, or down the end. */
   .able-DataGrid[data-handle='edge'] .able-ListItem {
+    --able-_rail: max(24px, var(--able-space-lg));
     position: relative;
-    padding-block-start: calc(var(--able-space-row-inset-y) + max(24px, var(--able-space-lg)));
   }
-  .able-DataGrid .able-ListItem .able-DataGrid-grip.able-Button[data-handle='edge'] {
+  .able-DataGrid[data-handle-side='start'] .able-ListItem { padding-inline-start: calc(var(--able-space-row-inset-x) + var(--able-_rail)); }
+  .able-DataGrid[data-handle-side='end'] .able-ListItem { padding-inline-end: calc(var(--able-space-row-inset-x) + var(--able-_rail)); }
+  .able-DataGrid[data-handle-side='top'] .able-ListItem { padding-block-start: calc(var(--able-space-row-inset-y) + var(--able-_rail)); }
+  .able-DataGrid .able-ListItem .able-DataGrid-grip.able-Button[data-handle='edge'] { inline-size: var(--able-_rail); }
+  .able-DataGrid[data-handle-side='start'] .able-ListItem .able-DataGrid-grip.able-Button[data-handle='edge'] { inset-block: 0; inset-inline: 0 auto; }
+  .able-DataGrid[data-handle-side='end'] .able-ListItem .able-DataGrid-grip.able-Button[data-handle='edge'] { inset-block: 0; inset-inline: auto 0; }
+  .able-DataGrid[data-handle-side='top'] .able-ListItem .able-DataGrid-grip.able-Button[data-handle='edge'] {
     inset: 0 0 auto;
-    border-inline-end: 0;
-    border-block-end: var(--able-stroke-regular) solid var(--able-color-control-border);
-    block-size: max(24px, var(--able-space-lg));
+    inline-size: auto;
+    block-size: var(--able-_rail);
   }
   /* While a row is dragged, the others slide to where they would land; the indicator line would only repeat that. */
   .able-DataGrid [data-sliding] [role='row'][data-key] {
@@ -391,12 +396,19 @@
     border-start-end-radius: var(--able-radius-group);
     font: var(--able-text-body);
   }
-  /* Every control in the grid's own bars takes the grid's size: the small control height, and
-     the text of the rows, so both follow density. A consumer's bulk action is sized here too. */
+  /* Every control in the grid's own bars takes the small control height, whatever size it was given,
+     so both follow density. In the tool and bulk bars it is the small button outright, type included:
+     a consumer's solid bulk action is no bigger than Clear selection beside it. The paging row keeps
+     the rows' text, to match its page field. */
   :is(.able-DataGrid-bar, .able-DataGrid-paging) .able-Button {
     --able-_height: var(--able-control-height-small);
     padding-inline: calc(var(--able-control-padding-x) * 0.75);
     font: var(--able-text-body);
+    font-weight: var(--able-control-weight);
+    line-height: 1;
+  }
+  .able-DataGrid-bar .able-Button {
+    font: var(--able-text-footnote);
     font-weight: var(--able-control-weight);
     line-height: 1;
   }
@@ -501,8 +513,11 @@
     display: flex;
     align-items: center;
   }
-  .able-DataGrid[data-handle='edge'] .able-ListItem > [role='gridcell'] > .able-Checkbox {
-    inset-block-start: calc(var(--able-space-row-inset-y) + max(24px, var(--able-space-lg)));
+  .able-DataGrid[data-handle-side='top'] .able-ListItem > [role='gridcell'] > .able-Checkbox {
+    inset-block-start: calc(var(--able-space-row-inset-y) + var(--able-_rail));
+  }
+  .able-DataGrid[data-handle-side='end'] .able-ListItem > [role='gridcell'] > .able-Checkbox {
+    inset-inline-end: calc(var(--able-space-row-inset-x) + var(--able-_rail));
   }
   .able-DataGrid .able-ListItem[data-selection-mode='multiple'] .able-DataGrid-leading {
     padding-inline-end: calc(var(--able-hit-target) + var(--able-space-xs));

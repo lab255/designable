@@ -25,6 +25,6 @@ test('assistive technology gets the current text once', async () => {
     .map((el) => el.textContent);
   expect(spoken).toEqual(['Copied']);
   // The prefix and the new ending are drawn as separate parts.
-  expect(host.querySelector('.able-TextMorph-text')?.firstChild?.textContent).toBe('Cop');
+  expect(host.querySelector('.able-TextMorph-line')?.firstChild?.textContent).toBe('Cop');
   act(() => root.unmount());
 });

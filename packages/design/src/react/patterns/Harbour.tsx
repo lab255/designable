@@ -221,7 +221,7 @@ export function Panel({
         <Heading role="title3">{title}</Heading>
         {action}
       </Inline>
-      <Divider />
+      <Divider className="Harbour-rule" />
       {children}
     </Stack>
   );

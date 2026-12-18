@@ -13,10 +13,19 @@ import {
   type ReactNode,
 } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
-import { Menu, MenuItem } from '../menu/Menu';
+import { Menu, MenuItem, MenuSection } from '../menu/Menu';
 import { Popover } from '../popover/Popover';
 import { Icon } from '../icon/Icon';
 import { cx } from '../shared';
+
+/** A size the separator's menu offers. */
+export interface SplitPanePreset {
+  /** Size of the leading pane, in percent. */
+  size: number;
+  label: string;
+  /** A line under the label, for what the size is for ("Read and reply side by side"). */
+  description?: string;
+}
 
 export interface SplitPaneProps extends Omit<ComponentPropsWithRef<'div'>, 'children'> {
   strings?: Strings<'splitPane'>;
@@ -46,6 +55,18 @@ export interface SplitPaneProps extends Omit<ComponentPropsWithRef<'div'>, 'chil
   reflow?: 'stack' | 'none';
   /** Remember size and collapsed state in localStorage under this key. */
   storageKey?: string;
+  /**
+   * Sizes the grip's menu offers, each drawn as a small picture of the split.
+   * One third, half and two thirds by default. Sizes outside `minSize` and
+   * `maxSize` are offered but disabled.
+   */
+  presets?: readonly SplitPanePreset[];
+  /**
+   * Where the grip sits on the separator: `center` (default), or `start`, at
+   * the top of a side-by-side split (the start of a stacked one), level with
+   * the panes' headers.
+   */
+  handleAlign?: 'center' | 'start';
 }
 
 const STEP = 2;
@@ -60,7 +81,8 @@ const BIG_STEP = 10;
  *
  * Drag the separator, or focus it and use the arrow keys (Shift for bigger
  * steps), Home and End. Enter hides and shows the leading pane. Pressing the
- * grip opens the same commands as a menu, so nothing needs a drag. Double-click
+ * grip opens a menu of sizes (one third, half, two thirds, or your own
+ * `presets`) and Hide, so nothing needs a drag. Double-click
  * the separator to return to the starting size. Below 45rem a horizontal split
  * stacks its panes.
  */
@@ -81,11 +103,18 @@ export function SplitPane({
   fill,
   reflow = 'stack',
   storageKey,
+  presets: presetsProp,
+  handleAlign = 'center',
   className,
   strings,
   ...rest
 }: SplitPaneProps) {
   const m = useMessages('splitPane', strings);
+  const presets = presetsProp ?? [
+    { size: 100 / 3, label: m.oneThird },
+    { size: 50, label: m.half },
+    { size: 200 / 3, label: m.twoThirds },
+  ];
   const clamp = useCallback((value: number) => Math.round(Math.max(minSize, Math.min(maxSize, value)) * 10) / 10, [minSize, maxSize]);
   const vertical = orientation === 'vertical';
   const [ownSize, setOwnSize] = useState(() => clamp(defaultSize));
@@ -210,6 +239,7 @@ export function SplitPane({
       data-fill={fill || vertical || undefined}
       data-reflow={reflow}
       data-dragging={dragging || undefined}
+      data-handle-align={handleAlign}
     >
       <div
         ref={track}
@@ -277,21 +307,46 @@ export function SplitPane({
                   <Menu
                     autoFocus="first"
                     aria-label={m.resize(label)}
-                    disabledKeys={[size >= maxSize && 'grow', size <= minSize && 'shrink', size === clamp(50) && 'equal', size === clamp(defaultSize) && 'reset'].filter((k): k is string => !!k)}
+                    disabledKeys={presets.map((p, i) => (p.size < minSize || p.size > maxSize) && 'preset:' + i).filter((k): k is string => !!k)}
                     onAction={(key) => {
-                      if (key === 'grow') resize(size + BIG_STEP);
-                      else if (key === 'shrink') resize(size - BIG_STEP);
-                      else if (key === 'equal') resize(50);
-                      else if (key === 'reset') resize(defaultSize);
-                      else if (key === 'hide') collapse(true);
+                      const k = String(key);
+                      if (k.startsWith('preset:')) resize(presets[Number(k.slice(7))]!.size);
+                      else if (k === 'reset') resize(defaultSize);
+                      else if (k === 'hide') collapse(true);
                       closeMenu();
                     }}
                   >
-                    <MenuItem id="grow">{vertical ? m.taller(label) : m.wider(label)}</MenuItem>
-                    <MenuItem id="shrink">{vertical ? m.shorter(label) : m.narrower(label)}</MenuItem>
-                    <MenuItem id="equal">{m.equal}</MenuItem>
-                    {clamp(defaultSize) !== clamp(50) && <MenuItem id="reset">{m.reset}</MenuItem>}
-                    {collapsible && <MenuItem id="hide">{m.hide(label)}</MenuItem>}
+                    <MenuSection
+                      aria-label={m.sizes}
+                      selectionMode="single"
+                      selectedKeys={presets.map((p, i) => Math.abs(clamp(p.size) - size) < 0.05 && 'preset:' + i).filter((k): k is string => !!k)}
+                    >
+                      {presets.map((p, i) => (
+                        <MenuItem
+                          key={i}
+                          id={'preset:' + i}
+                          textValue={p.label}
+                          iconStart={<SplitIcon share={p.size / 100} vertical={vertical} />}
+                          description={p.description}
+                        >
+                          {p.label}
+                        </MenuItem>
+                      ))}
+                    </MenuSection>
+                    {(!presets.some((p) => clamp(p.size) === clamp(defaultSize)) || collapsible) && (
+                      <MenuSection aria-label={m.more}>
+                        {!presets.some((p) => clamp(p.size) === clamp(defaultSize)) && (
+                          <MenuItem id="reset" isDisabled={size === clamp(defaultSize)} iconStart={<Icon name="retry" />}>
+                            {m.reset}
+                          </MenuItem>
+                        )}
+                        {collapsible && (
+                          <MenuItem id="hide" iconStart={<Icon name={vertical ? 'chevron-up' : 'chevron-left'} data-flip="" />}>
+                            {m.hide(label)}
+                          </MenuItem>
+                        )}
+                      </MenuSection>
+                    )}
                   </Menu>
                 </Popover>
               </>
@@ -303,5 +358,20 @@ export function SplitPane({
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * A small picture of a split: the frame of the two panes, with the separator
+ * where a preset puts it. Drawn on the icon grid, so it takes the kit's stroke.
+ */
+function SplitIcon({ share, vertical }: { share: number; vertical: boolean }) {
+  const x = Math.round((3.5 + 17 * Math.max(0, Math.min(1, share))) * 100) / 100;
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false" className="able-Icon able-SplitPane-preset" data-size="regular" data-flip="">
+      <g transform={vertical ? 'rotate(90 12 12)' : undefined}>
+        <path d={'M4.5 5.5h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1zM' + x + ' 5.5v13'} />
+      </g>
+    </svg>
   );
 }

@@ -22,10 +22,15 @@
    * the ring's own movement. Only on the way in: reopening removes it at once.
    * Reduced motion makes both durations nothing.
    */
+  /*
+   * Undrawn, the tick's dash pattern sits wholly in a gap (110 apart, 105 in),
+   * never on a dash boundary: a zero-length dash with a round cap would paint
+   * a dot in the middle of the ring.
+   */
   .able-ProgressCircle-tick {
     stroke: currentColor;
-    stroke-dasharray: 100;
-    stroke-dashoffset: 100;
+    stroke-dasharray: 100 110;
+    stroke-dashoffset: 105;
   }
   .able-ProgressCircle svg[data-complete] .able-ProgressCircle-tick {
     stroke-dashoffset: 0;
@@ -37,28 +42,32 @@
   }
 
   /*
-   * Indeterminate. Essential motion: a ring that does not turn cannot be told
-   * from one that has stopped, so it turns in every kit. Durations are fixed
+   * Indeterminate. Essential motion: a ring that does not move cannot be told
+   * from one that has stopped, so it moves in every kit, machine kits
+   * included, and always smoothly: a stepped turn reads as a stutter. Only the
+   * dots step, because the drawing itself is discrete. Durations are fixed
    * here on purpose: the kit's duration tokens are zero in reduced motion, and
-   * this has its own reduced-motion form below. A still (machine) kit steps
-   * round instead of gliding.
+   * this has its own reduced-motion form below. The drawing (ring, dots or
+   * slashes) is in Spinner.css.
    */
   .able-ProgressCircle[data-indeterminate] .able-ProgressCircle-value {
     stroke-dasharray: 100;
     stroke-dashoffset: 70;
     transition: none;
   }
-  .able-ProgressCircle[data-indeterminate] svg {
+  .able-ProgressCircle-ring { transform-origin: 16px 16px; }
+  .able-ProgressCircle[data-indeterminate] .able-ProgressCircle-ring {
     animation: able-turn var(--able-_progress-turn, 1.2s linear infinite);
   }
   @keyframes able-turn { to { rotate: 1turn; } }
 
   /*
-   * Reduced motion: nothing turns. A dashed ring, which cannot be read as a
-   * value, breathes slowly in place, so busy is still not stuck.
+   * Reduced motion: nothing turns or travels. A dashed ring, which cannot be
+   * read as a value, breathes slowly in place, so busy is still not stuck.
    */
   @media (prefers-reduced-motion: reduce) {
     .able-ProgressCircle[data-indeterminate] .able-ProgressCircle-value { stroke-dasharray: 6 6.5; stroke-dashoffset: 0; }
+    .able-ProgressCircle[data-indeterminate] .able-ProgressCircle-ring { animation: none; }
     .able-ProgressCircle[data-indeterminate] svg { animation: able-progress-breathe 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
   }
   @keyframes able-progress-breathe {
@@ -72,8 +81,8 @@
   }
 }
 
-/* A still kit steps round: twelve discrete positions, no easing, a calm turn. Inherited, so the nearest kit decides. */
+/* A still kit turns at a calmer pace, still smoothly. Inherited, so the nearest kit decides. */
 @layer able.components {
-  [data-able-expression='still'] { --able-_progress-turn: 2.4s steps(12, end) infinite; }
+  [data-able-expression='still'] { --able-_progress-turn: 1.6s linear infinite; }
   [data-able-expression]:not([data-able-expression='still']) { --able-_progress-turn: initial; }
 }

@@ -16,6 +16,7 @@ import {
 } from 'react';
 import {
   Button as AriaButton,
+  ButtonContext,
   Collection as AriaCollection,
   ComboBox as AriaComboBox,
   ComboBoxStateContext,
@@ -34,7 +35,7 @@ import { type Strings } from '../messages/catalogue';
 import { useMessages } from '../messages/Messages';
 import { Popover } from '../popover/Popover';
 import { rx, type Size } from '../shared';
-import { Spinner } from '../spinner/Spinner';
+import { Spinner, type SpinnerStyle } from '../spinner/Spinner';
 import { Tag, TagGroup } from '../tag/Tag';
 
 type Mode = 'single' | 'multiple';
@@ -54,6 +55,13 @@ export interface ComboBoxProps<T extends object, M extends Mode = 'single'> exte
    */
   prefix?: ReactNode;
   /**
+   * Content inside the field after the text and before the chevron, with one
+   * choice: usually a clear button (`className="able-Field-button"`). Keep it
+   * laid out in every state, hidden when it has nothing to do, so the text
+   * never reflows.
+   */
+  suffix?: ReactNode;
+  /**
    * `'multiple'` lets people choose several options. Each choice becomes a
    * removable pill in the field, the list stays open, and `value` is an array
    * of keys.
@@ -70,6 +78,11 @@ export interface ComboBoxProps<T extends object, M extends Mode = 'single'> exte
    * at the chevron's size. Neither slot changes size.
    */
   isLoading?: boolean;
+  /**
+   * How the loading spinners are drawn: `ring`, `dots` or `slashes`. Leave it
+   * out to follow the kit's `spinner`.
+   */
+  spinnerVariant?: SpinnerStyle;
   /**
    * Offer to create what was typed when it names no option exactly. The list
    * ends with a "Create" row; choosing it calls this with the text. Add the
@@ -111,9 +124,9 @@ export interface ComboBoxProps<T extends object, M extends Mode = 'single'> exte
  */
 export function ComboBox<T extends object, M extends Mode = 'single'>(props: ComboBoxProps<T, M>) {
   const {
-    label, description, errorMessage, necessityIndicator, descriptionDisplay, placeholder, size = 'regular', prefix,
+    label, description, errorMessage, necessityIndicator, descriptionDisplay, placeholder, size = 'regular', prefix, suffix,
     emptyState: emptyOverride, noMatchesState: noMatchesOverride, strings,
-    isLoading = false, onCreate, createLabel: createOverride, children, className,
+    isLoading = false, spinnerVariant, onCreate, createLabel: createOverride, children, className,
     selectionMode, value, defaultValue, selectedKey, defaultSelectedKey, onChange, onSelectionChange, onInputChange, name,
     ...rest
   } = props as ComboBoxProps<T, Mode>;
@@ -209,6 +222,7 @@ export function ComboBox<T extends object, M extends Mode = 'single'>(props: Com
         <Control
           multiple={multiple}
           prefix={prefix}
+          suffix={suffix}
           placeholder={placeholder}
           tagsLabel={typeof label === 'string' ? m.chosen(label) : rest['aria-label'] ? m.chosen(rest['aria-label']) : m.chosenUnlabelled}
           keys={keys}
@@ -217,6 +231,7 @@ export function ComboBox<T extends object, M extends Mode = 'single'>(props: Com
           stateRef={state}
           inputRef={input}
           isLoading={isLoading}
+          spinnerVariant={spinnerVariant}
           onRemove={remove}
           onExact={setExact}
         />
@@ -234,7 +249,7 @@ export function ComboBox<T extends object, M extends Mode = 'single'>(props: Com
           {isLoading && (
             <AriaListBoxLoadMoreItem isLoading className="able-ListBoxItem able-ComboBox-loading">
               {/* Leads the row in the media column when options have media; otherwise it trails the words, quietly. */}
-              <span className="able-ListBoxItem-icon able-ComboBox-loadingIcon" aria-hidden="true"><Spinner aria-label={m.loading} /></span>
+              <span className="able-ListBoxItem-icon able-ComboBox-loadingIcon" aria-hidden="true"><Spinner aria-label={m.loading} variant={spinnerVariant} /></span>
               <span className="able-ListBoxItem-text">{m.loading}</span>
             </AriaListBoxLoadMoreItem>
           )}
@@ -259,6 +274,7 @@ function List({ emptyState, noMatchesState, children }: { emptyState: ReactNode;
 interface ControlProps {
   multiple: boolean;
   prefix: ReactNode;
+  suffix?: ReactNode;
   placeholder?: string;
   tagsLabel: string;
   keys: readonly Key[];
@@ -267,6 +283,7 @@ interface ControlProps {
   stateRef: MutableRefObject<State | null>;
   inputRef: MutableRefObject<HTMLInputElement | null>;
   isLoading: boolean;
+  spinnerVariant?: SpinnerStyle;
   onRemove: (keys: Set<Key>) => void;
   onExact: (exact: boolean) => void;
 }
@@ -280,7 +297,7 @@ function Control(props: ControlProps) {
   return state ? <ControlBox {...props} state={state} /> : null;
 }
 
-function ControlBox({ multiple, prefix, placeholder, tagsLabel, keys, canEdit, isDisabled, stateRef, inputRef, isLoading, onRemove, onExact, state }: ControlProps & { state: State }) {
+function ControlBox({ multiple, prefix, suffix, placeholder, tagsLabel, keys, canEdit, isDisabled, stateRef, inputRef, isLoading, spinnerVariant, onRemove, onExact, state }: ControlProps & { state: State }) {
   stateRef.current = state;
 
   // Every option, not just the ones that match: decides whether the media slot exists,
@@ -357,7 +374,7 @@ function ControlBox({ multiple, prefix, placeholder, tagsLabel, keys, canEdit, i
 
   // Where the spinner goes while options load: the leading slot when the field has one, else the chevron's place.
   const leads = (!multiple && media != null) || prefix != null;
-  const busy = <span className="able-ComboBox-busy" aria-hidden="true"><Spinner /></span>;
+  const busy = <span className="able-ComboBox-busy" aria-hidden="true"><Spinner variant={spinnerVariant} /></span>;
   const button = (
     <AriaButton className="able-Field-button able-ComboBox-button" data-loading={(isLoading && !leads) || undefined}>
       <Icon name="chevron-down" />
@@ -423,6 +440,8 @@ function ControlBox({ multiple, prefix, placeholder, tagsLabel, keys, canEdit, i
         </span>
       ) : prefix != null && <span className="able-Field-adornment" data-slot="prefix">{lead(prefix)}</span>}
       <AriaInput ref={inputRef} className="able-Field-input" placeholder={placeholder} onKeyDown={onKeyDown} />
+      {/* The suffix's buttons are its own: not the list toggle, and not named by the field's label. */}
+      {suffix != null && <ButtonContext.Provider value={null}>{suffix}</ButtonContext.Provider>}
       {button}
     </FieldControl>
   );

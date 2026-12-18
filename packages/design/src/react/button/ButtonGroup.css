@@ -42,23 +42,43 @@
     border-start-end-radius: 0;
     border-end-end-radius: 0;
   }
-  /* Outlines share one border; filled buttons are parted by a hairline of whatever is behind them. */
-  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='first'], [data-position='only'], [data-parked]) {
-    margin-inline-start: var(--able-stroke-hairline);
-  }
+  /*
+   * Every seam is one hairline in the control border colour, in every kit and
+   * every state. Outlines overlap so their shared edge is that line. Filled
+   * and bare buttons meet edge to edge and the item draws the line over the
+   * seam, above its neighbours' fills, so hover, press and selection keep it.
+   */
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-parked]) { position: relative; }
   .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='first'], [data-position='only'], [data-parked]):has(> .able-Button:is([data-variant='outline'], [data-variant='ghost'])) {
     margin-inline-start: calc(var(--able-stroke-regular) * -1);
   }
-  /* A filled key's rim stops at the hairline, or a kit that draws rims shows two lines and a sliver at the seam. */
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='first'], [data-position='only'], [data-parked])::before {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: var(--able-stroke-hairline);
+    background-color: var(--able-color-control-border);
+    pointer-events: none;
+  }
+  /* Two outlines already share a border: no second line over it. */
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:has(> .able-Button[data-variant='outline']) + .able-ButtonGroup-item:has(> .able-Button[data-variant='outline'])::before {
+    content: none;
+  }
+  /* A filled key's rim stops at the seam, or a kit that draws rims shows two lines and a sliver there. */
   .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='first'], [data-position='only'], [data-parked]) > .able-Button:is([data-variant='solid'], [data-variant='soft'])::after {
     border-inline-start-color: transparent;
   }
   .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='last'], [data-position='only'], [data-parked]) > .able-Button:is([data-variant='solid'], [data-variant='soft'])::after {
     border-inline-end-color: transparent;
   }
-  /* The shared border belongs to whichever neighbour has more to say. */
+  /* The shared border belongs to whichever neighbour has more to say; focus stands above the seam. */
   .able-ButtonGroup[data-joined] .able-Button:is([data-hovered], [data-pressed]) { z-index: 1; }
-  .able-ButtonGroup[data-joined] .able-Button[data-focus-visible] { z-index: 2; }
+  .able-ButtonGroup[data-joined] .able-Button[data-focus-visible] { z-index: 3; }
+  @media (forced-colors: active) {
+    .able-ButtonGroup[data-joined] > .able-ButtonGroup-item::before { background-color: ButtonText; forced-color-adjust: none; }
+  }
 
   /* A split button's chevron is a narrower key than its action, never narrower than a target. */
   .able-ButtonGroup[data-split] > .able-ButtonGroup-item[data-position='last'] > .able-Button[data-icon-only] {

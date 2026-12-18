@@ -1,7 +1,38 @@
 @layer able.components {
-  .able-StatCard .able-Text {
+  /* The cap height of the value, resolved where the value's font applies, so the unit (in its own
+     smaller font) can hang from it. Registered so it inherits as a length, not as `1cap`. */
+  @property --able-_value-cap {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+  }
+  .able-StatCard :is(.able-Text, .able-StatCard-figure) {
     overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
+  }
+  .able-StatCard-figure {
+    margin: 0;
+    font: var(--able-text-large-title);
+    letter-spacing: var(--able-text-large-title-tracking);
+    color: var(--able-color-label);
+    text-wrap: balance;
+  }
+  /* The unit follows the value at about a thin space of the value's size (the margin is in the
+     value's em), and never parts from it at a line break. */
+  .able-StatCard-unit {
+    margin-inline-start: 0.18em;
+    white-space: nowrap;
+    --able-_value-cap: 1cap;
+  }
+  .able-StatCard-unit-text {
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+    color: var(--able-color-secondary-label);
+  }
+  /* Top: raise the unit's baseline by the difference in cap heights, so both tops of the capitals
+     (and figures) share a line. */
+  .able-StatCard-figure[data-unit-align='top'] .able-StatCard-unit-text {
+    vertical-align: calc(var(--able-_value-cap) - 1cap);
   }
   /* The trend colour runs from the neutral label at no change to the full status colour at
      `fullAt`. Both ends meet 4.5:1 on the card and on the status wash, and the mix moves lightness
@@ -34,10 +65,11 @@
       transparent
     );
   }
+  /* An inline block keeps the text's baseline, so the icon sits on the line exactly as an inline
+     icon would; a grid or flex box would take its baseline from the icon's bottom edge. */
   .able-StatCard-arrow {
-    display: inline-grid;
-    place-items: center;
-    vertical-align: baseline;
+    display: inline-block;
+    text-align: center;
   }
   /* A tinted disc behind the arrow: the arrow is the shape, the disc and its colour the judgement. */
   .able-StatCard[data-trend] .able-StatCard-arrow {
@@ -48,7 +80,12 @@
     corner-shape: round;
     color: var(--able-_ink);
     background: var(--able-_wash);
-    font-weight: bold;
+    line-height: 1.5em;
+  }
+  .able-StatCard[data-trend] .able-StatCard-arrow .able-Icon {
+    inline-size: 1.125em;
+    block-size: 1.125em;
+    vertical-align: -0.2em;
   }
   .able-StatCard[data-trend-tone='value'] .able-StatCard-value {
     color: var(--able-_ink);

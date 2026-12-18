@@ -21,12 +21,19 @@ export interface PaginationProps extends ComponentPropsWithRef<'nav'> {
    * buttons. The field is as wide as the largest page number. It commits on
    * Enter or when focus leaves, keeps the number within range, and announces
    * the page it went to. Escape puts back the current page.
+   *
+   * Left out, the field appears when there are more pages than fit as
+   * buttons (more than seven), and the buttons otherwise. `true` or `false`
+   * chooses one whatever the count.
    */
   pageInput?: boolean;
 }
 
+/** The most pages shown as one button each. */
+const MAX_BUTTONS = 7;
+
 /** One-based page navigation. The current page is announced and first and last pages stay reachable.
- * With `pageInput`, people can type the page they want: useful past a dozen pages. */
+ * Past seven pages people type the page they want, "Page [ 3 ] of 42"; up to seven, each page is a button. */
 export function Pagination({
   pageCount, page, defaultPage = 1, onPageChange, isDisabled, pageInput, className, strings, ...rest
 }: PaginationProps) {
@@ -34,6 +41,10 @@ export function Pagination({
   const { locale } = useLocale();
   const [local, setLocal] = useState(defaultPage);
   const last = Math.max(1, Math.floor(pageCount));
+  // More pages than fit as buttons: type the one you want.
+  const typed = pageInput ?? last > MAX_BUTTONS;
+  // Beside a page field the arrows drop their frame, so the field is the one box: the place to type.
+  const arrows = typed ? 'ghost' : 'outline';
   const current = Math.max(1, Math.min(last, page ?? local));
   const previous = useRef<HTMLButtonElement>(null);
   const nextPage = useRef<HTMLButtonElement>(null);
@@ -72,7 +83,7 @@ export function Pagination({
     say(next === typed ? m.summary(next, last, locale) : m.clamped(next, last, locale));
   }
   const digits = String(last).length;
-  const field = pageInput && (
+  const field = typed && (
     <span className="able-Pagination-jump">
       <label htmlFor={id + 'page'}>{m.pageField}</label>
       <input
@@ -106,14 +117,14 @@ export function Pagination({
       {live}
     </span>
   );
-  const pages = last <= 7
+  const pages = last <= MAX_BUTTONS
     ? Array.from({ length: last }, (_, i) => i + 1)
     : current <= 4 ? [1, 2, 3, 4, 5, null, last]
     : current >= last - 3 ? [1, null, last - 4, last - 3, last - 2, last - 1, last]
     : [1, null, current - 1, current, current + 1, null, last];
   return (
-    <nav aria-label={m.label} data-disabled={isDisabled || undefined} data-page-input={pageInput || undefined} {...rest} className={cx('able-Pagination', className)}>
-      <Button ref={previous} variant="outline" iconOnly aria-label={m.previous} isDisabled={isDisabled || current === 1}
+    <nav aria-label={m.label} data-disabled={isDisabled || undefined} data-page-input={typed || undefined} {...rest} className={cx('able-Pagination', className)}>
+      <Button ref={previous} variant={arrows} iconOnly aria-label={m.previous} isDisabled={isDisabled || current === 1}
         onPress={() => select(current - 1, true)}><Icon name="chevron-left" data-flip="" /></Button>
       {field || <div className="able-Pagination-pages">
         {pages.map((n, index) => n == null
@@ -122,8 +133,8 @@ export function Pagination({
               aria-label={m.page(n, locale)} aria-current={n === current ? 'page' : undefined}
               onPress={() => select(n)}>{n.toLocaleString(locale)}</Button>)}
       </div>}
-      {!pageInput && <span className="able-Pagination-summary" aria-live="polite">{m.summary(current, last, locale)}</span>}
-      <Button ref={nextPage} variant="outline" iconOnly aria-label={m.next} isDisabled={isDisabled || current === last}
+      {!typed && <span className="able-Pagination-summary" aria-live="polite">{m.summary(current, last, locale)}</span>}
+      <Button ref={nextPage} variant={arrows} iconOnly aria-label={m.next} isDisabled={isDisabled || current === last}
         onPress={() => select(current + 1, true)}><Icon name="chevron-right" data-flip="" /></Button>
     </nav>
   );
