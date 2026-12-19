@@ -507,7 +507,8 @@ Coverage the corpus must reach:
 **Status:** the owner scheduled Typable fonts as an Aluminium wave-6
 workstream on 2026-12-17, on the plan below (it needs a wire-protocol bump).
 Win32 uses GDI static instances plus a Tnum static; DirectWrite is not in
-wave 6. Aluminium is waiting for Typable's M3 date. Their decisions:
+wave 6. Typable's M3 date, sent to Aluminium on 2026-12-19, is **2027-01-04**, with an interim
+unkerned Sans for wiring on 2026-12-24. Their decisions:
 - `FontFamily::Registered(FamilyId)` in process; **by family name on the
   wire**, interned at load. An unknown or unloadable name falls back to the
   role's system font with a diagnostic, never an error.
@@ -522,7 +523,7 @@ wave 6. Aluminium is waiting for Typable's M3 date. Their decisions:
   roles keep the current heuristic.
 - **Aluminium has no RTL today** (no mirroring or bidi). The Arabic wave needs
   an Aluminium RTL workstream first; tell Aluminium when wave 3 has a date.
-- Aluminium needs Typable's **M3 date** as its deadline.
+- Aluminium's deadline is Typable's M3 date, **2027-01-04**.
 
 Original proposal: `typable-studio/docs/integration/aluminium-fonts.md`.
 
@@ -666,7 +667,7 @@ V1, V2 and the waves after 1.0 can overlap, within the concurrency budget.
 | Vertical metrics for all planned scripts | **Approved by the owner** 2026-12-17 (`docs/design/vertical-metrics.md` in the studio) |
 | Corpus v1 (300 English entries) | Done |
 | Name search | No font or US trademark conflict. Brand set to type.able.online / `@able.online/type`. **Owner to check** EU/UK/WIPO trademark registers (not reachable by agents) and ownership of the `able.online` npm org |
-| Aluminium font-registration design | Scheduled as Aluminium wave 6 (owner, 2026-12-17); M3 date owed to Aluminium (§8.2) |
+| Aluminium font-registration design | Scheduled as Aluminium wave 6 (owner, 2026-12-17); M3 date 2027-01-04 sent (§8.2) |
 
 ## 11. Risks
 
