@@ -1,8 +1,7 @@
 # Typable: plan for a parameterised type family for Design.able.online
 
-Status: **approved 2026-12-17; M1 done (§10.1); M2 in progress.** The owner's decisions are
-recorded in §12. Glyph design starts only after the owner approves the
-direction at the M2 gate.
+Status: **approved 2026-12-17; M1 done (§10.1); M2 direction approved by the
+owner 2026-12-19; M3 in progress.** The owner's decisions are recorded in §12.
 
 ---
 
@@ -641,7 +640,7 @@ estimate for the rest.
 |---|---|---|---|
 | **M0** | Plan | This document | ✅ Owner approved 2026-12-17 |
 | **M1** | Foundations | `lab255/typable-studio` (private) and `lab255/typable` (public); the parameter model's skeleton; a pipeline that builds a placeholder font through all QA in CI on 3 OSes, including the release allowlist; vertical metrics for all planned scripts; corpus v1; name and trademark search; the Aluminium font-registration design doc sent | Coordinator |
-| **M2** | Direction | Design brief; default parameter set; **control glyphs** for Sans Regular with the weight (100, 900) and `opsz` extremes: `H O n o a e s g t f r 0 1 2 5 8 I l , .`; proofs in UI and paragraph settings beside the current system fonts; plus a quick Luxe and Technical rendering of the same glyphs, to show the parameter model can reach them | **Owner approves the direction** |
+| **M2** | Direction | Design brief; default parameter set; **control glyphs** for Sans Regular with the weight (100, 900) and `opsz` extremes: `H O n o a e s g t f r 0 1 2 5 8 I l , .`; proofs in UI and paragraph settings beside the current system fonts; plus a quick Luxe and Technical rendering of the same glyphs, to show the parameter model can reach them | ✅ Owner approved 2026-12-19 |
 | **M3** | Sans roman | Latin Core plus extras, wght × opsz × GRAD, spacing and kerning; alpha woff2; Storybook `fonts` switch; first metrics-compatibility and confusable results on 3 platforms | Owner review of the specimen and test report |
 | **M4** | Mono | Mono roman, all weights, box drawing, Powerline, `ss05` ligatures; code corpus tests in Storybook and OpenBook | Type director + test pass |
 | **M5** | Serif roman | Serif, wght × opsz; print PDFs from OpenBook | **Owner reviews the PDF proofs** |
