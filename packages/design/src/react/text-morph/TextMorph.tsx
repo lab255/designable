@@ -77,9 +77,10 @@ function offset(text: Element, box: Element): number {
  * down. Use it in a button whose label changes with its state (`Button`
  * does, with `labelTransition="morph"`), or anywhere a word changes in place.
  *
- * Assistive technology reads only the current text, once. Under reduced
- * motion, and in a still kit, the text is simply replaced. The text does not
- * wrap: keep it to a few words.
+ * It runs in every kit, machine kits included, for about 360–520 ms. Under
+ * reduced motion nothing slides: the old ending fades out and the new one
+ * fades in. Assistive technology reads only the current text, once. The text
+ * does not wrap: keep it to a few words.
  */
 export function TextMorph({ children, reserve, className, ref, ...rest }: TextMorphProps) {
   const [parts, setParts] = useState<Parts>({ text: children, prefix: '', tail: children, leaving: null, turn: 0 });
@@ -116,27 +117,35 @@ export function TextMorph({ children, reserve, className, ref, ...rest }: TextMo
 
     const finish = () => setParts((p) => (p.turn === parts.turn ? { ...p, leaving: null } : p));
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const still = Number.parseFloat(token(el, '--able-expression')) === 0;
-    const short = ms(token(el, '--able-duration-short'));
-    const medium = ms(token(el, '--able-duration-medium'));
-    if (reduced || still || medium < 1) {
+    const easeIn = token(el, '--able-ease-in') || 'ease-in';
+    const easeOut = token(el, '--able-ease-out') || 'ease-out';
+    /*
+     * The morph is something a person asked for by choosing it, and it is
+     * how they see that a label changed, so it runs in every kit, still
+     * kits included. It is long enough to be seen as a slide (a kit's
+     * short durations read as a jump over a few pixels). Under reduced
+     * motion nothing slides: the old ending fades out, then the new one in.
+     */
+    const duration = reduced ? 240 : Math.min(Math.max(ms(token(el, '--able-duration-long')), 360), 520);
+    const ease = token(el, '--able-ease-emphasis') || token(el, '--able-ease') || 'ease';
+    // Sideways only: a transform on the inline axis is paint, so the baseline cannot move.
+    const shift = reduced || from === null ? 0 : from - to;
+    // The two endings barely overlap: the old one is mostly gone before the new one shows.
+    const animations = [
+      shift !== 0
+        ? run(text, [{ transform: `translateX(${shift}px)` }, { transform: 'translateX(0)' }], { duration, easing: ease })
+        : null,
+      leaving.current
+        ? run(leaving.current, [{ opacity: 1 }, { opacity: 0 }], { duration: duration * 0.4, easing: easeIn, fill: 'forwards' })
+        : null,
+      entering.current
+        ? run(entering.current, [{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.65, delay: duration * 0.35, easing: easeOut, fill: 'backwards' })
+        : null,
+    ].filter((a): a is Animation => a !== null);
+    if (animations.length === 0) {
       finish();
       return;
     }
-    const ease = token(el, '--able-ease') || 'ease';
-    const easeIn = token(el, '--able-ease-in') || 'ease-in';
-    const easeOut = token(el, '--able-ease-out') || 'ease-out';
-    // Sideways only: a translate on the inline axis is paint, so the baseline cannot move.
-    const shift = from === null ? 0 : from - to;
-    const animations = [
-      shift !== 0 ? run(text, [{ translate: `${shift}px 0` }, { translate: '0 0' }], { duration: medium, easing: ease }) : null,
-      entering.current
-        ? run(entering.current, [{ opacity: 0 }, { opacity: 1 }], { duration: medium, delay: short * 0.5, easing: easeOut, fill: 'backwards' })
-        : null,
-      leaving.current
-        ? run(leaving.current, [{ opacity: 1 }, { opacity: 0 }], { duration: short, easing: easeIn, fill: 'forwards' })
-        : null,
-    ].filter((a): a is Animation => a !== null);
     let live = true;
     Promise.all(animations.map((a) => a.finished)).then(() => live && finish(), () => {});
     return () => {
