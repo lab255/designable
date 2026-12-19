@@ -117,7 +117,6 @@ export function TextMorph({ children, reserve, className, ref, ...rest }: TextMo
 
     const finish = () => setParts((p) => (p.turn === parts.turn ? { ...p, leaving: null } : p));
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const easeIn = token(el, '--able-ease-in') || 'ease-in';
     const easeOut = token(el, '--able-ease-out') || 'ease-out';
     /*
      * The morph is something a person asked for by choosing it, and it is
@@ -130,16 +129,16 @@ export function TextMorph({ children, reserve, className, ref, ...rest }: TextMo
     const ease = token(el, '--able-ease-emphasis') || token(el, '--able-ease') || 'ease';
     // Sideways only: a transform on the inline axis is paint, so the baseline cannot move.
     const shift = reduced || from === null ? 0 : from - to;
-    // The two endings barely overlap: the old one is mostly gone before the new one shows.
+    // The old ending drops away at once and the new one follows almost straight after, well before the slide settles.
     const animations = [
       shift !== 0
         ? run(text, [{ transform: `translateX(${shift}px)` }, { transform: 'translateX(0)' }], { duration, easing: ease })
         : null,
       leaving.current
-        ? run(leaving.current, [{ opacity: 1 }, { opacity: 0 }], { duration: duration * 0.4, easing: easeIn, fill: 'forwards' })
+        ? run(leaving.current, [{ opacity: 1 }, { opacity: 0 }], { duration: duration * 0.3, easing: easeOut, fill: 'forwards' })
         : null,
       entering.current
-        ? run(entering.current, [{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.65, delay: duration * 0.35, easing: easeOut, fill: 'backwards' })
+        ? run(entering.current, [{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.45, delay: duration * 0.12, easing: easeOut, fill: 'backwards' })
         : null,
     ].filter((a): a is Animation => a !== null);
     if (animations.length === 0) {
