@@ -294,7 +294,7 @@ export const ControlledState: Story = { render: () => <Controlled /> };
 
 const transitions = [
   { mode: 'fade', note: 'The default. The old words go, then the new ones come.' },
-  { mode: 'morph', note: '“Verif” slides to its new centre while the end of the word changes.' },
+  { mode: 'morph', note: 'The part two labels share slides to its new centre while the words around it change: “Verif” between Verify, Verifying… and Verified, “erified” into Not verified.' },
   { mode: 'zoom', note: 'The words cross-fade and the glyph grows in.' },
   { mode: 'none', note: 'An instant swap.' },
 ] as const;
@@ -310,7 +310,7 @@ function Transitions() {
         <Stack key={mode} gap="xs">
           <Text role="footnote" tone="secondary"><strong>{mode}</strong>: {note}</Text>
           <Inline gap="md">
-            <Button variant="solid" state={state} labelTransition={mode} iconStart={<Icon name="shield" />} pendingLabel="Verifying…" successLabel="Verified" errorLabel="Verify failed">
+            <Button variant="solid" state={state} labelTransition={mode} iconStart={<Icon name="shield" />} pendingLabel="Verifying…" successLabel="Verified" errorLabel="Not verified">
               Verify
             </Button>
             <Button state={state} labelTransition={mode} pendingLabel="Copying…" successLabel="Copied" errorLabel="Couldn’t copy">

@@ -16,7 +16,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const steps = ['Verify', 'Verifying…', 'Verified'];
+const steps = ['Verify', 'Verifying…', 'Verified', 'Not verified'];
 
 function Cycle() {
   const [step, setStep] = useState(0);
@@ -59,10 +59,11 @@ const centred = (root: HTMLElement) => {
 };
 
 /**
- * "Verify" becomes "Verifying…" and then "Verified". The box is as wide as
- * "Verifying…" throughout and the word is always centred in it: on a change,
- * "Verif" slides sideways to its new centred place while the ending
- * cross-fades. Nothing moves up or down.
+ * "Verify" becomes "Verifying…", "Verified" and then "Not verified". The
+ * box is as wide as the widest throughout and the words are always centred
+ * in it: on a change, the run the two texts share ("Verif", then "erified")
+ * slides sideways to its new centred place while the text on either side of
+ * it cross-fades. Nothing moves up or down.
  */
 export const Default: Story = {
   render: () => <Cycle />,

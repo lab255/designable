@@ -37,5 +37,15 @@
     overflow: visible;
     vertical-align: baseline;
   }
+  /*
+   * What the old text had before the shared run must spill the other way:
+   * back over the new start, ending where the shared run begins. A box of
+   * no width whose own direction is reversed lays its text out from its far
+   * edge; the text inside keeps the document's direction, isolated.
+   */
+  .able-TextMorph-leaving[data-side='start'] { direction: rtl; }
+  .able-TextMorph-leaving[data-side='start'] > span { direction: ltr; unicode-bidi: isolate; }
+  .able-TextMorph-leaving[data-side='start']:dir(rtl) { direction: ltr; }
+  .able-TextMorph-leaving[data-side='start']:dir(rtl) > span { direction: rtl; }
   /* Forced colours: nothing to change. The text takes the system's colour from its parent. */
 }
