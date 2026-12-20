@@ -4,9 +4,11 @@ import { Icon } from '../icon/Icon';
 import { Stack } from '../layout/Layout';
 import { MenuItem } from '../menu/Menu';
 import { Text } from '../text/Text';
+import { ToggleButton } from '../toggle-button/ToggleButton';
 import { Button } from './Button';
 import { ButtonGroup } from './ButtonGroup';
 import { MenuButton } from './MenuButton';
+import { SplitButton } from './SplitButton';
 
 const meta = {
   title: 'Components/ButtonGroup',
@@ -47,6 +49,49 @@ export const Joined: Story = {
       </ButtonGroup>
     </Stack>
   ),
+};
+
+/** A joined set of drawing aids beside separate commands. Only the aids share seams. */
+export const JoinedStates: Story = {
+  render: () => (
+    <Stack gap="lg">
+      <ButtonGroup joined aria-label="Drawing aids">
+        <ToggleButton variant="ghost" defaultSelected>Grid</ToggleButton>
+        <ToggleButton variant="ghost">Axes</ToggleButton>
+        <ToggleButton variant="ghost" isDisabled>Snap</ToggleButton>
+      </ButtonGroup>
+      <ButtonGroup aria-label="Drawing">
+        <SplitButton variant="soft" label="Save" iconStart={<Icon name="check" />} menuLabel="Save options">
+          <MenuItem id="copy">Save a copy</MenuItem>
+        </SplitButton>
+        <MenuButton label="Export">
+          <MenuItem id="pdf">PDF</MenuItem>
+          <MenuItem id="svg">SVG</MenuItem>
+        </MenuButton>
+      </ButtonGroup>
+    </Stack>
+  ),
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    const user = userEvent.setup();
+    const seams = () => Array.from(canvasElement.querySelectorAll('.able-ButtonGroup-item'))
+      .filter((item) => getComputedStyle(item, '::before').content !== 'none')
+      .map((item) => item.textContent);
+    await expect(seams()).toEqual(['Axes', 'Snap']);
+    await user.tab();
+    await expect(canvas.getByRole('button', { name: 'Grid' })).toHaveFocus();
+    await user.tab();
+    const axes = canvas.getByRole('button', { name: 'Axes' });
+    await expect(axes).toHaveFocus();
+    await user.keyboard('[Space>]');
+    await expect(axes).toHaveAttribute('data-pressed');
+    await expect(seams()).toEqual(['Axes', 'Snap']);
+    await user.keyboard('[/Space]');
+    await expect(axes).toHaveAttribute('aria-pressed', 'true');
+    await expect(canvas.getByRole('button', { name: 'Snap' })).toBeDisabled();
+    await expect(seams()).toEqual(['Axes', 'Snap']);
+  },
 };
 
 function DocumentActions({ onPress }: { onPress?: () => void }) {

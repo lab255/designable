@@ -6,6 +6,7 @@
     /* The row dissolves at its edges: widely in friendly kits, just enough to soften the cut in technical ones. */
     --able-_soft: calc(14% - 8% * var(--able-structure));
     position: relative;
+    min-block-size: var(--able-hit-target);
     display: flex;
     align-items: center;
     gap: var(--able-space-md);
@@ -39,13 +40,10 @@
     padding-inline-end: min(var(--able-_gap), 11cqi);
   }
 
-  /* Stoppable three ways: the button, the pointer, the keyboard. */
-  .able-Marquee[data-paused] .able-Marquee-track,
-  .able-Marquee-viewport:has(:focus-visible) .able-Marquee-track {
-    animation-play-state: paused;
-  }
-  @media (hover: hover) {
-    .able-Marquee-viewport:hover .able-Marquee-track { animation-play-state: paused; }
+  .able-Marquee[data-paused] .able-Marquee-track { animation-play-state: paused; }
+  .able-Marquee[aria-keyshortcuts] {
+    cursor: pointer;
+    touch-action: manipulation;
   }
 
   /* Beside the row, never over it: the control does not cover what it controls. */
@@ -80,7 +78,8 @@
   .able-Marquee-toggle[data-hovered] { --able-_overlay: var(--able-color-fill-hover); color: var(--able-color-label); }
   .able-Marquee-toggle[data-pressed] { --able-_overlay: var(--able-color-fill-pressed); scale: var(--able-press-scale); }
   .able-Marquee-toggle[data-selected] { color: var(--able-color-label); }
-  .able-Marquee-toggle[data-focus-visible] {
+  /* The row's own focus, not focus within it: an item inside draws its own ring. */
+  .able-Marquee[aria-keyshortcuts]:focus-visible, .able-Marquee-toggle[data-focus-visible] {
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
     outline-offset: var(--able-focus-offset);
   }
@@ -91,7 +90,7 @@
   [data-able-expression='still'] .able-Marquee-set { flex: 1; flex-wrap: wrap; justify-content: center; min-inline-size: 0; padding-inline-end: 0; row-gap: var(--able-space-lg); }
   [data-able-expression='still'] .able-Marquee-set[aria-hidden],
   [data-able-expression='still'] .able-Marquee-toggle { display: none; }
-  @media (prefers-reduced-motion: reduce), print {
+  @media (prefers-reduced-motion: reduce), (scripting: none), print {
     .able-Marquee-viewport { mask-image: none; }
     .able-Marquee-track { animation: none; inline-size: auto; }
     .able-Marquee-set { flex: 1; flex-wrap: wrap; justify-content: center; min-inline-size: 0; padding-inline-end: 0; row-gap: var(--able-space-lg); }
@@ -101,7 +100,7 @@
 
   @media (forced-colors: active) {
     .able-Marquee-toggle { border: var(--able-stroke-regular) solid ButtonText; color: ButtonText; background-color: ButtonFace; }
-    .able-Marquee-toggle[data-focus-visible] { outline-color: Highlight; }
+    .able-Marquee[aria-keyshortcuts]:focus-visible, .able-Marquee-toggle[data-focus-visible] { outline-color: Highlight; }
   }
 }
 

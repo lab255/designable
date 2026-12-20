@@ -33,26 +33,26 @@
   /* Joined: one piece. Neighbours meet edge to edge and only the outer corners are rounded. */
   .able-ButtonGroup[data-joined] { flex-wrap: nowrap; gap: 0; }
   /* One piece of hardware gives as one: its keys do not shrink away from each other. */
-  .able-ButtonGroup[data-joined] .able-Button { --able-_press: 0px; }
-  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='first'], [data-position='only'], [data-parked]) .able-Button {
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item > .able-Button { --able-_press: 0px; }
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='first'], [data-position='only'], [data-parked]) > .able-Button {
     border-start-start-radius: 0;
     border-end-start-radius: 0;
   }
-  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='last'], [data-position='only'], [data-parked]) .able-Button {
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='last'], [data-position='only'], [data-parked]) > .able-Button {
     border-start-end-radius: 0;
     border-end-end-radius: 0;
   }
-  /*
-   * Every seam is one hairline in the control border colour, in every kit and
-   * every state. Outlines overlap so their shared edge is that line. Filled
-   * and bare buttons meet edge to edge and the item draws the line over the
-   * seam, above its neighbours' fills, so hover, press and selection keep it.
-   */
-  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-parked]) { position: relative; }
-  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='first'], [data-position='only'], [data-parked]):has(> .able-Button:is([data-variant='outline'], [data-variant='ghost'])) {
+  /* Only neighbours in this group share an edge. A split action has
+     its own chevron, and a pair of outlines already shares one border. */
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-parked]) + .able-ButtonGroup-item:not([data-parked]) {
+    position: relative;
+  }
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-parked]):has(> .able-Button[data-variant='outline'])
+    + .able-ButtonGroup-item:not([data-parked]):has(> .able-Button[data-variant='outline']) {
     margin-inline-start: calc(var(--able-stroke-regular) * -1);
   }
-  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='first'], [data-position='only'], [data-parked])::before {
+  .able-ButtonGroup[data-joined]:not([data-split]) > .able-ButtonGroup-item:not([data-parked]):has(> .able-Button)
+    + .able-ButtonGroup-item:not([data-parked]):has(> .able-Button)::before {
     content: '';
     position: absolute;
     z-index: 2;
@@ -62,20 +62,23 @@
     background-color: var(--able-color-control-border);
     pointer-events: none;
   }
-  /* Two outlines already share a border: no second line over it. */
-  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:has(> .able-Button[data-variant='outline']) + .able-ButtonGroup-item:has(> .able-Button[data-variant='outline'])::before {
+  .able-ButtonGroup[data-joined]:not([data-split]) > .able-ButtonGroup-item:has(> .able-Button[data-variant='outline'])
+    + .able-ButtonGroup-item:has(> .able-Button[data-variant='outline'])::before {
     content: none;
   }
-  /* A filled key's rim stops at the seam, or a kit that draws rims shows two lines and a sliver there. */
-  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='first'], [data-position='only'], [data-parked]) > .able-Button:is([data-variant='solid'], [data-variant='soft'])::after {
-    border-inline-start-color: transparent;
+  /* End the painted rim flush with the seam. Transparent side borders
+     would cut diagonal notches in the top and bottom of a machine key. */
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-parked]):has(> .able-Button)
+    + .able-ButtonGroup-item:not([data-parked]) > .able-Button:is([data-variant='solid'], [data-variant='soft'])::after {
+    border-inline-start-width: 0;
   }
-  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='last'], [data-position='only'], [data-parked]) > .able-Button:is([data-variant='solid'], [data-variant='soft'])::after {
-    border-inline-end-color: transparent;
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:has(+ .able-ButtonGroup-item:not([data-parked]) > .able-Button)
+    > .able-Button:is([data-variant='solid'], [data-variant='soft'])::after {
+    border-inline-end-width: 0;
   }
   /* The shared border belongs to whichever neighbour has more to say; focus stands above the seam. */
-  .able-ButtonGroup[data-joined] .able-Button:is([data-hovered], [data-pressed]) { z-index: 1; }
-  .able-ButtonGroup[data-joined] .able-Button[data-focus-visible] { z-index: 3; }
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item > .able-Button:is([data-hovered], [data-pressed]) { z-index: 1; }
+  .able-ButtonGroup[data-joined] > .able-ButtonGroup-item > .able-Button[data-focus-visible] { z-index: 3; }
   @media (forced-colors: active) {
     .able-ButtonGroup[data-joined] > .able-ButtonGroup-item::before { background-color: ButtonText; forced-color-adjust: none; }
   }

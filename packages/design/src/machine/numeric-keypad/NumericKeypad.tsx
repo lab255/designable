@@ -3,7 +3,7 @@
 import { useMessages } from '../../react/messages/Messages';
 import type { Strings } from '../../react/messages/catalogue';
 import { useMachineNumbers } from '../useMachineNumbers';
-import { useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from 'react-aria-components';
 import { Icon } from '../../react/icon/Icon';
 import { cx } from '../../react/shared';
@@ -47,6 +47,15 @@ export function NumericKeypad({ value, onChange, allowNegative = true, allowDeci
   const length = code ? codeLength ?? maxLength : maxLength;
   const numeric = /^-?(?:\d+\.?\d*|\.\d+)$/.test(value) ? Number(value) : NaN;
   const outside = !code && limits && (numeric < limits[0] || numeric > limits[1]);
+  const noteId = useId();
+  const note = code
+    ? codeLength == null ? undefined : m.digits(value.length, codeLength, numbers.locale)
+    : limits && (outside ? m.invalid : m.range)(numbers.display(limits[0]), numbers.display(limits[1]), unit);
+  const reading = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    // Keep the least significant digit in view as the draft grows.
+    if (reading.current) reading.current.scrollLeft = reading.current.scrollWidth;
+  }, [value]);
   const [focus, setFocus] = useState(0);
   const available = (key: string) => (key !== 'Sign' || (!code && allowNegative)) && (key !== 'Decimal' || (!code && allowDecimal));
   function enter(key: string) {
@@ -64,13 +73,13 @@ export function NumericKeypad({ value, onChange, allowNegative = true, allowDeci
     <div role="group" data-layout={layout} aria-label={m.keypad} {...rest} className={cx('able-NumericKeypad', className)}>
       {!keysOnly && <>
         {label && <span className="able-MachineLabel">{label}</span>}
-        <output className="able-NumericKeypad-display" aria-label={label} dir="ltr" data-invalid={outside || undefined}>
-          <bdi>{numbers.display(value) || '—'}</bdi> {!code && unit && <span>{unit}</span>}
-        </output>
-        {code && codeLength != null && <span className="able-MachineNote">{m.digits(value.length, codeLength, numbers.locale)}</span>}
-        {!code && limits && <span className={cx('able-MachineNote', outside && 'able-MachineFault')}>
-          {(outside ? m.invalid : m.range)(numbers.display(limits[0]), numbers.display(limits[1]), unit)}
-        </span>}
+        <div className="able-NumericKeypad-display" data-invalid={outside || undefined}>
+          <span id={noteId} aria-live="polite" aria-atomic="true" title={note}
+            className={cx('able-MachineNote', outside && 'able-MachineFault')}>{note}</span>
+          <output aria-label={label} aria-describedby={noteId} dir="ltr">
+            <bdi dir="ltr" ref={reading}>{numbers.display(value) || '—'}</bdi> {!code && unit && <span>{unit}</span>}
+          </output>
+        </div>
       </>}
       <div className="able-NumericKeypad-grid" dir="ltr"
       onKeyDown={event => {

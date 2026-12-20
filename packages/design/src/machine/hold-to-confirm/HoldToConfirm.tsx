@@ -2,8 +2,7 @@
 
 import { useMessages } from '../../react/messages/Messages';
 import type { Strings } from '../../react/messages/catalogue';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Icon } from '../../react/icon/Icon';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Button, useLocale } from 'react-aria-components';
 import { cx } from '../../react/shared';
 import type { PanelProps } from '../shared';
@@ -34,6 +33,15 @@ export function HoldToConfirm({ label, onConfirm, holdMs = 1500, variant = 'outl
   const [progress, setProgress] = useState(0);
   const confirmationSeconds = 10;
   const { armed, arm, cancel, act, primary, action } = useArming(label, confirmationSeconds * 1000, disabled);
+  const dismiss = useRef<HTMLButtonElement>(null);
+  // The two-key alternative occupies the same space as the hold key.
+  // Restore focus only if it was still on one of those keys at expiry.
+  useLayoutEffect(() => {
+    if (armed) dismiss.current?.focus();
+    else if (document.activeElement === dismiss.current || document.activeElement === action.current) primary.current?.focus();
+  }, [armed, action, primary]);
+  const duration = m.duration(holdMs / 1000, locale);
+  const instruction = m.armed(confirmationSeconds, locale);
   const abort = useCallback(() => {
     cancelAnimationFrame(frame.current);
     started.current = null;
@@ -62,7 +70,7 @@ export function HoldToConfirm({ label, onConfirm, holdMs = 1500, variant = 'outl
     tick();
   }
   return (
-    <div role="group" aria-label={label} {...rest} className={cx('able-HoldToConfirm', className)}
+    <div role="group" data-armed={armed || undefined} aria-label={label} {...rest} className={cx('able-HoldToConfirm', className)}
       onBlur={e => { onBlur?.(e); abort(); if (!e.currentTarget.contains(e.relatedTarget)) cancel(); }}
       onKeyDown={e => {
         onKeyDown?.(e);
@@ -73,7 +81,7 @@ export function HoldToConfirm({ label, onConfirm, holdMs = 1500, variant = 'outl
           primary.current?.focus();
         }
       }}>
-      <Button className="able-MachineKey" data-variant={variant === 'solid' && !armed ? 'solid' : 'guarded'} ref={primary} aria-describedby={id} isDisabled={disabled}
+      <Button className="able-MachineKey" data-variant={variant === 'solid' ? 'solid' : 'guarded'} ref={primary} aria-describedby={id} isDisabled={disabled}
         onPressStart={() => { if (!armed) start(); }}
         onPressEnd={() => {
           if (started.current == null) return;
@@ -84,8 +92,7 @@ export function HoldToConfirm({ label, onConfirm, holdMs = 1500, variant = 'outl
         onPress={e => {
           const outcome = release.current;
           abort();
-          if (armed) cancel();
-          else if (outcome === 'complete') onConfirm();
+          if (outcome === 'complete') onConfirm();
           else if (outcome === 'short' && (e.pointerType === 'keyboard' || e.pointerType === 'virtual')) arm();
         }}>
         <svg className="able-HoldToConfirm-ring" viewBox="0 0 32 32" aria-hidden="true">
@@ -93,14 +100,20 @@ export function HoldToConfirm({ label, onConfirm, holdMs = 1500, variant = 'outl
           <circle cx="16" cy="16" r="14" pathLength="100" strokeDasharray={progress + ' 100'} />
           <path d="M16 8l6 2.5V15q0 6-6 9-6-3-6-9v-4.5Z" />
         </svg>
-        {armed ? m.cancel : m.hold(label)}
+        {m.hold(label)}
       </Button>
-      {armed && <Button ref={action} className="able-MachineKey" data-variant="solid"
-        onPress={() => act(onConfirm)}>{m.confirm(label)}</Button>}
-      <span id={id} role="status" className="able-MachineNote">
-        {armed ? m.armed(confirmationSeconds, locale) : progress === 100 ? m.release
-          : <>{m.duration(holdMs / 1000, locale)}<span className="able-HoldToConfirm-hint"> · {m.keyboard}</span></>}
-      </span>
+      <Button ref={dismiss} className="able-MachineKey" aria-describedby={id} onPress={cancel}>{m.cancel}</Button>
+      <Button ref={action} className="able-MachineKey" data-variant="solid"
+        onPress={() => act(onConfirm)}>{m.confirm(label)}</Button>
+      <div className="able-MachineNote able-HoldToConfirm-status">
+        <span aria-hidden="true" data-label={duration + ' · ' + m.keyboard} />
+        <span aria-hidden="true" data-label={instruction} />
+        <span aria-hidden="true" data-label={m.release} />
+        <span id={id} role="status">
+          {armed ? instruction : progress === 100 ? m.release
+            : <>{duration}<span className="able-HoldToConfirm-hint"> · {m.keyboard}</span></>}
+        </span>
+      </div>
     </div>
   );
 }

@@ -15,6 +15,12 @@ Run the [layout stability gate](../tools/layout-shift/README.md) alongside acces
 7. For charts, state the finding, label series directly, distinguish them by shape or pattern and give access to equivalent tabular data with units, timestamps and missing values. Provide non-hover access to point details. On machine screens keep keys stable, show age and quality, and use shape, word and colour for alarms. Reserve 48 px targets with 12 px gaps for reach layouts. Provide deliberate alternatives to holds and drag gestures. Check timing with actual operators.
 8. Exercise forms with autofill, paste, password managers and recovery. Preserve earlier entries. Offer an accessible authentication path and avoid memory puzzles. For irreversible operations state the consequence, provide review or undo and keep the destructive action out of initial focus.
 
+## Pausing a marquee
+
+By default the moving row itself controls playback. Tab to it and press Space or Enter, or click or tap the row. Repeat to resume. The pause persists after the pointer and focus leave, so readers can use the rest of the page without restarting the motion. The group describes the action and exposes the keyboard shortcuts. Use `pauseControl` for a separate, visible toggle beside the row, especially when the items are links.
+
+Hover and focus alone ease the speed down to a quarter. Still kits and reduced motion show a wrapped, stationary row. Neither a temporary slowdown nor reduced motion alone supplies the independent pause required by [WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html). Check that a paused row stays stopped while you interact elsewhere.
+
 ## Control boundaries and contrast
 
 Under WCAG 1.4.11, a boundary needs 3∶1 contrast if it is necessary to identify a control or its state. The gate keeps a low-contrast decorative edge in `review.json` when a visible text label reaches 4.5∶1 or an icon-only control has a visible icon at 3∶1. A name supplied only to assistive technology cannot establish visual identification. Check that the label or icon actually communicates the action in context.
@@ -121,7 +127,7 @@ Use the [ARIA Authoring Practices patterns](https://www.w3.org/WAI/ARIA/apg/patt
 | InlineEdit | Enter starts and submits an edit. Escape discards. Check return to the edit button. |
 | Form, ErrorSummary | Submit with Enter or the submit button. A refused submit always shows the summary. With one problem, focus goes to that field; with two or more, to the summary. Activate a summary link to focus its field. With `errorSummary={false}`, focus goes to the first invalid field. |
 | Menu, SubmenuTrigger | Down opens. Up and Down navigate, Right opens a submenu, Left returns, Enter invokes, Escape restores the opener. |
-| Tabs | Arrows move within the list. Manual activation waits for Enter or Space. Tab enters the panel or its first control. |
+| Tabs | Arrows move within the list. Manual activation waits for Enter or Space. Tab reaches any visible paging chevrons before the panel or its first control. Enter and Space page the list. |
 | Disclosure, Accordion, FAQ | Enter or Space expands the heading button. Tab reaches newly exposed actions. |
 | Tooltip | Focus the trigger to read the description. Escape hides it without moving focus. Keep interactive content in a popover. |
 | Popover, Dialog, AlertDialog, Sheet | Activate the opener. Cycle Tab within modal content. Escape dismisses when allowed. Provide a visible exit and restore focus. Start destructive confirmations on Cancel. |
@@ -136,7 +142,7 @@ Use the [ARIA Authoring Practices patterns](https://www.w3.org/WAI/ARIA/apg/patt
 | PricingTable, ComparisonTable | Tab to the current billing or plan radio and use arrows to switch. Review updated prices, column headings and included feature descriptions. |
 | Article, Contents, PrevNext, ChangelogEntry, Prose | Tab to section links, footnotes or adjacent pages. Enter follows. Check that in-page links reach their headings and return links lead back. |
 | CodeBlock | Tab to Copy and Enter to copy. Announce success or offer manual selection if clipboard access fails. |
-| Marquee | When motion is enabled, Space on Pause toggles playback. Check still and reduced modes without a running loop. |
+| Marquee | Space or Enter on the row (or its separate Pause button with `pauseControl`) toggles playback. Tab away and verify the pause persists. Check still and reduced modes without a running loop. |
 | NumericKeypad | Type digits, decimal and Backspace, or navigate keys with arrows and activate with Space. |
 | ArmedAction | Enter arms, Tab to a separate action, Space confirms. Escape, leaving or expiry disarms. Default window is five seconds. |
 | HoldToConfirm | Hold then release, or use short Enter, Tab and Enter to confirm. Escape cancels. The alternative currently expires after ten seconds. |
@@ -163,9 +169,9 @@ These observations concern DOM state, browser accessibility trees and live-regio
 
 ## Outstanding review items
 
-The latest full run on 18 December 2026 covered 8,904 cases: 742 stories in six kits, light and dark, on a single build. It reported no new or increased findings. The accepted measurements below are the only allowances made since the first baseline.
+The latest full run on 20 December 2026 covered 8,928 cases: 744 stories in six kits, light and dark, on a single build. Its only new findings were the untitled CodeBlock's focus ring, which a probe could not see on a pseudo-element; the ring now outlines the block itself, and a rerun of those stories reported no new or increased findings. The accepted measurements below are the only allowances made since the first baseline.
 
-The run leaves 8,370 measurements for review and 36,136 nodes where axe could not determine contrast. The pixel contrast gate covers representative controls, not those nodes. Passing the gate does not establish WCAG conformance or screen-reader compatibility.
+The run leaves 8,390 measurements for review and 36,274 nodes where axe could not determine contrast. The pixel contrast gate covers representative controls, not those nodes. Passing the gate does not establish WCAG conformance or screen-reader compatibility.
 
 ### Baseline decisions
 

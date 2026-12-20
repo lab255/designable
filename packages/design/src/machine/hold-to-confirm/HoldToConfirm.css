@@ -1,6 +1,21 @@
 @layer able.components {
-  .able-HoldToConfirm { display: grid; gap: var(--able-space-sm); text-align: center; }
-  .able-HoldToConfirm .able-MachineKey + .able-MachineKey { margin-block-start: var(--able-space-xs); }
+  .able-HoldToConfirm {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--able-space-sm) max(12px, var(--able-space-sm));
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .able-HoldToConfirm > button { grid-row: 1; }
+  .able-HoldToConfirm > button:first-child { grid-column: 1 / -1; }
+  .able-HoldToConfirm > button:nth-child(2) { grid-column: 1; }
+  .able-HoldToConfirm > button:nth-child(3) { grid-column: 2; }
+  .able-HoldToConfirm[data-armed] > button:first-child,
+  .able-HoldToConfirm:not([data-armed]) > button:not(:first-child) { visibility: hidden; }
+  .able-HoldToConfirm-status { grid-column: 1 / -1; display: grid; align-items: center; }
+  .able-HoldToConfirm-status > span { grid-area: 1 / 1; }
+  .able-HoldToConfirm-status [data-label] { visibility: hidden; }
+  .able-HoldToConfirm-status [data-label]::before { content: attr(data-label); }
   .able-HoldToConfirm-ring { inline-size: 2em; block-size: 2em; flex: none; fill: none; stroke: currentColor; stroke-width: var(--able-icon-stroke); }
   .able-HoldToConfirm-ring circle { stroke-width: 3; transform-origin: center; rotate: -90deg; }
   .able-HoldToConfirm-ring circle:first-child { opacity: var(--able-opacity-disabled); }

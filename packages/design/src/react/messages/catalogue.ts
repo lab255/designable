@@ -226,6 +226,7 @@ export const enMessages = {
       from && to ? from + '–' + to : from ? 'from ' + from : 'up to ' + to,
     describeValues: (values: readonly string[]) => values.join(' or '),
   }),
+  ...defineMessages('tabs', { earlier: 'Show earlier tabs', later: 'Show later tabs' }),
   ...defineMessages('pagination', {
     label: 'Pagination',
     previous: 'Previous page',
@@ -382,7 +383,11 @@ export const enMessages = {
     switcher: 'Plan to show',
   }),
   ...defineMessages('contents', { label: 'On this page' }),
-  ...defineMessages('marquee', { pause: 'Pause' }),
+  ...defineMessages('marquee', {
+    pause: 'Pause',
+    pauseHint: 'Select or press Space to pause scrolling.',
+    resumeHint: 'Scrolling paused. Select or press Space to resume.',
+  }),
   ...defineMessages('prevNext', { label: 'More pages', previous: 'Previous', next: 'Next' }),
   ...defineMessages('pricingTable', { period: 'Billing period', monthly: 'Monthly', yearly: 'Yearly' }),
   ...defineMessages('prose', {

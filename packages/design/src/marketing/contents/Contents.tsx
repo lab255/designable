@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ComponentPropsWithRef } from 'react';
+import { flushSync } from 'react-dom';
 import { Button, Link } from 'react-aria-components';
 import { Icon } from '../../react/icon/Icon';
 import { useMessages } from '../../react/messages/Messages';
@@ -29,7 +30,10 @@ export interface ContentsProps extends Omit<ComponentPropsWithRef<'nav'>, 'child
 /**
  * What is on this page. It marks the section being read as you scroll, with
  * `aria-current` and a bar, and never moves focus or announces anything
- * while it does. Where there is no room beside the writing it folds into
+ * while it does. Choosing a link focuses its heading and replaces the URL
+ * fragment without adding a history entry. The heading’s scroll margin
+ * leaves room for a sticky header. Reduced motion makes the jump instant.
+ * Where there is no room beside the writing it folds into
  * one line that opens on request, and closes once you have chosen.
  */
 export function Contents({ items, label: ownLabel, strings, className, ref, ...rest }: ContentsProps) {
@@ -61,16 +65,30 @@ export function Contents({ items, label: ownLabel, strings, className, ref, ...r
       </Button>
       <ol id={listId} className="able-Contents-list">
         {items.map((item) => (
-          <li key={item.id} data-level={item.level ?? 2}
+          <li
+            key={item.id}
+            data-level={item.level ?? 2}
             onClickCapture={(event) => {
-              // Native fragment navigation can move focus before Enter's keyup.
-              if (event.target instanceof Element && event.target.closest('a')) {
-                choose(item.id);
-                setOpen(false);
-              }
-            }}>
+              // A link's native Enter click can navigate before React Aria's press ends.
+              if (!(event.target instanceof Element && event.target.closest('a'))) return;
+              if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+              const heading = document.getElementById(item.id);
+              if (!heading) return;
+              event.preventDefault();
+              choose(item.id);
+              // Collapsing the list changes where the heading will land.
+              if (open) flushSync(() => setOpen(false));
+              history.replaceState(history.state, '', `#${encodeURIComponent(item.id)}`);
+              if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+              heading.focus({ preventScroll: true });
+              heading.scrollIntoView({
+                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+                block: 'start',
+              });
+            }}
+          >
             <Link
-              href={`#${item.id}`}
+              href={`#${encodeURIComponent(item.id)}`}
               aria-current={item.id === current ? 'location' : undefined}
               className="able-Contents-link"
             >

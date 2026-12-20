@@ -15,7 +15,6 @@
     justify-content: space-between;
     gap: 0 var(--able-space-md);
     padding-block: var(--able-space-xs);
-    /* The button's own padding finishes the inset, so its word lines up with the code. */
     padding-inline: var(--able-space-lg) var(--able-space-xs);
     border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
   }
@@ -37,17 +36,39 @@
   @media (scripting: none) {
     .able-CodeBlock-copy { display: none; }
   }
-  .able-CodeBlock-words { display: grid; }
-  .able-CodeBlock-words > span {
-    display: inline-flex;
-    grid-area: 1 / 1;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--able-space-xs);
-    opacity: 0;
-    transition: opacity var(--able-duration-short) var(--able-ease);
+  /* Copy owns its column even while the code scrolls. Its centre sits on
+     the first line, independent of line count and scrollbar thickness. */
+  .able-CodeBlock[data-untitled] {
+    --able-_copy-height: max(var(--able-hit-target), var(--able-control-height-small));
+    --able-_inset: max(var(--able-space-md), (var(--able-_copy-height) - var(--able-text-callout-line)) / 2 + var(--able-space-xs));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
-  .able-CodeBlock-words > [data-shown] { opacity: 1; }
+  .able-CodeBlock[data-untitled] > .able-CodeBlock-copy {
+    grid-area: 1 / 2;
+    align-self: start;
+    min-block-size: var(--able-_copy-height);
+    margin-block-start: calc(var(--able-_inset) + (var(--able-text-callout-line) - var(--able-_copy-height)) / 2);
+    margin-inline-end: var(--able-space-xs);
+  }
+  .able-CodeBlock[data-untitled] > .able-CodeBlock-scroll {
+    grid-area: 1 / 1;
+    padding-block: var(--able-_inset);
+  }
+  /* Code is always LTR, including inside a right-to-left article. */
+  .able-CodeBlock[data-untitled] > .able-CodeBlock-scroll:is([data-overflow-start], [data-overflow-end]) {
+    mask-image: linear-gradient(to right, transparent, currentColor var(--able-_fade-start, 0px),
+      currentColor calc(100% - var(--able-_fade-end, 0px)), transparent);
+  }
+  /* The mask would fade the sides of the scroller's own ring, so a sibling
+     layer over the same cell draws it instead. */
+  .able-CodeBlock[data-untitled] > .able-CodeBlock-scroll:focus-visible { outline: none; }
+  .able-CodeBlock[data-untitled]:has(> .able-CodeBlock-scroll:focus-visible) {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(var(--able-focus-width) * -1);
+  }
+  .able-CodeBlock-scroll[data-overflow-start] { --able-_fade-start: var(--able-space-xl); }
+  .able-CodeBlock-scroll[data-overflow-end] { --able-_fade-end: var(--able-space-xl); }
 
   .able-CodeBlock-scroll {
     margin: 0;
@@ -105,6 +126,7 @@
   .able-CodeBlock[data-numbered] .able-CodeBlock-line[data-highlighted]::before { color: var(--able-color-label); }
 
   .able-CodeBlock-help {
+    grid-column: 1 / -1;
     display: flex;
     align-items: baseline;
     gap: var(--able-space-sm);
@@ -117,13 +139,14 @@
   }
 
   @media (forced-colors: active) {
-    .able-CodeBlock-words > span { justify-content: center; } /* the button has an edge here to be centred in */
     .able-CodeBlock, .able-CodeBlock-bar { border-color: CanvasText; }
     .able-CodeBlock-line[data-highlighted]::after { background-color: Highlight; inline-size: calc(var(--able-stroke-strong) * 2); }
-    .able-CodeBlock-scroll:focus-visible { outline-color: Highlight; }
+    .able-CodeBlock-scroll:focus-visible,
+    .able-CodeBlock[data-untitled]:has(> .able-CodeBlock-scroll:focus-visible) { outline-color: Highlight; }
   }
   @media print {
     .able-CodeBlock-copy { display: none; }
+    .able-CodeBlock[data-untitled] > .able-CodeBlock-scroll:is([data-overflow-start], [data-overflow-end]) { mask-image: none; }
     .able-CodeBlock-scroll { overflow: visible; white-space: pre-wrap; }
     .able-CodeBlock-code { inline-size: auto; }
   }

@@ -1,12 +1,15 @@
 @layer able.components {
-  .able-NumericKeypad { display: grid; min-inline-size: 0; gap: max(12px, var(--able-space-sm)); }
+  .able-NumericKeypad { display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; gap: max(12px, var(--able-space-sm)); }
+  .able-NumericKeypad-display .able-MachineNote {
+    display: block;
+    min-block-size: 1lh;
+    text-align: end;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .able-NumericKeypad-display {
-    display: flex;
-    gap: var(--able-space-sm);
-    justify-content: flex-end;
-    align-items: baseline;
-    font: var(--able-text-title1);
-    font-variant-numeric: tabular-nums;
+    min-inline-size: 0;
     background: var(--able-color-control-background);
     border: var(--able-stroke-regular) solid var(--able-color-control-border);
     border-radius: var(--able-radius-control);
@@ -14,11 +17,24 @@
     background-image: var(--able-well-sheen);
     background-origin: border-box;
     box-shadow: var(--able-shadow-inset);
-    padding: var(--able-space-md);
+    padding: var(--able-space-sm);
     overflow-wrap: anywhere;
   }
-  .able-NumericKeypad-display > bdi { flex: 1; text-align: end; }
-  .able-NumericKeypad-display > span { font: var(--able-text-body); color: var(--able-color-secondary-label); }
+  .able-NumericKeypad-display output {
+    display: flex;
+    gap: var(--able-space-sm);
+    align-items: baseline;
+    font: var(--able-text-title1);
+    font-variant-numeric: tabular-nums;
+  }
+  .able-NumericKeypad-display bdi {
+    flex: 1;
+    text-align: end;
+    white-space: nowrap;
+    /* Hidden, not auto: an overflowing auto scroller becomes an unnamed tab stop. */
+    overflow-x: hidden;
+  }
+  .able-NumericKeypad-display output > span { font: var(--able-text-body); color: var(--able-color-secondary-label); }
   .able-NumericKeypad-display[data-invalid] { border-color: var(--able-color-danger); }
   .able-NumericKeypad-grid {
     display: grid;

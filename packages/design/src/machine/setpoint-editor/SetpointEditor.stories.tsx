@@ -26,7 +26,6 @@ export const ReviewChange: Story = {
   args: { keypad: true },
   play: async ({ canvasElement }) => {
     await userEvent.tab();
-    await userEvent.tab();
     await userEvent.keyboard('{ArrowUp}');
     await expect(within(canvasElement).getByText('12.5 → 13.0 m/min')).toBeVisible();
   },
@@ -38,18 +37,23 @@ export const Keyboard: Story = {
   tags: ['!autodocs'],
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement.querySelector<HTMLElement>('.sb-cell') ?? canvasElement);
-    const input = canvas.getByRole('textbox', { name: /Feed speed/ });
-    await userEvent.tab();
+    const input = canvas.getByRole('spinbutton', { name: /Feed speed/ });
     await userEvent.tab();
     await expect(input).toHaveFocus();
+    for (const name of ['Decrease', 'Increase']) {
+      await expect(canvas.getByRole('button', { name })).toHaveAttribute('tabindex', '-1');
+    }
+    await userEvent.keyboard('{Home}{PageUp}{ArrowDown}');
+    await expect(input).toHaveValue('9.5');
+    await userEvent.keyboard('{End}{PageDown}');
+    await expect(input).toHaveAttribute('aria-valuenow', '10');
     await userEvent.keyboard('{ArrowUp}{Escape}');
     await expect(input).toHaveValue('12.5');
     await userEvent.keyboard('{Control>}a{/Control}99');
     await expect(canvas.getByRole('button', { name: 'Confirm' })).toBeDisabled();
     await userEvent.keyboard('{Escape}{ArrowUp}');
     await userEvent.tab();
-    await userEvent.tab();
-    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: 'Confirm' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     await expect(args.onConfirm).toHaveBeenCalledWith(13);
     await expect(input).toHaveFocus();

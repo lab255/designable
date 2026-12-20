@@ -3,7 +3,7 @@
   /*
    * The list scrolls when the tabs do not fit, with no scrollbar and no gutter.
    * The side that hides tabs fades out (a mask, so nothing moves as it comes
-   * and goes), and a chevron there scrolls by a page for a pointer.
+   * and goes), and a chevron there scrolls by a page.
    */
   .able-TabList-frame {
     /* The chevron's strip is clear; the tabs fade in beyond it. */
@@ -114,11 +114,11 @@
   }
   .able-TabPanel[data-inert] { visibility: hidden; block-size: 0; overflow: clip; padding: 0; }
   .able-TabPanel { grid-area: 2 / 1; min-inline-size: 0; overflow-wrap: anywhere; }
-  :is(.able-Tab, .able-TabPanel)[data-focus-visible] {
+  :is(.able-Tab, .able-TabPanel, .able-TabList-scroll)[data-focus-visible] {
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
     outline-offset: var(--able-focus-offset);
   }
-  .able-Tab[data-focus-visible] { outline-offset: calc(-1 * var(--able-focus-width)); }
+  :is(.able-Tab, .able-TabList-scroll)[data-focus-visible] { outline-offset: calc(-1 * var(--able-focus-width)); }
 
   /*
    * Pill: button tabs at the control radius. The selected tab is filled with
@@ -236,6 +236,6 @@
     .able-Tabs[data-variant='attached'] .able-Tab[data-selected] { border-color: CanvasText; }
     .able-Tab[data-disabled] { color: GrayText; }
     .able-TabList-scroll { color: ButtonText; }
-    :is(.able-Tab, .able-TabPanel)[data-focus-visible] { outline-color: Highlight; }
+    :is(.able-Tab, .able-TabPanel, .able-TabList-scroll)[data-focus-visible] { outline-color: Highlight; }
   }
 }

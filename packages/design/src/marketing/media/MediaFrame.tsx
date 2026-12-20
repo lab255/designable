@@ -58,17 +58,16 @@ export function MediaFrame({ chrome = 'none', title, ratio, elevation = 'raised'
 
 export interface DeviceFrameProps extends ComponentPropsWithRef<'div'> {
   /** Sets the proportions and the bezel. */
-  device?: 'phone' | 'tablet';
+  device?: 'phone' | 'tablet' | 'laptop';
   /** A text alternative: the device is then announced as one image with this name. */
   label?: string;
   children?: ReactNode;
 }
 
 /**
- * A phone or tablet drawn from tokens, to hold a screen: a solid body, with
- * the kit's corners, and its shadow where the kit has depth. A phone's
- * camera housing hangs from the edge of a square screen and floats inside a
- * rounded one. Both follow the kit's `radius` and `corners`.
+ * A phone, tablet or laptop around a screen. The corners and camera follow
+ * the hardware proportions, even in a square kit. The kit sets the finish,
+ * bezel and shadow.
  */
 export function DeviceFrame({ device = 'phone', label, className, children, ...rest }: DeviceFrameProps) {
   return (

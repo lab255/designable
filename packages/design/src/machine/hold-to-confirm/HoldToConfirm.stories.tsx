@@ -33,10 +33,12 @@ export const Alternative: Story = {
     await userEvent.tab();
     await userEvent.keyboard('{Enter}');
     await expect(args.onConfirm).not.toHaveBeenCalled();
+    await expect(canvas.getByRole('button', { name: 'Cancel' })).toHaveFocus();
     await userEvent.tab();
     await expect(canvas.getByRole('button', { name: 'Confirm stop line' })).toHaveFocus();
     await userEvent.keyboard(' ');
     await expect(args.onConfirm).toHaveBeenCalledOnce();
+    await expect(canvas.getByRole('button', { name: 'Hold to stop line' })).toHaveFocus();
   },
 };
 

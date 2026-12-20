@@ -64,7 +64,7 @@ export function InlineEdit({
   const returnsFocus = useRef(false);
   const isEditing = draft !== null;
 
-  // The value only exists again once the closed state has rendered, which after
+  // The value is only visible again once the closed state has rendered, which after
   // an awaited save can be later than the next frame.
   useLayoutEffect(() => {
     if (isEditing || !returnsFocus.current) return;
@@ -116,7 +116,18 @@ export function InlineEdit({
       }}
     >
       {showLabel && <span className="able-Field-label" aria-hidden="true">{label}</span>}
-      {isEditing ? (
+      <AriaButton
+        ref={trigger}
+        className="able-InlineEdit-value"
+        aria-labelledby={`${id}-verb ${id}-text`}
+        isDisabled={isDisabled}
+        onPress={() => setDraft(value)}
+      >
+        <span id={`${id}-verb`} hidden>{m.edit(label)}</span>
+        <span id={`${id}-text`} className="able-InlineEdit-text" data-placeholder={value ? undefined : ''}>{value || placeholder}</span>
+        <Icon name="edit" className="able-InlineEdit-pencil" />
+      </AriaButton>
+      {isEditing && (
         <AriaTextField
           aria-label={label}
           value={draft}
@@ -142,18 +153,6 @@ export function InlineEdit({
           </div>
           <FieldError className="able-InlineEdit-error">{problem}</FieldError>
         </AriaTextField>
-      ) : (
-        <AriaButton
-          ref={trigger}
-          className="able-InlineEdit-value"
-          aria-labelledby={`${id}-verb ${id}-text`}
-          isDisabled={isDisabled}
-          onPress={() => setDraft(value)}
-        >
-          <span id={`${id}-verb`} hidden>{m.edit(label)}</span>
-          <span id={`${id}-text`} className="able-InlineEdit-text" data-placeholder={value ? undefined : ''}>{value || placeholder}</span>
-          <Icon name="edit" className="able-InlineEdit-pencil" />
-        </AriaButton>
       )}
       {live}
     </div>

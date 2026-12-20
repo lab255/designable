@@ -43,7 +43,7 @@ function StepKey({ label, up, disabled, atLimit, onStep }: {
     };
   }, [disabled, atLimit, onStep]);
   return (
-    <Button className="able-MachineKey" aria-label={label}
+    <Button className="able-MachineKey" aria-label={label} excludeFromTabOrder
       isDisabled={disabled} aria-disabled={atLimit || disabled || undefined}
       onPressStart={() => {
         if (atLimit) return;
@@ -60,6 +60,8 @@ function StepKey({ label, up, disabled, atLimit, onStep }: {
 }
 
 /** Adjust a draft by typing, holding either step key, or using Up and Down.
+ * Page Up and Down take ten steps. Home and End go to the limits.
+ * Tab from a changed, valid draft goes straight to Confirm.
  * Steps stop at the limits. Typed values outside the limits require correction.
  * Only Confirm submits. Escape restores the controller value. */
 export function SetpointEditor({ label, unit, value, min, max, step = 1, keypad, isDisabled, onConfirm,
@@ -106,14 +108,22 @@ export function SetpointEditor({ label, unit, value, min, max, step = 1, keypad,
       <div className="able-SetpointEditor-step">
         <StepKey label={m.decrease} up={false} disabled={disabled} atLimit={numeric <= min} onStep={decrease} />
         <Input id={id} ref={input} className="able-MachineInput" dir="ltr" disabled={disabled}
-          inputMode={keypad ? 'none' : 'decimal'} value={numbers.display(draft)} aria-invalid={invalid} aria-describedby={id + '-range'}
+          role="spinbutton" aria-valuemin={min} aria-valuemax={max} aria-valuenow={Number.isFinite(numeric) ? numeric : undefined}
+          aria-valuetext={draft.trim() ? numbers.display(draft) + ' ' + unit : undefined} inputMode={keypad ? 'none' : 'decimal'} value={numbers.display(draft)} aria-invalid={invalid} aria-describedby={id + '-range'}
           onChange={e => setDraft(numbers.parse(e.target.value))}
           onKeyDown={e => {
             if (e.key === 'Enter') e.preventDefault();
-            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-              e.preventDefault();
-              adjust(e.key === 'ArrowUp' ? step : -step);
+            if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            switch (e.key) {
+              case 'ArrowUp': increase(); break;
+              case 'ArrowDown': decrease(); break;
+              case 'PageUp': adjust(10 * step); break;
+              case 'PageDown': adjust(-10 * step); break;
+              case 'Home': setDraft(String(min)); break;
+              case 'End': setDraft(String(max)); break;
+              default: return;
             }
+            e.preventDefault();
           }} />
         <StepKey label={m.increase} up disabled={disabled} atLimit={numeric >= max} onStep={increase} />
       </div>
@@ -123,12 +133,12 @@ export function SetpointEditor({ label, unit, value, min, max, step = 1, keypad,
           : (invalid ? m.invalid : m.range)(numbers.display(min), numbers.display(max), unit)}
         <span className="able-visually-hidden">. {m.draft(numbers.display(draft), unit)}</span>
       </span>
-      {keypad && <NumericKeypad strings={strings} keysOnly value={draft} onChange={setDraft} isDisabled={disabled} allowNegative={min < 0} />}
       <div className="able-SetpointEditor-actions" data-keypad={keypad || undefined}>
-        <Button className="able-MachineKey" isDisabled={disabled} onPress={cancel}>{m.cancel}</Button>
         <Button className="able-MachineKey" data-variant="solid" isDisabled={disabled || invalid || numeric === value}
           onPress={() => { input.current?.focus(); onConfirm(numeric); }}>{m.confirm}</Button>
+        <Button className="able-MachineKey" isDisabled={disabled} onPress={cancel}>{m.cancel}</Button>
       </div>
+      {keypad && <NumericKeypad strings={strings} keysOnly value={draft} onChange={setDraft} isDisabled={disabled} allowNegative={min < 0} />}
     </div>
   );
 }

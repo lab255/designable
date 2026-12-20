@@ -54,18 +54,19 @@ const sections = ['Summary', 'Items', 'Shipping', 'Payments', 'Returns', 'Notes'
 /**
  * Seven tabs in a narrow column. Every variant scrolls its tabs rather than
  * wrapping them, with no scrollbar: the side that hides tabs fades, and its
- * chevron scrolls by a page. The arrow keys bring each tab into view.
+ * chevron scrolls by a page. The pill list uses manual activation so you
+ * can browse with arrows before committing with Enter or Space.
  */
 export const Overflow: Story = {
   render: () => (
     <Stack gap="xl" style={{ inlineSize: '20rem', maxInlineSize: '100%' }}>
       {(['underline', 'pill', 'attached'] as const).map((variant) => (
-        <Tabs key={variant} variant={variant}>
+        <Tabs key={variant} variant={variant} keyboardActivation={variant === 'pill' ? 'manual' : 'automatic'}>
           <TabList aria-label={'Order 4417, ' + variant + ' tabs'}>
             {sections.map((name) => <Tab key={name} id={name}>{name}</Tab>)}
           </TabList>
           {sections.map((name) => (
-            <TabPanel key={name} id={name}>Order 4417</TabPanel>
+            <TabPanel key={name} id={name}>{`Order 4417 · ${name}`}</TabPanel>
           ))}
         </Tabs>
       ))}
@@ -131,11 +132,41 @@ export const OverflowKeyboard: Story = {
     const frame = list.parentElement!;
     await waitFor(() => expect(frame).toHaveAttribute('data-overflow-end'));
     await expect(frame).not.toHaveAttribute('data-overflow-start');
-    within(list).getByRole('tab', { name: 'Summary' }).focus();
+    await userEvent.tab();
+    await expect(within(list).getByRole('tab', { name: 'Summary' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(canvas.getByRole('tabpanel', { name: 'Items' })).toHaveTextContent('Order 4417 · Items');
     await userEvent.keyboard('{End}');
     const last = within(list).getByRole('tab', { name: 'History' });
     await expect(last).toHaveFocus();
     await waitFor(() => expect(frame).toHaveAttribute('data-overflow-start'));
     await waitFor(() => expect(frame).not.toHaveAttribute('data-overflow-end'));
+    await userEvent.tab();
+    const earlier = within(frame).getByRole('button', { name: 'Show earlier tabs' });
+    await expect(earlier).toHaveFocus();
+    const end = list.scrollLeft;
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(list.scrollLeft).toBeLessThan(end));
+    await waitFor(() => expect(frame).toHaveAttribute('data-overflow-end'));
+    const later = within(frame).getByRole('button', { name: 'Show later tabs' });
+    if (document.activeElement === earlier) await userEvent.tab();
+    await expect(later).toHaveFocus();
+    await userEvent.keyboard(' ');
+    await waitFor(() => expect(frame).not.toHaveAttribute('data-overflow-end'));
+    await expect(earlier).toHaveFocus();
+    await userEvent.tab();
+    await expect(canvas.getByRole('tabpanel', { name: 'History' })).toHaveFocus();
+
+    const manual = canvas.getByRole('tablist', { name: 'Order 4417, pill tabs' });
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(within(manual).getByRole('tab', { name: 'Items' })).toHaveFocus();
+    await expect(within(manual).getByRole('tab', { selected: true })).toHaveTextContent('Summary');
+    await userEvent.keyboard('{Enter}');
+    await expect(canvas.getByRole('tabpanel', { name: 'Items' })).toHaveTextContent('Order 4417 · Items');
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(within(manual).getByRole('tab', { selected: true })).toHaveTextContent('Items');
+    await userEvent.keyboard(' ');
+    await expect(canvas.getByRole('tabpanel', { name: 'Shipping' })).toHaveTextContent('Order 4417 · Shipping');
   },
 };

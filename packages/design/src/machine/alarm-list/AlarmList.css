@@ -12,7 +12,16 @@
     padding-block: max(6px, var(--able-space-sm));
     border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
   }
-  .able-AlarmList-row > .able-MachineRow { grid-column: 1 / -1; justify-content: flex-end; }
+  .able-AlarmList-row > .able-MachineRow {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  @container (width < 28rem) {
+    .able-AlarmList-row > .able-MachineRow { grid-auto-flow: row; }
+  }
   .able-AlarmList-reading {
     display: grid;
     grid-template-columns: 7em 6em 7em 1fr 10em;

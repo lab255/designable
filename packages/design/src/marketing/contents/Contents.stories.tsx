@@ -45,9 +45,13 @@ export const Default: Story = {
     const toggle = within(nav).queryByRole('button', { name: 'On this page' });
     if (toggle) await userEvent.click(toggle);
     const last = within(nav).getByRole('link', { name: 'What you can ask for' });
+    const entries = history.length;
     last.focus();
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(last).toHaveAttribute('aria-current', 'location'));
+    await expect(canvas.getByRole('heading', { name: 'What you can ask for' })).toHaveFocus();
+    await expect(location.hash).toBe('#rights');
+    await expect(history.length).toBe(entries);
     await expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
     if (toggle) await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
   },

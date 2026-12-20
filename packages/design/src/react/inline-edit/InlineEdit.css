@@ -4,10 +4,13 @@
     --able-_pad: var(--able-space-sm);
     --able-_font: var(--able-text-body);
     --able-_tracking: var(--able-text-body-tracking);
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--able-space-related);
-    min-inline-size: 0;
+    /* The field shares the reading box, so a short value shrink-wrapped in a
+       row would leave no room to type. A floor, held at rest too, so that
+       starting an edit moves nothing. */
+    min-inline-size: min(100%, 12rem);
   }
   .able-InlineEdit[data-look='title'] {
     --able-_font: var(--able-text-title2);
@@ -18,14 +21,24 @@
   /* The box brings its own space above the text. */
   .able-InlineEdit > .able-Field-label { margin-block-end: calc(var(--able-space-related) * -1); }
 
-  /* Reading and editing share one box, so the text stays put. The box is pulled out so the text, not the box, meets the margin. */
+  /* Keep the reading measure, including any wrapped lines, through the
+     edit. The field shares that cell and the input cannot size its column. */
+  .able-InlineEdit-value, .able-InlineEdit-field {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+    margin-inline-start: calc(var(--able-_pad) * -1);
+  }
+  .able-InlineEdit:has(> .able-Field-label) > :is(.able-InlineEdit-value, .able-InlineEdit-field) { grid-row: 2; }
+  .able-InlineEdit[data-editing] > .able-InlineEdit-value { visibility: hidden; }
+  .able-InlineEdit-field { contain: inline-size; }
+
   :is(.able-InlineEdit-value, .able-InlineEdit-control) {
     display: flex;
     align-items: center;
     min-block-size: var(--able-_height);
-    margin-inline-start: calc((var(--able-_pad) + var(--able-stroke-regular)) * -1);
-    padding-inline: var(--able-_pad);
-    border: var(--able-stroke-regular) solid transparent;
+    box-sizing: border-box;
+    padding: 0 var(--able-_pad);
+    border: 0;
     border-radius: min(var(--able-radius-control), var(--able-radius-large));
     font: var(--able-_font);
     letter-spacing: var(--able-_tracking);
@@ -34,7 +47,6 @@
   .able-InlineEdit-value {
     gap: var(--able-space-sm);
     align-self: stretch;
-    max-inline-size: 100%;
     text-align: start;
     cursor: text;
     touch-action: manipulation;
@@ -56,21 +68,23 @@
 
   .able-InlineEdit-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--able-space-related) var(--able-space-control); }
   .able-InlineEdit-control {
-    border-color: var(--able-color-strong-border);
+    outline: var(--able-stroke-regular) solid var(--able-color-control-border);
+    outline-offset: calc(var(--able-stroke-regular) * -1);
     background-color: var(--able-color-control-background);
     background-image: var(--able-well-sheen);
     background-origin: border-box;
     box-shadow: var(--able-shadow-inset);
   }
-  .able-InlineEdit-control .able-Field-input { font: inherit; letter-spacing: inherit; }
+  .able-InlineEdit-control .able-Field-input { font: inherit; letter-spacing: inherit; min-block-size: var(--able-_height); }
   .able-InlineEdit-control[data-focus-within] {
-    border-color: var(--able-color-focus-ring);
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
-    outline-offset: calc(var(--able-stroke-regular) * -1);
+    outline-offset: calc(var(--able-focus-width) * -1);
   }
   .able-InlineEdit-field[data-invalid] .able-InlineEdit-control {
-    border-color: var(--able-color-danger);
-    box-shadow: inset 0 0 0 calc(var(--able-stroke-strong) - var(--able-stroke-regular)) var(--able-color-danger), var(--able-shadow-inset);
+    box-shadow: inset 0 0 0 var(--able-stroke-strong) var(--able-color-danger), var(--able-shadow-inset);
+  }
+  .able-InlineEdit-field[data-invalid] .able-InlineEdit-control:not([data-focus-within]) { outline-color: var(--able-color-danger); }
+  .able-InlineEdit-field[data-invalid] .able-InlineEdit-control[data-focus-within] {
     outline-offset: var(--able-focus-offset);
   }
   /* The buttons never set the row's height; the box does, in both modes. */
@@ -83,7 +97,7 @@
   .able-InlineEdit-error { grid-column: 1 / -1; }
 
   @media (forced-colors: active) {
-    .able-InlineEdit-field[data-invalid] .able-InlineEdit-control { border-width: var(--able-stroke-strong); }
+    .able-InlineEdit-field[data-invalid] .able-InlineEdit-control { outline: var(--able-stroke-strong) solid CanvasText; }
     :is(.able-InlineEdit-value[data-focus-visible], .able-InlineEdit-control[data-focus-within]) { outline-color: Highlight; }
   }
 }

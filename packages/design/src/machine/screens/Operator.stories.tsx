@@ -75,9 +75,11 @@ export const AlarmResponse: StoryObj = {
     await expect(ack).toHaveFocus();
 
     await operator.tab();
-    await operator.tab();
-    const input = canvas.getByRole('textbox', { name: /Shaft speed/ });
+    const input = canvas.getByRole('spinbutton', { name: /Shaft speed/ });
     await expect(input).toHaveFocus();
+    await operator.keyboard('{ArrowUp}');
+    await operator.tab();
+    await expect(canvas.getByRole('button', { name: 'Confirm' })).toHaveFocus();
     await operator.tab();
     await operator.tab();
     const keypad = within(canvas.getByRole('group', { name: 'Numeric keypad' }));
@@ -87,14 +89,14 @@ export const AlarmResponse: StoryObj = {
     const controller = canvas.getByRole('status', { name: 'Controller' });
     await expect(controller).toHaveAttribute('aria-live', 'polite');
     await expect(controller).toHaveTextContent('Speed set to 52 rpm');
-    await operator.tab();
-    await operator.tab();
+    await operator.tab({ shift: true });
+    await operator.tab({ shift: true });
     await expect(canvas.getByRole('button', { name: 'Confirm' })).toHaveFocus();
     await operator.keyboard('{Enter}');
     await expect(controller).toHaveTextContent('Speed set to 45 rpm');
     await expect(input).toHaveFocus();
 
-    for (let i = 0; i < 4; i++) await operator.tab();
+    for (let i = 0; i < 3; i++) await operator.tab();
     const hold = canvas.getByRole('button', { name: 'Hold to stop mixer' });
     await expect(hold).toHaveFocus();
     await operator.keyboard('[Space>]');

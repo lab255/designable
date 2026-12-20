@@ -108,7 +108,7 @@ export const GermanMixer: StoryObj = {
     const keyboard = userEvent.setup();
     const ack = panel.getByRole('button', { name: /Quittieren/ });
     const shelf = panel.getByRole('button', { name: /10 Min. zurückstellen/ });
-    const field = panel.getByRole('textbox', { name: /Solldrehzahl/ });
+    const field = panel.getByRole('spinbutton', { name: /Solldrehzahl/ });
     await expect(panel.getByRole('button', { name: 'Übernehmen' })).toBeDisabled();
     await expect(field).toHaveValue('48,5');
     await expect(panel.getByRole('status', { name: 'Lagertemperatur' })).toHaveTextContent('82,3');

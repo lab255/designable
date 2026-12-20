@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type ComponentPropsWithRef } from 'react';
 import { Button, Tabs as Root, TabList as List, Tab as Item, TabPanel as Panel } from 'react-aria-components';
+import { useMessages } from '../messages/Messages';
 import { Icon } from '../icon/Icon';
 import { useMergedRef } from '../useMergedRef';
 import { rx } from '../shared';
@@ -34,13 +35,28 @@ export function Tabs({ variant = 'underline', className, ...rest }: TabsProps) {
  * Name the group here with aria-label or aria-labelledby.
  *
  * When the tabs do not fit, the list scrolls without a scrollbar. The side
- * that hides tabs fades out, and a chevron on that side scrolls by a page for
- * a pointer. The arrow keys reach every tab and bring it into view.
+ * that hides tabs fades out. Tab reaches the visible paging buttons after
+ * the list. Arrows within the list bring the focused tab into view.
  */
 export function TabList<T extends object>({ className, ref, ...rest }: TabListProps<T>) {
+  const m = useMessages('tabs');
+  const earlier = useRef<HTMLButtonElement>(null);
+  const later = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const merged = useMergedRef<HTMLDivElement>(list, ref);
   const [edges, setEdges] = useState({ start: false, end: false });
+
+  // A button disappears at its edge. Keep focus on the other direction
+  // (or back on the tab if resizing removed overflow altogether).
+  useLayoutEffect(() => {
+    const node = list.current;
+    if (!node) return;
+    const active = node.ownerDocument.activeElement;
+    if ((!edges.start && earlier.current === active) || (!edges.end && later.current === active)) {
+      const target = edges.start ? earlier.current : edges.end ? later.current : node.querySelector<HTMLElement>('[role="tab"][tabindex="0"]');
+      target?.focus({ preventScroll: true });
+    }
+  }, [edges]);
 
   useLayoutEffect(() => {
     const node = list.current;
@@ -90,12 +106,11 @@ export function TabList<T extends object>({ className, ref, ...rest }: TabListPr
   return (
     <div className="able-TabList-frame" data-overflow-start={edges.start || undefined} data-overflow-end={edges.end || undefined}>
       <List {...rest} ref={merged} className={rx('able-TabList', className)} />
-      {/* For a pointer only: the arrow keys already reach every tab, so these stay out of the tab order and the accessibility tree. */}
-      <span className="able-TabList-scrollers" aria-hidden="true">
-        <Button className="able-TabList-scroll" data-side="start" excludeFromTabOrder preventFocusOnPress onPress={() => page(-1)}>
+      <span className="able-TabList-scrollers">
+        <Button className="able-TabList-scroll" data-side="start" ref={earlier} aria-label={m.earlier} preventFocusOnPress onPress={() => page(-1)}>
           <Icon name="chevron-left" data-flip="" />
         </Button>
-        <Button className="able-TabList-scroll" data-side="end" excludeFromTabOrder preventFocusOnPress onPress={() => page(1)}>
+        <Button className="able-TabList-scroll" data-side="end" ref={later} aria-label={m.later} preventFocusOnPress onPress={() => page(1)}>
           <Icon name="chevron-right" data-flip="" />
         </Button>
       </span>

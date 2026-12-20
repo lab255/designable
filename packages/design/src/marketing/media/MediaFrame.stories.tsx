@@ -39,12 +39,15 @@ export const Chrome: Story = {
   ),
 };
 
-/** A phone and a tablet. The kit sets their corners: the notch hangs from the edge of a square screen and floats in a rounded one. */
+/** Rounded hardware, including in a technical kit. */
 export const Devices: Story = {
   render: () => (
     <Inline gap="3xl" align="end" justify="center">
       <DeviceFrame label="Tandem on a phone" style={{ inlineSize: '13rem' }}><Artwork kind="phone" /></DeviceFrame>
       <DeviceFrame device="tablet" label="A production line on a tablet" style={{ inlineSize: '20rem' }}><Artwork kind="dashboard" fill /></DeviceFrame>
+      <div style={{ inlineSize: '26rem', maxInlineSize: '100%' }}>
+        <DeviceFrame device="laptop" label="Fleet activity on a laptop"><Artwork kind="chart" fill /></DeviceFrame>
+      </div>
     </Inline>
   ),
 };

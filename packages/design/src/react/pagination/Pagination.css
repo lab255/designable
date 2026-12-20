@@ -10,6 +10,7 @@
     --able-_slot: max(var(--able-hit-target), var(--able-control-height-regular));
     inline-size: 100%; container: able-pages / inline-size;
   }
+  .able-Pagination[data-page-input] { gap: min(var(--able-space-control), 3%); }
   .able-Pagination .able-Button, .able-Pagination-pages > span {
     min-inline-size: var(--able-_slot);
     min-block-size: var(--able-_slot);
@@ -30,10 +31,9 @@
   .able-Pagination-jump {
     display: inline-flex;
     align-items: center;
-    /* Too narrow for one line (large type, 320 px): "of 42" wraps under the field, centred. */
-    flex-wrap: wrap;
+    min-inline-size: 0;
     justify-content: center;
-    gap: var(--able-space-xs) calc(var(--able-space-xs) + var(--able-focus-width) + var(--able-focus-offset));
+    gap: calc(var(--able-space-xs) + var(--able-focus-width) + var(--able-focus-offset));
     padding-inline: var(--able-space-xs);
     font: var(--able-text-body);
     color: var(--able-color-secondary-label);
@@ -72,6 +72,25 @@
   @container able-pages (inline-size < 32rem) {
     .able-Pagination-pages { display: none; }
     .able-Pagination-summary { display: inline; padding-inline: var(--able-space-xs); text-align: center; }
+  }
+  /* The field keeps its accessible name. Spend the remaining width on
+     the total and the two full-size hit targets. */
+  @container able-pages (inline-size < 24rem) {
+    .able-Pagination-jump > label { display: none; }
+    .able-Pagination-jump { padding-inline: 0; }
+    .able-Pagination-jump > span[id] { flex: none; }
+    .able-Pagination-input { padding-inline: var(--able-space-xs); }
+  }
+  /* At enlarged text sizes the icon still needs a full hit target, but
+     the regular control height would take most of the line twice. */
+  @container able-pages (inline-size < 16rem) {
+    .able-Pagination[data-page-input] .able-Button {
+      inline-size: max(var(--able-hit-target), var(--able-text-body-line));
+      min-inline-size: var(--able-hit-target);
+    }
+    .able-Pagination-jump, .able-Pagination-input { font: var(--able-text-footnote); }
+    .able-Pagination-jump { gap: calc(var(--able-focus-width) + var(--able-focus-offset)); }
+    .able-Pagination-input { min-inline-size: var(--able-hit-target); padding-inline: 0; }
   }
   @media (forced-colors: active) {
     .able-Pagination .able-Button[aria-current]::after { border-color: Highlight; forced-color-adjust: none; background: ButtonFace; }

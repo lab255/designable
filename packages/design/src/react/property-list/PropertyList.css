@@ -88,6 +88,37 @@
   .able-PropertyList-value > .able-Field {
     flex: 1;
   }
+  /* A plain value and its replacement share a cell and baseline. Keep
+     the native input's preferred width out of the inline action track. */
+  .able-PropertyList-value[data-plain] {
+    --able-_inset: calc(var(--able-space-xs) + var(--able-stroke-regular));
+    --able-_value-height: max(var(--able-hit-target), var(--able-control-height-small));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    margin-inline-start: calc(-1 * var(--able-_inset));
+    min-block-size: var(--able-_value-height);
+  }
+  .able-PropertyList-value[data-plain] > * { grid-area: 1 / 1; }
+  /* In the inline layout the word sizes its own column. Include both
+     insets and a caret so the last letter stays visible in the input. */
+  .able-PropertyList-value[data-plain] > span:first-child {
+    padding-inline: var(--able-_inset) calc(var(--able-_inset) + var(--able-stroke-regular));
+    min-inline-size: min(100%, var(--able-hit-target));
+  }
+  .able-PropertyList-value[data-plain] > [aria-hidden] { visibility: hidden; }
+  .able-PropertyList-value[data-plain] > .able-Field {
+    contain: inline-size;
+    --able-_height: var(--able-_value-height);
+  }
+  .able-PropertyList-value[data-plain] > .able-Field > .able-Field-control {
+    --able-_pad-x: var(--able-space-xs);
+  }
+  /* Even without a shared end column, leave room for a short action
+     to change from Edit to Done. */
+  .able-PropertyList-actions > .able-Button[data-size='small']:not([data-icon-only]) {
+    min-inline-size: max(var(--able-hit-target), 5ch + var(--able-control-padding-x) * 1.5 + var(--able-stroke-regular) * 2);
+  }
   .able-PropertyList-actions {
     display: flex;
     align-items: baseline;

@@ -1,6 +1,7 @@
 @layer able.components {
   .able-MachineScreen {
     container: machine-screen / inline-size;
+    box-sizing: border-box;
     block-size: 100dvh;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -9,7 +10,19 @@
     padding-block-end: var(--able-space-md);
     gap: var(--able-space-md);
   }
+  /* Keep the key strip in the grid while its controls are unavailable. */
+  .able-MachineScreen:not(:has(> .able-SoftKeyBar))::after {
+    content: '';
+    --able-_key-height: max(48px, var(--able-hit-target), var(--able-control-height-regular));
+    --able-_strip-height: var(--able-_key-height);
+    --able-_strip-padding: var(--able-space-md);
+    block-size: calc(var(--able-_strip-height) + var(--able-stroke-regular) + var(--able-_strip-padding));
+  }
+  /* This short history belongs to the same scroll surface as the alarm. */
+  .able-MachineScreen .able-EventLog-list { block-size: auto; overflow: visible; }
   .able-MachineScreen > main {
+    /* Contain absolute live text too, so it cannot extend the document. */
+    position: relative;
     overflow: auto;
     scrollbar-gutter: stable;
     padding: max(var(--able-space-xs), calc(var(--able-focus-width) + var(--able-focus-offset)));
@@ -93,6 +106,9 @@
     }
     .able-MachineScreen .able-MachinePanel:not(.able-SetpointEditor) { gap: var(--able-space-sm); }
     .able-MachineScreen .able-SoftKeyBar { padding-block-start: var(--able-space-sm); }
+    .able-MachineScreen:not(:has(> .able-SoftKeyBar))::after {
+      --able-_strip-padding: var(--able-space-sm);
+    }
     .able-MachineScreen .able-Readout { gap: var(--able-space-xs); }
   }
   @media (max-width: 54rem) {
@@ -100,11 +116,26 @@
   }
   @media (max-width: 32rem) {
     .able-MachineScreen .able-SoftKeyBar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .able-MachineScreen:not(:has(> .able-SoftKeyBar))::after {
+      --able-_strip-height: calc(2 * var(--able-_key-height) + max(12px, var(--able-space-sm)));
+    }
   }
   /* Media queries use the browser's initial font size. Stack the editor
      below the chart when larger text leaves too little room for both. */
   @container machine-screen (width < 48rem) {
     .able-MachineScreen-detail { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* On a narrow trend the limits occupy a separate line. Keep it when
+     the controller stops reporting limits, even at the end of the pane. */
+  @container (width < 18rem) {
+    .able-MachineScreen-detail .able-TrendChart .able-MachineRow:has(> [aria-expanded]) {
+      display: grid;
+      grid-template-rows: minmax(var(--able-text-footnote-line), auto) auto;
+    }
+    .able-MachineScreen-detail .able-TrendChart .able-MachineRow > [aria-expanded] {
+      grid-row: 2;
+      justify-self: start;
+    }
   }
   @container machine-screen (width < 15rem) {
     .able-MachineScreen .able-StatusBar {

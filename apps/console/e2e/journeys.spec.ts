@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { initial } from '../src/plant';
 import AxeBuilder from '@axe-core/playwright';
 
-async function tab(page: Page, name: string | RegExp, role: 'button' | 'textbox' | 'searchbox' = 'button') {
+async function tab(page: Page, name: string | RegExp, role: 'button' | 'textbox' | 'searchbox' | 'spinbutton' = 'button') {
   const target = page.getByRole(role, { name, exact: typeof name === 'string' });
   await expect(target).toBeEnabled();
   for (let i = 0; i < 40; i++) {
@@ -90,7 +90,7 @@ for (const scheme of ['light','dark']) {
     await scan(page, 'acknowledged');
     await press(page, 'Adjust outlet setpoint');
     await scan(page, 'device');
-    await tab(page, /Outlet setpoint/, 'textbox');
+    await tab(page, /Outlet setpoint/, 'spinbutton');
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.type('65');
     await press(page, 'Confirm');
@@ -200,7 +200,7 @@ for (const scheme of ['light','dark']) test('supervisor shelf, mode interlock an
   await press(page, 'Device');
   await press(page, 'Arm Switch to manual');
   await press(page, 'Switch to manual');
-  await expect(page.getByRole('textbox')).toBeDisabled();
+  await expect(page.getByRole('spinbutton')).toBeDisabled();
   await scan(page, 'manual');
   await press(page, 'Arm Switch to auto');
   await press(page, 'Switch to auto');

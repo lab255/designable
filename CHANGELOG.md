@@ -18,8 +18,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 
 ### Text, buttons and small controls
 
+- **Breaking:** `CodeBlock` centres and morphs Copy into Copied. Without a title it places Copy beside the first line, fades the scrollable edges and keeps the language in the accessible name.
+- **Breaking:** `InlineEdit` reserves the reading box during editing, and is at least 12rem wide (or its container's width) so a short value leaves room to type. In `PropertyList`, a single-line `TextField` replacing a plain value beside an action uses the value's space. Short actions reserve room for Edit and Done.
 - **Breaking:** `TextMorph` (and `Button labelTransition="morph"`) centres its text in a box that never changes size, instead of setting it at the start. On a change the shared start slides sideways to its new centred place while the rest cross-fades; nothing moves up or down. The markup inside is now `.able-TextMorph-text > .able-TextMorph-line` (prefix, `.able-TextMorph-leaving`, `.able-TextMorph-part`); `.able-TextMorph-tail` is gone.
-- **Breaking:** every seam in a joined `ButtonGroup` is one hairline in the control border colour, in every kit and state. Filled buttons used to be parted by a gap showing what was behind them, and ghost buttons had no line.
+- **Breaking:** every seam between adjacent visible buttons in a joined `ButtonGroup` is one hairline in the control border colour, in every kit and state. Filled buttons used to be parted by a gap showing what was behind them, and ghost buttons had no line. A filled `SplitButton`'s action and chevron share one uninterrupted surface.
 - **Breaking:** `Banner`'s dismiss button always sits in the top trailing corner, level with the first line, instead of moving under the text with the action. The action shares the first line only when the whole message fits on one line beside it; otherwise it sits under the text. The glyph and the close glyph are inset as far from the side as from the top, so the start padding grows slightly. `.able-Banner-controls` is gone.
 - **Breaking:** `PropertyList` with `actionPlacement="end"` puts every row's actions in one trailing column, each as wide as the widest, so Copy and Edit line up and centre alike. The list is a grid with subgrid rows when any row has an action.
 - Added: `TextMorph` (and `Button labelTransition="morph"`) keeps the longest run two texts share wherever it sits, not only a shared start: "Verified" to "Not verified" keeps "erified" and fades "V" out and "Not v" in before it. A run in the middle counts from three characters. The line's parts are now the new start, the shared run (`.able-TextMorph-shared`) and the new end, with the old start and end (`.able-TextMorph-leaving`, `data-side="start"` for the start) fading out beside the run.
@@ -29,6 +31,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 
 ### Navigation and panes
 
+- **Breaking:** overflow chevrons in `TabList` now follow the tabs in the focus order. Enter and Space scroll by a page.
+- Added: `tabs` messages `earlier` and `later`, the names of the two overflow chevrons.
+- **Breaking:** in a narrow `Pagination` with a page field, the visible “Page” prefix drops away to keep the field, total and both arrows on one line. The field keeps its accessible name.
 - **Breaking:** `Stepper` and `Wizard` no longer mark optional steps. The `optionalDisplay` prop, the `optional` field on a step and the `stepper` messages `optional` and `optionalTip` are removed; say what a step needs in its own content instead.
 - **Breaking:** the current step's underline in `Stepper` is one rule in every kit: under the whole step, square-ended in technical kits and round-ended in friendly ones.
 - **Breaking:** with `underline={false}`, steps you can go back to are no longer underlined as links either. They answer the pointer with a wash, now as wide after the label as before the number.
@@ -36,6 +41,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 - **Breaking:** `TabList` is wrapped in a `.able-TabList-frame`, which now draws the list's rule. Tabs that overflow scroll without a scrollbar or gutter; the side that hides tabs fades, and a chevron there scrolls by a page for a pointer. CSS that targeted `.able-Tabs > .able-TabList` must target `.able-Tabs > .able-TabList-frame > .able-TabList`.
 - **Breaking:** the grip menu of `SplitPane` (and of `PaneLayout`'s separators) offers sizes, One third, Half and Two thirds, each with a small picture of the split, instead of wider, narrower and equal sizes. The arrow keys still make the pane wider or narrower. The `splitPane` messages `wider`, `narrower`, `taller`, `shorter` and `equal` are no longer shown.
 - Added: `presets` on `SplitPane` and `PaneLayout` (`{ size, label, description? }`), and `handleAlign="center" | "start"` to put the grip at the top of a separator. New `splitPane` messages: `oneThird`, `half`, `twoThirds`, `sizes`, `more`.
+
+### Article, media and motion
+
+- **Breaking:** `Contents` focuses the chosen heading and replaces the current history entry with its fragment. Scrolling respects the heading’s scroll margin and is smooth unless reduced motion is requested.
+- **Breaking:** `DeviceFrame` rounds the case and screen to match the device even in square kits. The phone camera floats inside the screen.
+- Added: `device="laptop"` on `DeviceFrame`.
+- **Breaking:** `Marquee` and a scrolling `LogoCloud` slow to quarter speed on hover or focus. Click, tap, Enter or Space on the row toggles a persistent pause. The separate pause button is hidden by default.
+- Added: `pauseControl` on `Marquee` to show the pause button, and `marquee` messages `pauseHint` and `resumeHint`.
+
+### Machine
+
+- **Breaking:** `AlarmList` gives each action an equal share of the row and stacks full-width actions in narrow panels.
+- **Breaking:** `NumericKeypad` reserves one line above the value for the range, validation message or digit count. The display announces the full message even when it ends in an ellipsis.
+- **Breaking:** `HoldToConfirm` reserves room for its instructions and shows the keyboard alternative in the same space as the hold key.
+- **Breaking:** `SetpointEditor` exposes a spinbutton. Tab goes directly from a valid change to Confirm, followed by Cancel and the optional keypad, and they are laid out in that order: Confirm now comes before Cancel, and the keypad sits below the actions. The step keys remain available by pointer. Page Up and Page Down move ten steps, and Home and End move to the limits.
+- Fixed: machine screens keep the header and soft keys in place while only the main pane scrolls.
 
 ### StatCard and tables
 

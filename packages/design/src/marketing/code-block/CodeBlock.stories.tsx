@@ -47,6 +47,7 @@ export const Variants: Story = {
   render: () => (
     <Stack gap="lg">
       <CodeBlock code="meridian doctor" />
+      <CodeBlock code="meridian export --project northfield --include traces,settings,alarms --format archive --output northfield.zip" />
       <CodeBlock title="A long command" language="Shell" code="meridian trace --axis x --signal following-error --rate 1000 --from 2026-11-18T09:00 --to 2026-11-18T09:05 --out trace.csv" />
     </Stack>
   ),
@@ -72,7 +73,8 @@ export const CopyByKeyboard: Story = {
       await userEvent.tab();
       await expect(button).toHaveFocus();
       await userEvent.keyboard('{Enter}');
-      await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Copied'));
+      await waitFor(() => expect(button).toHaveAccessibleName('Copied'));
+      await waitFor(() => expect(document.querySelector('[data-able-announcer]')).toHaveTextContent('Copied'));
       await expect(write).toHaveBeenCalledWith(expect.stringMatching(/^from meridian import Machine\n\nmachine = Machine/));
       await expect(args.onCopy).toHaveBeenCalled();
       await expect(button).toHaveFocus();

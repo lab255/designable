@@ -9,14 +9,15 @@ const meta = {
   title: 'Machine/NumericKeypad',
   component: NumericKeypad,
   args: { label: 'Offset', unit: 'mm', limits: [-10, 10], value: '', onChange: fn(), onConfirm: fn() },
-  decorators: [(Story) => <div style={{ inlineSize: 'min(18rem, 100%)', minInlineSize: 0 }}><Story /></div>],
+  decorators: [(Story) => <div style={{ inlineSize: 'min(22rem, 100%)', minInlineSize: 0 }}><Story /></div>],
   render: function Entry({ value, onChange, onConfirm, ...props }) {
     const [draft, setDraft] = useState(value);
     const [confirmed, setConfirmed] = useState<number>();
     return <div className="able-MachinePanel">
-      <NumericKeypad {...props} value={draft} onChange={text => { setDraft(text); setConfirmed(undefined); onChange(text); }}
+      <NumericKeypad {...props} strings={confirmed == null ? props.strings : {
+        ...props.strings, range: () => `Offset set to ${confirmed} mm`,
+      }} value={draft} onChange={text => { setDraft(text); setConfirmed(undefined); onChange(text); }}
         onConfirm={n => { setConfirmed(n); onConfirm?.(n); }} />
-      {confirmed != null && <span role="status">Offset set to {confirmed} mm</span>}
     </div>;
   },
 } satisfies Meta<typeof NumericKeypad>;
@@ -55,7 +56,9 @@ export const Keyboard: Story = {
     const canvas = within(canvasElement.querySelector<HTMLElement>('.sb-cell') ?? canvasElement);
     await userEvent.tab();
     await expect(canvas.getByRole('button', { name: '7' })).toHaveFocus();
-    await userEvent.keyboard('{ArrowRight} .55{Backspace}');
+    await userEvent.keyboard('99');
+    await expect(canvas.getByRole('status')).toHaveAccessibleDescription('Enter a value from -10 to 10 mm');
+    await userEvent.keyboard('{Delete}{ArrowRight} .55{Backspace}');
     await expect(canvas.getByRole('status')).toHaveTextContent('8.5');
     await userEvent.tab();
     await expect(canvas.getByRole('button', { name: 'Confirm' })).toHaveFocus();

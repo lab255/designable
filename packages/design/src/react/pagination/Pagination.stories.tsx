@@ -11,7 +11,7 @@ type Story = StoryObj<typeof Pagination>;
 export const Default: Story = { args: { pageCount: 42, defaultPage: 3 } };
 export const Buttons: Story = { args: { pageCount: 5, defaultPage: 2 } };
 export const PageInputDisabled: Story = { args: { pageCount: 42, defaultPage: 3, pageInput: true, isDisabled: true } };
-export const PageInputNarrow: Story = { args: { pageCount: 1250, defaultPage: 3, pageInput: true, style: { inlineSize: 'min(18rem, 88vw)' } } };
+export const PageInputNarrow: Story = { args: { pageCount: 1250, defaultPage: 3, pageInput: true, style: { inlineSize: 'min(320px, 100%)' } } };
 
 export const TypePage: Story = {
   ...Default,

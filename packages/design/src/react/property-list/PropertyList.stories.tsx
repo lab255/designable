@@ -59,6 +59,11 @@ export const Keyboard: StoryObj = {
     await userEvent.tab();
     const edit = c.getByRole('button', { name: 'Edit' });
     await expect(edit).toHaveFocus();
+    const geometry = () => Array.from(canvasElement.querySelectorAll('dt, dd, .able-PropertyList-value, .able-PropertyList-actions, button'), (node) => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return [x, y, width, height];
+    });
+    const before = geometry();
     const slot = edit.getBoundingClientRect();
     await userEvent.keyboard('{Enter}');
     await expect(await c.findByRole('textbox', { name: 'Customer name' })).toHaveFocus();
@@ -67,6 +72,12 @@ export const Keyboard: StoryObj = {
     await expect(Math.abs(done.right - slot.right)).toBeLessThanOrEqual(0.5);
     const field = c.getByRole('textbox', { name: 'Customer name' }).getBoundingClientRect();
     await expect(done.top).toBeLessThan(field.bottom);
+    await expect(geometry()).toEqual(before);
+    await userEvent.tab();
+    await expect(c.getByRole('button', { name: 'Done' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(c.getByRole('button', { name: 'Edit' })).toBeVisible();
+    await expect(geometry()).toEqual(before);
   },
 };
 /** "Copy" morphs into "Copied" inside the button: the shared "Cop" stays still and nothing beside it moves. */

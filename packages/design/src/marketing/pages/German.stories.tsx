@@ -27,7 +27,11 @@ const de = {
   },
   comparisonTable: { feature: 'Funktion', included: 'Enthalten', notIncluded: 'Nicht enthalten', switcher: 'Angezeigter Tarif' },
   contents: { label: 'Auf dieser Seite' },
-  marquee: { pause: 'Anhalten' },
+  marquee: {
+    pause: 'Anhalten',
+    pauseHint: 'Zum Anhalten tippen oder die Leertaste drücken.',
+    resumeHint: 'Angehalten. Zum Fortsetzen tippen oder die Leertaste drücken.',
+  },
   prevNext: { label: 'Weitere Seiten', previous: 'Vorherige Seite', next: 'Nächste Seite' },
   pricingTable: { period: 'Abrechnungszeitraum', monthly: 'Monatlich', yearly: 'Jährlich' },
   prose: {

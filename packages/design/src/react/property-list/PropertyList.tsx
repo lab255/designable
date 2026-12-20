@@ -27,6 +27,25 @@ export interface PropertyListProps extends ComponentPropsWithRef<'dl'> {
    */
   actionPlacement?: 'end' | 'inline';
 }
+/** Keep a plain value's measure when its owner replaces it with a field.
+ * This also holds a wrapping value's height and an inline action's position.
+ * Never duplicate rich children, which could themselves be controls. */
+function PropertyValue({ value, edit, action }: Pick<PropertyItem, 'value' | 'edit' | 'action'>) {
+  const present = value != null && value !== false;
+  const text = typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
+  const [reserve, setReserve] = useState(text);
+  if ((present || !edit) && reserve !== text) setReserve(text);
+  const replacing = action != null && !present && Boolean(edit) && reserve !== undefined;
+  const plain = action != null && text !== undefined && !edit;
+  return (
+    <span className="able-PropertyList-value" data-plain={plain || replacing || undefined}>
+      {present && <span>{value}</span>}
+      {replacing && <span aria-hidden="true">{reserve}</span>}
+      {edit}
+    </span>
+  );
+}
+
 /** Label–value pairs with an optional plain-text copy source, inline editor and action per property. */
 export function PropertyList({ items, className, strings, actionPlacement = 'end', ...rest }: PropertyListProps) {
   const m = useMessages('propertyList', strings);
@@ -56,10 +75,7 @@ export function PropertyList({ items, className, strings, actionPlacement = 'end
           <div key={label}>
             <dt>{label}</dt>
             <dd data-actions={actions || undefined}>
-              <span className="able-PropertyList-value">
-                {value != null && value !== false && <span>{value}</span>}
-                {edit}
-              </span>
+              <PropertyValue value={value} edit={edit} action={action} />
               {actions && (
                 <span className="able-PropertyList-actions">
                   {copyValue != null && (

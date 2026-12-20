@@ -8,7 +8,6 @@ import { useLiveRegion } from '../../react/live-region/useLiveRegion';
 import { useMessages } from '../../react/messages/Messages';
 import type { Strings } from '../../react/messages/catalogue';
 import { cx } from '../../react/shared';
-import { useOverflows } from '../useOverflows';
 
 /** What a piece of code is, for the few kinds worth telling apart. */
 export type CodeTokenKind = 'keyword' | 'string' | 'number' | 'comment' | 'name' | 'punctuation';
@@ -57,9 +56,10 @@ function draw(line: CodeLine): ReactNode {
  * It does not highlight syntax itself: give it plain text, or tokens from
  * whatever highlighter your build already runs. Tokens are told apart by
  * weight and one accent rather than a rainbow. Long lines scroll inside the
- * block, which then becomes a keyboard stop. The copy button reports what
- * happened in place and to screen readers; if the browser refuses, the code
- * is selected instead. Code always reads left to right.
+ * block, which then becomes a keyboard stop. Without a title, Copy sits
+ * beside the first line and the edges fade toward hidden code.
+ * Copy reports the result in place and to screen readers. If the browser
+ * refuses, the code is selected instead. Code always reads left to right.
  */
 export function CodeBlock({ code, title, language, highlight = [], lineNumbers, labels, strings, onCopy, className, ...rest }: CodeBlockProps) {
   const id = useId();
@@ -71,7 +71,24 @@ export function CodeBlock({ code, title, language, highlight = [], lineNumbers, 
   const failedText = labels?.failedHelp ?? m.failed;
   const scroller = useRef<HTMLPreElement>(null);
   const content = useRef<HTMLElement>(null);
-  const overflows = useOverflows(scroller);
+  const [edges, setEdges] = useState({ start: false, end: false });
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || !content.current) return;
+    const measure = () => {
+      const start = el.scrollLeft > 1;
+      const end = el.scrollWidth - el.clientWidth - el.scrollLeft > 1;
+      setEdges((last) => last.start === start && last.end === end ? last : { start, end });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    observer.observe(content.current);
+    el.addEventListener('scroll', measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener('scroll', measure);
+    };
+  }, []);
   const [result, setResult] = useState<'rest' | 'copied' | 'failed'>('rest');
   const [live, announce] = useLiveRegion();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -82,14 +99,16 @@ export function CodeBlock({ code, title, language, highlight = [], lineNumbers, 
   const ranges = highlight.map((range) => [range].flat().map((line) => line.toLocaleString(locale)).join('–'));
   const marks = labels?.highlighted != null ? `${labels.highlighted} ${ranges.join(', ')}` : m.highlighted(ranges);
   const block = labels?.block ?? m.block;
-  const name = title ?? (!language ? block : labels?.block != null ? `${block}, ${language}` : m.blockIn(language));
+  const name = title || (!language ? block : labels?.block != null ? `${block}, ${language}` : m.blockIn(language));
 
   async function copy() {
     clearTimeout(timer.current);
     try {
       await navigator.clipboard.writeText(lines.map(lineText).join('\n'));
+      // The button announces the change to Copied; a second copy while it
+      // still says so changes nothing, so say it here.
+      if (result === 'copied') announce(copiedText);
       setResult('copied');
-      announce(copiedText);
       onCopy?.();
       timer.current = setTimeout(() => setResult('rest'), 2400);
     } catch {
@@ -100,25 +119,32 @@ export function CodeBlock({ code, title, language, highlight = [], lineNumbers, 
     }
   }
 
+  const button = (
+    <Button
+      variant="ghost"
+      size="small"
+      className="able-CodeBlock-copy"
+      aria-describedby={`${id}-name`}
+      onPress={copy}
+      state={result === 'copied' ? 'success' : 'idle'}
+      successLabel={copiedText}
+      labelTransition="morph"
+    >
+      {copyText}
+    </Button>
+  );
+
   return (
-    <figure {...rest} className={cx('able-CodeBlock', className)} data-numbered={lineNumbers || undefined}>
-      <figcaption className="able-CodeBlock-bar">
-        <span className="able-CodeBlock-name">
-          {title != null && <span className="able-CodeBlock-title">{title}</span>}
-          {language != null && <span className="able-CodeBlock-language">{language}</span>}
-        </span>
-        <Button variant="ghost" size="small" className="able-CodeBlock-copy" aria-describedby={`${id}-name`} onPress={copy}>
-          {/* Both words hold the space, so the button never changes width. */}
-          <span className="able-CodeBlock-words">
-            {(['rest', 'copied'] as const).map((state) => (
-              <span key={state} data-shown={(state === 'copied') === (result === 'copied') || undefined} aria-hidden={(state === 'copied') !== (result === 'copied') || undefined}>
-                <Icon name={state === 'rest' ? 'copy' : 'check'} size="small" />
-                {state === 'rest' ? copyText : copiedText}
-              </span>
-            ))}
+    <figure {...rest} className={cx('able-CodeBlock', className)} data-numbered={lineNumbers || undefined} data-untitled={!title || undefined}>
+      {title ? (
+        <figcaption className="able-CodeBlock-bar">
+          <span className="able-CodeBlock-name">
+            <span className="able-CodeBlock-title">{title}</span>
+            {language != null && <span className="able-CodeBlock-language">{language}</span>}
           </span>
-        </Button>
-      </figcaption>
+          {button}
+        </figcaption>
+      ) : button}
       <span id={`${id}-name`} hidden>{name}</span>
       {ranges.length > 0 && <p id={`${id}-marks`} className="able-visually-hidden">{marks}</p>}
       {/* A group, not a landmark: a page of examples would bury its real regions. */}
@@ -130,7 +156,9 @@ export function CodeBlock({ code, title, language, highlight = [], lineNumbers, 
         role="group"
         aria-labelledby={`${id}-name`}
         aria-describedby={ranges.length > 0 ? `${id}-marks` : undefined}
-        tabIndex={overflows ? 0 : undefined}
+        data-overflow-start={edges.start || undefined}
+        data-overflow-end={edges.end || undefined}
+        tabIndex={edges.start || edges.end ? 0 : undefined}
       >
         <code ref={content} className="able-CodeBlock-code">
           {lines.map((line, index) => (
