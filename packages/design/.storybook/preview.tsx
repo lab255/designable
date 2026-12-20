@@ -4,6 +4,12 @@ import { DesignProvider } from '../src/react/index';
 import '../src/styles/index.css';
 import './preview.css';
 
+// Storybook's preview page sets <base target="_parent">, so a link inside a
+// story, even one to a heading on the same page, would replace the page
+// around it (the manager, or the whole review board). Stories keep their
+// links to themselves.
+if (typeof document !== 'undefined') document.querySelector('base[target="_parent"]')?.setAttribute('target', '_self');
+
 // On the review board many stories sit in one scrolling page. A story that
 // focuses something (a play function, autofocus, a dialog opening) would make
 // the browser scroll the board to that tile. Focus still moves; the board
@@ -22,6 +28,18 @@ if (typeof window !== 'undefined' && window.parent !== window && new URLSearchPa
     for (const [el, y] of boxes) el.scrollTop = y;
     if (top != null && window.parent.document.scrollingElement) window.parent.document.scrollingElement.scrollTop = top;
   };
+  // Following a link to a heading in the story scrolls the frames around it
+  // too. Scroll the story alone.
+  document.addEventListener('click', (event) => {
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
+    const id = link ? decodeURIComponent(link.hash.slice(1)) : '';
+    const heading = id ? document.getElementById(id) : null;
+    if (event.defaultPrevented || !heading) return;
+    event.preventDefault();
+    history.replaceState(history.state, '', `#${encodeURIComponent(id)}`);
+    const margin = parseFloat(getComputedStyle(heading).scrollMarginTop) || 0;
+    window.scrollTo({ top: heading.getBoundingClientRect().top + window.scrollY - margin });
+  });
 }
 
 /**
