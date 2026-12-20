@@ -154,6 +154,10 @@ export const enMessages = {
       (new Intl.PluralRules(locale).select(count) === 'one' ? ' result' : ' results'),
   }),
   ...defineMessages('dataGrid', {
+    rowGone: (id: string) => `${id} is no longer available`,
+    hiddenBy: (label: string) => `Hidden by the ${label} filter`,
+    columnHidden: (label: string) => `The ${label} column is hidden`,
+    unavailable: 'Could not show this row',
     detailsFor: (name: string) => 'Details for ' + name,
     drag: (name: string) => 'Drag ' + name,
     move: (name: string) => 'Move ' + name,
@@ -597,6 +601,109 @@ export const enMessages = {
     fixed: 'Fixed dates. They stay as they are.',
     cancel: 'Cancel',
     apply: 'Apply',
+  }),
+  // Agent family
+  ...defineMessages('agentProposal', {
+    completed: 'Completed by you', finalStep: 'Complete the final step yourself.',
+    reason: 'Why these changes?', changes: 'Changes to accept', details: 'Changes',
+    suggested: 'Suggested', accepted: 'Accepted', applying: 'Applying', applied: 'Applied',
+    rejected: 'Rejected', failed: 'Not applied', conflict: 'Changed since', stale: 'Out of date', undone: 'Undone',
+    edited: 'Accepted with edits', show: 'Show', rejectAll: 'Reject all', all: 'All states', filter: 'Filter by state',
+    noMatches: 'No changes in this state.', consequential: 'Requires confirmation', irreversible: 'Permanent',
+    select: (group: string, n: number, locale: string) => 'Select all in ' + group + ' (' + n.toLocaleString(locale) + ')',
+    current: (value: string, base: string) => 'Now ' + value + '. The suggestion was based on ' + base + '.',
+    accept: (n: number, locale: string) => 'Accept ' + n.toLocaleString(locale) +
+      (new Intl.PluralRules(locale).select(n) === 'one' ? ' change' : ' changes'),
+    busy: (n: number, locale: string) => 'Applying ' + n.toLocaleString(locale) +
+      (new Intl.PluralRules(locale).select(n) === 'one' ? ' change…' : ' changes…'),
+    review: (n: number, locale: string) => 'Review ' + n.toLocaleString(locale) + ' changes',
+    outcome: (applied: number, rejected: number, undone: number, locale: string) => [
+      applied && applied.toLocaleString(locale) + ' applied', rejected && rejected.toLocaleString(locale) + ' rejected',
+      undone && undone.toLocaleString(locale) + ' undone',
+    ].filter(Boolean).join(' · '),
+    open: (label: string) => 'Open ' + label, confirm: 'Confirm changes', cancel: 'Cancel',
+    confirmDetail: (finding: string, objects: string) => finding + ' — ' + objects,
+  }),
+  ...defineMessages('agentActivity', {
+    label: 'Assistant activity', empty: 'No changes this session.', undo: 'Undo', undoAll: 'Undo all',
+    accepted: 'Accepted by you', edited: 'Accepted with edits', direct: (name: string) => 'Applied by ' + name,
+    undone: 'Undone', undoing: 'Undoing…', noUndo: 'Review a new proposal to revert this change.',
+    confirmUndo: 'Confirm undo', undoGroup: (finding: string) => 'Undo all · ' + finding,
+  }),
+  ...defineMessages('agentMachine', {
+    proposed: 'Proposed', stale: 'Out of date', blocked: 'Blocked', applied: 'Confirmed', rejected: 'Dismissed',
+    applying: 'Applying', failed: 'Not applied', review: 'Review on screen', dismiss: 'Dismiss',
+    process: 'Process value', interlocks: 'Interlocks', low: 'Low alarm', high: 'High alarm',
+    moved: (before: string, now: string) => 'Setpoint moved from ' + before + ' to ' + now + '.',
+    outside: 'Outside the operating range.', unavailable: 'Review is unavailable. Check the operator screen.',
+  }),
+  ...defineMessages('agentPane', {
+    menu: 'Conversation options', newChat: 'New conversation', close: 'Close assistant', activity: 'Activity',
+    back: 'Back to console', resume: 'Back to conversation', assist: 'Assist', expand: 'Expand assistant',
+    emptyActivity: 'No changes yet.', greeting: 'How can I help?', hint: 'Ask about this page or review a suggested change.',
+    offline: 'You’re offline. Messages send when you reconnect.', read: 'Read replies aloud as they arrive',
+    stopReading: 'Read replies only when complete',
+  }),
+  ...defineMessages('agentComposer', {
+    label: 'Message the assistant', attach: 'Attach files', send: 'Send', stop: 'Stop', placeholder: 'Ask a question…',
+    context: 'The assistant can see', summary: (items: string) => 'Can see: ' + items,
+    prompts: 'Suggested questions', retry: (file: string) => 'Retry upload of ' + file,
+    failed: 'Upload failed', uploading: (file: string) => 'Uploading ' + file,
+    unavailable: 'No questions available.', invalid: 'Choose a supported file type.',
+  }),
+  ...defineMessages('agentThread', {
+    label: 'Conversation', latest: 'Jump to latest', earlier: 'Earlier', you: 'You', notice: 'Notice', error: 'Error',
+    by: (name: string, time: string) => name + ', ' + time,
+    queued: 'Sends when the assistant finishes', offline: 'Sends when you’re back online',
+    cancel: 'Cancel', retry: 'Retry', copy: 'Copy', copied: 'Copied', copyFailed: 'Couldn’t copy',
+    stopped: 'Stopped', failed: 'The assistant couldn’t finish.', unchanged: 'Nothing changed.',
+    changed: 'Some changes were applied. Check Activity before trying again.',
+    how: 'How did you work this out?', planned: 'Planned', running: 'Running', done: 'Done',
+    skipped: 'Skipped', waiting: 'Needs you', stepFailed: 'Failed',
+    steps: (n: number, locale: string) => n.toLocaleString(locale) +
+      (new Intl.PluralRules(locale).select(n) === 'one' ? ' step' : ' steps'),
+  }),
+  ...defineMessages('agentStatus', {
+    thinking: 'Thinking…', working: 'Working…', waiting: 'Waiting for you', done: 'Replied',
+    stopped: 'Stopped', failed: 'Couldn’t finish', offline: 'Offline', stop: 'Stop',
+    start: (name: string) => name + ' is working.', replied: (name: string) => name + ' replied.',
+    review: (n: number, locale: string) => n.toLocaleString(locale) +
+      (new Intl.PluralRules(locale).select(n) === 'one' ? ' change to review' : ' changes to review'),
+  }),
+  ...defineMessages('agentSources', {
+    label: 'Sources', show: 'Show', unhide: 'Show anyway',
+    source: (number: string, title: string) => 'Source ' + number + ': ' + title,
+    external: (label: string) => label + ' (opens in a new tab)',
+  }),
+  ...defineMessages('agentCore', {
+    name: 'Assistant', unavailable: 'This item is unavailable.', offline: 'You’re offline.',
+    superseded: 'Replaced by a newer suggestion for this item.',
+    refused: 'This action is unavailable.', stale: 'Out of date. Review the current conditions.',
+    changed: 'Changed since the suggestion.', editing: 'Finish editing first.',
+    later: 'You changed this after the assistant did.', manual: 'Reverted by hand.',
+    atomic: 'These changes cannot be applied together.', failed: 'Could not apply the change.',
+    rejected: 'Suggestion rejected.', undone: 'Change undone.', stopped: 'Stopped.',
+    proposed: (n: number, locale: string) => n.toLocaleString(locale) +
+      (new Intl.PluralRules(locale).select(n) === 'one' ? ' suggestion to review.' : ' suggestions to review.'),
+  }),
+  ...defineMessages('agentTarget', {
+    suggested: 'Suggested', proposed: 'Proposed', applying: 'Applying', applied: 'By assistant',
+    conflict: 'Changed since', failed: 'Not applied', stale: 'Out of date',
+    review: (label: string) => `Review suggestion for ${label}`,
+    describe: (state: string, label: string, before: string, after: string, name: string) =>
+      `${state}. ${name} · ${label}. Current ${before}, suggested ${after}.`,
+    changed: (before: string, after: string, name: string) => `Changed by ${name} from ${before} to ${after}. Not yet reviewed.`,
+    context: 'Press Shift+F10 to review.', hint: 'Use the review button for details.',
+    accept: 'Accept', reject: 'Reject', keep: 'Keep mine', use: 'Use suggestion', revise: 'Ask to revise',
+    undo: 'Undo', reviewed: 'Looks right', retry: 'Retry', edit: 'Edit',
+    by: (name: string) => `By ${name}`,
+    changedAt: (name: string, time: string) => `Changed by ${name} at ${time}`,
+    open: (name: string) => `Open in ${name}`,
+    offscreen: (n: number, side: 'above' | 'below', locale: string) => n.toLocaleString(locale) +
+      (new Intl.PluralRules(locale).select(n) === 'one' ? ' suggestion ' : ' suggestions ') + side,
+    unhide: 'Show anyway', current: 'Current', suggestedValue: 'Suggested', was: 'Was', now: 'Now',
+    lower: (amount: string) => amount + ' lower', higher: (amount: string) => amount + ' higher',
+    limits: (range: string) => 'Operating range ' + range, more: 'Show full change', less: 'Show less',
   }),
 };
 

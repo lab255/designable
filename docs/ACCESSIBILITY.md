@@ -169,9 +169,9 @@ These observations concern DOM state, browser accessibility trees and live-regio
 
 ## Outstanding review items
 
-The latest full run on 20 December 2026 covered 8,928 cases: 744 stories in six kits, light and dark, on a single build. Its only new findings were the untitled CodeBlock's focus ring, which a probe could not see on a pseudo-element; the ring now outlines the block itself, and a rerun of those stories reported no new or increased findings. The accepted measurements below are the only allowances made since the first baseline.
+The latest full run on 21 December 2026 covered 9,684 cases: 807 stories in six kits, light and dark, on a single build, including the new agent family. It reported no new or increased findings. The accepted measurements below are the only allowances made since the first baseline.
 
-The run leaves 8,390 measurements for review and 36,274 nodes where axe could not determine contrast. The pixel contrast gate covers representative controls, not those nodes. Passing the gate does not establish WCAG conformance or screen-reader compatibility.
+The run leaves 9,106 measurements for review and 38,932 nodes where axe could not determine contrast. The pixel contrast gate covers representative controls, not those nodes. Passing the gate does not establish WCAG conformance or screen-reader compatibility.
 
 ### Baseline decisions
 

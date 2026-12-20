@@ -16,6 +16,10 @@ import { useMessages } from '../messages/Messages';
 import { cx } from '../shared';
 
 export interface InlineEditProps {
+  /** Start with a draft when the editor mounts. */
+  initialDraft?: string;
+  /** Called when editing begins or ends, including unmount. */
+  onEditingChange?: (editing: boolean) => void;
   /** What is being edited: "Project name". Announced, and shown when `showLabel` is set. */
   label: string;
   /** Show the label above the value. */
@@ -49,11 +53,11 @@ export interface InlineEditProps {
  * are saved together, use a Form.
  */
 export function InlineEdit({
-  label, showLabel, value, onSave, validate, placeholder: emptyText, look = 'body', isRequired, isDisabled, strings, className,
+  initialDraft, onEditingChange, label, showLabel, value, onSave, validate, placeholder: emptyText, look = 'body', isRequired, isDisabled, strings, className,
 }: InlineEditProps) {
   const m = useMessages('inlineEdit', strings);
   const placeholder = emptyText ?? m.placeholder;
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string | null>(isDisabled ? null : initialDraft ?? null);
   const [problem, setProblem] = useState<ReactNode>(null);
   const [isSaving, setSaving] = useState(false);
   const [live, announce] = useLiveRegion();
@@ -63,6 +67,14 @@ export function InlineEdit({
   const root = useRef<HTMLDivElement>(null);
   const returnsFocus = useRef(false);
   const isEditing = draft !== null;
+
+  const notify = useRef(onEditingChange);
+  notify.current = onEditingChange;
+  useLayoutEffect(() => {
+    if (!isEditing) return;
+    notify.current?.(true);
+    return () => notify.current?.(false);
+  }, [isEditing]);
 
   // The value is only visible again once the closed state has rendered, which after
   // an awaited save can be later than the next frame.

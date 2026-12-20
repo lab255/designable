@@ -12,6 +12,10 @@ import { NumericKeypad } from '../numeric-keypad/NumericKeypad';
 
 export interface SetpointEditorProps extends PanelProps {
   strings?: Strings<'machineInput'>;
+  /** Start with a draft when the editor mounts. */
+  initialDraft?: number;
+  /** Called when editing begins or ends, including unmount. */
+  onEditingChange?: (editing: boolean) => void;
   label: string;
   unit: string;
   value: number;
@@ -64,14 +68,25 @@ function StepKey({ label, up, disabled, atLimit, onStep }: {
  * Tab from a changed, valid draft goes straight to Confirm.
  * Steps stop at the limits. Typed values outside the limits require correction.
  * Only Confirm submits. Escape restores the controller value. */
-export function SetpointEditor({ label, unit, value, min, max, step = 1, keypad, isDisabled, onConfirm,
+export function SetpointEditor({ initialDraft, onEditingChange, label, unit, value, min, max, step = 1, keypad, isDisabled, onConfirm,
   onCancel, className, onKeyDown, strings, ...rest }: SetpointEditorProps) {
   const m = useMessages('machineInput', strings);
   const numbers = useMachineNumbers();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
-  const [draft, setDraft] = useState(String(value));
-  useEffect(() => setDraft(String(value)), [value]);
+  const [draft, setDraft] = useState(String(initialDraft ?? value));
+  const previous = useRef(value);
+  const notify = useRef(onEditingChange);
+  notify.current = onEditingChange;
+  useEffect(() => {
+    if (previous.current !== value) setDraft(String(value));
+    previous.current = value;
+  }, [value]);
+  useEffect(() => {
+    if (draft === String(value)) return;
+    notify.current?.(true);
+    return () => notify.current?.(false);
+  }, [draft !== String(value)]);
   const numeric = /^-?(?:\d+\.?\d*|\.\d+)$/.test(draft) ? Number(draft) : NaN;
   const invalid = !Number.isFinite(numeric) || numeric < min || numeric > max;
   const disabled = isDisabled || ![value, min, max, step].every(Number.isFinite) || min >= max || step <= 0;

@@ -1,3 +1,6 @@
+'use client';
+
+import { AgentMarker, AgentDiff, useAgentTarget } from '@able.online/design/agent';
 import { useState } from 'react';
 import {
   Badge, Banner, Breadcrumb, Breadcrumbs, Button, ButtonLink, Cell, Column, EmptyState, Icon, Link, Menu, MenuItem, MenuTrigger, Popover,
@@ -42,6 +45,8 @@ function history(order: Order) {
 
 export function OrderDetail({ id }: { id: string }) {
   useData();
+  const target = 'orders/' + id + '/postcode';
+  const address = useAgentTarget(target, { label: 'Delivery address' });
   const order = byId('orders', id);
   const [tab, setTab] = useQueryParam('tab', 'items');
   const [busy, setBusy] = useState(false);
@@ -109,7 +114,9 @@ export function OrderDetail({ id }: { id: string }) {
               <Panel title="Delivery">
                 {screen.partial ? <RegionError what="delivery information" onRetry={screen.retry} /> : (
                   <PropertyList items={[
-                    { label: 'Address', value: <address className="ws-Address">{order.address.name}<br />{order.address.line1}<br />{order.address.city} {order.address.postcode}{order.issue === 'address' && <> <Badge tone="danger">Incomplete</Badge></>}<br />{order.address.country}</address> },
+                    { label: 'Address', rowProps: address.props, action: <AgentMarker id={target} />, value: <address className="ws-Address">{order.address.name}<br />{order.address.line1}<br />{order.address.city} {address.change
+                      ? <AgentDiff before={address.change.before} after={address.change.after} applied={address.state === 'applied'} />
+                      : order.address.postcode}{order.issue === 'address' && <> <Badge tone="danger">Incomplete</Badge></>}<br />{order.address.country}</address> },
                     { label: 'Service', value: order.service },
                     { label: 'Warehouse', value: order.warehouse },
                     ...(order.note ? [{ label: 'Instructions', value: order.note }] : []),

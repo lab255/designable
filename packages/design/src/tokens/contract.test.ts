@@ -3,7 +3,9 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { contrastRatio, composite, parseHex } from '../engine/color';
-import { kits } from '../kit/kit';
+import { kitColors } from './colors';
+import { toOklch } from '../engine/color';
+import { createKit, kits } from '../kit/kit';
 import { buildTokens } from './build';
 
 const src = fileURLToPath(new URL('..', import.meta.url));
@@ -131,4 +133,40 @@ describe('legibility', () => {
       }
     });
   }
+});
+
+describe.each(Object.entries(kits))('assistant, %s', (_, kit) => {
+  it('keeps text, marks and glyphs legible on nested surfaces and tints', () => {
+    for (const contrast of ['standard', 'more'] as const) {
+      const min = contrast === 'more' || kit.contrast === 'high' ? 7 : 4.5;
+      const colors = kitColors(kit, { contrast });
+      for (const scheme of ['light', 'dark'] as const) {
+        const c = (key: string) => parseHex(colors[key]![scheme].hex);
+        const surfaces = ['window-background', 'control-background', 'elevated-background', 'group-background',
+          'sidebar-background', 'surface-raised', 'surface-overlay', 'surface-dialog'].map(c);
+        const nested = surfaces.flatMap(a => surfaces.map(b => composite(a, composite(b, c('window-background')))));
+        const tint = nested.map(bg => composite(c('agent-subtle'), bg));
+        for (const key of ['agent', 'agent-text', 'agent-edge']) {
+          const worst = Math.min(...[...nested, ...tint].map(bg => contrastRatio(c(key), bg)));
+          expect(worst, key).toBeGreaterThanOrEqual(key === 'agent-text' ? min : 3);
+        }
+        expect(Math.min(...tint.map(bg => contrastRatio(c('secondary-label'), bg)))).toBeGreaterThanOrEqual(min);
+        expect(contrastRatio(c('agent'), c('on-agent'))).toBeGreaterThanOrEqual(min);
+        const hue = toOklch(c('agent')).h;
+        for (const key of ['danger', 'warning', 'success', 'info'])
+          expect(Math.abs((toOklch(c(key)).h - hue + 540) % 360 - 180)).toBeGreaterThanOrEqual(32);
+      }
+    }
+  });
+});
+
+it('chooses a separate hue, supports reuse and protects machine status', () => {
+  const hue = (accent: string, agent?: string) =>
+    toOklch(parseHex(kitColors(createKit({ accent, agent })).agent!.light.hex)).h;
+  expect(createKit({ web: { agent: 'accent' } }).web.agent).toBe('accent');
+  expect(createKit({ agent: '#7C3AED', web: { agent: 'accent' } }).web.agent).toBe('#7C3AED');
+  expect(hue('#7C3AED')).toBeCloseTo(195, -1);
+  expect(hue('#FF7700')).toBeCloseTo(295, -1);
+  expect(hue('#7C3AED', 'accent')).toBeCloseTo(295, -1);
+  expect(() => buildTokens(createKit({ purpose: 'machine', agent: '#FF0000' }))).toThrow(RangeError);
 });

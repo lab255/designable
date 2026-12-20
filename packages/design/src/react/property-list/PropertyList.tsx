@@ -8,6 +8,8 @@ import { announce } from '../live-region/announce';
 import { cx } from '../shared';
 
 export interface PropertyItem {
+  /** Attributes and ref for the element containing this label and value. */
+  rowProps?: ComponentPropsWithRef<'div'>;
   label: string;
   value: ReactNode;
   /** Plain text to copy. Adds a Copy button, which reads "Copied" for a moment after a copy. */
@@ -69,10 +71,10 @@ export function PropertyList({ items, className, strings, actionPlacement = 'end
   }
   return (
     <dl {...rest} className={cx('able-PropertyList', className)} data-action-placement={actionPlacement}>
-      {items.map(({ label, value, edit, copyValue, action }) => {
+      {items.map(({ rowProps, label, value, edit, copyValue, action }) => {
         const actions = copyValue != null || action != null;
         return (
-          <div key={label}>
+          <div {...rowProps} key={label}>
             <dt>{label}</dt>
             <dd data-actions={actions || undefined}>
               <PropertyValue value={value} edit={edit} action={action} />

@@ -151,9 +151,11 @@ Rules that hold on every rung:
 
 ### 1.3 Working, streaming, interruption, cancel
 
-States of a run: `idle` → `thinking` → `working` (one or more steps) →
-`waiting` (for the person: a proposal or a question) → `done`; or `stopped`,
-`failed`, `offline`.
+The built-in store moves from `idle` to `thinking` and then `working` as
+events arrive. A run can finish as `done`, `stopped` or `failed`. Outstanding
+changes leave it `waiting` until the person decides. The separate `offline`
+flag stops an active run and queues messages until reconnection. The status
+display also accepts `offline` on externally supplied runs.
 
 - **Agent status** (pane header) shows the state as a word and a kit spinner:
   "Reading 214 orders…" → "Checking stock in Rotterdam…" → "3 changes to
@@ -325,13 +327,28 @@ accessible description.
 
 ### 2.5 Rendering on existing components
 
+For a grid, call `const { targetAttributes } = useAgent()` in the component.
+Pass `rowProps={row => targetAttributes("orders/" + row.id)}` to `DataGrid`.
+The callback can be inline. It runs without hooks on mounted rows and supplies
+the ref and mark in both table and list layouts. A selected row keeps its
+selection outline around the mark. For a memoised grid, include the helper in
+the callback dependencies so a changed mark reaches an already mounted row.
+
+```tsx
+const { targetAttributes } = useAgent();
+const rowProps = useCallback(
+  (row: Order) => targetAttributes("orders/" + row.id),
+  [targetAttributes],
+);
+```
+
 | Target | How it is wrapped | Marking | Diff |
 | --- | --- | --- | --- |
 | **TextField, NumberField, Select, ComboBox, DateField** | `<AgentTarget id="order-form/address.postcode">` around the field | Around the whole field (label, control, help). Brackets/outline at the field's outer edge; marker at the label line's end | A line under the control, before the help/error slot, growing on the block axis only: "~~BS1 4D~~ → BS1 4DJ · Accept · Reject". The control keeps the current value until accepted. For `draft` fills the control already holds the new value and the line reads "Filled from *PO-2291.pdf* · Looks right · Undo" |
 | **InlineEdit** | `<AgentTarget>` around it | Around the value's box | Suggested value after the current one, same line, wrapping on the block axis only; Edit opens with the suggestion prefilled |
-| **PropertyList row** | `useAgentTarget` on the row (`items[].targetProps`, see 7.2) | The `dt`+`dd` row; bar at inline start of the row | In the value: `<del>` old, `<ins>` new; in `actionPlacement="end"` the marker takes the action slot's leading position |
+| **PropertyList row** | `useAgentTarget` on the row (`items[].rowProps`, see 7.2) | The `dt`+`dd` row; bar at inline start of the row | In the value: `<del>` old, `<ins>` new; in `actionPlacement="end"` the marker takes the action slot's leading position |
 | **DataGrid cell** | Column `render` returns `<AgentTarget as="span" id="orders/MP-58214/promised">` (no grid change needed) | Inline-start bar inside the cell, hatch/tint fill | Same line: new value, then old struck in `tertiary-label`; the old part elides first when narrow. Row height never changes. Full diff in the marker popover and the pane |
-| **DataGrid row** | `rowProps(row)` (7.2) spreads `useAgentTarget` | Brackets/outline around the row (inset so the sticky first column is covered) | Per-cell diffs inside it |
+| **DataGrid row** | `rowProps={row => targetAttributes("orders/" + row.id)}` (3.16) | Brackets/outline around the row (inset so the sticky first column is covered) | Per-cell diffs inside it |
 | **DataGrid column** | Header `render` wraps the header; the column's cells read the column state | Brackets around the header; hatch on the column's cells | The pane lists the column change ("Hide *Owner*", "Sort by *Promised*") |
 | **Table (workspace Collection)** | Same as DataGrid via `render`, rows via `Row` props | Same | Same |
 | **Machine SetpointEditor** | `<AgentTarget id="line4/TIC-204/setpoint">` around the editor; Readout beside it is not marked | Brackets in all machine kits (structure wins over language in machine: an operator must read "proposed" at a distance). No glow | `72 °C → 66 °C` in readout type, delta "6 °C lower", limit position "High alarm 68 °C", see 3.12 |
@@ -492,6 +509,12 @@ plus proposals, with history behind "Earlier".
 · `step` (an action the agent took or is taking, compact, see 3.8) · `notice`
 (system: "Conversation started on Orders") · `error` (danger glyph, what
 happened, whether anything changed, Retry).
+
+The built-in store emits `user`, `agent` and `notice` messages. The thread
+renders `run.steps` and `run.error` with the agent reply, which keeps partial
+text and receives `status: 'failed'` on an error. The `step` and `error`
+roles support standalone messages supplied by the host.
+
 **Anatomy.** Overline (who, time) · body (`StreamingText`, or children) ·
 attachments · sources (3.13) · actions (Copy, Retry, feedback thumbs optional).
 **States.** streaming · complete · stopped ("Stopped") · failed · queued (user
@@ -559,10 +582,19 @@ uses the count in its name ("Accept 2 changes").
 ```ts
 interface ProposalCardProps {
   proposal: AgentProposal;           // { id, finding, reason?, changes, risk }
-  onDecide?(decisions: Record<string, 'accept' | 'reject'>): void; // default: the store
-  confirm?: 'auto' | 'dialog' | 'none'; // auto = by risk class
+  onDecide?(decisions: AgentDecisions, confirmed: boolean, edited?: AgentValue): void; // default: the store
+  onEdit?(change: AgentChange): Promise<AgentValue | undefined>; // consequential edits go through the dialog
+  confirm?: 'auto' | 'dialog';       // auto = by risk class; consequential always confirms
+  consequence?: string;              // default: the action declaration's consequence
+  onOpenAction?(change: AgentChange): void; // irreversible: the app's own flow, then resolve(id, 'done-by-person')
+  groupBy?(change: AgentChange): string;
+  renderFeedback?(record: ChangeRecord): ReactNode;
 }
 ```
+Accept *n* and Undo all check the whole set with `canAccept(ids)` and
+`canUndo(ids)`. When the set is refused (for example, a scope with no
+`applyBatch`), the card shows the reason and offers each change on its own.
+A superseded change shows why and has no decision controls.
 **Consequential** proposals: Accept opens an `AlertDialog` naming the objects
 and the consequence ("Send revised dates to 3 customers? They'll get an email
 from Quayside.") with Cancel focused (3.3.4). **Irreversible**: the card
@@ -728,6 +760,99 @@ failed | conflict`, `rejected`, `undone`, `stale`) and enforces policy: an
 `act` event for an action whose class requires Propose is converted into a
 proposal, never applied. No network code in the package; real adapters (for a
 hosted model) live in apps.
+
+#### Using the core
+
+Import from `@able.online/design/agent`. Load `styles.css` or add
+`styles/agent.css` after core and React. Put both surfaces inside one
+`<AgentProvider adapter={adapter} actions={{ reschedule: 'reversible' }}>`.
+The nearest kit sets the purpose. Unknown actions are refused. The app must
+omit alarm acknowledgement, shelving and mode changes from its exposed actions.
+Set `policy.blocked` to a translated reason during a high-priority alarm.
+Use `name`, `offline` and `policy.restrict(change)` for per-session overrides.
+
+Each action declaration can be a risk string or an object. Supply a localised
+consequence for consequential actions so confirmation can name both the
+object and the effect. The host provides the wording for both directions.
+
+```tsx
+<AgentProvider actions={{
+  reschedule: 'reversible',
+  dispatch: {
+    risk: 'consequential',
+    consequence: change => `The carrier receives a new delivery date for ${change.label}.`,
+  },
+}}>
+  {children}
+</AgentProvider>
+```
+
+- In the console, call `useAgentActions('orders', { read, apply, undo })`.
+  `read(target)` returns an `AgentValue`. Each write must still atomically
+  compare the expected value and unit in the app. Supply `applyBatch(changes,
+  direction)` for multi-record decisions in one scope. Without a transaction
+  the batch fails before any write. Call `refresh(target)` after external
+  updates and release the function returned by `claim(target)` when editing ends.
+- `useAgent()` returns `run`, `runs`, `messages`, `offline`, `proposals` and
+  `changes.get(changeId)`. Call `send(text, context)`, `stop()` or
+  `cancel(queuedMessageId)`. A reply links to its proposals by `proposalIds`.
+  Refused and duplicate `act` or `propose` requests append a `notice`.
+  The run continues without a write or an extra proposal link.
+  For tests, pass `createScriptedAgent([...events, { wait: 500 }, ...more])`
+  as the adapter and call its `advance(500)`. Pass its `now` to the provider
+  for deterministic timestamps.
+- `canAccept(idOrIds)` and `canUndo(idOrIds)` return `true` if the person can
+  start that decision, otherwise a localised reason string. Compare with
+  `=== true`. Pass all selected change ids together before offering a batch
+  action. Multiple ids require distinct targets in one scope with `applyBatch`.
+  For `decide`, check only the ids being accepted. For the explicit conflict
+  action use `canAccept(id, { useSuggestion: true })`. These checks leave
+  records untouched. The store checks again on commit.
+- `isPendingChange(record)` identifies changes that still need a decision.
+  A newer valid proposal on the same target retires the pending record as
+  `stale` with `reviewed: true`, an explanation in `error` and the replacement
+  change id in `supersededBy`. The old suggestion stays in history and can
+  no longer be applied, even if the person rejects the replacement.
+- Check `requiresConfirmation(id)` for every member of a batch. The original
+  batch risk and current declaration both count. `consequence(id)` returns the
+  host's string or the result of its `(change) => string` formatter, or
+  `undefined` when the host supplied no wording.
+- `accept(idOrIds)`, `reject(id)`, `decide(decisions)`, `review(id)` and
+  `undo(idOrIds)` take change ids. Consequential changes require a fresh
+  confirmation in each direction. Pass `{ confirmed: true }` to `accept` or
+  `undo` only after that confirmation. For `accept`, use `{ useSuggestion: true }`
+  after reviewing a conflict, or `{ edited: value }` from the editor opened by
+  `edit(id)`.
+  `decide(decisions, confirmed?)` takes a map from change ids to `'accept'` or `'reject'`
+  and always returns a `Promise<boolean>`, including for rejections alone.
+  Adapters can observe final values with `onDecision`.
+- After the person completes an irreversible step in the app, call
+  `resolve(changeId, 'done-by-person'): boolean`. It records an applied,
+  reviewed change with `resolution: 'done-by-person'` and `appliedAt`, without
+  writing or offering Undo. It returns false unless the record is pending
+  and irreversible.
+- For machine writes, provide `check(change)` returning
+  a blocking reason or undefined, and call `confirmOnScreen(id)` only from
+  the guarded operator control. A stale record requires a fresh proposal.
+- `show(targetId)` returns a `RevealResult`. Use `locate(targetId)` and
+  `locate()` for pointing. A scope can delegate to
+  `gridRef.current.reveal(rowId, columnId)` and supply `indexOf(targetId)`
+  for off-screen order. The grid's DOM ref is unchanged.
+- `targetAttributes(targetId: string)` on `useAgent()` or the store returns
+  `ref`, `data-agent-target`, `data-agent-state` and `data-agent-located`.
+  The hook also supplies a localised `aria-description` for marked rows.
+  Return these from `DataGrid.rowProps` (2.5). The ref registers the node and
+  cleans up on unmount. Virtualised rows recover the current state on remount.
+  The hook's helper changes identity when records or the located target change.
+  Use `[targetAttributes]` for memoised callbacks (2.5). Headless callers
+  using the store directly subscribe to its snapshot to refresh their view.
+  For custom hosts call `registerAgentTarget(id, node)` and run its cleanup
+  on detach. Use `waitForTarget(id)` when routing.
+- The pane calls `useAgentPane({ element, open, beforeShow, shortcut })`.
+  `open(changeId?)` focuses a change or the composer. Resolve `beforeShow`
+  after the sheet releases the console. Register the pane with React Aria’s
+  `useLandmark` for F6. Use `createAgentStore({ purpose, actions, adapter })`
+  and `store.getSnapshot()` for headless use or pass the store to the provider.
 
 **Cut from the brief's list:** a separate "applied by agent mark" component
 (it is a state of `AgentTarget`/`AgentMarker`) and a separate "target

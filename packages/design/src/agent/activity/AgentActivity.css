@@ -1,0 +1,15 @@
+@layer able.components {
+  .able-AgentActivity-log {
+    color: var(--able-color-label);
+    font: var(--able-text-body);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .able-AgentActivity-log:focus-visible {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+  @media (forced-colors: active) {
+    .able-AgentActivity-log:focus-visible { outline-color: Highlight; }
+  }
+}

@@ -1,0 +1,40 @@
+@layer able.components {
+  .able-AgentSteps {
+    min-inline-size: 0;
+    font: var(--able-text-footnote);
+    font-variant-numeric: tabular-nums;
+    color: var(--able-color-secondary-label);
+    overflow-wrap: anywhere;
+  }
+  .able-AgentSteps ol { list-style: none; padding: 0; margin: 0; }
+  .able-AgentSteps li { display: grid; grid-template-columns: 1.5em minmax(0,1fr) auto; gap: var(--able-space-xs); }
+  .able-AgentSteps li:not(:last-child) { padding-block-end: var(--able-space-sm); }
+  .able-AgentSteps-symbol { display: flex; justify-content: center; position: relative; }
+  .able-AgentSteps-symbol > .able-Spinner { inline-size: 1.15em; align-self: start; color: var(--able-color-agent); }
+  .able-AgentSteps li:not(:last-child) .able-AgentSteps-symbol::after {
+    content: '';
+    position: absolute;
+    inset-block: 1.5em calc(-1 * var(--able-space-xs));
+    border-inline-start: calc(var(--able-structure) * var(--able-stroke-hairline)) solid var(--able-color-strong-border);
+  }
+  .able-AgentSteps li[data-state='planned'] .able-AgentSteps-symbol > span {
+    inline-size: 0.7em;
+    block-size: 0.7em;
+    margin-block-start: 0.25em;
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    border: var(--able-stroke-regular) solid currentColor;
+  }
+  .able-AgentSteps-label { color: var(--able-color-label); font-family: var(--able-label-font); }
+  .able-AgentSteps-index {
+    display: inline-block;
+    font-family: var(--able-font-mono);
+    inline-size: calc(2.5ch * var(--able-structure));
+    overflow: hidden;
+    vertical-align: bottom;
+  }
+  .able-AgentSteps li[data-state='failed'] :is(.able-AgentSteps-symbol, .able-AgentSteps-label) { color: var(--able-color-danger-text); }
+  @media (forced-colors: active) {
+    .able-AgentSteps li { color: CanvasText; }
+  }
+}

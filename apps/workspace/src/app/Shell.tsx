@@ -1,7 +1,11 @@
+'use client';
+
+import { createAgentStore, AgentPane, AgentProvider, useAgent, useAgentActions, ProposalCard } from '@able.online/design/agent';
+import { assistant, documentName, DraftScope, fillPrompt, orderActions, prompts } from './assistant';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AlertDialog, Avatar, Button, CommandPalette, ButtonLink, DialogTrigger, Icon, Menu, MenuHeader, MenuItem, MenuSection, MenuTrigger, Popover, PopoverTrigger,
-  Sheet, Sidebar, SidebarItem, Text, Toast, type Command,
+  SplitPane, Sheet, Sidebar, SidebarItem, Text, Toast, type Command,
 } from '@able.online/design/react';
 import { all, byId, flush, pendingChanges, toasts, useData } from './store';
 import { DEMO_STATES, useDemo, useOffline } from './demo';
@@ -61,6 +65,8 @@ function Navigation() {
 }
 
 function Palette() {
+  const { open, send } = useAgent();
+  const demo = useDemo();
   const { query } = useRoute();
   const { language, scheme } = usePrefs();
   const commands = useMemo<Command[]>(() => [
@@ -83,13 +89,18 @@ function Palette() {
       .map((c) => ({ id: `/customers/${c.id}`, group: 'Customers', label: c.name }));
     const products = q.length > 2 ? all('products').filter((p) => `${p.id} ${p.name}`.toLowerCase().includes(q)).slice(0, 5)
       .map((p) => ({ id: `/products?open=${p.id}`, group: 'Products', label: `${p.name} (${p.id})` })) : [];
-    return [...pages, ...orders, ...customers, ...products];
-  }, [commands]);
+    return [...pages, ...orders, ...customers, ...products,
+      ...(!text.trim() || pages.some(c => c.label.toLowerCase() === q) || demo === 'denied' ? [] : [{ id: 'ask', label: 'Ask the assistant: ' + text, group: 'Assistant' }])];
+  }, [commands, demo]);
   const isOpen = query.get('find') === '1';
   return (
     <CommandPalette trigger shortcut className="ws-Palette" commands={commands} search={search} isOpen={isOpen}
       onOpenChange={(open) => setQuery({ find: open ? '1' : null }, { replace: true })}
-      onSelect={({ id }) => {
+      onSelect={({ id, label }) => {
+        if (id === 'ask') {
+          requestAnimationFrame(() => { open(); void send(label.slice('Ask the assistant: '.length)); });
+          return;
+        }
         if (id === 'language') setPrefs({ language: language === 'technical' ? 'friendly' : 'technical' });
         else if (id === 'scheme') setPrefs({ scheme: scheme === 'dark' ? 'light' : 'dark' });
         else navigate(id);
@@ -222,7 +233,38 @@ export function Shell({ bare = false, children }: {
   children: ReactNode;
 }) {
   const { path } = useRoute();
+  const demo = useDemo();
+  const offline = useOffline();
+  const scope = useMemo(() => path === '/orders/new' ? 'draft-' + crypto.randomUUID() : '', [path]);
+  const [store] = useState(() => createAgentStore({ purpose: 'product', actions: {} }));
+  useEffect(() => () => store.stop(), [store]);
+  const adapter = useMemo(() => assistant(scope, store), [scope, store]);
+  return <AgentProvider store={store} offline={offline} adapter={adapter} actions={{ dispatch: 'reversible', correct: 'reversible', fill: 'draft' }}
+    policy={{ blocked: demo === 'denied' ? 'You need editing access to use the assistant.' : undefined }}>
+    <DraftScope.Provider value={scope}><Workspace bare={bare} scope={scope}>{children}</Workspace></DraftScope.Provider>
+  </AgentProvider>;
+}
+
+function Workspace({ bare, scope, children }: { bare: boolean; scope: string; children: ReactNode }) {
+  const { path, query } = useRoute();
+  const demo = useDemo();
+  const { store, changes } = useAgent();
+  const version = useData();
+  const [sample, attach] = useState<File>();
+  const [includeDraft, include] = useState(true);
+  useEffect(() => { attach(undefined); include(true); }, [scope]);
+  const context = [
+    ...(scope && includeDraft ? [{ id: scope, target: scope, label: 'New order' }] : []),
+    ...(sample ? [{ id: 'sample', file: sample, label: sample.name }] : []),
+  ];
+  const actions = useMemo(() => orderActions(store), [store]);
+  useAgentActions('orders', actions);
+  useEffect(() => store.refresh(), [store, version]);
   const compact = useMedia('(max-width: 959px)');
+  const narrow = useMedia('(width < 45rem)');
+  const opened = !bare && query.has('assistant');
+  const toggle = (show: boolean) => setQuery({ assistant: show ? '1' : null }, { replace: true });
+  const pending = [...changes.values()].filter(r => ['suggested', 'conflict', 'failed'].includes(r.status)).length;
   const [menu, setMenu] = useState(false);
   const offline = useOffline();
   useArrival(path);
@@ -244,11 +286,39 @@ export function Shell({ bare = false, children }: {
           )}
           {bare ? <strong className="ws-Bare-brand"><Mark />Quayside</strong> : <Palette />}
           <div className="ws-Top-end">
+            {!bare && <Button variant={opened ? 'soft' : 'ghost'} iconOnly={compact} aria-label={compact ? "Assistant" : undefined}
+              aria-expanded={opened} onPress={() => toggle(!opened)} iconStart={compact ? undefined : <Icon name="sparkle" />}>
+              {compact ? <Icon name="sparkle" /> : 'Assistant' + (pending ? ' · ' + pending : '')}
+            </Button>}
             <SyncStatus />
             <DemoControl />
             {bare ? <ButtonLink variant="ghost" href="/sign-in">Sign in</ButtonLink> : <Account />}
           </div>
         </header>
+        {/* Keep the page mounted when the dock opens, even across the sheet breakpoint. */}
+        <style>{`
+          .ws-Work:not([data-dock]) > .able-SplitPane-track { display: block; }
+          .ws-Work:not([data-dock]) > .able-SplitPane-track > .able-SplitPane-tools { display: none; }
+          /* Show centres the target or its focusable child. Reserve the sticky bar above either. */
+          .ws-Main [data-agent-target], .ws-Main [data-agent-target] [tabindex] { scroll-margin-block-start: calc(3.25rem + var(--able-space-group)); }
+          .ws-Work[data-dock] .ws-Main { container-type: inline-size; }
+          @container (width < 50rem) {
+            .ws-Main .ws-Split, .ws-Main .ws-Form-row { grid-template-columns: minmax(0, 1fr); }
+          }
+          @container (width < 34rem) {
+            .ws-Main .ws-Lines > li { grid-template-columns: 8rem minmax(0, 1fr) auto; }
+            .ws-Main .ws-Lines > li > :first-child { grid-column: 1 / 3; }
+            .ws-Main .ws-Lines > li > .able-Button { grid-column: 3; grid-row: 1; }
+            .ws-Main .ws-Lines > li > .ws-Lines-amount { grid-column: 2 / 4; }
+          }
+          @media (width < 45rem) {
+            .ws-Top { gap: var(--able-space-xxs); padding-inline: var(--able-space-xs); }
+            .ws-Top .ws-Palette > .able-Button { min-inline-size: 0; }
+            .ws-Top .ws-Palette kbd { display: none; }
+          }
+        `}</style>
+        <SplitPane className="ws-Work" label="Workspace" storageKey="quayside.assistant" data-dock={opened && !narrow || undefined}
+          minSize={48} maxSize={narrow || compact ? 58 : 66} defaultSize={60} reflow="none" collapsible={false} primary={
         <main id="main" tabIndex={-1} className="ws-Main">
           {offline && (
             <div className="ws-Offline" role="status">
@@ -256,7 +326,26 @@ export function Shell({ bare = false, children }: {
             </div>
           )}
           {children}
-        </main>
+        </main>}>
+          {!bare && <AgentPane shortcut launcher={false} isOpen={opened} onOpenChange={toggle}
+            style={narrow ? undefined : { position: 'sticky', insetBlockStart: '3.25rem', blockSize: 'calc(100dvh - 3.25rem)' }}
+            unavailable={demo === 'denied' ? 'You need editing access to use the assistant.' : undefined}
+            emptyState={scope && !sample ? <>
+              <Text role="headline">Fill an order from a PDF</Text>
+              <Text role="callout">This demo recognises PO-2291.pdf. Files stay on this device.</Text>
+              <Button onPress={() => attach(new File(['Sample purchase order'], documentName, { type: 'application/pdf' }))}>
+                Attach sample PDF
+              </Button>
+            </> : undefined}
+            prompts={sample ? [fillPrompt] : prompts(path)} composer={{ accept: '.pdf', context,
+              onContextChange: scope ? next => {
+                include(next.some(c => c.id === scope));
+                if (!next.some(c => c.id === 'sample')) attach(undefined);
+              } : undefined,
+              placeholder: scope ? 'Attach PO-2291.pdf and ask to fill' : undefined }}
+            renderProposal={p => p.risk === 'draft' && changes.get(p.changes[0]!.id)?.direct
+              ? null : <ProposalCard proposal={p} />} />}
+        </SplitPane>
       </div>
       <Toast queue={toasts} />
       <LeaveGuard />

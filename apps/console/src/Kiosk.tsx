@@ -3,6 +3,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Icon, Stack, Surface, TextField } from '@able.online/design/react';
 import { ArmedAction, NumericKeypad } from '@able.online/design/machine';
+import { AgentProvider, SuggestedPrompts, useAgent } from '@able.online/design/agent';
+import { locker } from './assistant';
 import { focusTitle, go } from './navigation';
 
 const routes = ['/kiosk', '/kiosk/code', '/kiosk/locker', '/kiosk/collect', '/kiosk/receipt', '/kiosk/help', '/kiosk/retry'];
@@ -19,14 +21,27 @@ const instructions = [
 const occupied = [2, 3, 5, 7, 8, 11, 12, 14];
 const symbols = { Available: 'inbox', 'In use': 'lock', Yours: 'package' } as const;
 
-function Lockers({ highlight }: { highlight: boolean }) {
+function LockerHelp() {
+  const { messages, locate, targetAttributes } = useAgent();
+  const answer = messages.find(m => m.role === 'agent')?.text;
+  useEffect(() => { if (answer) locate('bank/B12'); }, [answer, locate]);
+  return <Stack>
+    <SuggestedPrompts prompts={['Which door is mine?']} />
+    <p role="status">{answer}</p>
+    <Lockers highlight={!!answer} assisted={targetAttributes} />
+  </Stack>;
+}
+
+function Lockers({ highlight, assisted }: { highlight: boolean; assisted?: ReturnType<typeof useAgent>['targetAttributes'] }) {
   const states = Object.keys(symbols) as (keyof typeof symbols)[];
   return <figure className="bank" aria-label="Bank B door map">
     <div className="lockers">
       {Array.from({ length: 15 }, (_, i) => {
         const door = i + 1;
         const state = highlight && door === 12 ? 'Yours' : occupied.includes(door) ? 'In use' : 'Available';
-        return <div key={door} data-state={state}>B{door}<Icon name={symbols[state]} label={state} /></div>;
+        return <div key={door} data-state={state} {...(state === 'Yours' && assisted?.('bank/B12'))}>
+          B{door}<Icon name={symbols[state]} label={state} />
+        </div>;
       })}
     </div>
     <figcaption>{states.filter(s => highlight || s !== 'Yours').map(s =>
@@ -134,7 +149,9 @@ export function Kiosk({ path }: { path: string }) {
         {warning || step === 4 ? <div className="seal"><Icon name={warning ? 'clock' : 'check'} /></div> :
           step === 1 ? <Surface className="pad">
             <NumericKeypad layout="code" codeLength={6} keysOnly value={code} onChange={change} />
-          </Surface> : <Lockers highlight={step === 2 || step === 3 || step === 6} />}
+          </Surface> : step === 5 && !called && access >= 2 && access < 4
+            ? <AgentProvider adapter={locker}><LockerHelp /></AgentProvider>
+            : <Lockers highlight={step === 2 || step === 3 || step === 6} />}
       </div>
     </main>
     <nav aria-label="Pickup controls">

@@ -39,6 +39,7 @@ await build({
     react: resolve(root, 'src/react/index.ts'),
     marketing: resolve(root, 'src/marketing/index.ts'),
     machine: resolve(root, 'src/machine/index.ts'),
+    agent: resolve(root, 'src/agent/index.ts'),
   },
   splitting: true,
   chunkNames: 'chunks/[name]-[hash]',
@@ -66,7 +67,7 @@ const fallback = `@layer able.tokens {\n${kitCss(defaultKit, { selector: ':where
 mkdirSync(resolve(out, 'styles'));
 writeFileSync(resolve(out, 'layers.css'), readFileSync(resolve(root, 'src/styles/layers.css')));
 writeFileSync(resolve(out, 'styles/core.css'), `${css('core')}\n${fallback}`);
-for (const family of ['react', 'marketing', 'machine']) writeFileSync(resolve(out, `styles/${family}.css`), css(family));
+for (const family of ['react', 'marketing', 'machine', 'agent']) writeFileSync(resolve(out, `styles/${family}.css`), css(family));
 writeFileSync(resolve(out, 'styles.css'), `${css('index')}\n${fallback}`);
 
 // One static theme file per dial combination, for apps that never change kit at runtime.

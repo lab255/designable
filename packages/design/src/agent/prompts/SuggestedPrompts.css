@@ -1,0 +1,16 @@
+@layer able.components {
+  .able-SuggestedPrompts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--able-space-control);
+  }
+  .able-SuggestedPrompts .able-Button {
+    max-inline-size: 100%;
+    min-block-size: max(var(--able-hit-target), var(--able-control-height-regular));
+    padding-block: var(--able-space-xs);
+  }
+  .able-SuggestedPrompts .able-Button-label { text-align: start; }
+  @media (forced-colors: active) {
+    .able-SuggestedPrompts .able-Button { border-color: ButtonText; }
+  }
+}

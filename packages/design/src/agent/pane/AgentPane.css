@@ -1,0 +1,104 @@
+@layer able.components {
+  .able-AgentPane {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-block-size: 0;
+    min-inline-size: 0;
+    block-size: 100%;
+    box-sizing: border-box;
+    background-color: var(--able-surface-raised);
+    color: var(--able-color-label);
+    font: var(--able-text-body);
+    border-inline-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+    border-radius: var(--able-radius-large);
+    overflow-wrap: anywhere;
+  }
+  .able-AgentPane-head, .able-AgentPane-banner, .able-AgentPane-name {
+    display: flex;
+    align-items: center;
+    gap: var(--able-space-xs);
+  }
+  .able-AgentPane-head {
+    flex: none;
+    padding: var(--able-space-sm) var(--able-space-md);
+    border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+  .able-AgentPane-info { flex: 1; min-inline-size: 0; }
+  .able-AgentPane-name { font: var(--able-text-headline); }
+  .able-AgentPane-name > .able-Icon, .able-AgentPane-launcher .able-Icon { color: var(--able-color-agent-text); }
+  .able-AgentPane-welcome { display: grid; gap: var(--able-space-xs); padding-block-start: var(--able-space-md); }
+  .able-AgentPane-banner { padding: var(--able-space-md); font: var(--able-text-callout); background: var(--able-color-group-background); }
+  .able-AgentPane .able-AgentThread { flex: 1 1 0; min-block-size: calc(var(--able-hit-target) + var(--able-control-height-regular)); }
+  .able-AgentPane-foot, .able-AgentPane-activity {
+    padding: var(--able-space-md);
+    overflow: auto;
+    scrollbar-gutter: stable;
+    scroll-padding-block: var(--able-space-sm);
+  }
+  .able-AgentPane-foot {
+    max-block-size: 55%;
+    box-sizing: border-box;
+    flex: 0 1 auto;
+    scroll-padding-block-end: calc(var(--able-control-height-regular) + var(--able-space-md));
+  }
+  .able-AgentPane-foot .able-AgentComposer-controls {
+    position: sticky;
+    inset-block-end: 0;
+    background: var(--able-surface-raised);
+  }
+  .able-AgentPane-activity { display: grid; gap: var(--able-space-md); }
+  .able-AgentPane[data-placement='concierge'], .able-AgentPane-launcher[data-placement='concierge'],
+  .able-AgentPane[data-peek] {
+    position: fixed;
+    z-index: var(--able-layer-overlay);
+    inset-block-end: var(--able-space-md);
+    inset-inline-end: var(--able-space-md);
+    box-shadow: var(--able-shadow-overlay);
+  }
+  .able-AgentPane[data-placement='concierge'] {
+    inline-size: min(24rem, 90vi);
+    block-size: min(36rem, 90dvb);
+    border: var(--able-stroke-hairline) solid var(--able-color-overlay-border);
+    animation: able-AgentPane-arrive var(--able-duration-medium) var(--able-ease-emphasis);
+  }
+  @keyframes able-AgentPane-arrive {
+    from { translate: 0 calc(var(--able-motion-distance) * var(--able-expression)); }
+  }
+  .able-AgentPane-sheet.able-Dialog {
+    padding-block: var(--able-space-sm) env(safe-area-inset-bottom);
+    block-size: 100%;
+  }
+  .able-AgentPane-sheet .able-Dialog-body { flex: 1 1 auto; }
+  .able-AgentPane-sheet .able-Dialog-content { padding: 0; block-size: 100%; }
+  .able-AgentPane-sheet .able-Dialog-body:last-child { margin-block-end: 0; }
+  .able-AgentPane-sheet .able-AgentComposer-controls { background: var(--able-surface-dialog); }
+  .able-AgentPane-sheet .able-AgentPane {
+    position: static;
+    inline-size: 100%;
+    block-size: 100%;
+    border: none;
+    box-shadow: none;
+    animation: none;
+    background: transparent;
+  }
+  .able-Modal[data-edge='bottom']:has(> .able-AgentPane-sheet) { block-size: 90dvb; }
+  .able-AgentPane[data-peek] {
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: auto;
+    inline-size: auto;
+    padding-block-end: env(safe-area-inset-bottom);
+    border: var(--able-stroke-hairline) solid var(--able-color-overlay-border);
+  }
+  .able-AgentPane-line {
+    padding: var(--able-space-xs) var(--able-space-md);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font: var(--able-text-callout);
+  }
+  @media (forced-colors: active) {
+    .able-AgentPane, .able-AgentPane-head { border-color: CanvasText; }
+  }
+}

@@ -169,7 +169,7 @@ describe('stylesheets', () => {
   const imports = (name: string) => [...read(name).matchAll(/@import '([^']+)'/g)].map(([, path]) => path).filter((path) => path !== './layers.css');
 
   it('the whole is the sum of the families', () => {
-    expect(imports('index').sort()).toEqual(['./core.css', ...['react', 'marketing', 'machine'].flatMap(imports)].sort());
+    expect(imports('index').sort()).toEqual(['./core.css', ...['react', 'marketing', 'machine', 'agent'].flatMap(imports)].sort());
     expect(imports('core')).toEqual(['./reset.css', './base.css']);
   });
 

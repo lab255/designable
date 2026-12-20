@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+'use client';
+
+import { AgentMarker, AgentTarget, useAgent, useAgentActions, type AgentActions, type AgentChange } from '@able.online/design/agent';
+import { DraftScope, documentName } from '../app/assistant';
+import { useCallback, useContext, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Banner, Breadcrumb, Breadcrumbs, Button, ButtonLink, ComboBox, Form, FormSection, Icon, Link, ListBoxItem, NumberField, Radio, RadioGroup,
   Select, Text, TextField,
@@ -59,6 +63,34 @@ export function OrderForm({ id }: { id?: string }) {
   );
 }
 
+const fieldKey = (target: string) => target.split('/')[1]!;
+const addressKeys = ['name', 'line1', 'city', 'postcode'] as const;
+
+function fieldValue(draft: Draft, key: string): string {
+  if (key === 'customerId') return draft.customerId ?? '';
+  if (key === 'reference') return draft.reference;
+  const address = addressKeys.find(k => k === key);
+  if (address) return draft.address[address];
+  return draft.lines.filter(l => l.sku === key).map(l => l.qty).join(',');
+}
+
+function Filled({ name, label, children }: { name: string; label: string; children: ReactNode }) {
+  const scope = useContext(DraftScope);
+  const { store } = useAgent();
+  if (!scope) return children;
+  const id = scope + '/' + name;
+  const r = store.target(id);
+  return <AgentTarget id={id} label={label} onBlur={event => {
+    // Tab can leave via the marker. Keep the review open while focus is in its popover.
+    if (r?.status === 'applied' && !event.currentTarget.contains(event.relatedTarget) &&
+      !event.relatedTarget?.closest('.able-AgentMarker-review')) store.review(r.change.id);
+  }} style={{ scrollMarginBlock: '7rem' }}>
+    {children}
+    {r && <Text as="span" role="footnote" tone="secondary">{r.status === 'applied'
+      ? 'Filled from ' + documentName : r.change.reason}</Text>}
+  </AgentTarget>;
+}
+
 function Fields({ order, focus, prefill }: { order: Order | undefined; focus: string | null; prefill: string | null }) {
   const initial = useMemo<Draft>(() => {
     if (order) return { customerId: order.customerId, reference: order.reference, address: order.address, service: order.service, note: order.note, lines: order.lines };
@@ -85,7 +117,49 @@ function Fields({ order, focus, prefill }: { order: Order | undefined; focus: st
     if (focus) form.current?.querySelector<HTMLInputElement>(`[name="${focus}"]`)?.focus();
   }, [focus]);
 
+  const scope = useContext(DraftScope);
+  const { store, changes, show, reject, review } = useAgent();
+  const [notice, setNotice] = useState(false);
+  const unchecked = [...changes.values()].filter(r => scope && r.change.target.startsWith(scope + '/') &&
+    !r.reviewed && r.status === 'applied');
+  const current = useRef(draft);
+  current.current = draft;
+  const write = useCallback((c: AgentChange, undo: boolean) => {
+    const key = fieldKey(c.target);
+    const d = current.current;
+    if (busy || !scope || fieldValue(d, key) !== (undo ? c.after : c.before).value)
+      throw Error('This field has changed. Check it before continuing.');
+    const value = String((undo ? c.before : c.after).value);
+    const address = addressKeys.find(k => k === key);
+    let next: Draft;
+    if (address) next = { ...d, address: { ...d.address, [address]: value } };
+    else if (key === 'customerId') next = { ...d, customerId: value || null };
+    else if (key === 'reference') next = { ...d, reference: value };
+    else {
+      const product = products.find(p => p.id === key);
+      if (!product) throw Error('This item is no longer available.');
+      const lines = d.lines.filter(l => l.sku !== key);
+      if (value) lines.push({ sku: key, qty: Number(value), price: product.price });
+      next = { ...d, lines };
+    }
+    current.current = next;
+    setDraft(next);
+  }, [busy, scope, products]);
+  const actions = useMemo<AgentActions>(() => ({
+    read: target => ({ value: fieldValue(current.current, fieldKey(target)) }),
+    apply: async c => write(c, false), undo: async c => write(c, true),
+  }), [write]);
+  useAgentActions(scope || 'edit-order', actions);
+  useEffect(() => { if (scope) store.refresh(); }, [store, scope, draft]);
+  const bypass = useRef(false);
   const submit = async () => {
+    const anyway = bypass.current;
+    bypass.current = false;
+    if (unchecked.length && !anyway) {
+      setNotice(true);
+      focusWhenDrawn(() => document.getElementById('check-fills'));
+      return;
+    }
     if (!draft.lines.length) {
       setNoLines(true);
       form.current?.querySelector<HTMLInputElement>('[data-add-line] input')?.focus();
@@ -111,6 +185,7 @@ function Fields({ order, focus, prefill }: { order: Order | undefined; focus: st
           placed: NOW, promised: NOW + 3 * DAY,
         }]));
         saved.current = true;
+        unchecked.forEach(r => review(r.change.id));
         navigate(`/orders/${id}`, { force: true });
         done(`${id} created`, () => { undo(); navigate('/orders'); }, queued ? 'Saved on this device. It will be sent when you are back online.' : undefined);
       }
@@ -126,24 +201,28 @@ function Fields({ order, focus, prefill }: { order: Order | undefined; focus: st
       {problem && <div id="save-problem" tabIndex={-1}><Banner tone="danger" title="Your changes are not saved">{problem}</Banner></div>}
       {!order && (
         <FormSection title="Customer">
-          <ComboBox label="Customer" isRequired name="customer" selectedKey={draft.customerId} placeholder="Type a company name" errorMessage="Choose the customer this order is for."
+          <Filled name="customerId" label="Customer"><ComboBox label="Customer" isRequired name="customer" selectedKey={draft.customerId} placeholder="Type a company name" errorMessage="Choose the customer this order is for."
             defaultItems={all('customers').filter((c) => c.status === 'active')} onSelectionChange={(key) => {
               const customer = byId('customers', key ? String(key) : null);
               set({ customerId: customer?.id ?? null });
               if (customer) setAddress({ name: customer.name, city: customer.city, country: customer.country });
             }}>
             {(c) => <ListBoxItem id={c.id} textValue={c.name}>{c.name}</ListBoxItem>}
-          </ComboBox>
+          </ComboBox></Filled>
         </FormSection>
       )}
       <FormSection title="Delivery address" description={order?.issue === 'address' ? 'The carrier could not match this address. The postcode looks incomplete.' : undefined}>
-        <TextField label="Company or person" name="name" autoComplete="organization" isRequired value={draft.address.name} onChange={(name) => setAddress({ name })} errorMessage="Enter who the parcel is for." />
-        <TextField label="Street and number" name="line1" autoComplete="address-line1" isRequired value={draft.address.line1} onChange={(line1) => setAddress({ line1 })} errorMessage="Enter the street and number." />
+        <Filled name="name" label="Company or person"><TextField label="Company or person" name="name" autoComplete="organization" isRequired value={draft.address.name} onChange={(name) => setAddress({ name })} errorMessage="Enter who the parcel is for." /></Filled>
+        <Filled name="line1" label="Street and number"><TextField label="Street and number" name="line1" autoComplete="address-line1" isRequired value={draft.address.line1} onChange={(line1) => setAddress({ line1 })} errorMessage="Enter the street and number." /></Filled>
         <div className="ws-Form-row">
-          <TextField label="Postcode" name="postcode" autoComplete="postal-code" isRequired value={draft.address.postcode} onChange={(value) => setAddress({ postcode: value })}
+          <Filled name="postcode" label="Postcode"><TextField label="Postcode" name="postcode" autoComplete="postal-code" isRequired value={draft.address.postcode} onChange={(value) => {
+            const suggestion = store.target(scope + '/postcode');
+            if (suggestion?.status === 'suggested') reject(suggestion.change.id);
+            setAddress({ postcode: value });
+          }}
             description={`For example, ${postcode.example}`} validate={(v) => (v && !postcode.test.test(v.trim()) ? `Enter a full postcode, like ${postcode.example}.` : null)}
-            errorMessage={({ validationDetails }) => (validationDetails.valueMissing ? `Enter a postcode, like ${postcode.example}.` : `This postcode is incomplete. Enter it in full, like ${postcode.example}.`)} />
-          <TextField label="Town or city" name="city" autoComplete="address-level2" isRequired value={draft.address.city} onChange={(city) => setAddress({ city })} errorMessage="Enter the town or city." />
+            errorMessage={({ validationDetails }) => (validationDetails.valueMissing ? `Enter a postcode, like ${postcode.example}.` : `This postcode is incomplete. Enter it in full, like ${postcode.example}.`)} /></Filled>
+          <Filled name="city" label="Town or city"><TextField label="Town or city" name="city" autoComplete="address-level2" isRequired value={draft.address.city} onChange={(city) => setAddress({ city })} errorMessage="Enter the town or city." /></Filled>
         </div>
         <Select label="Country" name="country" selectedKey={draft.address.country} onSelectionChange={(key) => setAddress({ country: String(key) })}>
           {COUNTRIES.map((c) => <ListBoxItem key={c} id={c}>{c}</ListBoxItem>)}
@@ -155,7 +234,7 @@ function Fields({ order, focus, prefill }: { order: Order | undefined; focus: st
           <Radio value="Express" description="Next working day if ordered before 14:00">Express</Radio>
           <Radio value="Collection" description="The customer picks it up from the trade counter">Collection</Radio>
         </RadioGroup>
-        <TextField label="Customer’s reference" name="reference" isRequired value={draft.reference} onChange={(reference) => set({ reference })} errorMessage="Enter the customer’s PO number." />
+        <Filled name="reference" label="Customer’s reference"><TextField label="Customer’s reference" name="reference" isRequired value={draft.reference} onChange={(reference) => set({ reference })} errorMessage="Enter the customer’s PO number." /></Filled>
         <TextField label="Delivery instructions" name="note" necessityIndicator="optional" rows={2} value={draft.note} onChange={(note) => set({ note })} description="Printed on the label." />
       </FormSection>
       <FormSection title="Items">
@@ -164,15 +243,20 @@ function Fields({ order, focus, prefill }: { order: Order | undefined; focus: st
             {draft.lines.map((line, i) => {
               const name = byId('products', line.sku)?.name ?? line.sku;
               return (
-                <li key={line.sku + i}>
-                  <span className="ws-Two"><span>{name}</span><Text as="span" role="footnote" tone="secondary">{line.sku}, €{amount(line.price)} each</Text></span>
+                <AgentTarget as="li" key={line.sku + i} id={scope + '/' + (draft.lines.findIndex(l => l.sku === line.sku) === i ? line.sku : i)}
+                  label={name} marker="none">
+
+                  <span className="ws-Two"><span>{name}</span><Text as="span" role="footnote" tone="secondary">{line.sku}, €{amount(line.price)} each</Text>
+                    {scope && draft.lines.findIndex(l => l.sku === line.sku) === i && store.target(scope + '/' + line.sku) &&
+                      <Text as="span" role="footnote">Filled from {documentName} <AgentMarker id={scope + '/' + line.sku} /></Text>}
+                  </span>
                   <NumberField aria-label={`Quantity of ${name}`} minValue={1} maxValue={999} value={line.qty} onChange={(qty) => set({ lines: draft.lines.map((l, j) => (j === i ? { ...l, qty: qty || 1 } : l)) })} />
                   <span className="ws-number ws-Lines-amount">{amount(line.qty * line.price)}</span>
                   <Button variant="ghost" iconOnly aria-label={`Remove ${name}`} onPress={() => {
                     set({ lines: draft.lines.filter((_, j) => j !== i) });
                     requestAnimationFrame(() => form.current?.querySelector<HTMLInputElement>('[data-add-line] input')?.focus());
                   }}><Icon name="close" /></Button>
-                </li>
+                </AgentTarget>
               );
             })}
           </ul>
@@ -191,6 +275,16 @@ function Fields({ order, focus, prefill }: { order: Order | undefined; focus: st
         </div>
         <div className="ws-Lines-total" aria-live="polite"><span>{plural(draft.lines.length, 'item')}, before tax</span><strong className="ws-number">{money(total)}</strong></div>
       </FormSection>
+      {notice && unchecked.length > 0 && <div id="check-fills" tabIndex={-1} role="group" aria-label="Check assistant entries" style={{ scrollMarginBlock: '8rem' }}>
+        <Banner tone="info" title={plural(unchecked.length, 'unchecked field') + ' filled by the assistant'}>
+          <Button onPress={() => void show(unchecked[0]!.change.target)}>Check fields</Button>
+          <Button onPress={() => {
+            bypass.current = true;
+            form.current?.requestSubmit();
+            bypass.current = false;
+          }}>Submit anyway</Button>
+        </Banner>
+      </div>}
       <div className="ws-ActionBar">
         <Button type="submit" variant="solid" isPending={busy}>{order ? 'Save changes' : 'Create order'}</Button>
         <ButtonLink href={order ? `/orders/${order.id}` : '/orders'}>Cancel</ButtonLink>

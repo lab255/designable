@@ -20,6 +20,7 @@
     "./react": { "types": "./dist/types/react/index.d.ts", "default": "./dist/react.js" },
     "./marketing": { "types": "./dist/types/marketing/index.d.ts", "default": "./dist/marketing.js" },
     "./machine": { "types": "./dist/types/machine/index.d.ts", "default": "./dist/machine.js" },
+    "./agent": { "types": "./dist/types/agent/index.d.ts", "default": "./dist/agent.js" },
     "./aluminium": { "types": "./dist/types/engine/aluminium.d.ts", "default": "./dist/aluminium.js" },
     "./layers.css": "./dist/layers.css",
     "./styles.css": "./dist/styles.css",
@@ -27,6 +28,7 @@
     "./styles/react.css": "./dist/styles/react.css",
     "./styles/marketing.css": "./dist/styles/marketing.css",
     "./styles/machine.css": "./dist/styles/machine.css",
+    "./styles/agent.css": "./dist/styles/agent.css",
     "./themes/*.css": "./dist/themes/*.css",
     "./package.json": "./package.json"
   },
@@ -43,6 +45,7 @@
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",
+    "react-aria": "^3.54.0",
     "react-aria-components": "^1.23.0"
   },
   "devDependencies": {

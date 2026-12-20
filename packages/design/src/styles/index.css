@@ -1,5 +1,6 @@
-/* @able.online/design — everything: the sum of core, react, marketing and machine. */
+/* @able.online/design — everything: the sum of core, react, marketing, machine and agent. */
 @import './core.css';
 @import '../react/styles.css';
 @import '../marketing/styles.css';
 @import '../machine/styles.css';
+@import '../agent/styles.css';

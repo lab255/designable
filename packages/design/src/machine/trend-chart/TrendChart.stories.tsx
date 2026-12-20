@@ -21,6 +21,26 @@ export const Empty: Story = { args: { samples: [] } };
 export const Missing: Story = { args: { samples: [...samples, [36480000, null]] } };
 export const Excursion: Story = { args: { limits: [51, 58] } };
 
+export const HeatingCycle: Story = {
+  args: {
+    overlay: ({ x }) => <span role="img" aria-label="Heater on from 10:01 to 10:04 UTC" style={{
+      position: 'absolute', insetBlock: 0, insetInlineStart: x(36060000) * 100 + '%',
+      insetInlineEnd: (1 - x(36240000)) * 100 + '%', pointerEvents: 'none',
+      borderInline: 'var(--able-stroke-strong) dashed var(--able-color-label)',
+    }}><span className="able-MachineNote" style={{ background: 'var(--able-color-window-background)' }}>Heater on</span></span>,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.querySelector<HTMLElement>('.sb-cell') ?? canvasElement);
+    const band = canvas.getByRole('img', { name: /Heater on/ });
+    await expect(band).toBeVisible();
+    const plot = band.parentElement!.getBoundingClientRect();
+    await expect(Math.abs(band.getBoundingClientRect().left - plot.left - plot.width * 6 / 47)).toBeLessThan(1);
+    await expect(Math.abs(band.getBoundingClientRect().width - plot.width * 18 / 47)).toBeLessThan(1);
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: /Samples/ })).toHaveFocus();
+  },
+};
+
 export const Keyboard: Story = {
   tags: ['!autodocs'],
   play: async ({ canvasElement }) => {

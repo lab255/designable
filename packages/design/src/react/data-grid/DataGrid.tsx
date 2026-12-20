@@ -1,6 +1,11 @@
 'use client';
 import {
+  createContext,
   createElement,
+  useContext,
+  useImperativeHandle,
+  type HTMLAttributes,
+  type Ref,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -33,6 +38,8 @@ import {
   type DragAndDropOptions,
 } from 'react-aria-components';
 type DropTargetDelegate = NonNullable<DragAndDropOptions<object>['dropTargetDelegate']>;
+import { mergeProps } from 'react-aria/mergeProps';
+import { useMergedRef } from '../useMergedRef';
 import { useMessages } from '../messages/Messages';
 import type { Strings } from '../messages/catalogue';
 import { useLocale } from 'react-aria-components';
@@ -89,9 +96,42 @@ export interface DataGridViewState {
   filters: Record<string, DataGridFilter>;
   pageSize: number;
 }
+export type GridRevealResult =
+  | { status: 'shown'; node: HTMLElement }
+  | { status: 'hidden'; reason: string; unhide(): void }
+  | { status: 'gone'; reason: string };
+
+export interface DataGridHandle {
+  /** Reveal a row or one of its cells, returning the filter or hidden column if blocked. */
+  reveal(id: string, column?: string): Promise<GridRevealResult>;
+}
+
+type RowAttributes = HTMLAttributes<HTMLElement> & { ref?: Ref<HTMLElement> };
+
+// Collection items are cached. Resolve attributes only for mounted DOM rows
+// so an inline callback can change without invalidating every cell.
+const RowAttributesContext = createContext<((id: string) => RowAttributes) | undefined>(undefined);
+
+function GridRow({ as, id, dom }: {
+  as: 'tr' | 'div';
+  id: string;
+  dom: ComponentPropsWithRef<'tr'> | ComponentPropsWithRef<'div'>;
+}) {
+  const extra = useContext(RowAttributesContext)?.(id);
+  const ref = useMergedRef(dom.ref as Ref<HTMLElement>, extra?.ref);
+  const props = mergeProps(extra ?? {}, dom);
+  // Keep the virtualizer's measured geometry when the host also supplies styles.
+  const style = extra?.style ? { ...extra.style, ...dom.style } : dom.style;
+  return createElement(as, { ...props, ref, style, className: cx(dom.className, extra?.className) });
+}
+
 export interface DataGridProps<T extends { id: string }> extends Omit<ComponentPropsWithRef<'div'>, 'children'> {
   label: string;
   strings?: Strings<'dataGrid'>;
+  /** Additional attributes for the row in both table and list layouts. */
+  rowProps?: (row: T) => RowAttributes;
+  /** Imperative navigation. The regular ref still points to the root element. */
+  gridRef?: Ref<DataGridHandle>;
   /** Controlled preferences. Supply the updated snapshot back to the grid on each change.
    * The legacy sort prop takes precedence. Persist custom row order via onReorder. */
   viewState?: Partial<DataGridViewState>;
@@ -159,6 +199,7 @@ export function DataGrid<T extends { id: string }>(props: DataGridProps<T>) {
   return (
     <GridContent<(typeof placeholders)[number]>
       {...props}
+      rowProps={undefined}
       rows={placeholders}
       columns={props.columns.map(({ id, label, numeric, sortable, minWidth, filter }, column) => ({
         id,
@@ -196,6 +237,7 @@ function GridContent<T extends { id: string }>({
   label,
   rows,
   columns: source,
+  gridRef, rowProps,
   strings,
   viewState,
   defaultViewState,
@@ -729,7 +771,66 @@ function GridContent<T extends { id: string }>({
       'data-join-end': (after && ids.has(after.id)) || undefined,
     };
   }
+  // Ask the current layout for the measured position on each frame. Estimated
+  // heights change as rows mount, especially in the narrow list.
+  const tableLayout = useMemo(() => new GridLayout(), []);
+  const listLayout = useMemo(() => new ListLayout(), []);
+  useImperativeHandle(gridRef, () => ({
+    async reveal(id, column) {
+      const row = rows.find(item => item.id === id);
+      if (!row || loading) return { status: 'gone', reason: m.rowGone(id) };
+      const blocked = allColumns.filter(c => isFilterActive(filters[c.id]) && !matchesFilter(c.value(row), filters[c.id]!));
+      if (blocked.length) return {
+        status: 'hidden', reason: m.hiddenBy(blocked.map(c => c.label).join(', ')),
+        unhide() {
+          const next = { ...filters };
+          for (const c of blocked) delete next[c.id];
+          update({ filters: next });
+        },
+      };
+      if (column && hidden.has(column)) return {
+        status: 'hidden', reason: m.columnHidden(allColumns.find(c => c.id === column)!.label),
+        unhide: () => update({ hiddenColumns: [...hidden].filter(key => key !== column) }),
+      };
+      if (column && !columns.some(c => c.id === column)) return { status: 'gone', reason: m.unavailable };
+      const index = positions.get(id)!;
+      if (pagination) setPage(1 + Math.floor(index / pageSize));
+      const start = performance.now();
+      do {
+        await new Promise(requestAnimationFrame);
+        const port = container.current?.querySelector<HTMLElement>('.able-DataGrid-scroll, .able-List');
+        if (!port) break;
+        const element = rowNodes().get(id);
+        const node = column ? element?.querySelector<HTMLElement>(`[data-grid-column="${CSS.escape(column)}"]`) : element;
+        if (node) {
+          node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+          // The list owns focus by row. Set its focused key before moving to
+          // the labelled value or recycling can send focus to the first item.
+          if (small && column && element) {
+            element.focus({ preventScroll: true });
+            await new Promise(requestAnimationFrame);
+            if (element.dataset.key !== id || !node.isConnected) continue;
+          }
+          node.focus({ preventScroll: true });
+          return { status: 'shown', node };
+        }
+        if (port.scrollHeight > port.clientHeight) {
+          const rect = (small ? listLayout : tableLayout).getLayoutInfo(id)?.rect;
+          const fraction = pagination ? (index % pageSize) / pageSize : index / sorted.length;
+          port.scrollTop = (rect ? rect.y + rect.height / 2 : fraction * port.scrollHeight) - port.clientHeight / 2;
+        }
+      } while (performance.now() - start < 1000);
+      return { status: 'gone', reason: m.unavailable };
+    },
+  }));
+  const attributes = useMemo(() => rowProps && ((id: string) => {
+    const index = positions.get(id);
+    return index == null ? {} : rowProps(sorted[index]!);
+  }), [rowProps, sorted, positions]);
   const dependencies = [
+    !!rowProps,
+    virtual,
+    gridRef,
     ids,
     offset,
     m,
@@ -768,13 +869,14 @@ function GridContent<T extends { id: string }>({
     >
       {(row) => (
         <ListItem
+          render={rowProps ? dom => <GridRow as="div" id={row.id} dom={dom} /> : undefined}
+          style={virtual ? { minBlockSize: estimatedListRowHeight } : undefined}
           {...joins(row)}
           id={row.id}
           textValue={name(row)}
-          style={virtual ? { minBlockSize: estimatedListRowHeight } : undefined}
         >
           <Stack className="able-DataGrid-summary">
-            <Inline className="able-DataGrid-leading" wrap={false} gap="xs" align="start">
+            <Inline data-grid-column={columns[0]?.id} tabIndex={gridRef ? -1 : undefined} className="able-DataGrid-leading" wrap={false} gap="xs" align="start">
               {onReorder && handle === 'grip' && grip(row)}
               {details && expander(row)}
               {primary(row)}
@@ -782,7 +884,7 @@ function GridContent<T extends { id: string }>({
             </Inline>
             {onReorder && handle === 'edge' && grip(row)}
             {columns.slice(1).map((c) => (
-              <Inline key={c.id} justify="between">
+              <Inline key={c.id} data-grid-column={c.id} tabIndex={gridRef ? -1 : undefined} justify="between">
                 <span>{c.label}</span>
                 {value(row, c)}
               </Inline>
@@ -888,19 +990,24 @@ function GridContent<T extends { id: string }>({
       </TableHeader>
       <TableBody items={visible} renderEmptyState={noMatches} dependencies={dependencies}>
         {(row) => (
-          <Row {...joins(row)} id={row.id} textValue={name(row)}>
+          <Row
+            {...joins(row)}
+            render={rowProps ? dom => <GridRow as={virtual ? 'div' : 'tr'} id={row.id} dom={dom} /> : undefined}
+            id={row.id}
+            textValue={name(row)}
+          >
             {onReorder && !(handle === 'edge' && handleSide === 'end') && (
               <Cell data-utility="" data-handle={handle}>
                 {grip(row)}
               </Cell>
             )}
             {selectable && (
-              <Cell>
+              <Cell data-selection-cell="">
                 <Checkbox slot="selection" />
               </Cell>
             )}
             {columns.map((c, i) => (
-              <Cell key={c.id} data-number={c.numeric || undefined} data-pin={(pinned && i === 0) || undefined}>
+              <Cell key={c.id} data-grid-column={c.id} data-number={c.numeric || undefined} data-pin={(pinned && i === 0) || undefined}>
                 {i === 0 ? (
                   identity(row)
                 ) : details ? (
@@ -1105,44 +1212,46 @@ function GridContent<T extends { id: string }>({
             <span role="status" className="able-visually-hidden">
               {m.selected(ids.size, locale)} · {m.total(sorted.length, label, locale)}
             </span>
-            {small ? (
-              <Stack>
-                {virtual ? (
-                  <Virtualizer
-                    shouldObserveItemSize
-                    layout={ListLayout}
-                    layoutOptions={{ estimatedRowHeight: estimatedListRowHeight }}
-                  >
-                    {list}
-                  </Virtualizer>
-                ) : (
-                  list
-                )}
-              </Stack>
-            ) : (
-              <ResizableTableContainer
-                className="able-DataGrid-scroll"
-                onResize={(next) => {
-                  const updates: Record<string, number> = {};
-                  for (const [key, size] of next)
-                    if (typeof size === 'number' && columns.some((c) => c.id === key)) updates[String(key)] = size;
-                  update({ columnWidths: { ...widths, ...updates } });
-                }}
-                render={(props) => <div {...props} role="region" tabIndex={0} aria-label={m.comparison(label)} />}
-              >
-                {virtual ? (
-                  <Virtualizer
-                    shouldObserveItemSize
-                    layout={GridLayout}
-                    layoutOptions={{ estimatedRowHeight: line }}
-                  >
-                    {table}
-                  </Virtualizer>
-                ) : (
-                  table
-                )}
-              </ResizableTableContainer>
-            )}
+            <RowAttributesContext.Provider value={attributes}>
+              {small ? (
+                <Stack>
+                  {virtual ? (
+                    <Virtualizer
+                      shouldObserveItemSize
+                      layout={listLayout}
+                      layoutOptions={{ estimatedRowHeight: estimatedListRowHeight }}
+                    >
+                      {list}
+                    </Virtualizer>
+                  ) : (
+                    list
+                  )}
+                </Stack>
+              ) : (
+                <ResizableTableContainer
+                  className="able-DataGrid-scroll"
+                  onResize={(next) => {
+                    const updates: Record<string, number> = {};
+                    for (const [key, size] of next)
+                      if (typeof size === 'number' && columns.some((c) => c.id === key)) updates[String(key)] = size;
+                    update({ columnWidths: { ...widths, ...updates } });
+                  }}
+                  render={(props) => <div {...props} role="region" tabIndex={0} aria-label={m.comparison(label)} />}
+                >
+                  {virtual ? (
+                    <Virtualizer
+                      shouldObserveItemSize
+                      layout={tableLayout}
+                      layoutOptions={{ estimatedRowHeight: line }}
+                    >
+                      {table}
+                    </Virtualizer>
+                  ) : (
+                    table
+                  )}
+                </ResizableTableContainer>
+              )}
+            </RowAttributesContext.Provider>
             {pagination && (
               <div className="able-DataGrid-paging" data-narrow={small || undefined}>
                 <strong role="status" className="able-DataGrid-range">

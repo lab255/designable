@@ -1,0 +1,35 @@
+@layer able.components {
+  .able-AgentThread {
+    min-block-size: 0;
+    min-inline-size: 0;
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    color: var(--able-color-label);
+    font: var(--able-text-body);
+  }
+  .able-AgentThread-scroll {
+    overflow: auto;
+    flex: 1 1 auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--able-space-sm);
+  }
+  .able-AgentThread-scroll[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(-1 * var(--able-focus-width));
+  }
+  .able-AgentThread-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-lg);
+    padding: var(--able-space-md);
+    overflow-wrap: anywhere;
+  }
+  .able-AgentThread-body > .able-Disclosure .able-AgentMessage + .able-AgentMessage { margin-block-start: var(--able-space-md); }
+  .able-AgentThread-latest { align-self: center; visibility: hidden; }
+  .able-AgentThread-latest[data-visible] { visibility: visible; }
+  @media (forced-colors: active) {
+    .able-AgentThread-scroll[data-focus-visible] { outline-color: Highlight; }
+  }
+}

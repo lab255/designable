@@ -1,0 +1,30 @@
+@layer able.components {
+  .able-AgentSources {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    font: var(--able-text-callout);
+    color: var(--able-color-label);
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .able-AgentSources li {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--able-space-xs);
+    padding-block: var(--able-space-xs);
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+  .able-AgentSources li > [role='status'] { grid-column: 1 / -1; }
+  .able-AgentSources :is(.able-AgentSources-detail, li > span:first-child) {
+    font: var(--able-text-footnote);
+    color: var(--able-color-secondary-label);
+  }
+  .able-AgentSources .able-Button { max-inline-size: 100%; }
+  .able-AgentSources .able-Button-label { text-align: start; }
+  .able-AgentCitation .able-Button { vertical-align: middle; padding-inline: var(--able-space-xxs); }
+  @media (forced-colors: active) {
+    .able-AgentSources li { border-color: CanvasText; }
+  }
+}

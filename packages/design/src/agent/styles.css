@@ -1,0 +1,20 @@
+/* — A: core — */
+@import './diff/AgentDiff.css';
+@import './target/AgentTarget.css';
+
+/* — B: conversation — */
+@import './pane/AgentPane.css';
+@import './thread/AgentThread.css';
+@import './thread/AgentMessage.css';
+@import './streaming/StreamingText.css';
+@import './composer/AgentComposer.css';
+@import './status/AgentStatus.css';
+@import './prompts/SuggestedPrompts.css';
+@import './sources/AgentSources.css';
+@import './steps/AgentSteps.css';
+
+/* — C: review — */
+@import './proposal/ProposalCard.css';
+@import './proposal/ChangeList.css';
+@import './activity/AgentActivity.css';
+@import './machine/MachineProposal.css';

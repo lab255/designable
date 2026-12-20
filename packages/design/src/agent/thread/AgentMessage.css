@@ -1,0 +1,47 @@
+@layer able.components {
+  .able-AgentMessage {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--able-space-xs);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+    font: var(--able-text-body);
+    color: var(--able-color-label);
+  }
+  .able-AgentMessage[data-role='user'] {
+    margin-inline-start: calc((1 - var(--able-structure)) * var(--able-space-lg));
+    padding-inline: var(--able-space-sm);
+    padding-block: calc((1 - var(--able-structure)) * var(--able-space-xs));
+    border-inline-start: calc(var(--able-structure) * var(--able-stroke-strong)) solid var(--able-color-separator);
+    border-radius: var(--able-radius-large);
+    background: color-mix(in srgb, var(--able-color-accent-subtle) calc(100% - 100% * var(--able-structure)), transparent);
+  }
+  .able-AgentMessage-plain { white-space: pre-wrap; }
+  .able-AgentMessage-by, .able-AgentMessage-note, .able-AgentMessage-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--able-space-xs);
+    color: var(--able-color-secondary-label);
+    font: var(--able-text-footnote);
+  }
+  .able-AgentMessage-by > span {
+    font: var(--able-text-label);
+    letter-spacing: var(--able-label-tracking);
+    text-transform: var(--able-label-case);
+  }
+  .able-AgentMessage[data-role='agent'] .able-AgentMessage-by { color: var(--able-color-agent-text); }
+  .able-AgentMessage time { color: var(--able-color-secondary-label); font-variant-numeric: tabular-nums; }
+  .able-AgentMessage-note[data-error], .able-AgentMessage[data-role='error'] { color: var(--able-color-danger-text); }
+  .able-AgentMessage-note > span { flex: 1 1 10rem; }
+  .able-AgentMessage[data-role='notice'], .able-AgentMessage[data-role='step'] {
+    color: var(--able-color-secondary-label);
+    font: var(--able-text-callout);
+  }
+  @media (forced-colors: active) {
+    .able-AgentMessage[data-role='user'] { border-inline-start: var(--able-stroke-strong) solid CanvasText; }
+  }
+}

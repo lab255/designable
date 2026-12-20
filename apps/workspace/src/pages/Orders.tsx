@@ -1,4 +1,8 @@
-import { useMemo, useState } from 'react';
+'use client';
+
+import { AgentTarget, useAgent } from '@able.online/design/agent';
+import { planTarget } from '../app/assistant';
+import { useMemo, useRef, useState } from 'react';
 import {
   Badge, Button, ButtonLink, ComboBox, Dialog, Form, FormActions, Icon, ListBoxItem, Text,
 } from '@able.online/design/react';
@@ -13,8 +17,23 @@ import type { Order } from '../data/types';
 const customerName = (o: { customerId: string }) => byId('customers', o.customerId)?.name ?? 'Unknown customer';
 const isLate = (o: Order) => o.promised < NOW && !['delivered', 'cancelled', 'shipped'].includes(o.status);
 
+function Dispatch({ order }: { order: Order }) {
+  const { store } = useAgent();
+  const id = planTarget(order.id);
+  const record = store.target(id);
+  const cell = useRef<HTMLElement>(null);
+  return <AgentTarget as="span" id={id} ref={cell} focusTarget={() => cell.current?.closest<HTMLElement>('.ws-List [role=row]') ?? null} label={'Dispatch · ' + order.id}
+    style={{ whiteSpace: 'nowrap' }}>
+    <span><span className="ws-Id">{order.id}</span>
+      {record && <Text as="span" role="caption" style={{ display: 'block', color: 'var(--able-color-agent-text)' }}>
+        {record.change.after.display?.split(' · ').filter((v, i) => v !== record.change.before.display?.split(' · ')[i]).join(' · ')}
+      </Text>}
+    </span>
+  </AgentTarget>;
+}
+
 const columns: Col<Order>[] = [
-  { id: 'id', label: 'Order', render: (o) => <span className="ws-Id">{o.id}</span>, sort: (o) => o.id },
+  { id: 'id', label: 'Order', render: (o) => <Dispatch order={o} />, sort: (o) => o.id },
   { id: 'customer', label: 'Customer', render: customerName, sort: customerName },
   { id: 'status', label: 'Status', render: (o) => <Status of={orderStatus} value={o.status} />, ranked: true, sort: (o) => Object.keys(orderStatus).indexOf(o.status) },
   { id: 'warehouse', label: 'Warehouse', render: (o) => o.warehouse, sort: (o) => o.warehouse, from: 1120 },
@@ -104,10 +123,10 @@ export function OrdersPage() {
   useData();
   return (
     <Collection<Order>
-      id="orders" title="Orders" noun="orders" rows={all('orders')} columns={columns} filters={filters} views={views} defaultSort="-placed"
+      id="orders" target={o => planTarget(o.id)} title="Orders" noun="orders" rows={all('orders')} columns={columns} filters={filters} views={views} defaultSort="-placed"
       search={(o) => `${o.id} ${customerName(o)} ${o.reference} ${o.address.city}`} searchLabel="Search by order, customer or PO"
       href={(o) => `/orders/${o.id}`}
-      item={(o) => ({ title: <>{customerName(o)}</>, detail: `${o.id} · ${ago(o.placed)}`, end: <><span className="ws-number">{amount(o.total)}</span><Status of={orderStatus} value={o.status} /></> })}
+      item={(o) => ({ title: <>{customerName(o)}</>, detail: <Dispatch order={o} />, end: <><span className="ws-number">{amount(o.total)}</span><Status of={orderStatus} value={o.status} /></> })}
       bulk={(ids, clear) => <OrderBulk ids={ids} clear={clear} />}
       fragile={{ column: 'promised', what: 'promised dates' }}
       actions={<ButtonLink variant="solid" href="/orders/new" iconStart={<Icon name="add" />}>New order</ButtonLink>}

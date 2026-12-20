@@ -8,6 +8,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 
 ## [Unreleased]
 
+### Agent family (new)
+
+- Added: `@able.online/design/agent` and `@able.online/design/styles/agent.css`, a family for an in-app assistant that proposes changes the app applies. See `docs/AGENTIC.md`.
+  - Core: `AgentProvider`, `useAgent`, `useAgentActions`, `useAgentPane`, `useAgentTarget`, `useAgentScope` and `createScriptedAgent`. The core enforces a trust ladder by risk class and purpose: machine kits only propose, consequential changes need a confirmation (Undo too), and irreversible ones are finished by the person (`resolve(id, 'done-by-person')`). A change whose value moved becomes a conflict, never a write, and nothing the person is editing is overwritten. `canAccept` and `canUndo` take one id or a set and give the reason when they refuse.
+  - Marking: `AgentTarget`, `AgentMarker`, `AgentScope`, `AgentOffscreenHint` and `targetAttributes(id)`. Targets in the console show suggested, applying, applied, conflict and failed, each with its own shape, glyph and word, and marking never moves layout. `AgentDiff` shows the old value struck through beside the new one, with its unit.
+  - Conversation: `AgentPane` (dock, sheet or concierge, F6 between pane and console), `AgentThread`, `AgentMessage`, `StreamingText` with a safe Markdown subset, `AgentComposer`, `AgentStatus`, `AgentSteps`, `AgentSources` and `SuggestedPrompts`.
+  - Review: `ProposalCard`, `ChangeList` with a review sheet for large batches, `AgentActivity` with Undo, and `MachineProposal`, which hands off to the operator screen's own guarded control.
+- Added: agent tokens in every kit (`--able-color-agent`, `-on-agent`, `-agent-text`, `-agent-subtle`, `-agent-edge`, `--able-agent-hatch`, `--able-shadow-agent`, `--able-agent-bracket` and friends) and an `agent` kit option. The agent's hue keeps clear of the accent and the status colours, so it is teal with the stock accent. Existing tokens are unchanged.
+- Added: icons `stop`, `send`, `attach`, `undo` and `locate`.
+- Added: `rowProps` and `gridRef` (with `reveal`) on `DataGrid`, `items[].rowProps` on `PropertyList`, and `initialDraft` and `onEditingChange` on `InlineEdit` and `SetpointEditor`. None mention the agent; defaults are unchanged.
+- Added: `overlay` on `TrendChart`, to draw bands or marks in data time over the plot.
+
 ### Busy indicators and press
 
 - **Breaking:** busy indicators no longer step in machine kits. Spinner, indeterminate ProgressCircle and ProgressBar, and a waiting Button turn or glide smoothly there too, at a calmer pace.

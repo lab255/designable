@@ -1,0 +1,38 @@
+@layer able.components {
+  .able-AgentProposalCard {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--able-space-sm);
+    font: var(--able-text-body);
+    color: var(--able-color-label);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .able-AgentProposalCard > :is(.able-Badge, .able-Button) { align-self: start; }
+  .able-AgentProposalCard-footer { container-type: inline-size; }
+  /* On a narrow batch, actions and outcome share two lines throughout review. */
+  @container (inline-size < 24rem) {
+    .able-AgentProposalCard-footer[data-batch] > .able-Inline {
+      min-block-size: calc(2 * var(--able-control-height-small) + var(--able-space-control));
+      align-content: start;
+    }
+  }
+  .able-AgentProposalCard-title {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--able-hit-target);
+    gap: var(--able-space-sm);
+    font: var(--able-text-headline);
+    letter-spacing: var(--able-text-headline-tracking);
+    margin: 0;
+  }
+  .able-AgentProposalCard-title .able-Icon { color: var(--able-color-agent-text); }
+  .able-AgentProposalCard-title:focus-visible {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+  @media (forced-colors: active) {
+    .able-AgentProposalCard-title:focus-visible { outline-color: Highlight; }
+  }
+}

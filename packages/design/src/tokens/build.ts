@@ -10,6 +10,7 @@ import {
 } from '../engine/build';
 import {
   composite,
+  oklch,
   contrastRatio,
   ensureContrast,
   formatHex,
@@ -168,7 +169,7 @@ const TRACK = { standard: { light: 14, dark: 20 }, high: { light: 20, dark: 26 }
  * few it solves again. Natively a pressed row is drawn by the platform; here
  * it is a wash over the surface, and text has to read on that too.
  */
-function derive(p: Palette, appearance: Appearance, high: boolean, theme: ResolvedTheme, fills: StatusFills): Record<string, string> {
+function derive(p: Palette, appearance: Appearance, high: boolean, theme: ResolvedTheme, fills: StatusFills, kit: AbleKit): Record<string, string> {
   const c = (token: ColorTokenName) => parseHex(p[token]);
   const window = c('windowBackground');
   const over = (token: ColorTokenName) => composite(c(token), window);
@@ -221,9 +222,34 @@ function derive(p: Palette, appearance: Appearance, high: boolean, theme: Resolv
   const found = [...nested, ...tints];
   const indicator = found.every((bg) => contrastRatio(accent, bg) >= 3) ? accent : readable(accent, found, 3.05);
   const onIndicator = contrastRatio(onAccent, indicator) >= textMin ? onAccent : parseHex(onFill(indicator));
+  // Choose once from the brand colour, so the hue is stable across schemes.
+  const brand = toOklch(parseHex(kit.accent));
+  const near = (a: number, b: number) => Math.abs((a - b + 540) % 360 - 180) < 32;
+  const automatic = brand.c > 0.01 && near(brand.h, 295) ? 195 : 295;
+  const custom = kit.web.agent;
+  let hue = custom === 'accent' ? brand.h : custom ? toOklch(parseHex(custom)).h : automatic;
+  const machine = kit.purpose === 'machine';
+  if (custom && custom !== 'accent' && Object.values(fills).some(pair =>
+    [pair.light, pair.dark].some(hex => near(hue, toOklch(parseHex(hex)).h)))) {
+    if (machine) throw new RangeError('Assistant hue overlaps a reserved machine status colour');
+    hue = automatic;
+  }
+  const seed = toRgba(oklch(appearance === 'light' ? 0.51 : 0.78, machine ? 0.064 : 0.15, hue));
+  let alpha = appearance === 'light' ? 0.09 : 0.12;
+  const tinted = () => nested.map(bg => composite(withAlpha(seed, alpha), bg));
+  while (alpha > 0 && states(tinted()).some(bg => contrastRatio(secondaryLabel, bg) < textMin))
+    alpha = round(alpha - 0.01, 2);
+  const agentSurfaces = states([...found, ...tinted()]);
+  const ink = parseHex(appearance === 'light' ? '#FFFFFF' : '#0B0D12');
+  const agent = readable(seed, [...agentSurfaces, ink], 3.15);
   const inverse = c('label');
 
   const out: Record<string, string> = {
+    agent: formatHex(readable(agent, [ink], aim)),
+    'on-agent': formatHex(ink),
+    'agent-edge': formatHex(agent),
+    'agent-text': formatHex(readable(seed, agentSurfaces, aim)),
+    'agent-subtle': formatHex(withAlpha(seed, alpha)),
     'fill-hover': formatHex(hover),
     'fill-pressed': formatHex(pressed),
     'secondary-label': formatHex(secondaryLabel),
@@ -310,14 +336,23 @@ function hash(text: string): string {
 /** Shading drawn over the fill of a control, a well and a movable piece. */
 const SHEENS = ['control-sheen', 'control-sheen-pressed', 'piece-sheen', 'well-sheen'] as const;
 
-function colorVars(theme: ResolvedTheme, high: boolean, fills: StatusFills): Record<string, string> {
+function colorVars(theme: ResolvedTheme, high: boolean, fills: StatusFills, kit: AbleKit): Record<string, string> {
   const light = resolveColors(theme, 'light', high);
   const dark = resolveColors(theme, 'dark', high);
   const vars: Record<string, string> = {};
   for (const token of COLOR_TOKENS) vars[`--able-color-${kebab(token)}`] = pair(light[token], dark[token]);
-  const dl = derive(light, 'light', high, theme, fills);
-  const dd = derive(dark, 'dark', high, theme, fills);
+  const dl = derive(light, 'light', high, theme, fills, kit);
+  const dd = derive(dark, 'dark', high, theme, fills, kit);
   for (const name of Object.keys(dl)) vars[`--able-color-${name}`] = pair(dl[name]!, dd[name]!);
+  const machine = kit.purpose === 'machine';
+  const technical = kit.language === 'technical';
+  vars['--able-agent-structure'] = machine ? '1' : 'var(--able-structure)';
+  vars['--able-agent-wash'] = machine || technical ? 'transparent' : 'var(--able-color-agent-subtle)';
+  vars['--able-agent-bracket'] = machine ? 'var(--able-space-md)' : 'var(--able-space-sm)';
+  vars['--able-agent-hatch'] = high || machine || !technical ? 'none' :
+    'repeating-linear-gradient(45deg, color-mix(in srgb, var(--able-color-agent) 6%, transparent) 0 var(--able-stroke-hairline), transparent var(--able-stroke-hairline) var(--able-space-xs))';
+  vars['--able-shadow-agent'] = high || machine || technical ? NO_SHADOW :
+    '0 0 calc(var(--able-depth) * var(--able-space-md)) color-mix(in srgb, var(--able-color-agent) 22%, transparent)';
   // High contrast: a filled control, or one with nothing but a wash under the
   // pointer, is outlined, whatever its colour. The boundary of an input is
   // already solved for every surface, and does not depend on the accent.
@@ -439,7 +474,7 @@ function build(kit: AbleKit): TokenSet {
 
   // Colour ------------------------------------------------------------
   const fills = statusFills(kit);
-  Object.assign(v, colorVars(theme, always, fills));
+  Object.assign(v, colorVars(theme, always, fills, kit));
   // Deprecated: a wash of the label's own colour moves the fill towards the
   // label. Use `accent-hover`, `danger-hover` or `inverse-hover` and their `-pressed`.
   v['--able-color-on-fill-hover'] = 'color-mix(in srgb, currentColor 14%, transparent)';
@@ -706,7 +741,7 @@ function build(kit: AbleKit): TokenSet {
   // High contrast: only what differs.
   const highContrastVars: Record<string, string> = {};
   if (kit.contrast === 'system') {
-    const high = colorVars(theme, true, fills);
+    const high = colorVars(theme, true, fills, kit);
     for (const [name, value] of Object.entries(high)) if (v[name] !== value) highContrastVars[name] = value;
   }
 

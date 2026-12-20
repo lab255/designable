@@ -1,3 +1,7 @@
+'use client';
+
+import { flushSync } from 'react-dom';
+import { useAgent, useAgentScope } from '@able.online/design/agent';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Button, Cell, Column, EmptyState, FilterBar, Icon, List, ListItem, Pagination, Row, SearchField, Select,
@@ -40,6 +44,7 @@ export interface View {
 
 export interface CollectionProps<T extends { id: string }> {
   id: string;
+  target?: (row: T) => string;
   title: string;
   /** Plural noun, lower case: "orders". */
   noun: string;
@@ -78,7 +83,10 @@ export function Collection<T extends { id: string }>(props: CollectionProps<T>) 
   useData();
   const { query } = useRoute();
   const demo = useDemo();
-  const compact = useMedia('(max-width: 639px)');
+  const { waitForTarget, targetAttributes } = useAgent();
+  const docked = useMedia('(width >= 45rem)') && query.has('assistant');
+  const [smallPane, setSmallPane] = useState(false);
+  const compact = useMedia('(max-width: 639px)') || (docked && smallPane);
   const width = useWidth();
   const [filtering, setFiltering] = useState(false);
   const region = useRef<HTMLDivElement>(null);
@@ -170,6 +178,41 @@ export function Collection<T extends { id: string }>(props: CollectionProps<T>) 
     else setQuery({ open: key });
   };
 
+  useEffect(() => {
+    const node = region.current;
+    if (!node || !docked) return;
+    const observer = new ResizeObserver(([entry]) => setSmallPane(entry!.contentRect.width < 560));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [demo, docked, rows.length === 0]);
+
+  useAgentScope(id, {
+    async reveal(target) {
+      const index = found.findIndex(row => props.target?.(row) === target);
+      if (index < 0) {
+        const row = rows.find(row => props.target?.(row) === target);
+        if (!row) return { status: 'gone', reason: 'This record is unavailable.' };
+        const unhide = () => flushSync(() => apply({ q: row.id }));
+        // On a phone Show has already collapsed the sheet and unmounted the change list.
+        if (matchMedia('(width < 45rem)').matches) {
+          unhide();
+          return { status: 'shown', node: await waitForTarget(target) };
+        }
+        return { status: 'hidden', reason: 'Hidden by the current search or filters.', unhide };
+      }
+      const next = Math.floor(index / PAGE) + 1;
+      if (next !== page) setQuery({ page: String(next) });
+      return { status: 'shown', node: await waitForTarget(target) };
+    },
+  });
+  const mark = (row: T) => {
+    if (!props.target) return {};
+    // The value owns registration and focus. Mirror its state on the row
+    // without registering the same id twice.
+    const { ref, 'data-agent-target': id, ...attrs } = targetAttributes(props.target(row));
+    return attrs;
+  };
+
   const finder = <SearchField aria-label={searchLabel} placeholder={searchLabel} value={text} onChange={setText} className="ws-Collection-search" />;
 
   return (
@@ -205,7 +248,7 @@ export function Collection<T extends { id: string }>(props: CollectionProps<T>) 
           ) : (
             <>
             {compact && (
-              <div className="ws-Find">
+              <div className="ws-Find" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--able-space-control)' }}>
                 {finder}
                 <Select aria-label="Sort by" selectedKey={sortParam} onSelectionChange={(key) => setQuery({ sort: String(key), page: null })}>
                   {columns.flatMap(sortChoices).map((choice) => <ListBoxItem key={choice.id} id={choice.id}>{choice.label}</ListBoxItem>)}
@@ -234,11 +277,11 @@ export function Collection<T extends { id: string }>(props: CollectionProps<T>) 
             </EmptyState>
           ) : compact ? (
             <List aria-label={title} items={shown.map((row) => ({ id: row.id, row }))} selectionMode={bulk ? 'multiple' : 'none'} selectedKeys={selected}
-              onSelectionChange={onSelectionChange} onAction={(key) => open(String(key))} dependencies={[columns, sel]} className="ws-List">
+              onSelectionChange={onSelectionChange} onAction={(key) => open(String(key))} dependencies={[columns, sel, targetAttributes]} className="ws-List">
               {({ row }) => {
                 const { title: name, detail, end } = item(row);
                 return (
-                  <ListItem id={row.id} textValue={row.id}>
+                  <ListItem {...mark(row)} id={row.id} textValue={row.id}>
                     <span className="ws-List-text">
                       <span className="ws-List-title">{name}</span>
                       <Text as="span" role="callout" tone="secondary">{detail}</Text>
@@ -258,9 +301,9 @@ export function Collection<T extends { id: string }>(props: CollectionProps<T>) 
                   <Column key={c.id} id={c.id} isRowHeader={i === 0} allowsSorting={!!c.sort} className={c.numeric ? 'ws-number' : undefined}>{c.label}</Column>
                 ))}
               </TableHeader>
-              <TableBody items={shown.map((row) => ({ id: row.id, row }))} dependencies={[visible.length, demo]}>
+              <TableBody items={shown.map((row) => ({ id: row.id, row }))} dependencies={[visible.length, demo, targetAttributes]}>
                 {({ row }) => (
-                  <Row id={row.id}>
+                  <Row {...mark(row)} id={row.id}>
                     {visible.map((c) => (
                       <Cell key={c.id} className={c.numeric ? 'ws-number' : undefined}>
                         {screen.partial && c.id === fragile?.column ? <Text as="span" tone="secondary"><span aria-hidden="true">—</span><span className="able-visually-hidden">Not available</span></Text> : c.render(row)}

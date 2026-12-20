@@ -234,3 +234,31 @@ body { margin: 0; }
   .overview .able-TrendChart-time span:nth-child(even) { display: none; }
 }
 .title .eyebrow span { display: inline-block; }
+
+/* Assist shares the process area. Status and screen keys stay in their tracks. */
+.line nav { grid-template-columns: repeat(5, minmax(0,1fr)); }
+.line main[data-assist] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(22rem, 34%, 32rem);
+  align-items: start;
+  scrollbar-gutter: stable;
+}
+.line main[data-assist] .content { min-inline-size: 0; inline-size: 100%; }
+.line .able-AgentPane { position: sticky; inset-block-start: 0; block-size: 100%; max-block-size: calc(100dvh - 10rem); }
+.line .able-AgentPane :is(.able-Inline, .able-SuggestedPrompts) { gap: var(--gap); }
+.line [data-agent-evidence] { border-inline: var(--able-stroke-strong) solid var(--able-color-agent-edge); }
+.line [data-agent-evidence] .able-AgentTarget-band { display: none; }
+.line main[data-assist] .columns { grid-template-columns: minmax(0, 1fr); }
+@media (width < 76rem) {
+  .line main[data-assist] .metrics { grid-template-columns: minmax(0, 1fr); }
+  .line main[data-assist] .metrics > * + * { border: 0; border-block-start: var(--able-stroke-hairline) solid var(--able-color-border); }
+}
+@media (width < 61rem) {
+  .line main[data-assist] { grid-template-columns: minmax(0, 1fr); }
+  .line .able-AgentPane { position: static; block-size: 38rem; max-block-size: none; }
+}
+@media (width < 42rem) {
+  .line nav { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .line nav .able-Button { padding-inline: var(--able-space-xs); }
+  .line nav .able-Icon { display: none; }
+}

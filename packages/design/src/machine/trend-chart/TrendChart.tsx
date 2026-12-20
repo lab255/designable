@@ -3,12 +3,12 @@
 import { useMessages } from '../../react/messages/Messages';
 import type { Strings } from '../../react/messages/catalogue';
 import { useMachineNumbers } from '../useMachineNumbers';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 import { Icon } from '../../react/icon/Icon';
 import { cx } from '../../react/shared';
 import { Issue } from '../Signals';
-import { format, measure } from '../shared';
+import { format, measure, scale } from '../shared';
 import { series, type SeriesProps } from '../series';
 import { Sparkline } from '../sparkline/Sparkline';
 
@@ -16,10 +16,17 @@ export interface TrendChartProps extends SeriesProps {
   strings?: Strings<'machineValue'>;
   /** Format the time axis and table. Defaults to UTC. */
   formatTime?: (timeMs: number) => string;
+  /**
+   * Draw an annotation over the trace with absolute positioning. The visible
+   * interval runs from start to end in epoch milliseconds. x(timeMs) gives
+   * the fraction across the plot, clamped to 0–1. A single instant maps to
+   * the centre. Empty plots omit the overlay. Give each annotation a label.
+   */
+  overlay?: (plot: { start: number; end: number; x: (timeMs: number) => number }) => ReactNode;
 }
 
 /** A time-proportional plot with limit bands. Open Samples with Space or Enter to read exact values. */
-export function TrendChart({ label, unit, samples, precision, limits, priority, formatTime, className, strings, ...rest }: TrendChartProps) {
+export function TrendChart({ label, unit, samples, precision, limits, priority, formatTime, overlay, className, strings, ...rest }: TrendChartProps) {
   const m = useMessages('machineValue', strings);
   const numbers = useMachineNumbers();
   const clock = useMemo(() => new Intl.DateTimeFormat(numbers.locale, {
@@ -53,6 +60,7 @@ export function TrendChart({ label, unit, samples, precision, limits, priority, 
             {data.ticks.map(v => <span key={v} className="able-TrendChart-line" style={{ insetBlockStart: data.y(v) + '%' }} />)}
             {divisions.map(f => <span key={f} className="able-TrendChart-division" style={{ insetInlineStart: f * 100 + '%' }} />)}
             <Sparkline {...{ strings, label, unit, samples, limits, precision, priority }} />
+            {overlay?.({ start: data.start, end: data.end, x: data.end > data.start ? scale(data.start, data.end) : () => 0.5 })}
           </div>
           <div className="able-TrendChart-limits" aria-hidden="true">
             {last && <strong className="able-TrendChart-endpoint able-MachineSignal" data-priority={priority} data-excursion={issue || undefined} style={{ insetBlockStart: last.y + '%' }}>{numbers.display(display)}</strong>}

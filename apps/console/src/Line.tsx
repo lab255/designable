@@ -1,13 +1,16 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { AgentPane, AgentProvider, AgentTarget, MachineProposal, useAgent, useAgentActions, type AgentActions, type AgentChange } from '@able.online/design/agent';
+import { alarmBlock, demand, heatUp, interlocks, lineAssistant, measurement, outlet, questions, zone, type Shift } from './assistant';
+import { useEffect, useLayoutEffect, useMemo, useState, useRef, useCallback, type ReactNode, type Dispatch, type SetStateAction } from 'react';
 import { Button, Icon, Inline, Stack, Surface, TextField } from '@able.online/design/react';
 import {
   AlarmBanner, ArmedAction, EquipmentTile, InterlockList, PipeLine, ProcedureSteps, Readout, SetpointEditor,
   StatusBar, TankLevel, TrendChart,
 } from '@able.online/design/machine';
 import { go, focusTitle } from './navigation';
-import { initial, record, tick, time, type Plant } from './plant';
+import { initial, record, tick, time } from './plant';
 
 const levels = ['/', '/unit', '/device', '/support'];
 const names = ['Overview', 'Unit', 'Device', 'Support'];
@@ -20,19 +23,66 @@ const steps = [
 ];
 
 export function Line({ path, theme }: { path: string; theme: ReactNode }) {
-  const [p, update] = useState<Plant>(() => JSON.parse(sessionStorage.getItem('line4') ?? 'null') ?? initial());
+  const [p, update] = useState<Shift>(() => JSON.parse(sessionStorage.getItem('line4') ?? 'null') ?? initial());
+  const [assistant] = useState(lineAssistant);
+  return <AgentProvider actions={{ setpoint: 'physical' }} adapter={assistant.adapter(p)}
+    offline={p.disconnected !== null} policy={{ blocked: p.alarm ? alarmBlock : undefined }}>
+    <Operator path={path} theme={theme} p={p} update={update} assistant={assistant} />
+  </AgentProvider>;
+}
+
+function Operator({ path, theme, p, update, assistant }: {
+  path: string; theme: ReactNode; p: Shift; update: Dispatch<SetStateAction<Shift>>; assistant: ReturnType<typeof lineAssistant>;
+}) {
+  const { messages, confirmOnScreen, changes, store, targetAttributes } = useAgent();
+  const [assist, setAssist] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [request, select] = useState<AgentChange>();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const launch = useRef<HTMLButtonElement>(null);
+  const rise = assist && messages.some(m => m.sources?.some(s => s.id === 'trend')) ? heatUp(p) : undefined;
+  const barrel = request?.target === zone;
+  const stale = request && changes.get(request.id)?.status !== 'suggested';
+  const [notice, announce] = useState('');
+  const change = useCallback((patch: Partial<Shift>, message: string, alarm = false) => {
+    update(prev => record({ ...prev, ...patch }, message, alarm ? 'TIC-204' : 'Line 4'));
+    announce(message);
+  }, [update]);
+  // Recheck live readings on every tick without replacing the action scope.
+  const live = useRef(p);
+  useLayoutEffect(() => {
+    live.current = p;
+    store.refresh();
+  }, [p, store]);
+  const actions = useMemo<AgentActions>(() => ({
+    read: id => demand(live.current, id),
+    check: c => assistant.check(live.current, c),
+    async apply(c) {
+      const reason = assistant.check(live.current, c);
+      if (reason || request?.id !== c.id) throw Error(reason ?? 'Review the proposal again.');
+      const value = Number(c.after.value);
+      change(c.target === zone ? { barrel: value } : { target: value }, c.label + ' changed to ' + value + ' °C');
+    },
+  }), [assistant, change, request]);
+  useAgentActions('line', actions);
   const [draft, edit] = useState(p.note);
   const [reason, explain] = useState('');
   const [review, propose] = useState<number | null>(null);
-  const [notice, announce] = useState('');
   const [filter, search] = useState(new URLSearchParams(location.search).get('q') ?? '');
   useEffect(() => {
-    const timer = setInterval(() => update(tick), 1000);
+    const timer = setInterval(() => update(prev => {
+      const next: Shift = tick(prev);
+      if (prev.barrel != null && !prev.bad && prev.disconnected === null && prev.mode === 'auto') {
+        const melt = measurement(prev, zone);
+        next.melt = melt + Math.sign(prev.barrel - melt);
+      }
+      return next;
+    }), 1000);
     return () => clearInterval(timer);
   }, []);
   useEffect(() => sessionStorage.setItem('line4', JSON.stringify(p)), [p]);
   useEffect(() => {
-    propose(null);
+    if (path !== '/device') { propose(null); select(undefined); }
     announce('');
     search(new URLSearchParams(location.search).get('q') ?? '');
   }, [path]);
@@ -45,24 +95,27 @@ export function Line({ path, theme }: { path: string; theme: ReactNode }) {
   }
   const level = path.startsWith('/support') ? 3 : path.startsWith('/unit') ? 1 : path === '/device' ? 2 : 0;
   const section = Math.max(0, sections.indexOf(path));
-  const title = ['Plant overview', 'Blending unit', 'Outlet controller', labels[section]][level];
+  const title = ['Plant overview', 'Blending unit', barrel ? 'Barrel zone 3' : 'Outlet controller', labels[section]][level];
   const offline = p.disconnected !== null;
   const quality = p.bad ? 'bad' : offline ? 'stale' : 'good';
   const ready = quality === 'good' && p.mode === 'auto';
   const locked = p.step === 1 || p.step === 2;
   const a = p.alarm;
   const unshelve = () => a && change({ alarm: { raised: a.raised, ack: a.ack } }, 'Alarm unshelved', true);
-  function change(patch: Partial<Plant>, message: string, alarm = false) {
-    update(prev => record({ ...prev, ...patch }, message, alarm ? 'TIC-204' : 'Line 4'));
-    announce(message);
-  }
   const temperature = <Readout priority="high" label="Outlet" unit="°C" value={p.temp} quality={quality} limits={[60, 68]} setpoint={p.target} />;
   const feed = locked ? 0 : 24;
   const flow = offline ? 'unknown' : locked ? 'stopped' : 'forward';
   const state = offline ? 'offline' : locked ? 'stopped' : 'running';
   const finding = offline ? 'Last outlet samples · stale' : p.bad ? 'Outlet signal lost' :
     a ? 'Outlet above 68 °C since ' + time(a.raised).slice(0, 5) : 'Outlet within limits';
-  const trend = <TrendChart priority="high" label={finding} unit="°C" samples={p.samples} limits={[60, 68]} />;
+  const trend = <TrendChart priority="high" label={finding} unit="°C" samples={p.samples} limits={[60, 68]}
+    overlay={({ x }) => {
+      if (!rise) return null;
+      const from = x(rise.from);
+      const to = x(rise.to);
+      return to > from && <AgentTarget id="trend/rise" label="Heat-up" marker="none" region={{ from, to }}
+        role="img" aria-label={`Heat-up from ${rise.request.time} to ${rise.alarm.time}`} data-agent-evidence="" />;
+    }} />;
   const alarm = <div className="annunciator" data-active={!!a}>
     {a ? <AlarmBanner alarm={{ id: String(a.raised), source: 'TIC-204', priority: 'high',
       message: quality === 'good' ? 'Outlet above 68 °C' : 'Last known outlet above 68 °C',
@@ -102,10 +155,10 @@ export function Line({ path, theme }: { path: string; theme: ReactNode }) {
         {a && <Icon name="danger" />}{offline ? 'Last known · ' : ''}{a ? '1 high' : '0 alarms'}{a?.until && ' · shelved'}
       </span>
     </header>
-    <main tabIndex={-1}>
+    <main tabIndex={-1} data-assist={assist || undefined}>
       <div className="content">
         <div className="title"><div>
-          <div className="eyebrow">L{level + 1} / {level === 2 ? 'TIC-204' : 'North Works'} · Simulation · <span>{p.step === 3 ? 'Rinse cycle' : locked ? 'Changeover' : 'Batch 418'}</span></div>
+          <div className="eyebrow">L{level + 1} / {level === 2 ? barrel ? 'Z3' : 'TIC-204' : 'North Works'} · Simulation · <span>{p.step === 3 ? 'Rinse cycle' : locked ? 'Changeover' : 'Batch 418'}</span></div>
           <h1 tabIndex={-1}>{title}</h1>
         </div>
         {level === 3 &&
@@ -146,23 +199,33 @@ export function Line({ path, theme }: { path: string; theme: ReactNode }) {
         {level === 2 && <div className="columns">
           <Stack gap="md">
             {temperature}
+            {(barrel || p.barrel != null) && <Readout label="Barrel zone 3" unit="°C" value={measurement(p, zone)} setpoint={demand(p, zone).value}
+              limits={[190, 230]} quality={quality} />}
+            <AgentTarget id={barrel ? zone : outlet} label={barrel ? 'Barrel zone 3' : 'Outlet setpoint'} marker="none" dense>
             {review === null ? <SetpointEditor label="Outlet setpoint" value={p.target} unit="°C" min={60} max={75}
-              isDisabled={!ready || locked} onConfirm={value => { propose(value); focusTitle(); }} /> :
-              <Surface><Stack gap="md"><h2>Review setpoint</h2><p>{p.target} °C → {review} °C</p>
-                {review > 68 && <p className="fault">Above high limit. This will trigger an alarm.</p>}
-                <Button onPress={() => { propose(null); focusTitle(); }}>Cancel</Button>
-                <ArmedAction timeoutMs={30000} label={'Apply ' + review + ' °C'} isDisabled={!ready || locked}
-                  onAction={() => { change({ target: review }, 'Setpoint changed to ' + review + ' °C'); propose(null); focusTitle(); }} />
+              isDisabled={!ready || locked} onEditingChange={setEditing} onConfirm={value => { propose(value); focusTitle(); }} /> :
+              <Surface><Stack gap="md"><h2 ref={heading}>Review setpoint</h2>
+                {request && <strong>{barrel ? 'Barrel zone 3 · 190–230 °C · High alarm 225 °C' : 'TIC-204 · 60–75 °C · High alarm 68 °C'}</strong>}
+                <p>{demand(p, barrel ? zone : outlet).value} °C → {review} °C</p>
+                {stale && <p role="status">Out of date. Close this review and ask again.</p>}
+                {!barrel && review > 68 && <p className="fault">Above high limit. This will trigger an alarm.</p>}
+                <Button onPress={() => { propose(null); select(undefined); focusTitle(); }}>Cancel</Button>
+                <ArmedAction key={request?.id ?? 'manual'} timeoutMs={30000} label={'Apply ' + review + ' °C'} isDisabled={!ready || locked || stale}
+                  onAction={async () => {
+                    if (request) {
+                      if (!await confirmOnScreen(request.id)) return;
+                      store.review(request.id);
+                    } else change({ target: review }, 'Setpoint changed to ' + review + ' °C');
+                    select(undefined);
+                    propose(null);
+                    focusTitle();
+                  }} />
               </Stack></Surface>}
+            </AgentTarget>
             {!a && ready && <p role="status">Within limits · No active alarms</p>}
           </Stack>
           <Stack gap="md">
-            <InterlockList label="Setpoint interlocks" items={[
-              { id: 'link', label: 'Controller connected', state: offline ? 'blocked' : 'met' },
-              { id: 'pv', label: 'Valid outlet signal', state: offline ? 'unknown' : p.bad ? 'blocked' : 'met' },
-              { id: 'auto', label: 'Automatic mode', state: offline ? 'unknown' : p.mode === 'auto' ? 'met' : 'blocked' },
-              { id: 'cycle', label: 'Changeover inactive', state: locked ? 'blocked' : 'met' },
-            ]} />
+            <InterlockList label="Setpoint interlocks" items={interlocks(p)} />
             <h2>Control mode</h2>
             {p.supervisor ? <><p>Manual holds the current outlet temperature.</p>
               <ArmedAction timeoutMs={30000} label={'Switch to ' + mode} isDisabled={quality !== 'good' || locked}
@@ -209,13 +272,40 @@ export function Line({ path, theme }: { path: string; theme: ReactNode }) {
           </Inline>
           <p role="status">{logs.length ? logs.length + ' records' : 'No matches for “' + filter + '”. Clear the filter to see every record.'}</p>
           <div className="log-heading eyebrow" aria-hidden="true"><span>Time</span><span>Source</span><span>Event</span></div>
-          <ol className="log">{logs.map(e => <li key={e.id}><time>{e.time}</time><strong>{e.source}</strong><span>{e.message}</span></li>)}</ol>
+          <ol className="log">{logs.map(e => {
+            const cited = e === rise?.request || e === rise?.alarm;
+            return <li key={e.id} {...targetAttributes('events/' + e.id)} data-agent-evidence={cited || undefined}>
+              <time>{e.time}</time><strong>{e.source}</strong><span>{cited && <Icon name="sparkle" label="Cited by Assistant" />} {e.message}</span>
+            </li>;
+          })}</ol>
         </Stack>}
         <strong className="notice" role="status">{level > 1 ? notice : null}</strong>
       </div>
+      <AgentPane placement="region" isOpen={assist} launcher={false} prompts={questions}
+        composer={{ input: 'prompts', isDisabled: offline }}
+        onOpenChange={open => { setAssist(open); if (!open) launch.current?.focus(); }}
+        renderProposal={proposal => {
+          const target = proposal.changes[0]!.target;
+          return <MachineProposal proposal={proposal} tag={target === zone ? 'Z3' : 'TIC-204'}
+            process={{ value: { value: measurement(p, target), unit: '°C' }, quality, isInvalid: quality !== 'good' }}
+            alarms={{ high: target === zone ? 225 : 68 }} interlocks={interlocks(p)}
+            sources={(editing || (review !== null && request?.target !== target)) &&
+              <p>Finish or cancel the current edit before opening a new review.</p>}
+            onReview={c => {
+              if (assistant.check(p, c) || editing || (review !== null && request?.id !== c.id)) return null;
+              flushSync(() => {
+                if (path !== '/device') go('/device');
+                select(c);
+                propose(Number(c.after.value));
+              });
+              return heading.current;
+            }} />;
+        }} />
     </main>
     <nav aria-label="Line screens">{levels.map((route, i) =>
       <Button key={route} aria-current={level === i ? 'page' : undefined} variant={level === i ? 'soft' : 'outline'}
-        onPress={() => path === route ? focusTitle() : go(route)}>{names[i]}</Button>)}</nav>
+        onPress={() => path === route ? focusTitle() : go(route)}>{names[i]}</Button>)}
+      <Button ref={launch} aria-expanded={assist} iconStart={<Icon name="sparkle" />} onPress={() => setAssist(!assist)}>Assist</Button>
+    </nav>
   </>;
 }

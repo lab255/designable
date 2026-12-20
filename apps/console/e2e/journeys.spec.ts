@@ -33,6 +33,10 @@ async function scan(page: Page, name: string) {
     if (name === 'overview') expect(sizes.header).toBe(48);
     console.log(name, sizes);
   }
+  // A label still fading in (TextMorph, a toast) reads as low contrast.
+  // Let finite animations settle; spinners and other endless ones keep going.
+  await page.waitForFunction(() => document.getAnimations().every(a =>
+    a.playState !== 'running' || !Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity)));
   const result = await new AxeBuilder({ page }).withTags([
     'wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa',
   ]).analyze();
@@ -249,4 +253,116 @@ test('touch pickup, cancellation and restricted screen reflow', async ({ browser
     await page.screenshot({ path: test.info().outputPath((route.slice(1).replace('/','-') || 'overview') + '-forced.png') });
   }
   await page.context().close();
+});
+
+for (const scheme of ['light', 'dark']) {
+  test('Assist explains the alarm without moving the operator ' + scheme, async ({ page }) => {
+    await page.goto('/?scheme=' + scheme);
+    await press(page, 'Assist');
+    await press(page, 'Why is TIC-204 hot?');
+    await expect(page.getByText(/Assist can explain readings only/)).toBeVisible();
+    await expect(page.locator('[data-agent-evidence]')).toBeAttached();
+    await expect(page.getByRole('button', { name: 'Review on screen' })).toHaveCount(0);
+    await scan(page, 'explanation');
+    await press(page, 'Support');
+    await press(page, 'Event log');
+    const cited = page.locator('.log [data-agent-target][data-agent-evidence]');
+    await expect(cited).toHaveCount(2);
+    await expect(cited).toContainText(['High temperature raised', 'Heating target set']);
+  });
+
+  test('Assist reviews barrel demand before arming and applying ' + scheme, async ({ page }) => {
+    await normalShift(page, scheme);
+    await press(page, 'Assist');
+    await press(page, 'Why is zone 3 running hot?');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Plant overview');
+    await scan(page, 'barrel');
+    await press(page, 'Review on screen');
+    await expect(page.getByRole('heading', { name: 'Review setpoint' })).toBeFocused();
+    await scan(page, 'assisted-review');
+    await press(page, 'Arm Apply 205 °C');
+    expect(await page.evaluate(() => JSON.parse(sessionStorage.line4).barrel)).toBeUndefined();
+    await press(page, 'Apply 205 °C');
+    await expect(page.getByText('Barrel zone 3 changed to 205 °C')).toBeVisible();
+    await expect(page.locator('[data-state=applied]')).toHaveCount(1);
+  });
+
+  test('Help locates only the authenticated door ' + scheme, async ({ page }) => {
+    await page.goto('/kiosk/code?scheme=' + scheme);
+    await press(page, 'Help');
+    await expect(page.getByRole('button', { name: 'Which door is mine?' })).toHaveCount(0);
+    await press(page, 'Back');
+    await tab(page, 'Pickup code', 'textbox');
+    await page.keyboard.type('481206');
+    await press(page, 'Continue');
+    await press(page, 'Help');
+    await press(page, 'Which door is mine?');
+    await expect(page.locator('[data-agent-target="bank/B12"]')).toHaveText('B12');
+    await expect(page.getByRole('button', { name: /Open B12/ })).toHaveCount(0);
+    await scan(page, 'locker-help');
+  });
+}
+
+async function normalShift(page: Page, scheme = 'dark') {
+  await page.addInitScript(plant => sessionStorage.setItem('line4', JSON.stringify(plant)),
+    { ...initial(), alarm: null, target: 68, temp: 68, supervisor: true });
+  await page.goto('/?scheme=' + scheme);
+}
+
+for (const condition of ['Disconnect', 'Fail sensor', 'Switch to manual']) {
+  test('Assist invalidates a proposal on ' + condition, async ({ page }) => {
+    await normalShift(page);
+    await press(page, 'Assist');
+    await press(page, 'Why is zone 3 running hot?');
+    await press(page, 'Review on screen');
+    await press(page, 'Arm Apply 205 °C');
+    const apply = page.getByRole('button', { name: 'Apply 205 °C', exact: true });
+    await expect(apply).toBeEnabled();
+    if (condition === 'Switch to manual') {
+      await press(page, 'Arm Switch to manual');
+    } else {
+      await press(page, 'Support');
+      await press(page, 'Simulation');
+    }
+    await press(page, condition);
+    if (condition === 'Switch to manual') {
+      await expect(apply).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Arm Apply 205 °C' })).toBeDisabled();
+      await expect(page.getByText('Out of date: zone 3 is in manual.', { exact: true }).first()).toBeVisible();
+    }
+    await expect(page.getByRole('button', { name: 'Review on screen' })).toBeDisabled();
+    if (condition === 'Disconnect') await press(page, 'Reconnect');
+    if (condition === 'Fail sensor') await press(page, 'Restore signal');
+    await expect(page.getByRole('button', { name: 'Review on screen' })).toBeDisabled();
+    expect(await page.evaluate(() => JSON.parse(sessionStorage.line4).barrel)).toBeUndefined();
+  });
+}
+
+test('TIC-204 proposal uses the Device guard after recovery', async ({ page }) => {
+  await normalShift(page);
+  await press(page, 'Assist');
+  await press(page, 'Why is TIC-204 hot?');
+  await press(page, 'Review on screen');
+  await expect(page.getByRole('heading', { name: 'Review setpoint' })).toBeFocused();
+  await press(page, 'Arm Apply 66 °C');
+  await press(page, 'Apply 66 °C');
+  await expect(page.getByText('Outlet setpoint changed to 66 °C')).toBeVisible();
+});
+
+test('TIC-204 rechecks the live value during review, before the alarm', async ({ page }) => {
+  const start = new Date('2026-01-01T08:17:00Z');
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(new Date(start.getTime() + 60000));
+  await page.addInitScript(plant => sessionStorage.setItem('line4', JSON.stringify(plant)),
+    { ...initial(), alarm: null, temp: 67 });
+  await page.goto('/');
+  await press(page, 'Assist');
+  await press(page, 'Why is TIC-204 hot?');
+  await press(page, 'Review on screen');
+  await expect(page.getByText('72 °C → 66 °C', { exact: true })).toBeVisible();
+  await press(page, 'Arm Apply 66 °C');
+  await page.clock.runFor(1000);
+  await expect(page.getByRole('button', { name: 'Review on screen' })).toBeDisabled();
+  await expect(page.getByText(/Out of date. Close this review/)).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.line4).target)).toBe(72);
 });

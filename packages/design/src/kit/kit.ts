@@ -75,6 +75,8 @@ export interface WebKit {
    * default), `dots` or `slashes`. Present only when set.
    */
   spinner?: SpinnerStyle;
+  /** Assistant hue as a hex colour, or 'accent' to share the brand hue. Web only. */
+  agent?: string;
   /** Radii set by hand, in px, where the scale that follows the control radius does not suit. */
   radii?: Partial<RadiusSteps>;
   /** Control heights set by hand, in px. They are final: density does not scale them. */
@@ -194,6 +196,8 @@ export interface KitOptions extends Omit<KitInput, 'radius' | 'controlHeight' | 
   press?: Press;
   /** Shorthand for `web.spinner`. */
   spinner?: SpinnerStyle;
+  /** Assistant hue as a hex colour, or 'accent' to share the brand hue. Web only. */
+  agent?: string;
   /** Square and technical, or rounded and friendly. Defaults to `friendly`. */
   language?: Language;
   /** Marketing site, product interface, or machine panel. Defaults to `product`. */
@@ -314,7 +318,7 @@ function title(word: string): string {
  * `createKit({ language: 'technical', purpose: 'machine' })` is complete.
  */
 export function createKit(options: KitOptions = {}): AbleKit {
-  const { language = 'friendly', purpose = 'product', web: webOverride, radius, corners, relief, press, spinner, controlHeight, motion, layerBase = 0, layers, ...overrides } = options;
+  const { language = 'friendly', purpose = 'product', web: webOverride, radius, corners, relief, press, spinner, agent, controlHeight, motion, layerBase = 0, layers, ...overrides } = options;
   const lang = LANGUAGE[language];
   const purp = PURPOSE[purpose][language];
   const { control, small, medium, large, xl, group, ...coreRadius } = typeof radius === 'object' ? radius : {};
@@ -364,6 +368,8 @@ export function createKit(options: KitOptions = {}): AbleKit {
     press: 'none',
   };
   web.press = press ?? webOverride?.press ?? (language === 'friendly' && web.expression !== 'still' ? 'subtle' : 'none');
+  const agentHue = agent ?? webOverride?.agent;
+  if (agentHue !== undefined) web.agent = agentHue;
   const spinnerStyle = spinner ?? webOverride?.spinner;
   if (spinnerStyle) web.spinner = spinnerStyle;
   // Parameters most kits leave alone: present only when set, so they cost a

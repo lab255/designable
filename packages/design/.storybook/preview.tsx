@@ -247,7 +247,7 @@ const preview: Preview = {
     controls: { expanded: true, sort: 'requiredFirst' },
     options: {
       storySort: {
-        order: ['Welcome', 'Foundations', 'Components', 'Patterns', 'Marketing', 'Machine', 'Journeys', '*'],
+        order: ['Welcome', 'Foundations', 'Components', 'Patterns', 'Marketing', 'Machine', 'Agent', 'Journeys', '*'],
       },
     },
     // React Aria's live region keeps a spoken message for seconds, after the control that named it may be gone.
