@@ -31,8 +31,7 @@ function journey(flow: Flow): Story {
         if (flow === 'closed') { await press('Close assistant'); await advance(); await press('Assistant'); }
         await advance(flow === 'closed' ? 3 : 4);
         if (flow === 'auto' && !liveDemo()) {
-          // Simulate a slow runner. The fifth write must wait for advance() before reaching MP-58190.
-          await new Promise(resolve => setTimeout(resolve, 3000));
+          // Orders.test.ts also holds this write for three seconds on a fake wall clock.
           await expect(canvasElement.querySelector('[data-agent-target="orders/MP-58160/promised"]'))
             .toHaveAttribute('data-agent-state', 'applying');
         }

@@ -22,7 +22,7 @@ const move = 'reschedule_order';
 const postpone = "Not yet. I'll send these after the 15:00 sailing is confirmed.";
 const plan = (order: string, patch: Partial<typeof initial>) => ({ order, ...patch });
 
-function setup(flow: Flow, live: boolean) {
+export function setup(flow: Flow, live: boolean) {
   const auto = flow === 'auto' || flow === 'closed';
   const compare = flow === 'compare' || flow === 'apply';
   const external = flow === 'external';
