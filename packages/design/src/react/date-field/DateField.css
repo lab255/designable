@@ -9,7 +9,8 @@
     font-variant-numeric: tabular-nums;
     white-space: pre;
   }
-  .able-Field[data-size='small'] .able-DateInput { font: var(--able-text-footnote); }
+  /* `font` resets the figures too, so they are asked for again. */
+  .able-Field[data-size='small'] .able-DateInput { font: var(--able-text-footnote); font-variant-numeric: tabular-nums; }
   .able-Field[data-size='large'] .able-DateInput { font-size: calc(var(--able-text-body-size) * 1.125); }
 
   /*

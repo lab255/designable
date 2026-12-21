@@ -26,7 +26,7 @@
     font-variant-numeric: tabular-nums;
     --able-_inset: var(--able-space-row-inset-y);
   }
-  .able-Table[data-dense] { --able-_inset: var(--able-space-xs); font: var(--able-text-callout); }
+  .able-Table[data-dense] { --able-_inset: var(--able-space-xs); font: var(--able-text-callout); font-variant-numeric: tabular-nums; }
   /* Under a rounded corner (friendly kits), text sits as far from the side as from the top of the
      header and the bottom of the last row, measured to the capitals: one distance, `d`. It is the
      largest of the row inset, the distance the row height already gives (half the slack plus the
