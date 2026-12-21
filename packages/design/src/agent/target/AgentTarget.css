@@ -1,0 +1,244 @@
+@layer able.components {
+  /* A zero-specificity fallback keeps sticky, pinned and absolute hosts in place. */
+  :where([data-agent-target], [data-agent-state], [data-agent-located]) {
+    position: relative;
+    scroll-margin-block: var(--able-space-group);
+  }
+  .able-AgentProvider-live { display: contents; }
+  .able-AgentProvider-live, .able-AgentTarget, .able-AgentScope, .able-AgentMarker-review {
+    letter-spacing: var(--able-text-body-tracking);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    font: var(--able-text-body);
+    color: var(--able-color-label);
+  }
+  .able-AgentTarget {
+    border-radius: var(--able-radius-medium);
+    --able-_slot: max(var(--able-hit-target), var(--able-text-body-line));
+  }
+  .able-AgentTarget:not([data-dense], [data-band]) { padding: var(--able-space-sm); }
+  /* Reserve a marker line, even at rest. A field already has a label line. */
+  .able-AgentTarget:not([data-dense], [data-marker=none]) {
+    padding-block-start: calc(var(--able-_slot) + var(--able-space-xs) + var(--able-space-sm));
+  }
+  .able-AgentTarget:not([data-dense], [data-marker=none]):has(> .able-Field > .able-Field-label) {
+    padding-block-start: var(--able-space-sm);
+    & > .able-Field > .able-Field-label {
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      min-block-size: var(--able-_slot);
+      padding-inline-end: min(55%, 14em);
+      overflow-wrap: anywhere;
+    }
+  }
+  .able-AgentTarget[data-band] {
+    position: absolute;
+    inset-block: 0;
+    pointer-events: none;
+  }
+  .able-AgentTarget-band {
+    color: var(--able-color-agent-text);
+    background: var(--able-color-window-background);
+    font: var(--able-text-caption);
+  }
+  span.able-AgentTarget[data-dense] {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--able-hit-target);
+    padding-inline-start: calc(var(--able-hit-target) + var(--able-space-xs));
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    white-space: nowrap;
+  }
+
+  [data-agent-state]:not([data-agent-state=idle], [data-agent-state=rejected]),
+  [data-agent-located] {
+    --able-_edge: var(--able-color-agent-edge);
+    --able-_arm: var(--able-agent-bracket);
+    --able-_weight: calc(var(--able-stroke-strong) - var(--able-agent-structure) * (var(--able-stroke-strong) - var(--able-stroke-regular)));
+    --able-_gap: calc(var(--able-focus-offset) + var(--able-stroke-regular));
+    --able-_cut: calc(var(--able-agent-structure) * (50% - var(--able-_arm)));
+    --able-_glow: var(--able-shadow-agent);
+    --able-_line: solid;
+    --able-_wash: transparent;
+    --able-_hatch: none;
+    --able-_depth: 1;
+    &:not([role=row]) {
+      background-color: var(--able-agent-wash);
+      background-image: var(--able-agent-hatch);
+    }
+    transition: background-color var(--able-duration-short) var(--able-ease);
+    /* Clip the four sides instead of painting over the target. A real border
+       also survives forced colours and draws the broken conflict strokes. */
+    /* Chromium allocates a column for tr::before. For selected table rows
+       paint from the static selection cell, relative to the row. This leaves
+       the grid's joined selection outline on the row's ::after. */
+    &:not(tr)::before, &:where(tr:not([data-selected]))::after,
+    &:where(tr[data-selected]) > [data-selection-cell]::before {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+      box-sizing: border-box;
+      inset: calc(-1 * var(--able-_gap));
+      border: var(--able-_weight) var(--able-_line) var(--able-_edge);
+      background-color: var(--able-_wash);
+      background-image: var(--able-_hatch);
+      border-radius: inherit;
+      corner-shape: inherit;
+      box-shadow: var(--able-_glow);
+      animation: able-agent-arrive calc(var(--able-expression) * var(--able-duration-medium)) var(--able-ease-emphasis);
+      z-index: var(--able-_depth);
+      clip-path: polygon(-100% -100%, calc(50% - var(--able-_cut)) -100%, calc(50% - var(--able-_cut)) 50%,
+        calc(50% + var(--able-_cut)) 50%, calc(50% + var(--able-_cut)) -100%, 200% -100%,
+        200% calc(50% - var(--able-_cut)), 50% calc(50% - var(--able-_cut)), 50% calc(50% + var(--able-_cut)),
+        200% calc(50% + var(--able-_cut)), 200% 200%, calc(50% + var(--able-_cut)) 200%,
+        calc(50% + var(--able-_cut)) 50%, calc(50% - var(--able-_cut)) 50%, calc(50% - var(--able-_cut)) 200%,
+        -100% 200%, -100% calc(50% + var(--able-_cut)), 50% calc(50% + var(--able-_cut)),
+        50% calc(50% - var(--able-_cut)), -100% calc(50% - var(--able-_cut)));
+    }
+    &:focus-within { --able-_gap: calc(var(--able-focus-offset) + var(--able-focus-width) + var(--able-space-xxs)); }
+    &[role=row], &[data-dense] { --able-_gap: 0px; }
+    &[role=row] { --able-_depth: 2; }
+    &[role=row][data-selected] { --able-_gap: calc(-1 * (var(--able-stroke-regular) + var(--able-stroke-hairline))); }
+    &[role=row]:is([data-agent-state=suggested], [data-agent-state=applying]):not([data-selected]) {
+      --able-_wash: var(--able-agent-wash);
+      --able-_hatch: var(--able-agent-hatch);
+    }
+    &[data-agent-state=conflict], &[data-agent-state=stale], &[data-agent-state=failed] {
+      --able-_edge: var(--able-color-warning-text);
+      --able-_glow: none;
+      &:not([role=row]) { background-image: none; background-color: transparent; }
+    }
+    &[data-agent-state=failed] { --able-_edge: var(--able-color-danger-text); }
+    &:is([data-agent-state=conflict], [data-agent-state=stale]) { --able-_line: dashed; }
+    &[data-agent-state=applied], &[data-dense] {
+      &:not(tr)::before, &:where(tr:not([data-selected]))::after,
+      &:where(tr[data-selected]) > [data-selection-cell]::before {
+        border: 0;
+        border-inline-start: var(--able-stroke-strong) solid var(--able-_edge);
+        clip-path: none;
+        box-shadow: none;
+        border-radius: var(--able-radius-none);
+      }
+    }
+    &[data-agent-state=applied]:not([role=row]) { background-image: none; }
+    &[data-agent-located][data-dense]::before {
+      border-inline-start-width: calc(var(--able-stroke-strong) + var(--able-stroke-hairline));
+    }
+    &[data-agent-located] {
+      --able-_weight: calc(var(--able-stroke-strong) + var(--able-stroke-hairline));
+      &:not([role=row], [data-dense]) {
+        --able-_gap: calc(var(--able-focus-offset) + var(--able-focus-width) + var(--able-space-xxs));
+      }
+      --able-_arm: calc(var(--able-agent-bracket) + var(--able-space-xxs));
+      --able-_glow: var(--able-shadow-agent), var(--able-shadow-agent);
+    }
+  }
+  @keyframes able-agent-arrive {
+    from { opacity: 0; transform: scale(calc(1 - var(--able-expression) * 0.015)); }
+  }
+  [data-grid-column]:has([data-agent-target]):focus-visible {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(-1 * var(--able-focus-width));
+  }
+  .able-AgentTarget:focus-visible {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+  .able-AgentMarker {
+    position: relative;
+    pointer-events: auto;
+    box-sizing: border-box;
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--able-space-xxs);
+    min-inline-size: var(--able-hit-target);
+    min-block-size: var(--able-hit-target);
+    margin: 0;
+    padding: 0 var(--able-space-sm);
+    font: var(--able-text-caption);
+    font-family: var(--able-label-font);
+    font-weight: var(--able-control-weight);
+    text-transform: var(--able-label-case);
+    letter-spacing: var(--able-label-tracking);
+    color: var(--able-color-agent-text);
+    background: var(--able-agent-wash);
+    border: var(--able-stroke-hairline) solid currentColor;
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    cursor: pointer;
+    transition: background-color var(--able-duration-short) var(--able-ease), transform var(--able-duration-short) var(--able-ease);
+    &[data-state=failed] { color: var(--able-color-danger-text); background: var(--able-color-danger-background); }
+    &:is([data-state=conflict], [data-state=stale]) { color: var(--able-color-warning-text); background: var(--able-color-warning-background); }
+    &[data-hovered] { background-color: var(--able-color-fill-hover); }
+    &[data-pressed] { transform: scale(var(--able-press-scale)); background-color: var(--able-color-fill-pressed); }
+    &[data-focus-visible] {
+      outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+      outline-offset: var(--able-focus-offset);
+    }
+  }
+  .able-AgentTarget > .able-AgentMarker {
+    position: absolute;
+    inset-block-start: var(--able-space-sm);
+    inset-inline-end: var(--able-space-sm);
+    max-inline-size: 51%;
+    overflow-wrap: anywhere;
+  }
+  .able-AgentTarget > .able-AgentMarker[data-dense] {
+    inset-inline: var(--able-stroke-strong) auto;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+  }
+  .able-AgentMarker-review {
+    display: grid;
+    gap: var(--able-space-sm);
+    max-inline-size: min(24rem, 85vi);
+    padding: var(--able-space-md);
+    overflow-wrap: anywhere;
+  }
+  .able-AgentMarker-actions { display: flex; gap: var(--able-space-control); flex-wrap: wrap; }
+  .able-AgentScope { display: flex; flex-direction: column; }
+  .able-AgentScope-port {
+    min-block-size: 0;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    padding: var(--able-space-sm);
+  }
+  .able-AgentScope-edge {
+    flex: none;
+    min-block-size: max(var(--able-control-height-small), var(--able-hit-target));
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .able-AgentOffscreenHint.able-Button {
+    min-block-size: var(--able-hit-target);
+    background-color: var(--able-color-elevated-background);
+    color: var(--able-color-agent-text);
+    box-shadow: var(--able-shadow-raised);
+    &[data-located] { outline: var(--able-stroke-strong) solid var(--able-color-agent-edge); }
+  }
+  @media (prefers-contrast: more) {
+    [data-agent-state]:not([data-agent-state=idle], [data-agent-state=rejected]) { --able-_weight: var(--able-stroke-strong); }
+  }
+  @media (forced-colors: active) {
+    [data-agent-state]:not([data-agent-state=idle], [data-agent-state=rejected]) {
+      --able-_edge: CanvasText;
+      --able-_line: dashed;
+      --able-_glow: none;
+      &[data-agent-located]:not(:focus-within) { --able-_edge: Highlight; }
+    }
+    [data-agent-state] {
+      --able-agent-wash: transparent;
+      --able-agent-hatch: none;
+    }
+    .able-AgentMarker[data-state] { color: ButtonText; background: ButtonFace; border-color: CanvasText; }
+    .able-AgentMarker[data-focus-visible], .able-AgentTarget:focus-visible { outline-color: Highlight; }
+  }
+}
