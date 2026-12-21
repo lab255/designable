@@ -132,6 +132,7 @@ twice. Messages say what is wrong and how to fix it, and never blame.
   header. Status is always icon + word, never colour alone.
 - Sorting, filtering and selection survive pagination and reload. Applied
   filters are visible as removable tokens with a single "Clear all".
+- A row the person or the agent just changed stays in place in a filtered view until the view changes.
 - Selecting rows replaces the header with a bulk bar that states the count.
 - A chart always has a title that states the finding or the question, direct
   labels where they fit, and an equivalent table reachable from the chart.

@@ -139,6 +139,9 @@ export interface DataGridProps<T extends { id: string }> extends Omit<ComponentP
   defaultViewState?: Partial<DataGridViewState>;
   onViewStateChange?: (next: DataGridViewState) => void;
   rows: readonly T[];
+  /** Keep recently edited rows at their previous positions through filtering and sorting.
+   * Supply the full rows collection, and clear these ids when changing the view. */
+  retainedRows?: readonly string[];
   columns: readonly DataColumn<T>[];
   density?: 'compact' | 'regular';
   pinned?: boolean;
@@ -236,6 +239,7 @@ export function DataGrid<T extends { id: string }>(props: DataGridProps<T>) {
 function GridContent<T extends { id: string }>({
   label,
   rows,
+  retainedRows,
   columns: source,
   gridRef, rowProps,
   strings,
@@ -425,7 +429,7 @@ function GridContent<T extends { id: string }>({
             : m.describeRange((f as { from?: string }).from, (f as { to?: string }).to);
     return c.label + ': ' + text;
   };
-  const sorted = useMemo(() => {
+  const ordered = useMemo(() => {
     const column = allColumns.find((c) => c.id === sorting?.column);
     if (!column) return filtered;
     const collator = new Intl.Collator(locale, { numeric: true });
@@ -438,6 +442,30 @@ function GridContent<T extends { id: string }>({
       );
     });
   }, [filtered, allColumns, sorting, locale]);
+  // Keep the last committed order, not a snapshot of the row values. Both
+  // layouts, pagination, virtualisation, selection and reveal share this list.
+  const previous = useRef<readonly T[]>([]);
+  const sorted = useMemo(() => {
+    if (!retainedRows?.length || loading) return ordered;
+    const held = new Set(retainedRows);
+    const latest = new Map(rows.map(row => [row.id, row]));
+    const positions = previous.current.length ? previous.current : rows;
+    const fixed = new Map<number, T>();
+    positions.forEach(({ id }, index) => {
+      const row = latest.get(id);
+      if (held.has(id) && row) fixed.set(index, row);
+    });
+    const kept = new Set(fixed.values());
+    const moving = ordered.filter(row => !kept.has(row));
+    const result: T[] = [];
+    let next = 0;
+    for (const [index, row] of fixed) {
+      while (result.length < index && next < moving.length) result.push(moving[next++]!);
+      result.push(row);
+    }
+    return result.concat(moving.slice(next));
+  }, [retainedRows, rows, ordered, loading]);
+  useLayoutEffect(() => { if (!loading) previous.current = sorted; }, [loading, sorted]);
   const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const offset = pagination ? (currentPage - 1) * pageSize : 0;
@@ -780,7 +808,7 @@ function GridContent<T extends { id: string }>({
       const row = rows.find(item => item.id === id);
       if (!row || loading) return { status: 'gone', reason: m.rowGone(id) };
       const blocked = allColumns.filter(c => isFilterActive(filters[c.id]) && !matchesFilter(c.value(row), filters[c.id]!));
-      if (blocked.length) return {
+      if (blocked.length && !positions.has(id)) return {
         status: 'hidden', reason: m.hiddenBy(blocked.map(c => c.label).join(', ')),
         unhide() {
           const next = { ...filters };

@@ -48,7 +48,7 @@ So:
 | Able's components | both resets |
 | Able's reset | Tailwind's preflight |
 
-Cascade layers take their order from where they are first named. **If Tailwind loads before `layers.css` or any Able stylesheet, Able ends up above the utilities** and a class like `px-4` on a plain button does nothing. After `layers.css`, the order of the other imports does not matter.
+Cascade layers take their order from where they are first named. A `DesignProvider` writes the kit's stylesheet with the whole order at its top, and React puts it ahead of your links, so in a React app the utilities stay on top whatever the import order. **With the static theme files and no provider, Tailwind loading before `layers.css` or any Able stylesheet puts Able above the utilities**, and a class like `px-4` on a plain button does nothing. Import `layers.css` first and the order of the other imports does not matter.
 
 A button draws its fill on a layer behind the label, so that a press can shrink it without moving anything. To recolour one with a utility, use `after:bg-amber-300`. For a whole app, change the kit's accent instead.
 

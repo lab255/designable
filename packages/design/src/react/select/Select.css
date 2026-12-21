@@ -21,7 +21,7 @@
     --able-_depth: var(--able-shadow-control-pressed);
     --able-_shade: var(--able-control-sheen-pressed);
   }
-  .able-Field[data-size='small'] .able-Select-trigger { font: var(--able-text-footnote); }
+  .able-Field[data-size='small'] .able-Select-trigger { font: var(--able-text-control-small); }
 
   .able-Select-value {
     display: flex;

@@ -1,5 +1,7 @@
 'use client';
 
+import { chartOverlay, type ChartOverlay } from './overlay';
+
 import { useMessages } from '../messages/Messages';
 import type { Strings } from '../messages/catalogue';
 import { StableLabel } from '../layout/StableLabel';
@@ -21,11 +23,15 @@ import { Stack, Inline } from '../layout/Layout';
 import { Heading } from '../text/Text';
 import { Tooltip, TooltipTrigger } from '../tooltip/Tooltip';
 import { cx } from '../shared';
+export type { ChartOverlay } from './overlay';
 export interface ChartSeries {
   name: string;
   values: readonly number[];
 }
 export interface ChartProps extends ComponentPropsWithRef<'figure'> {
+  /** Paint over the unchanged plot. x takes a category index and optional series index.
+   * Use line(value, label) for a dashed reference with a formatted value. */
+  overlay?: (plot: ChartOverlay) => React.ReactNode;
   strings?: Strings<'charts'>;
   title: string;
   labels: readonly string[];
@@ -34,7 +40,7 @@ export interface ChartProps extends ComponentPropsWithRef<'figure'> {
   /** Formats the complete value, replacing the unit suffix. Pass an Intl.NumberFormat instance’s .format method. */
   formatValue?: (value: number) => string;
 }
-export interface DonutChartProps extends Omit<ChartProps, 'series'> {
+export interface DonutChartProps extends Omit<ChartProps, 'series' | 'overlay'> {
   values: readonly number[];
 }
 type Kind = 'bar' | 'line' | 'area' | 'donut';
@@ -115,7 +121,7 @@ export interface ChartGridProps
   linked?: boolean;
   seriesNames: readonly string[];
   /** Each panel has one values array per series, in legend order. */
-  charts: readonly { title: string; values: readonly (readonly number[])[] }[];
+  charts: readonly { title: string; overlay?: ChartProps['overlay']; values: readonly (readonly number[])[] }[];
 }
 /**
  * Small multiples on common categories. Every panel's plot has the same box: the value-scale
@@ -139,8 +145,8 @@ export function ChartGrid({
   strings,
   ...rest
 }: ChartGridProps) {
-  const panels = charts.map(({ title, values }) => ({
-    title,
+  const panels = charts.map(({ title, values, overlay }) => ({
+    title, overlay,
     series: seriesNames.map((name, i) => ({ name, values: values[i] ?? [] })),
   }));
   const values = panels.flatMap((p) => p.series.flatMap((s) => s.values)).filter(Number.isFinite);
@@ -246,6 +252,7 @@ function ticks({ low, high }: Domain) {
   return [...new Set([high, (high + low) / 2, 0, low])];
 }
 function Chart({
+  overlay,
   domain,
   sharedWidth,
   kind,
@@ -537,6 +544,8 @@ function Chart({
               );
             })}
           </svg>
+          {overlay?.(chartOverlay(0, labels.length - 1,
+            (i, j = 0) => Math.max(0, Math.min(1, x(i, j) / 100)), y, low, high, format))}
           {labelBars &&
             series[0]!.values.map((v, i) => (
               <strong

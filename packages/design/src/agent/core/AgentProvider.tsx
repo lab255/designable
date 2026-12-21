@@ -6,18 +6,16 @@ import { useLocale } from 'react-aria-components';
 import { useKit } from '../../react/provider/DesignProvider';
 import { useMessages } from '../../react/messages/Messages';
 import type { Strings } from '../../react/messages/catalogue';
-import { useLiveRegion } from '../../react/live-region/useLiveRegion';
-import { targetDescription } from '../target/description';
+import { formatAgentValue } from '../diff/AgentDiff';
 import { AgentStore, type PaneBridge } from './store';
-import type { AgentActions, AgentOptions } from './types';
+import type { AgentTool, AgentOptions } from './types';
 import type { ScopeOptions } from './registry';
 
 interface ContextValue { store: AgentStore; name: string }
 const Context = createContext<ContextValue | null>(null);
 const Descriptions = createContext<HTMLElement | null>(null);
 
-export interface AgentProviderProps extends Omit<AgentOptions, 'purpose' | 'actions'> {
-  actions?: AgentOptions['actions'];
+export interface AgentProviderProps extends Omit<AgentOptions, 'purpose'> {
   store?: AgentStore;
   name?: string;
   strings?: Strings<'agentCore'>;
@@ -29,18 +27,14 @@ export function AgentProvider({ store: supplied, name, children, strings, ...ove
   const { purpose } = useKit();
   const { locale } = useLocale();
   const m = useMessages('agentCore', strings);
-  const [own] = useState(() => new AgentStore({ actions: {}, ...overrides, purpose }));
+  const [own] = useState(() => new AgentStore({ ...overrides, purpose }));
   const store = supplied ?? own;
-  const [live, announce] = useLiveRegion();
   const [portal, setPortal] = useState<HTMLSpanElement | null>(null);
   const value = useMemo(() => ({ store, name: name ?? m.name }), [store, name, m]);
   useLayoutEffect(() => {
-    store.options = { ...(supplied ? store.options : { actions: {} }), ...overrides, purpose };
     store.strings = m;
     store.locale = locale;
-    store.announce = announce;
-    if (!supplied || overrides.offline != null) store.setOffline(!!overrides.offline);
-    store.refresh();
+    store.configure({ ...(supplied ? store.options : {}), ...overrides, purpose });
   });
   useEffect(() => {
     if (purpose === 'machine') return;
@@ -58,7 +52,7 @@ export function AgentProvider({ store: supplied, name, children, strings, ...ove
         void Promise.resolve(pane.beforeShow?.()).then(() => node?.focus());
       } else {
         const target = active?.closest<HTMLElement>('[data-agent-target]') ?? active?.querySelector<HTMLElement>('[data-agent-target]');
-        store.open(store.target(target?.dataset.agentTarget ?? '')?.change.id);
+        store.open(store.target(target?.dataset.agentTarget ?? '')?.call?.id);
       }
     }
     document.addEventListener('focusin', remember);
@@ -68,10 +62,14 @@ export function AgentProvider({ store: supplied, name, children, strings, ...ove
       document.removeEventListener('keydown', shortcut);
     };
   }, [store, purpose]);
-  useEffect(() => () => { if (!supplied) store.stop(); }, [store, supplied]);
+  useEffect(() => () => {
+    if (supplied) return;
+    store.stop();
+    for (const session of store.getSnapshot().sessions) store.closeSession(session.id);
+  }, [store, supplied]);
   return <Context.Provider value={value}>
     <Descriptions.Provider value={portal}>{children}</Descriptions.Provider>
-    <span ref={setPortal} hidden /><span className="able-AgentProvider-live">{live}</span>
+    <span ref={setPortal} hidden />
   </Context.Provider>;
 }
 
@@ -98,45 +96,50 @@ export function useAgent() {
   const { store, name } = useAgentContext();
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const { locale } = useLocale();
-  const { purpose } = useKit();
-  const m = useMessages('agentTarget');
-  // Memoized row factories depend on this function. Invalidate them only when
-  // a mark, location or its spoken description can change, not on streamed text.
+  const m = useMessages('agentCore');
   const targetAttributes = useMemo(() => (id: string) => {
     const attrs = store.targetAttributes(id);
-    const record = store.target(id);
-    if (!record) return attrs;
-    const { summary } = targetDescription(record, record.change.label, purpose === 'machine', name, locale, m);
-    return { ...attrs, 'aria-description': [summary, record.error].filter(Boolean).join(' ') };
-  }, [store, name, locale, purpose, m, state.changes, state.located]);
+    const mark = state.marks.get(id);
+    if (!mark?.change) return attrs;
+    const { change, call } = mark;
+    const before = call?.current?.[id] ?? change.before;
+    return { ...attrs, 'aria-description': m.describe(call?.caller?.name ?? name, change.label,
+      formatAgentValue(before, locale), formatAgentValue(change.after, locale)) };
+  }, [store, name, locale, m, state.marks, state.located]);
   return {
-    ...state, name, store, send: store.send, stop: store.stop, cancel: store.cancel, act: store.act,
-    resolve: store.resolve, targetAttributes, canAccept: store.canAccept, canUndo: store.canUndo,
+    ...state, name, store, tools: store.getTools(), targetAttributes,
+    send: store.send, continue: store.continue, stop: store.stop, cancel: store.cancel, pause: store.pause, resume: store.resume,
+    openSession: store.openSession, closeSession: store.closeSession,
+    pauseSession: store.pauseSession, resumeSession: store.resumeSession,
+    newConversation: store.newConversation, setMode: store.setMode,
+    grant: store.grant, revoke: store.revoke, revokeAll: store.revokeAll,
+    canApprove: store.canApprove, canUndo: store.canUndo, approve: store.approve, deny: store.deny,
+    skip: store.skip, restore: store.restore, previewInput: store.previewInput,
     consequence: store.consequence, requiresConfirmation: store.requiresConfirmation,
-    propose: store.propose, accept: store.accept, reject: store.reject, decide: store.decide,
-    revise: store.revise, undo: store.undo, review: store.review, edit: store.edit, claim: store.claim, refresh: store.refresh,
-    confirmOnScreen: store.confirmOnScreen, show: store.show, locate: store.locate, open: store.open,
+    undo: store.undo, claim: store.claim, refresh: store.refresh, answer: store.answer,
+    answerTarget: store.answerTarget, previewOption: store.previewOption,
+    selectOption: store.selectOption, canApplyOption: store.canApplyOption, applyOption: store.applyOption, dismiss: store.dismiss,
+    handoff: store.handoff, completeHandoff: store.completeHandoff,
+    show: store.show, locate: store.locate, open: store.open, releaseRetained: store.releaseRetained,
     registerAgentTarget: store.registerAgentTarget, waitForTarget: store.waitForTarget,
   };
 }
 
-/** Register application reads and transactions for one path prefix. */
-export function useAgentActions(scope: string, actions: AgentActions) {
+/** Register tools only for the lifetime of this page. */
+export function useAgentTools(tools: readonly AgentTool[]) {
   const { store } = useAgentContext();
-  useLayoutEffect(() => {
-    store.scopes.set(scope, actions);
-    store.refresh();
-    return () => { store.scopes.delete(scope); };
-  }, [scope, store, actions]);
+  useLayoutEffect(() => store.registerTools(tools), [store, tools]);
 }
 
 export function useAgentScope(scope: string, options: ScopeOptions) {
   const { store } = useAgentContext();
   useLayoutEffect(() => {
     store.registry.scopes.set(scope, options);
+    store.refresh();
     return () => { store.registry.scopes.delete(scope); };
   }, [store, scope, options]);
-  return store.show;
+  const retained = useSyncExternalStore(store.subscribe, () => store.getSnapshot().retained.get(scope), () => undefined);
+  return { show: store.show, retained: retained ?? [], release: () => store.releaseRetained(scope) };
 }
 
 /** Connect a dock or sheet to Show, Open and the optional focus shortcut. */

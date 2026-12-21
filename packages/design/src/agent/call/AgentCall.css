@@ -1,0 +1,73 @@
+@layer able.components {
+  .able-AgentCall, .able-AgentCallGroup {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    font: var(--able-text-callout);
+    color: var(--able-color-label);
+  }
+  .able-AgentCall-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  .able-AgentCall-line > .able-AgentCall-undo {
+    margin-inline-start: var(--able-space-xs);
+    min-block-size: max(var(--able-hit-target), var(--able-control-height-regular));
+  }
+  .able-AgentCall-undo[data-reserved] { visibility: hidden; }
+  .able-AgentCall-reason { grid-column: 1 / -1; }
+  .able-AgentCall-title {
+    display: flex;
+    align-items: center;
+    gap: var(--able-space-xs);
+  }
+  .able-AgentCall-line > .able-Disclosure { min-inline-size: 0; container-type: inline-size; }
+  .able-AgentCall-line .able-Disclosure-title, .able-AgentCall-title > span:not(.able-AgentCall-symbol, .able-visually-hidden) {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  /* Leave room for the outcome before a short running label wraps to two lines. */
+  @container (inline-size < 17rem) {
+    .able-AgentCall-caption { display: grid; align-content: center; min-block-size: 2lh; }
+  }
+  .able-AgentCall-symbol {
+    display: inline-grid;
+    flex: none;
+    inline-size: 1.25em;
+    block-size: 1.25em;
+    place-items: center;
+    vertical-align: middle;
+  }
+  .able-AgentCall-line .able-Disclosure { background: transparent; border: none; box-shadow: none; }
+  .able-AgentCall-line .able-Disclosure-trigger {
+    font: var(--able-text-callout);
+    color: inherit;
+    padding: var(--able-space-xxs);
+    text-align: start;
+  }
+  .able-AgentCall-source { font: var(--able-text-footnote); color: var(--able-color-agent-text); }
+  .able-AgentCall[data-state='failed'] { color: var(--able-color-danger-text); }
+  .able-AgentCall[data-state='conflict'] { color: var(--able-color-warning-text); }
+  .able-AgentCall pre, .able-AgentCall-parameters {
+    margin: 0;
+    white-space: pre-wrap;
+    font: var(--able-text-footnote);
+    font-family: var(--able-label-font);
+  }
+  .able-AgentCall-parameters > div { display: flex; gap: var(--able-space-xs); }
+  .able-AgentCall-parameters dt { color: var(--able-color-secondary-label); }
+  .able-AgentCall-parameters dd { margin: 0; }
+  .able-AgentCallGroup .able-TextMorph { font-variant-numeric: tabular-nums; }
+  .able-AgentCallGroup-rows.able-List { background: transparent; border: none; border-radius: var(--able-radius-none); }
+  .able-AgentCallGroup-rows[data-virtual] { block-size: min(15rem, 24dvb); scrollbar-gutter: stable; }
+  .able-AgentCallGroup-row.able-ListItem { box-sizing: border-box; padding: var(--able-space-xs); }
+  .able-AgentCallGroup-item { min-inline-size: 0; flex: 1; }
+  .able-AgentCallGroup-row[data-skipped] .able-AgentCallGroup-item {
+    color: var(--able-color-secondary-label);
+    text-decoration: line-through;
+  }
+  @media (forced-colors: active) {
+    .able-AgentCall-source { color: CanvasText; }
+    .able-AgentCallGroup-row[data-focus-visible] { outline-color: Highlight; }
+  }
+}

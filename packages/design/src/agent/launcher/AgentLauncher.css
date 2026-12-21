@@ -1,0 +1,44 @@
+@layer able.components {
+  .able-AgentLauncher { display: inline-flex; align-items: center; max-inline-size: 100%; }
+  .able-AgentLauncher [data-reserved] { visibility: hidden; }
+  .able-AgentLauncher-main {
+    position: relative;
+    display: grid;
+    min-inline-size: 0;
+    font: var(--able-text-footnote);
+    --able-_status-width: 11ch;
+  }
+  .able-AgentLauncher:not([data-icon]) .able-AgentLauncher-main .able-Button {
+    padding-inline-end: calc(var(--able-control-padding-x) + var(--able-_status-width) + var(--able-space-xs));
+  }
+  .able-AgentLauncher-state {
+    pointer-events: none;
+    position: absolute;
+    align-self: center;
+    inset-inline-end: var(--able-control-padding-x);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--able-space-xs);
+    inline-size: var(--able-_status-width);
+    block-size: 1em;
+    color: var(--able-color-agent-text);
+    font: var(--able-text-footnote);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .able-AgentLauncher-summary {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .able-AgentLauncher[data-icon] .able-AgentLauncher-state {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    inline-size: auto;
+  }
+  @media (forced-colors: active) {
+    .able-AgentLauncher-state { color: ButtonText; }
+  }
+}

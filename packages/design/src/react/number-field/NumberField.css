@@ -10,52 +10,60 @@
     display: flex;
     flex: none;
     align-self: stretch;
+    --able-_step-reach: calc(var(--able-_reach) + var(--able-stroke-regular));
+    margin-block: calc(-1 * var(--able-_step-reach));
     margin-inline-start: var(--able-space-xs);
   }
 
   /* Each step is a full-height segment, as wide as a touch target at least. */
   .able-NumberField-step {
     position: relative;
+    isolation: isolate;
     display: inline-grid;
     place-items: center;
     box-sizing: border-box;
     inline-size: max(var(--able-_height), var(--able-hit-target));
-    border-inline-start: var(--able-stroke-regular) solid var(--able-color-border);
-    background-color: transparent;
-    /* With relief the steps are keys set into the well. */
-    background-image: var(--able-control-sheen);
+    padding-inline-start: var(--able-stroke-regular);
     color: var(--able-color-label);
     font: var(--able-text-body);
     cursor: default;
     outline: 0 solid transparent;
     touch-action: manipulation;
-    transition:
-      background-color var(--able-duration-short) var(--able-ease),
-      color var(--able-duration-short) var(--able-ease);
+    transition: color var(--able-duration-short) var(--able-ease);
   }
-  .able-NumberField-step::before { content: ''; position: absolute; inset: calc((var(--able-_reach) + var(--able-stroke-regular)) * -1) 0; }
+  /* The button reaches the full target. Its key stays inside the well. */
+  .able-NumberField-step::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: var(--able-_step-reach) 0;
+    border-inline-start: var(--able-stroke-regular) solid var(--able-color-border);
+    background-image: var(--able-control-sheen);
+    transition: background-color var(--able-duration-short) var(--able-ease);
+  }
   /* The steppers run to the field's own edge, so the last one follows its corners. */
-  .able-NumberField-step:last-child {
+  .able-NumberField-step:last-child::before {
     border-start-end-radius: max(0px, calc(var(--able-radius-control) - var(--able-stroke-regular)));
     border-end-end-radius: max(0px, calc(var(--able-radius-control) - var(--able-stroke-regular)));
     corner-shape: var(--able-control-corner-shape);
   }
-  .able-Field[data-size='small'] .able-NumberField-step { font: var(--able-text-footnote); }
-  .able-NumberField-step[data-hovered] { background-color: var(--able-color-fill-hover); }
-  .able-NumberField-step[data-pressed] { background-color: var(--able-color-fill-pressed); background-image: var(--able-control-sheen-pressed); box-shadow: var(--able-shadow-control-pressed); transition-duration: 0s; }
+  .able-Field[data-size='small'] .able-NumberField-step { font: var(--able-text-control-small); }
+  .able-NumberField-step[data-hovered]::before { background-color: var(--able-color-fill-hover); }
+  .able-NumberField-step[data-pressed]::before { background-color: var(--able-color-fill-pressed); background-image: var(--able-control-sheen-pressed); box-shadow: var(--able-shadow-control-pressed); transition-duration: 0s; }
   .able-NumberField-step[data-focus-visible] {
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
     outline-offset: calc(var(--able-focus-width) * -1);
   }
   /* At a limit the step that cannot move dims: the field says why nothing happens. */
-  .able-NumberField-step[data-disabled] { background-image: none; color: var(--able-color-tertiary-label); cursor: not-allowed; }
+  .able-NumberField-step[data-disabled] { color: var(--able-color-tertiary-label); cursor: not-allowed; }
+  .able-NumberField-step[data-disabled]::before { background-image: none; }
   .able-NumberField-step[data-disabled] .able-Icon { opacity: var(--able-opacity-disabled); }
-  .able-NumberField-control[data-disabled] .able-NumberField-step { border-color: var(--able-color-disabled-border); }
+  .able-NumberField-control[data-disabled] .able-NumberField-step::before { border-color: var(--able-color-disabled-border); }
   /* Read-only: there is nothing to step. */
   .able-NumberField[data-readonly] .able-NumberField-stepper { display: none; }
 
   @media (forced-colors: active) {
-    .able-NumberField-step { border-color: FieldText; }
+    .able-NumberField-step::before { border-color: FieldText; }
     .able-NumberField-step[data-disabled] { color: GrayText; }
     .able-NumberField-step[data-disabled] .able-Icon { opacity: 1; }
   }

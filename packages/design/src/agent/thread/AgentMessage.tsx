@@ -1,6 +1,9 @@
 'use client';
 
 import { useCallback, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { useHover } from 'react-aria/useHover';
+import { useFocusWithin } from 'react-aria/useFocusWithin';
+import { useState } from 'react';
 import { useLocale } from 'react-aria-components';
 import { Button, cx, Icon, useMessages, type Strings } from '../../react';
 import { useAgent } from '../core/AgentProvider';
@@ -20,7 +23,7 @@ export interface AgentMessageProps extends Omit<ComponentPropsWithRef<'article'>
   text?: string;
   sources?: readonly AgentSource[];
   attachments?: ReactNode;
-  actions?: ReactNode;
+  onContinue?(): void;
   error?: string;
   changed?: boolean;
   onRetry?(): void;
@@ -30,25 +33,33 @@ export interface AgentMessageProps extends Omit<ComponentPropsWithRef<'article'>
 }
 
 /** One labelled turn. User text stays literal, including Markdown and references. */
-export function AgentMessage({ role, author, time, dateTime, status = 'complete', text, sources, attachments, actions,
+export function AgentMessage({ role, author, time, dateTime, status = 'complete', text, sources, attachments, onContinue,
   error, changed, onRetry, onCancel, renderText, strings, children, className, ...rest }: AgentMessageProps) {
   const { name, offline } = useAgent();
   const { locale } = useLocale();
   const m = useMessages('agentThread', strings);
-  const who = author ?? (role === 'user' ? m.you : role === 'notice' ? m.notice : role === 'error' ? m.error : name);
+  const who = author ?? (role === 'user' ? m.you : role === 'notice' ? m.notice : name);
   const when = typeof time === 'number' ? new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(time) : time;
   const citation = useCallback((number: number) => {
     const source = sources?.[number - 1];
     return source && <AgentCitation number={number} source={source} />;
   }, [sources]);
-  const failed = status === 'failed' || role === 'error';
-  const copy = text && role === 'agent' && status !== 'streaming';
-  return <article aria-label={m.by(who, when)} aria-busy={status === 'streaming'} {...rest}
+  const failed = status === 'failed';
+  const copy = text && role === 'agent';
+  const { hoverProps, isHovered } = useHover({});
+  const [inside, setInside] = useState(false);
+  const { focusWithinProps } = useFocusWithin({ onFocusWithinChange: setInside });
+  return <article {...hoverProps} {...focusWithinProps} data-actions={isHovered || inside || failed || undefined} aria-label={m.by(who, when)} aria-busy={status === 'streaming'} {...rest}
     data-role={role} data-status={status} className={cx('able-AgentMessage', className)}>
     <div className="able-AgentMessage-by">
       {role === 'agent' && <Icon name="sparkle" size="small" />}
       <span>{who}</span>
       <time dateTime={dateTime ?? (typeof time === 'number' ? new Date(time).toISOString() : time)}>{when}</time>
+      {(copy || failed) && <div className="able-AgentMessage-actions">
+        {copy && <Button variant="ghost" size="small" iconOnly aria-label={m.copy} isDisabled={status === 'streaming'}
+          successLabel={m.copied} errorLabel={m.copyFailed} action={() => navigator.clipboard.writeText(text)}><Icon name="copy" /></Button>}
+        {failed && onRetry && <Button variant="outline" size="small" onPress={onRetry}>{m.retry}</Button>}
+      </div>}
     </div>
     {children ?? (role === 'agent' ? <StreamingText text={text ?? ''} isStreaming={status === 'streaming'}
       renderText={renderText} renderCitation={citation} /> : text && <div className="able-AgentMessage-plain">{text}</div>)}
@@ -61,13 +72,11 @@ export function AgentMessage({ role, author, time, dateTime, status = 'complete'
     </div>}
     {failed && <div className="able-AgentMessage-note" data-error="">
       <Icon name="danger" />
-      <span>{error ?? (role !== 'error' && m.failed)} {changed ? m.changed : m.unchanged}</span>
-      {onRetry && <Button variant="outline" size="small" onPress={onRetry}>{m.retry}</Button>}
+      <span>{error ?? m.failed} {changed ? m.changed : m.unchanged}</span>
     </div>}
-    {(actions || copy) && <div className="able-AgentMessage-actions">
-      {copy && <Button variant="ghost" size="small" iconStart={<Icon name="copy" />}
-        successLabel={m.copied} errorLabel={m.copyFailed} action={() => navigator.clipboard.writeText(text)}>{m.copy}</Button>}
-      {actions}
+    {status === 'declined' && <div className="able-AgentMessage-note">{m.declined(who)}</div>}
+    {status === 'cut_off' && <div className="able-AgentMessage-note">{m.cut}
+      {onContinue && <Button variant="outline" size="small" onPress={onContinue}>{m.continue}</Button>}
     </div>}
   </article>;
 }

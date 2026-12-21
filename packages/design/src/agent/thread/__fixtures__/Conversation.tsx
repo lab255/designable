@@ -15,17 +15,14 @@ export function Conversation({ children, initial, offline, clock, width = '26rem
   const { purpose } = useKit();
   const [{ store, adapter }] = useState(() => {
     const adapter = createScriptedAgent(({ text }) => initial === 'failed' ? [
-      { type: 'error', message: 'The order service didn’t respond.' },
+      { type: 'turn.end', reason: 'failed', detail: 'The order service didn’t respond.' },
     ] : text === 'Next?' ? [{ type: 'text', delta: 'The next collection is at 16:30.' }] : [
-      { type: 'step', id: 'read', label: 'Reading orders', status: 'done', detail: '214 orders read' },
-      { type: 'step', id: 'stock', label: 'Checking stock', status: 'running' },
       { type: 'text', delta: answer },
       { type: 'source', source: record },
       { wait: initial === 'reply' && text === prompts[0] ? 0 : 500 },
-      { type: 'step', id: 'stock', label: 'Checked stock', status: 'done' },
       { type: 'text', delta: '\n\nAll three are in stock.' },
     ]);
-    return { store: createAgentStore({ adapter, purpose, actions: {}, now: () => 37440000 + adapter.now(), offline }), adapter };
+    return { store: createAgentStore({ adapter, purpose, now: () => 37440000 + adapter.now(), offline }), adapter };
   });
   useEffect(() => {
     if (initial && !store.getSnapshot().messages.length) {

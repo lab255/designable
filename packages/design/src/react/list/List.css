@@ -8,6 +8,8 @@
     overflow: auto;
   }
   .able-ListItem {
+    box-sizing: border-box;
+    outline: none;
     display: flex;
     align-items: center;
     gap: var(--able-space-sm);
@@ -16,8 +18,17 @@
     cursor: default;
     transition: background-color var(--able-duration-short) var(--able-ease);
   }
+  /* Let the requested row, rather than the default inset plus the checkbox
+     target, determine the height. Larger content can still grow the row. */
+  .able-List[data-row-height] .able-ListItem { padding-block: 0; }
   .able-ListItem-mark { display: flex; inline-size: 1.25em; margin-inline-start: auto; color: var(--able-color-accent-text); }
   .able-ListItem + .able-ListItem { border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator); }
+  /* In a target-height row the separator cannot take a pixel from the
+     checkbox. Paint it inside the row, below the selection stroke. */
+  .able-List[data-row-height] .able-ListItem + .able-ListItem {
+    border-block-start: 0;
+    box-shadow: inset 0 var(--able-stroke-hairline) var(--able-color-separator);
+  }
   .able-ListItem[data-hovered] { background-color: var(--able-color-fill-hover); }
   .able-ListItem[data-pressed] { background-color: var(--able-color-fill-pressed); }
   .able-ListItem[data-selected] { position: relative; background-color: var(--able-color-accent-subtle); }
@@ -31,7 +42,7 @@
   }
   /* Rows after the first carry a hairline separator in their border box;
      the inset is against the padding box, so reach over it to cover the whole row. */
-  .able-ListItem + .able-ListItem[data-selected]::after { inset-block-start: calc(-1 * var(--able-stroke-hairline)); }
+  .able-List:not([data-row-height]) .able-ListItem + .able-ListItem[data-selected]::after { inset-block-start: calc(-1 * var(--able-stroke-hairline)); }
   .able-ListItem[data-selected] + .able-ListItem[data-selected]::after { border-block-start: none; }
   .able-ListItem[data-selected]:has(+ .able-ListItem[data-selected])::after { border-block-end: none; }
   .able-ListItem[data-selected][data-focus-visible] { outline-offset: calc(-2 * var(--able-focus-width)); }

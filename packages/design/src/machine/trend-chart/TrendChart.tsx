@@ -1,5 +1,7 @@
 'use client';
 
+import { chartOverlay, type ChartOverlay } from '../../react/charts/overlay';
+
 import { useMessages } from '../../react/messages/Messages';
 import type { Strings } from '../../react/messages/catalogue';
 import { useMachineNumbers } from '../useMachineNumbers';
@@ -20,9 +22,10 @@ export interface TrendChartProps extends SeriesProps {
    * Draw an annotation over the trace with absolute positioning. The visible
    * interval runs from start to end in epoch milliseconds. x(timeMs) gives
    * the fraction across the plot, clamped to 0–1. A single instant maps to
-   * the centre. Empty plots omit the overlay. Give each annotation a label.
+   * the centre. line(value, label) draws a dashed reference at the value.
+   * Empty plots omit the overlay. Give each annotation a label.
    */
-  overlay?: (plot: { start: number; end: number; x: (timeMs: number) => number }) => ReactNode;
+  overlay?: (plot: ChartOverlay) => ReactNode;
 }
 
 /** A time-proportional plot with limit bands. Open Samples with Space or Enter to read exact values. */
@@ -60,7 +63,9 @@ export function TrendChart({ label, unit, samples, precision, limits, priority, 
             {data.ticks.map(v => <span key={v} className="able-TrendChart-line" style={{ insetBlockStart: data.y(v) + '%' }} />)}
             {divisions.map(f => <span key={f} className="able-TrendChart-division" style={{ insetInlineStart: f * 100 + '%' }} />)}
             <Sparkline {...{ strings, label, unit, samples, limits, precision, priority }} />
-            {overlay?.({ start: data.start, end: data.end, x: data.end > data.start ? scale(data.start, data.end) : () => 0.5 })}
+            {overlay?.(chartOverlay(data.start, data.end,
+              data.end > data.start ? scale(data.start, data.end) : () => 0.5,
+              data.y, data.min, data.max, value => numbers.display(format(value, precision)) + (unit ? ' ' + unit : '')))}
           </div>
           <div className="able-TrendChart-limits" aria-hidden="true">
             {last && <strong className="able-TrendChart-endpoint able-MachineSignal" data-priority={priority} data-excursion={issue || undefined} style={{ insetBlockStart: last.y + '%' }}>{numbers.display(display)}</strong>}

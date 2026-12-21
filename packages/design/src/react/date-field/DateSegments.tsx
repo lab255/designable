@@ -6,9 +6,9 @@ import { DateInput, DateSegment } from 'react-aria-components';
 const NUMERIC = new Set(['day', 'month', 'year', 'hour', 'minute', 'second']);
 
 /** The editable parts of a date or time: day, month, year, hour and so on, in the locale's order. */
-export function DateSegments({ slot, className }: { slot?: string; className: string }) {
+export function DateSegments({ slot, className, ghostValue }: { ghostValue?: string; slot?: string; className: string }) {
   return (
-    <DateInput slot={slot} className={className}>
+    <DateInput data-ghost-value={ghostValue} slot={slot} className={className}>
       {(segment) => (
         <>
           {/* Too narrow for both, a date and its time part here and nowhere else. */}

@@ -246,8 +246,8 @@ body { margin: 0; }
 .line main[data-assist] .content { min-inline-size: 0; inline-size: 100%; }
 .line .able-AgentPane { position: sticky; inset-block-start: 0; block-size: 100%; max-block-size: calc(100dvh - 10rem); }
 .line .able-AgentPane :is(.able-Inline, .able-SuggestedPrompts) { gap: var(--gap); }
-.line [data-agent-evidence] { border-inline: var(--able-stroke-strong) solid var(--able-color-agent-edge); }
-.line [data-agent-evidence] .able-AgentTarget-band { display: none; }
+.line .log [data-agent-evidence] { outline: var(--able-stroke-regular) solid var(--able-color-agent-edge); }
+.door-answer { min-block-size: 4lh; }
 .line main[data-assist] .columns { grid-template-columns: minmax(0, 1fr); }
 @media (width < 76rem) {
   .line main[data-assist] .metrics { grid-template-columns: minmax(0, 1fr); }

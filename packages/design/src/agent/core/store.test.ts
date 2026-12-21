@@ -1,581 +1,570 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createAgentStore, isPendingChange } from './store';
-import { createScriptedAgent } from './script';
-import type { AgentActions, AgentChange, AgentOptions, AgentProposal, AgentValue, RiskClass } from './types';
+import { describe, expect, it, vi } from 'vitest';
+import { createAgentStore } from './store';
+import { createScriptedAgent, createScriptedSession, type AgentTimeline } from './script';
+import type { AgentChange, AgentEvent, AgentOptions, AgentTool, AgentValue } from './types';
 
-const change: AgentChange = {
-  id: 'date', target: 'orders/12/promised', action: 'move', label: 'Promised date',
-  before: { value: 12 }, after: { value: 14 },
-};
-const second = { ...change, id: 'other', target: 'orders/13/promised' };
-const proposal: AgentProposal = { id: 'move', finding: 'Two orders can leave together.', risk: 'view', changes: [change, second] };
-function setup(risk: RiskClass = 'reversible', options: Partial<AgentOptions> = {}) {
-  const store = createAgentStore({ purpose: 'product', actions: { move: risk }, ...options });
+const start = (id: string, tool = 'move'): AgentEvent => ({ type: 'call.start', id, tool, executes: 'app' });
+const ready = (id: string, input: unknown = { id }): AgentEvent => ({ type: 'call.ready', id, input });
+const end = { type: 'turn.end', reason: 'tool_use' } as const;
+const group = (...ids: string[]) => [...ids.flatMap(id => [start(id), ready(id)]), end];
+const before = { value: 12 };
+const after = { value: 14 };
+const change = (id: string): AgentChange => ({ id, target: 'orders/' + id, label: 'Promised', before, after });
+function setup(script: AgentTimeline = group('a'), patch: Partial<AgentTool> = {}, options: Partial<AgentOptions> = {}) {
   const values = new Map<string, AgentValue>();
-  const actions: AgentActions = {
-    read: target => values.get(target) ?? change.before,
-    apply: vi.fn(async c => { values.set(c.target, c.after); }),
-    undo: vi.fn(async c => { values.set(c.target, c.before); }),
-    check: () => undefined,
+  const read = (id: string) => values.get(id) ?? before;
+  const tool: AgentTool<{ id: string }> = {
+    name: 'move', title: 'Move', description: 'Move the promised date', effect: 'write', risk: 'reversible',
+    input: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+    targets: ({ id }) => id ? ['orders/' + id] : [],
+    preview: ({ id }) => [change(id)],
+    run: async ({ id }) => { values.set('orders/' + id, after); return id; },
+    undo: async ({ id }) => { values.set('orders/' + id, before); },
   };
-  store.scopes.set('orders', actions);
-  const record = () => store.getSnapshot().changes.get(change.id)!;
-  return { store, actions, values, record };
+  const run = vi.fn(patch.run ?? tool.run!);
+  const undo = vi.fn(tool.undo!);
+  const onRespond = vi.fn(), onConfirm = vi.fn();
+  const adapter = createScriptedAgent(script, { onRespond, onConfirm });
+  const store = createAgentStore({ adapter, purpose: 'product', tools: [{ ...tool, undo, ...patch, run }],
+    now: adapter.now, policy: { auto: { scopes: ['orders'] } }, ...options });
+  store.registry.scopes.set('orders', { read });
+  const wait = (status = 'waiting') => vi.waitFor(() => expect(store.getSnapshot().status).toBe(status), { interval: 1 });
+  return { store, adapter, run, undo, onRespond, onConfirm, values, wait };
 }
-afterEach(() => { document.body.replaceChildren(); vi.useRealTimers(); });
-
-describe('application-owned writes', () => {
-  it('proposes, accepts, applies, reviews and undoes', async () => {
-    const { store, record, values } = setup();
-    const history = new Set<string>();
-    store.subscribe(() => history.add(record().status));
-    await store.act(change);
-    expect(record().direct).toBe(false);
-    expect(await store.accept(change.id)).toBe(true);
-    expect(values.get(change.target)).toEqual(change.after);
-    store.review(change.id);
-    expect(store.target(change.target)).toBeUndefined();
-    expect(await store.undo(change.id)).toBe(true);
-    expect([...history]).toEqual(['suggested', 'accepted', 'applying', 'applied', 'undone']);
-    expect(values.get(change.target)).toEqual(change.before);
+describe('turn boundaries', () => {
+  it('keeps partial input paint-only, then returns all results in order including edited input and denials', async () => {
+    const { store, run, adapter, onRespond, wait } = setup([
+      start('a'), { type: 'call.input', id: 'a', fragment: '{"id":"a",' }, { wait: 100 },
+      ready('a'), start('b'), ready('b'), start('c'), ready('c'), end, { type: 'text', delta: 'Done.' },
+    ]);
+    const task = store.send('Move orders');
+    await vi.waitFor(() => expect(store.target('orders/a')?.state).toBe('looking'));
+    expect(await store.approve('a')).toBe(false);
+    expect(run).not.toHaveBeenCalled();
+    adapter.advance(100);
+    await wait();
+    expect(store.target('orders/a')?.state).toBe('proposed');
+    expect(await store.approve('a', { input: { id: 'other' } })).toBe(true);
+    store.skip('b');
+    store.restore('b');
+    store.deny('b', 'Keep mine');
+    expect(onRespond).not.toHaveBeenCalled();
+    await store.approve('c');
+    await task;
+    expect(onRespond).toHaveBeenCalledExactlyOnceWith([
+      expect.objectContaining({ id: 'a', input: { id: 'other' }, output: 'other' }),
+      expect.objectContaining({ id: 'b', error: 'Keep mine', denial: 'Keep mine' }),
+      expect.objectContaining({ id: 'c', output: 'c' }),
+    ]);
+    expect(store.getSnapshot().messages.at(-1)?.text).toBe('Done.');
+    expect(store.getSnapshot().retained.get('orders')).toEqual(['other', 'c']);
+    expect(await store.undo(['a', 'c'])).toBe(true);
+    expect(store.target('orders/c')).toBeUndefined();
   });
-  it('records the final edited value and tells the adapter', async () => {
-    const onDecision = vi.fn();
-    const { store, record } = setup('draft', { adapter: { ...createScriptedAgent([]), onDecision } });
-    const release = store.claim(change.target);
-    await store.act(change);
-    expect(record().status).toBe('suggested');
-    await store.accept(change.id, { edited: { value: 15 } });
-    release();
-    expect(onDecision).toHaveBeenCalledWith(expect.objectContaining({ edited: true }));
-    expect(record().change.after.value).toBe(15);
+  it.each(['cut_off', 'declined', 'failed', 'complete'] as const)('runs no calls at %s', async reason => {
+    const { store, run } = setup([start('a'), ready('a'), start('b'), { type: 'turn.end', reason }], { risk: 'draft' });
+    await store.send('Move orders');
+    expect(run).not.toHaveBeenCalled();
+    expect(store.getSnapshot().calls.map(c => c.status)).toEqual(['cancelled', 'cancelled']);
+    expect(await store.approve('a')).toBe(false);
   });
-  it('rejects once and removes the mark', async () => {
-    const { store, record } = setup();
-    await store.act(change);
-    store.reject(change.id);
-    expect(await store.accept(change.id)).toBe(false);
-    expect(record().status).toBe('rejected');
-    expect(store.target(change.target)).toBeUndefined();
+  it('rejects unknown, invalid and truncated calls with an error per call', async () => {
+    const { store, onRespond, run } = setup([start('a', 'constructor'), ready('a'), start('b'), ready('b', {}),
+      start('c'), { type: 'call.input', id: 'c', fragment: '{"id":"c"}' }, end]);
+    await store.send('Move orders');
+    expect(onRespond.mock.calls[0]![0]).toEqual(['a', 'b', 'c'].map(id => expect.objectContaining({ id, error: expect.any(String) })));
+    expect(run).not.toHaveBeenCalled();
   });
-  it('checks again on use suggestion, even after a first conflict', async () => {
-    const { store, record, values, actions } = setup();
-    await store.act(change);
-    values.set(change.target, { value: 16 });
-    expect(await store.accept(change.id)).toBe(false);
-    expect(record().status).toBe('conflict');
-    values.set(change.target, { value: 17 });
-    expect(await store.accept(change.id, { useSuggestion: true })).toBe(false);
-    expect(actions.apply).not.toHaveBeenCalled();
-    expect(await store.accept(change.id, { useSuggestion: true })).toBe(true);
-    expect(record().change.before.value).toBe(17);
+  it('resumes the same turn, including a call spanning the pause', async () => {
+    const { store, run } = setup([start('a'), { type: 'turn.end', reason: 'paused' }, ready('a'), end], { risk: 'draft' });
+    await store.send('Move orders');
+    expect(run).toHaveBeenCalledOnce();
   });
-  it.each([12, 18])('withdraws Undo after a later edit to %i', async value => {
-    const { store, record, values, actions } = setup('draft');
-    await store.act(change);
-    values.set(change.target, { value });
-    expect(await store.undo(change.id)).toBe(false);
-    expect(actions.undo).not.toHaveBeenCalled();
-    expect(record().undoUnavailable).toBeTruthy();
-    expect(record().status).toBe(value === 12 ? 'rejected' : 'applied');
-    expect(store.target(change.target)).toBeUndefined();
+  it('never approves or undoes an after-the-fact remote result', async () => {
+    const { store, run } = setup([{ type: 'call.start', id: 'r', executes: 'remote', tool: 'rates',
+      source: { kind: 'mcp', server: 'Sailings' } }, { type: 'call.result', id: 'r', output: 42 }]);
+    await store.send('Rates');
+    expect(store.call('r')).toMatchObject({ status: 'done', output: 42 });
+    expect(store.canApprove('r')).not.toBe(true);
+    expect(store.canUndo('r')).not.toBe(true);
+    expect(run).not.toHaveBeenCalled();
   });
-  it('allows retry after a failed write', async () => {
-    const { store, record, actions } = setup('draft');
-    vi.mocked(actions.apply).mockRejectedValueOnce(new Error('Order locked'));
-    await store.act(change);
-    expect(record()).toMatchObject({ status: 'failed', error: 'Order locked' });
-    expect(await store.accept(change.id)).toBe(true);
-    expect(record().error).toBeUndefined();
+  it('confirms a held remote call then accepts its remote result', async () => {
+    const { store, wait, onConfirm, run } = setup([{ ...start('a'), executes: 'remote' } as AgentEvent, ready('a'),
+      { type: 'call.decision', id: 'a', decision: 'ask' }, end, { type: 'call.result', id: 'a', output: 5 }]);
+    const task = store.send('Go');
+    await wait();
+    expect(store.call('a')?.risk).toBe('irreversible');
+    expect(store.requiresConfirmation('a')).toBe(true);
+    expect(await store.approve('a')).toBe(false);
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(await store.approve('a', { confirmed: true })).toBe(true);
+    await task;
+    expect(onConfirm).toHaveBeenCalledWith('a', 'allow', undefined);
+    expect(store.call('a')).toMatchObject({ status: 'done', output: 5 });
+    expect(run).not.toHaveBeenCalled();
   });
-  it('never falls back to a series of individual writes', async () => {
-    const { store, actions, record } = setup();
-    await store.propose(proposal);
-    expect(await store.accept(['date', 'other'])).toBe(false);
-    expect(actions.apply).not.toHaveBeenCalled();
-    expect(record().status).toBe('failed');
-  });
-  it('Stop leaves an in-flight batch to finish as one transaction', async () => {
-    const adapter = createScriptedAgent([{ type: 'propose', proposal }, { wait: 50 }, { type: 'text', delta: 'Next' }]);
-    const { store, actions } = setup('draft', { adapter });
-    let commit!: () => void;
-    actions.applyBatch = vi.fn(() => new Promise<void>(resolve => { commit = resolve; }));
-    const run = store.send('Move both orders');
-    await vi.waitFor(() => expect(store.getSnapshot().proposals).toHaveLength(1));
-    const applying = store.accept(['date', 'other']);
-    store.stop();
-    await run;
-    expect(store.getSnapshot().run.status).toBe('stopped');
-    commit();
-    expect(await applying).toBe(true);
-    expect(actions.applyBatch).toHaveBeenCalledOnce();
-    expect([...store.getSnapshot().changes.values()].map(r => r.status)).toEqual(['applied', 'applied']);
+  it('uses the stricter backend, mode or policy decision', async () => {
+    const { store, wait, run } = setup([start('a'), ready('a'), { type: 'call.decision', id: 'a', decision: 'ask' },
+      start('b'), ready('b'), { type: 'call.decision', id: 'b', decision: 'deny', reason: 'No access' },
+      start('c'), ready('c'), { type: 'call.decision', id: 'c', decision: 'allow' }, end], { risk: 'draft' },
+      { policy: { restrict: c => c.id === 'c' ? 'ask' : undefined } });
+    const task = store.send('Go');
+    await wait();
+    expect(store.getSnapshot().calls.map(c => c.status)).toEqual(['awaiting', 'denied', 'awaiting']);
+    expect(await store.approve('b')).toBe(false);
+    store.deny(['a', 'c']);
+    await task;
+    expect(run).not.toHaveBeenCalled();
   });
 });
 
-describe('eligibility and confirmation', () => {
-  it('requires fresh confirmation to undo a consequential action', async () => {
-    const { store, actions, record } = setup('draft', { actions: {
-      move: { risk: 'consequential', consequence: c => 'Email the customer about ' + c.label },
-    } });
-    await store.act(change);
-    expect(store.consequence('date')).toBe('Email the customer about Promised date');
-    expect(store.requiresConfirmation('date')).toBe(true);
-    expect(store.canAccept('date')).toBe(true);
-    expect(store.canUndo('date')).toBe(store.strings.unavailable);
-    expect(await store.accept('date')).toBe(false);
-    expect(await store.accept('date', { confirmed: true })).toBe(true);
-    expect(store.canUndo('date')).toBe(true);
-    expect(await store.undo('date')).toBe(false);
-    expect(await store.undo('date', { confirmed: false })).toBe(false);
-    expect(actions.undo).not.toHaveBeenCalled();
-    expect(await store.undo('date', { confirmed: true })).toBe(true);
-    expect(record().status).toBe('undone');
-    expect(actions.undo).toHaveBeenCalledOnce();
-    expect(store.canUndo('date')).toBe(store.strings.unavailable);
-  });
-  it('keeps a mixed batch consequential on undo, including a subset', async () => {
-    const { store, actions, values } = setup('draft', { actions: {
-      move: 'draft', send: { risk: 'consequential', consequence: 'Notifies the carrier' },
-    } });
-    actions.applyBatch = vi.fn(async (changes, direction) => {
-      for (const c of changes) values.set(c.target, direction === 'apply' ? c.after : c.before);
-    });
-    await store.propose({ ...proposal, changes: [change, { ...second, action: 'send' }] });
-    expect(store.consequence('other')).toBe('Notifies the carrier');
-    expect(store.requiresConfirmation('date')).toBe(true);
-    expect(await store.accept(['date', 'other'], { confirmed: true })).toBe(true);
-    expect(await store.undo('date')).toBe(false);
-    expect(await store.undo(['date', 'other'])).toBe(false);
-    expect(await store.undo(['date', 'other'], { confirmed: true })).toBe(true);
-    expect(actions.applyBatch).toHaveBeenCalledTimes(2);
-  });
-  it('does not mutate the snapshot when checking availability or cache an earlier grant', async () => {
-    const { store, actions, values } = setup();
-    await store.act(change);
-    const snapshot = store.getSnapshot();
-    const release = store.claim(change.target);
-    expect(store.canAccept('date')).toBe(store.strings.editing);
+describe('commit checks', () => {
+  it('holds a claimed draft, catches a second change and withdraws undo after a later edit', async () => {
+    const { store, run, values, undo, wait } = setup(undefined, { risk: 'draft' });
+    const release = store.claim('orders/a');
+    const task = store.send('Move');
+    await wait();
+    expect(await store.approve('a')).toBe(false);
+    expect(run).not.toHaveBeenCalled();
     release();
-    values.set(change.target, { value: 16 });
-    expect(store.canAccept('date')).toBe(store.strings.changed);
-    expect(store.getSnapshot()).toBe(snapshot);
+    values.set('orders/a', { value: 13 });
+    expect(await store.approve('a')).toBe(false);
+    expect(store.call('a')?.status).toBe('conflict');
+    values.set('orders/a', { value: 15 });
+    expect(await store.approve('a', { useSuggestion: true })).toBe(false);
+    expect(await store.approve('a', { useSuggestion: true })).toBe(true);
+    await task;
+    expect(store.call('a')?.changes[0]?.before.value).toBe(15);
+    values.set('orders/a', { value: 16 });
+    expect(await store.undo('a')).toBe(false);
+    expect(undo).not.toHaveBeenCalled();
+    expect(store.target('orders/a')).toBeUndefined();
+  });
+  it('requires confirmation in both directions for consequential tools even with backend allow', async () => {
+    const { store, wait } = setup([start('a'), ready('a'), { type: 'call.decision', id: 'a', decision: 'allow' }, end],
+      { risk: 'consequential', consequence: () => 'Sends an email.' });
+    const task = store.send('Go');
+    await wait();
+    expect(store.consequence('a')).toBe('Sends an email.');
+    expect(await store.approve('a')).toBe(false);
+    await store.approve('a', { confirmed: true });
+    await task;
+    expect(await store.undo('a')).toBe(false);
+    expect(await store.undo('a', { confirmed: true })).toBe(true);
+  });
+  it('requires review for irreversible app calls and keeps the hand-off even with confirmation', async () => {
+    const { store, wait, run } = setup(undefined, { risk: 'irreversible', handoff: vi.fn() });
+    const task = store.send('Publish');
+    await wait();
+    expect(store.requiresConfirmation('a')).toBe(true);
+    expect(await store.approve('a')).toBe(false);
+    expect(await store.approve('a', { confirmed: true })).toBe(false);
+    expect(store.call('a')?.status).toBe('handoff');
+    store.dismiss('a');
+    await task;
+    expect(run).not.toHaveBeenCalled();
+  });
+  it('rechecks a hand-off and never dispatches a physical tool', async () => {
+    let issue: string | undefined;
+    const handoff = vi.fn();
+    const { store, wait, run } = setup(undefined, { risk: 'physical', handoff, check: () => issue }, { purpose: 'machine' });
+    const task = store.send('Go');
+    await wait();
+    expect(store.call('a')?.status).toBe('handoff');
+    expect(await store.approve('a', { confirmed: true })).toBe(false);
+    expect(store.completeHandoff('a', 'done')).toBe(false);
+    issue = 'Manual mode';
     store.refresh();
-    expect(store.canAccept('date')).toBe(store.strings.changed);
-    expect(store.canAccept('date', { useSuggestion: true })).toBe(true);
-    expect(await store.accept('date', { useSuggestion: true })).toBe(true);
-    expect(store.canUndo('date')).toBe(true);
+    expect(store.call('a')).toMatchObject({ status: 'handoff', error: issue });
+    expect(store.handoff('a')).toBe(false);
+    expect(handoff).not.toHaveBeenCalled();
+    issue = undefined;
+    store.refresh();
+    expect(store.handoff('a')).toBe(true);
+    issue = 'Manual mode';
+    store.refresh();
+    expect(store.call('a')).toMatchObject({ status: 'handoff', inReview: true, error: issue });
+    expect(store.completeHandoff('a', { outOfDate: issue })).toBe(true);
+    await task;
+    expect(store.call('a')?.outOfDate).toBe(issue);
+    expect(store.completeHandoff('a', 'done')).toBe(false);
+    expect(run).not.toHaveBeenCalled();
+  });
+  it('preserves a paused group, revokes mid-run and expires conversation grants', async () => {
+    const { store, run, wait } = setup(group('a', 'b'));
+    const grant = store.grant({ tool: 'move' })!;
+    store.subscribe(() => { if (store.call('a')?.status === 'running') store.revoke(grant.id); });
+    const task = store.send('Go');
+    await wait();
+    expect(run).toHaveBeenCalledOnce();
+    expect(store.call('b')?.status).toBe('awaiting');
+    store.deny('b');
+    await task;
+    store.grant({ tool: 'move' });
+    store.newConversation();
+    expect(store.getSnapshot().grants).toHaveLength(0);
+  });
+  it('persists only opted-in always grants', () => {
+    const onGrantsChange = vi.fn();
+    const { store } = setup(undefined, {}, { onGrantsChange });
+    const grant = store.grant({ tool: 'move', duration: 'always' });
+    store.newConversation();
+    expect(store.getSnapshot().grants).toEqual([grant]);
+    expect(onGrantsChange).toHaveBeenCalledWith([grant]);
+  });
+  it('continues Auto after conflict and pauses before exceeding the cap', async () => {
+    const { store, run, values, wait } = setup(group('a', 'b', 'c'), {}, { policy: { auto: { scopes: ['orders'], maxCalls: 1 } } });
+    values.set('orders/a', { value: 15 });
+    store.setMode('auto');
+    const task = store.send('Go');
+    await wait('paused');
+    expect(store.call('a')?.status).toBe('conflict');
+    expect(run).toHaveBeenCalledOnce();
+    store.resume();
+    await task;
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+  it('stops before the next call but never aborts a write in flight', async () => {
+    let release!: () => void;
+    const { store, run } = setup(group('a', 'b'), { run: async (_, { signal }) => {
+      await new Promise<void>(resolve => { release = resolve; });
+      expect(signal.aborted).toBe(false);
+    } });
+    store.setMode('auto');
+    const task = store.send('Go');
+    await vi.waitFor(() => expect(release).toBeDefined());
+    store.stop();
+    release();
+    await task;
+    expect(run).toHaveBeenCalledOnce();
+    expect(store.getSnapshot().calls.map(c => c.status)).toEqual(['done', 'cancelled']);
+    expect(store.getSnapshot().status).toBe('stopped');
+  });
+});
+
+describe('built-ins and interruptions', () => {
+  it('shows Ask writes as previews and waits for an explicit Apply', async () => {
+    const { store, run, onRespond } = setup();
+    store.setMode('ask');
+    await store.send('Try this');
+    expect(store.target('orders/a')?.state).toBe('preview');
+    expect(onRespond.mock.calls[0]![0][0].output).toBe(store.strings.previewed);
+    expect(run).not.toHaveBeenCalled();
+    expect(await store.approve('a')).toBe(true);
+    expect(run).toHaveBeenCalledOnce();
+  });
+  it.each([true, false])('compares alternatives without writing until Apply (%s)', async apply => {
+    const input = { title: 'Compare', recommended: 'fast', options: [
+      { id: 'fast', label: 'Fast', calls: [{ tool: 'move', input: { id: 'a' } }] },
+      { id: 'cheap', label: 'Cheap', calls: [{ tool: 'move', input: { id: 'b' } }] },
+    ] };
+    const { store, run, wait } = setup([start('p', 'present_options'), ready('p', input), end]);
+    store.setMode('ask');
+    const task = store.send('Compare');
+    await wait();
+    expect(store.target('orders/a')?.state).toBe('preview');
+    store.selectOption('p');
+    expect(store.target('orders/a')).toBeUndefined();
+    store.selectOption('p', 'cheap');
+    expect(store.target('orders/b')?.state).toBe('preview');
+    expect(run).not.toHaveBeenCalled();
+    if (apply) expect(await store.applyOption('p', 'cheap')).toBe(true);
+    else store.dismiss('p');
+    await task;
+    expect(run).toHaveBeenCalledTimes(+apply);
+  });
+  it('returns a composer answer and points to evidence', async () => {
+    const { store, onRespond, wait } = setup([start('s', 'show_target'), ready('s', { target: 'orders/a' }),
+      start('q', 'ask_user'), ready('q', { kind: 'text', question: 'Where?', target: 'orders/b' }), end]);
+    const task = store.send('Go');
+    await wait();
+    expect(store.target('orders/a')?.state).toBe('evidence');
+    expect(store.target('orders/b')?.state).toBe('question');
+    await store.send('Bristol');
+    await task;
+    expect(onRespond.mock.calls[0]![0][1].output).toBe('Bristol');
+    expect(store.target('orders/b')).toBeUndefined();
+  });
+  it('keeps waiting calls offline, allows denial, and queues or cancels messages', async () => {
+    const { store, wait, onRespond } = setup();
+    const task = store.send('Go');
+    await wait();
     store.setOffline(true);
-    expect(store.canUndo('date')).toBe(store.strings.offline);
+    expect(store.canApprove('a')).toBe(store.strings.offline);
+    store.deny('a', 'Changed plans');
+    await store.send('Later');
+    store.cancel(store.getSnapshot().messages.at(-1)!.id);
+    expect(onRespond).not.toHaveBeenCalled();
     store.setOffline(false);
-    store.options.policy = { restrict: () => ({ reason: 'Read-only access' }) };
-    expect(store.canUndo('date')).toBe('Read-only access');
-    expect(await store.undo('date', { confirmed: true })).toBe(false);
-    expect(actions.undo).not.toHaveBeenCalled();
+    await task;
+    expect(onRespond.mock.calls[0]![0][0].denial).toBe('Changed plans');
   });
-  it('records a restriction introduced during the write and never offers a forbidden undo', async () => {
-    const { store, actions, record } = setup('draft');
-    actions.apply = vi.fn(async () => { store.options.policy = { restrict: () => ({ reason: 'Order closed' }) }; });
-    await store.act(change);
-    expect(record().undoUnavailable).toBe('Order closed');
-    expect(store.canUndo('date')).toBe('Order closed');
-    expect(await store.undo('date')).toBe(false);
-    expect(actions.undo).not.toHaveBeenCalled();
+  it('cancels an uncooperative stream, keeping text and dropping marks', async () => {
+    const { store, adapter } = setup();
+    adapter.send = async function* () {
+      yield { type: 'text', delta: 'One' };
+      yield start('a');
+      await new Promise(() => {});
+    };
+    const task = store.send('Go');
+    await vi.waitFor(() => expect(store.call('a')).toBeDefined());
+    store.stop();
+    await task;
+    expect(store.getSnapshot().messages.some(m => m.text === 'One')).toBe(true);
+    expect(store.call('a')?.status).toBe('cancelled');
   });
-  it('honours current risk, absent undo handlers and operator-only actions', async () => {
-    const { store, actions } = setup();
-    await store.act(change);
-    store.options.actions = { move: 'consequential' };
-    expect(store.requiresConfirmation('date')).toBe(true);
-    expect(await store.accept('date')).toBe(false);
-    delete actions.undo;
-    expect(await store.accept('date', { confirmed: true })).toBe(true);
-    expect(store.canUndo('date')).toBe(store.strings.unavailable);
-    const machine = setup('physical', { purpose: 'machine' }).store;
-    await machine.act(change);
-    expect(store.canAccept('unknown')).toBe(store.strings.unavailable);
-    expect(machine.canAccept('date')).toBe(machine.strings.refused);
-    expect(await machine.confirmOnScreen('date')).toBe(true);
-    expect(machine.canUndo('date')).toBe(machine.strings.refused);
-    expect(await machine.undo('date', { confirmed: true })).toBe(false);
+  it('advances an external script against the session call contract', async () => {
+    const script = createScriptedSession([{ wait: 40 }, { tool: 'find', input: 4 }]);
+    const call = vi.fn(async () => 3);
+    const result = script.play({ call });
+    expect(call).not.toHaveBeenCalled();
+    script.advance(40);
+    expect(await result).toEqual([3]);
+    expect(call).toHaveBeenCalledWith('find', 4, expect.objectContaining({ signal: expect.anything() }));
   });
 });
 
-describe('batch eligibility', () => {
-  it('checks the entire transaction without failing individual records', async () => {
-    const { store, actions } = setup();
-    await store.propose(proposal);
-    const ids = [change.id, second.id] as const;
-    const snapshot = store.getSnapshot();
-    expect(ids.map(id => store.canAccept(id))).toEqual([true, true]);
-    expect(store.canAccept(ids)).toBe(store.strings.atomic);
-    expect(store.getSnapshot()).toBe(snapshot);
-    expect(store.canAccept([])).toBe(store.strings.refused);
-    expect(store.canAccept(['date', 'date'])).toBe(store.strings.refused);
-    expect(store.canAccept(['date', 'missing'])).toBe(store.strings.unavailable);
-    expect(await store.accept('date')).toBe(true);
-    expect(await store.accept('other')).toBe(true);
-    expect(ids.map(id => store.canUndo(id))).toEqual([true, true]);
-    expect(store.canUndo(ids)).toBe(store.strings.atomic);
-    expect(actions.undo).not.toHaveBeenCalled();
+it('pauses before the next call, then respects a stricter mode on resume', async () => {
+  const { store, wait, run } = setup(group('a', 'b'));
+  store.setMode('auto');
+  const off = store.subscribe(() => {
+    if (store.call('a')?.status === 'running') { off(); store.pause(); }
   });
-  it('refuses cross-scope writes even when both scopes support transactions', async () => {
-    const { store, actions } = setup();
-    actions.applyBatch = vi.fn(async () => {});
-    store.scopes.set('dispatch', { ...actions });
-    await store.propose({ ...proposal, changes: [change, { ...second, target: 'dispatch/13' }] });
-    expect(store.canAccept(['date', 'other'])).toBe(store.strings.atomic);
-    await store.accept('date');
-    await store.accept('other');
-    expect(store.canUndo(['date', 'other'])).toBe(store.strings.atomic);
-    expect(actions.applyBatch).not.toHaveBeenCalled();
-  });
-  it('matches the result of the confirmed decision or undo in 768 configurations', async () => {
-    const risks = ['view', 'draft', 'reversible', 'consequential', 'irreversible', 'physical'] as const;
-    const conditions = ['normal', 'offline', 'blocked', 'restricted', 'check', 'editing', 'changed', 'missing'];
-    const flags = [false, true];
-    let comparisons = 0;
-    for (const risk of risks) for (const undo of flags) for (const cross of flags)
-    for (const batch of flags) for (const reversible of flags) for (const condition of conditions) {
-      const { store, actions, values } = setup(risk, { purpose: risk === 'physical' ? 'machine' : 'product' });
-      if (!reversible) delete actions.undo;
-      if (batch) actions.applyBatch = async (changes, direction) => {
-        for (const c of changes) values.set(c.target, direction === 'apply' ? c.after : c.before);
-      };
-      if (cross) store.scopes.set('dispatch', actions);
-      const other = cross ? { ...second, target: 'dispatch/13' } : second;
-      // Seed individually so even a machine or a scope lacking applyBatch has two real records.
-      for (const c of [change, other]) {
-        await store.propose({ ...proposal, id: c.id, changes: [c] });
-        if (undo) {
-          if (risk === 'physical') await store.confirmOnScreen(c.id);
-          else await store.accept(c.id, { confirmed: true });
-        }
-      }
-      if (condition === 'offline') store.setOffline(true);
-      if (condition === 'blocked') store.options.policy = { blocked: 'Changes paused' };
-      if (condition === 'restricted') store.options.policy = { restrict: c => c.id === other.id ? { reason: 'Read only' } : undefined };
-      if (condition === 'check') actions.check = c => c.id === other.id ? 'Closed' : undefined;
-      if (condition === 'editing') store.claim(other.target);
-      if (condition === 'changed') values.set(other.target, { value: 17 });
-      if (condition === 'missing') store.scopes.delete('orders');
-      const ids = [change.id, other.id] as const;
-      const initial = store.getSnapshot();
-      const answer = undo ? store.canUndo(ids) : store.canAccept(ids);
-      expect(store.getSnapshot()).toBe(initial);
-      const committed = undo ? await store.undo(ids, { confirmed: true }) :
-        await store.decide({ date: 'accept', other: 'accept' }, true);
-      expect(answer === true, JSON.stringify({ risk, undo, cross, batch, reversible, condition, answer })).toBe(committed);
-      comparisons++;
-    }
-    expect(comparisons).toBe(768);
-  });
+  const task = store.send('Go');
+  await wait('paused');
+  expect(run).toHaveBeenCalledOnce();
+  store.setMode('assist');
+  store.resume();
+  await wait();
+  expect(store.call('b')?.status).toBe('awaiting');
+  store.deny('b');
+  await task;
 });
 
-describe('superseded suggestions', () => {
-  it('retires only the overlapping suggestion, never revives it and settles the run', async () => {
-    const replacement = { ...change, id: 'later', after: { value: 18 } };
-    const adapter = createScriptedAgent([{ type: 'propose', proposal }, { type: 'act', change: replacement }]);
-    const { store, record, actions } = setup('reversible', { adapter });
-    const liveCounts: number[] = [];
-    store.subscribe(() => liveCounts.push([...store.getSnapshot().changes.values()]
-      .filter(r => r.change.target === change.target && isPendingChange(r)).length));
-    await store.send('Review dates');
-    expect(Math.max(...liveCounts)).toBe(1);
-    expect(record()).toMatchObject({ status: 'stale', reviewed: true, supersededBy: 'later', error: store.strings.superseded });
-    expect(store.target(change.target)?.change.id).toBe('later');
-    expect(store.canAccept('date')).toBe(store.strings.superseded);
-    expect(await store.accept('date', { useSuggestion: true, confirmed: true })).toBe(false);
-    expect(actions.apply).not.toHaveBeenCalled();
-    store.reject('later');
-    store.refresh();
-    expect(store.target(change.target)).toBeUndefined();
-    expect(store.getSnapshot().run.status).toBe('waiting');
-    expect(store.canAccept('other')).toBe(true);
-    store.reject('other');
-    expect(store.getSnapshot().run.status).toBe('done');
+it('applies the default cap of 50 in a single run', async () => {
+  const { store, wait, run } = setup(group(...Array.from({ length: 51 }, (_, i) => String(i))));
+  store.setMode('auto');
+  const task = store.send('Go');
+  await wait('paused');
+  expect(run).toHaveBeenCalledTimes(50);
+  store.stop();
+  await task;
+  expect(store.call('50')?.status).toBe('cancelled');
+});
+it('blocks a write when policy tightens mid-review', async () => {
+  const { store, wait, run } = setup();
+  const task = store.send('Check');
+  await wait();
+  store.configure({ ...store.options, policy: { blocked: 'Alarm' } });
+  expect(store.getSnapshot().mode).toBe('ask');
+  expect(store.canApprove('a')).toBe('Alarm');
+  expect(await store.approve('a')).toBe(false);
+  expect(run).not.toHaveBeenCalled();
+  store.deny('a');
+  await task;
+});
+it('a failed transaction does not discard the other results and can be retried', async () => {
+  const { store, run, onRespond } = setup(group('a', 'b'));
+  run.mockRejectedValueOnce(Error('Carrier unavailable'));
+  store.setMode('auto');
+  await store.send('Go');
+  expect(onRespond.mock.calls[0]![0]).toMatchObject([{ error: 'Carrier unavailable' }, { output: 'b' }]);
+  expect(await store.approve('a')).toBe(true);
+  expect(store.call('a')?.error).toBeUndefined();
+});
+it('does not expose Undo on a dismissed preview or run a pure preview', async () => {
+  const ask = setup();
+  ask.store.setMode('ask');
+  await ask.store.send('Preview');
+  ask.store.dismiss('a');
+  expect(await ask.store.undo('a')).toBe(false);
+  const pure = setup(undefined, { effect: 'preview' });
+  await pure.store.send('Preview');
+  expect(await pure.store.approve('a')).toBe(false);
+  expect(pure.run).not.toHaveBeenCalled();
+});
+it('uses the last edit for previews even when an earlier preview resolves later', async () => {
+  let resolve!: (items: AgentChange[]) => void;
+  const { store, wait } = setup(undefined, {
+    preview: input => (input as { id: string }).id === 'slow' ? new Promise(r => { resolve = r; }) : [change('a')],
   });
-  it('leaves the original actionable when a replacement is refused or duplicated', async () => {
-    const { store, record } = setup();
-    await store.act(change);
-    const first = record();
-    await store.act({ ...change, id: 'other', action: 'unknown' });
-    await store.act({ ...change, after: { value: 18 } });
-    expect(record()).toBe(first);
-    expect(store.canAccept('date')).toBe(true);
-  });
-  it('cannot resolve or reject a retired irreversible action', async () => {
-    const { store, record } = setup('irreversible');
-    await store.act(change);
-    await store.act({ ...change, id: 'new' });
-    expect(store.resolve('date', 'done-by-person')).toBe(false);
-    store.reject('date');
-    expect(record().status).toBe('stale');
-    expect(store.resolve('new', 'done-by-person')).toBe(true);
-    expect(store.target(change.target)).toBeUndefined();
-  });
+  const task = store.send('Preview');
+  await wait();
+  const slow = store.previewInput('a', { id: 'slow' });
+  await store.previewInput('a', { id: 'fast' });
+  resolve([change('slow')]);
+  expect(await slow).toBe(false);
+  expect(store.call('a')?.input).toEqual({ id: 'fast' });
+  store.deny('a');
+  await task;
 });
 
-describe('trust ladder', () => {
-  it('records the person’s final step once, without applying or undoing it', async () => {
-    const onDecision = vi.fn();
-    const adapter = { ...createScriptedAgent([{ type: 'act', change }]), onDecision };
-    const { store, actions, record } = setup('irreversible', { adapter, now: () => 42 });
-    await store.send('Prepare the order');
-    expect(store.getSnapshot().run.status).toBe('waiting');
-    expect(await store.accept('date', { confirmed: true })).toBe(false);
-    expect(store.resolve('date', 'done-by-person')).toBe(true);
-    expect(store.resolve('date', 'done-by-person')).toBe(false);
-    store.refresh();
-    expect(store.target(change.target)).toBeUndefined();
-    expect(record()).toMatchObject({ status: 'applied', reviewed: true, appliedAt: 42,
-      resolution: 'done-by-person', direct: false });
-    expect(store.getSnapshot().run.status).toBe('done');
-    expect(onDecision).toHaveBeenCalledOnce();
-    expect(onDecision).toHaveBeenCalledWith(record());
-    expect(await store.undo('date')).toBe(false);
-    expect(actions.apply).not.toHaveBeenCalled();
-    expect(actions.undo).not.toHaveBeenCalled();
-  });
-  it('only resolves pending irreversible records', async () => {
-    const { store } = setup('irreversible');
-    expect(store.resolve('date', 'done-by-person')).toBe(false);
-    await store.act(change);
-    await expect(store.decide({ date: 'reject' })).resolves.toBe(true);
-    expect(store.resolve('date', 'done-by-person')).toBe(false);
-    const other = setup('reversible').store;
-    await other.act(change);
-    expect(other.resolve('date', 'done-by-person')).toBe(false);
-    await expect(other.decide({ date: 'accept' })).resolves.toBe(true);
-  });
-  it.each(['view', 'draft', 'reversible', 'consequential', 'irreversible', 'physical'] as const)('checks direct %s against every purpose', async risk => {
-    for (const purpose of ['marketing', 'product', 'machine'] as const) {
-      const { store, record, actions } = setup(risk, { purpose });
-      const forbidden = (purpose === 'marketing' && ['consequential', 'irreversible', 'physical'].includes(risk)) ||
-        (purpose === 'product' && risk === 'physical') || (purpose === 'machine' && risk === 'irreversible');
-      await store.act(change);
-      if (forbidden) {
-        expect(store.getSnapshot().messages).toMatchObject([{ role: 'notice' }]);
-        expect(store.getSnapshot().changes.size).toBe(0);
-        expect(actions.apply).not.toHaveBeenCalled();
-      } else {
-        const direct = purpose !== 'machine' && (risk === 'view' || risk === 'draft' || (purpose === 'marketing' && risk === 'reversible'));
-        expect(record().status).toBe(direct ? 'applied' : 'suggested');
-        expect(actions.apply).toHaveBeenCalledTimes(Number(direct));
-        if (risk === 'irreversible' || risk === 'physical') expect(await store.accept('date', { confirmed: true })).toBe(false);
-      }
-    }
-  });
-  it('recomputes the batch risk, including decisions on just one record', async () => {
-    const { store, record } = setup('draft', { actions: { move: 'draft', send: 'consequential' } });
-    await store.propose({ ...proposal, changes: [change, { ...second, action: 'send' }] }, true);
-    expect(record().risk).toBe('consequential');
-    expect(await store.accept('date')).toBe(false);
-    expect(await store.accept('date', { confirmed: true })).toBe(true);
-  });
-  it('requires opt-in for a direct reversible product change', async () => {
-    const { store, record } = setup('reversible', { policy: { reversible: 'direct' } });
-    await store.act(change);
-    expect(record().direct).toBe(true);
-  });
-  it('refuses unknown and blocked actions', async () => {
-    const { store } = setup();
-    await store.act({ ...change, action: 'constructor' });
-    store.options.policy = { blocked: 'High priority alarm' };
-    await store.act(change);
-    expect(store.getSnapshot().changes.size).toBe(0);
-    expect(store.getSnapshot().messages).toMatchObject([
-      { role: 'notice', text: store.strings.refused }, { role: 'notice', text: 'High priority alarm' },
-    ]);
-  });
-  it('checks machine quality again at confirmation and requires a new proposal after a stale reading', async () => {
-    const { store, record, actions } = setup('physical', { purpose: 'machine' });
-    await store.act(change);
-    actions.check = () => 'Interlock open';
-    expect(await store.confirmOnScreen('date')).toBe(false);
-    expect(record()).toMatchObject({ status: 'stale', error: 'Interlock open' });
-    actions.check = () => undefined;
-    expect(await store.confirmOnScreen('date')).toBe(false);
-    expect(actions.apply).not.toHaveBeenCalled();
-  });
-  it('never silently reverts a machine change', async () => {
-    const { store } = setup('physical', { purpose: 'machine' });
-    await store.act(change);
-    expect(await store.confirmOnScreen('date')).toBe(true);
-    expect(await store.undo('date')).toBe(false);
-  });
+it('redirects awaiting calls with one message and one grouped response', async () => {
+  const { store, wait, onRespond, adapter } = setup(group('a', 'b'));
+  const send = vi.spyOn(adapter, 'send');
+  const task = store.send('Check orders');
+  await wait();
+  await store.send('Keep both dates.');
+  await task;
+  expect(send).toHaveBeenCalledOnce();
+  expect(onRespond.mock.calls[0]![0]).toMatchObject([{ denial: 'Keep both dates.' }, { denial: 'Keep both dates.' }]);
+  expect(store.getSnapshot().messages.at(-1)?.text).toBe('Keep both dates.');
 });
 
-describe('conversation and registry', () => {
-  it('continues after refusals and duplicates without linking a proposal twice or losing queued turns', async () => {
-    const valid = { ...proposal, changes: [second] };
-    const adapter = createScriptedAgent(input => input.text === 'Next' ? [{ type: 'text', delta: 'Ready' }] : [
-      { type: 'text', delta: 'Checking' },
-      { type: 'act', change: { ...change, action: 'unknown' } },
-      { type: 'act', change }, { type: 'act', change },
-      { type: 'propose', proposal: valid }, { type: 'propose', proposal: valid },
-      { type: 'propose', proposal: { ...proposal, id: 'again' } },
-      { type: 'text', delta: ' complete' },
-    ]);
-    const { store, actions } = setup('draft', { adapter });
-    const first = store.send('Move');
+it('never escalates to Auto when a mode is withdrawn', () => {
+  const { store } = setup();
+  store.configure({ ...store.options, modes: ['ask', 'auto'] });
+  expect(store.getSnapshot().mode).toBe('ask');
+});
+it('keeps conversation grants when the app resupplies its saved grants', () => {
+  const { store } = setup(undefined, {}, { grants: [] });
+  const grant = store.grant({ tool: 'move' });
+  const saved = { id: 'saved', tool: 'find', duration: 'always' as const };
+  store.configure({ ...store.options, grants: [saved] });
+  expect(store.getSnapshot().grants).toEqual([saved, grant]);
+  store.configure({ ...store.options, grants: [] });
+  expect(store.getSnapshot().grants).toEqual([grant]);
+  store.newConversation();
+  expect(store.getSnapshot().grants).toEqual([]);
+});
+it('hands consequential marketing calls to the page without running them', async () => {
+  const handoff = vi.fn();
+  const { store, run, wait } = setup(undefined, { risk: 'consequential', handoff }, { purpose: 'marketing' });
+  const task = store.send('Publish');
+  await wait();
+  expect(store.call('a')?.status).toBe('handoff');
+  expect(store.handoff('a')).toBe(true);
+  expect(handoff).toHaveBeenCalledOnce();
+  store.completeHandoff('a', 'done');
+  await task;
+  expect(run).not.toHaveBeenCalled();
+});
+
+it.each(['reading', 'offline'] as const)('leaves a guarded review open after a change to %s', async cause => {
+  const { store, wait, values, onRespond } = setup(undefined, {
+    risk: 'physical', handoff: vi.fn(), check: () => undefined,
+  }, { purpose: 'machine' });
+  const task = store.send('Go');
+  await wait();
+  expect(store.handoff('a')).toBe(true);
+  if (cause === 'reading') {
+    values.set('orders/a', after);
+    store.refresh('orders/a');
+  } else store.setOffline(true);
+  expect(store.call('a')).toMatchObject({ status: 'handoff', inReview: true,
+    error: cause === 'reading' ? store.strings.changed : store.strings.offline });
+  expect(store.call('a')?.endedAt).toBeUndefined();
+  expect(onRespond).not.toHaveBeenCalled();
+  if (cause === 'offline') {
+    store.setOffline(false);
+    expect(store.call('a')?.error).toBeUndefined();
+  }
+  expect(store.completeHandoff('a', 'done')).toBe(true);
+  await task;
+  expect(store.call('a')).toMatchObject({ status: 'done', inReview: false, error: undefined });
+  expect(onRespond.mock.calls[0]![0][0]).toMatchObject({ id: 'a', output: 'done', error: undefined });
+});
+
+describe('completed conflict reviews', () => {
+  it.each(['dismiss', 'deny'] as const)('keeps the recorded result and clears only the selected mark with %s', async action => {
+    const { store, values, onRespond, run } = setup(group('a', 'b'));
+    values.set('orders/a', { value: 15 });
+    values.set('orders/b', { value: 16 });
+    store.setMode('auto');
+    await store.send('Move orders');
+    const previous = store.getSnapshot();
+    const call = store.call('a');
+    expect(call).toMatchObject({ status: 'conflict', endedAt: 0 });
+    expect(previous.marks.get('orders/a')?.state).toBe('conflict');
+    expect(store.canApprove('a', { useSuggestion: true })).toBe(true);
+    store[action]('a');
+    const state = store.getSnapshot();
+    expect(state.dismissedReviews.has('a')).toBe(true);
+    expect(previous.dismissedReviews.has('a')).toBe(false);
+    expect(state.calls).toBe(previous.calls);
+    expect(store.call('a')).toBe(call);
+    expect(store.target('orders/a')).toBeUndefined();
+    expect(store.target('orders/b')?.state).toBe('conflict');
+    expect(store.canApprove('a', { useSuggestion: true })).toBe(store.strings.dismissed);
+    store.dismiss('a');
+    expect(store.getSnapshot()).toBe(state);
+    expect(await store.approve('a', { useSuggestion: true })).toBe(false);
+    expect(values.get('orders/a')).toEqual({ value: 15 });
+    expect(run).not.toHaveBeenCalled();
+    expect(onRespond).toHaveBeenCalledOnce();
+    const adapter = createScriptedAgent([]);
+    const send = vi.spyOn(adapter, 'send');
+    store.configure({ ...store.options, adapter });
     await store.send('Next');
-    await first;
-    await vi.waitFor(() => expect(store.getSnapshot().messages.at(-1)?.text).toBe('Ready'));
-    const { runs, messages, proposals } = store.getSnapshot();
-    expect(runs.map(r => r.status)).toEqual(['waiting', 'waiting']);
-    expect(messages[1]).toMatchObject({ text: 'Checking complete', status: 'complete', proposalIds: ['date', 'move'] });
-    expect(messages.slice(2, 6)).toEqual(Array(4).fill(expect.objectContaining({
-      role: 'notice', status: 'complete', runId: runs[0]!.id,
-    })));
-    expect(new Set(messages.map(m => m.id)).size).toBe(messages.length);
-    expect(messages[6]).toMatchObject({ role: 'user', text: 'Next' });
-    expect(proposals.map(p => p.id)).toEqual(['date', 'move']);
-    expect(actions.apply).toHaveBeenCalledOnce();
-  });
-  it('registers a mounted row and restores its mark on remount', async () => {
-    const { store } = setup();
-    const id = change.target;
-    const row = document.createElement('div');
-    row.tabIndex = -1;
-    document.body.append(row);
-    const attrs = store.targetAttributes(id);
-    expect(attrs['data-agent-state']).toBe('idle');
-    const detach = attrs.ref(row);
-    await store.act(change);
-    expect(store.targetAttributes(id)).toMatchObject({
-      ref: attrs.ref, 'data-agent-target': id, 'data-agent-state': 'suggested',
-    });
-    detach?.();
-    expect(store.registry.nodes.has(id)).toBe(false);
-    const remount = store.targetAttributes(id).ref(row);
-    expect(await store.show(id)).toMatchObject({ status: 'shown', node: row });
-    expect(store.targetAttributes(id)['data-agent-located']).toBe(true);
-    row.blur();
-    expect(await store.accept(change.id)).toBe(true);
-    row.focus();
-    row.blur();
-    expect(store.targetAttributes(id)['data-agent-state']).toBe('idle');
-    remount?.();
-    expect(store.registry.nodes.has(id)).toBe(false);
-  });
-  it('queues offline, streams deterministically, stops and drains', async () => {
-    const adapter = createScriptedAgent(input => [
-      { type: 'step', id: 's', label: 'Reading orders', status: 'running' },
-      { type: 'text', delta: input.text }, { wait: 50 }, { type: 'text', delta: ' done' },
-    ]);
-    const { store } = setup('draft', { adapter, offline: true });
-    await store.send('First');
-    await store.send('Second');
-    await store.send('Third');
-    store.cancel('user-3');
-    expect(store.getSnapshot().runs).toHaveLength(0);
-    store.setOffline(false);
-    await vi.waitFor(() => expect(store.getSnapshot().messages[1]?.text).toBe('First'));
-    store.stop();
-    await vi.waitFor(() => expect(store.getSnapshot().messages.at(-1)).toMatchObject({ text: 'Second', status: 'streaming' }));
-    adapter.advance(50);
-    await vi.waitFor(() => expect(store.getSnapshot().run.status).toBe('done'));
-    expect(store.getSnapshot().messages.map(m => m.text)).toEqual(['First', 'First', 'Second', 'Second done']);
-    expect(store.getSnapshot().runs.map(r => r.status)).toEqual(['stopped', 'done']);
-  });
-  it('preserves streamed text after a failure', async () => {
-    const { store } = setup('draft', { adapter: createScriptedAgent([{ type: 'text', delta: 'Partial' }, { type: 'error', message: 'Offline' }]) });
-    await store.send('Read');
-    expect(store.getSnapshot().run).toMatchObject({ status: 'failed', error: 'Offline' });
-    expect(store.getSnapshot().messages.at(-1)).toMatchObject({ text: 'Partial', status: 'failed' });
-  });
-  it('protects focus, retains marks across unmount and waits for reveal', async () => {
-    const { store } = setup('draft');
-    const input = document.createElement('input');
-    document.body.append(input);
-    const detach = store.registerAgentTarget(change.target, input);
-    input.focus();
-    await store.act(change);
-    detach();
-    input.remove();
-    expect(store.target(change.target)?.status).toBe('suggested');
-    const show = store.show(change.target);
-    const next = document.createElement('input');
-    document.body.append(next);
-    store.registerAgentTarget(change.target, next);
-    expect(await show).toMatchObject({ status: 'shown', node: next });
-    expect(document.activeElement).toBe(next);
-    expect(store.getSnapshot().located).toBe(change.target);
-    next.blur();
-    expect(store.getSnapshot().located).toBeUndefined();
-  });
-  it('reports a filter and a registration timeout without stealing focus', async () => {
-    vi.useFakeTimers();
-    const { store } = setup();
-    store.registry.scopes.set('orders', { reveal: () => ({ status: 'hidden', reason: 'Status', unhide() {} }) });
-    expect(await store.show(change.target)).toMatchObject({ status: 'hidden' });
-    store.registry.scopes.clear();
-    const waiting = store.show(change.target);
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(await waiting).toMatchObject({ status: 'gone' });
-  });
-});
-
-describe('changing conditions', () => {
-  it('never turns an ordinary acceptance into a guarded physical gesture', async () => {
-    const { store, actions } = setup('physical', { purpose: 'machine' });
-    await store.act(change);
-    const extra = { confirmed: true, operator: true };
-    expect(await store.accept('date', extra)).toBe(false);
-    expect(actions.apply).not.toHaveBeenCalled();
+    expect(send.mock.calls[0]![1]).toMatchObject({ pendingResults: [], notices: [] });
+    expect(store.target('orders/a')).toBeUndefined();
   });
 
-  it('keeps a proposal stale after a machine reconnects', async () => {
-    const { store, record } = setup('physical', { purpose: 'machine', offline: true });
-    await store.act(change);
-    store.setOffline(false);
-    expect(record().status).toBe('stale');
-    expect(await store.confirmOnScreen('date')).toBe(false);
+  it('keeps a successful write and later edit intact when its review is dismissed', async () => {
+    const { store, values, run, undo } = setup();
+    store.setMode('auto');
+    await store.send('Move');
+    values.set('orders/a', { value: 16 });
+    store.refresh('orders/a');
+    const edited = store.call('a');
+    expect(edited).toMatchObject({ status: 'done', output: 'a', undoUnavailable: store.strings.later });
+    store.dismiss('a');
+    expect(store.getSnapshot().dismissedReviews.has('a')).toBe(true);
+    expect(store.call('a')).toBe(edited);
+    expect(store.target('orders/a')).toBeUndefined();
+    expect(values.get('orders/a')).toEqual({ value: 16 });
+    expect(run).toHaveBeenCalledOnce();
+    expect(undo).not.toHaveBeenCalled();
   });
 
-  it('does not dispatch a second write while a target is in flight', async () => {
-    const { store, actions } = setup();
-    await store.propose({ ...proposal, changes: [change] });
-    let complete!: () => void;
-    actions.apply = vi.fn(() => new Promise<void>(resolve => { complete = resolve; }));
-    const writing = store.accept(change.id);
-    await store.propose({ ...proposal, id: 'another', changes: [{ ...change, id: 'duplicate' }] });
-    expect(await store.accept('duplicate')).toBe(false);
-    complete();
-    expect(await writing).toBe(true);
-    expect(actions.apply).toHaveBeenCalledOnce();
+  it('closes completed conflicts only after all reversible writes in their run were restored', async () => {
+    const { store, values, undo } = setup(group('a', 'b', 'c'));
+    values.set('orders/a', { value: 19 });
+    store.setMode('auto');
+    await store.send('Move');
+    const conflict = store.call('a');
+    store.configure({ ...store.options, adapter: createScriptedAgent(group('other')) });
+    values.set('orders/other', { value: 18 });
+    await store.send('A different run');
+    expect(await store.undo('b')).toBe(true);
+    expect(store.target('orders/a')?.state).toBe('conflict');
+    undo.mockRejectedValueOnce(Error('Could not restore'));
+    expect(await store.undo('c')).toBe(false);
+    expect(store.getSnapshot().dismissedReviews.has('a')).toBe(false);
+    expect(store.target('orders/a')?.state).toBe('conflict');
+    expect(await store.undo('c')).toBe(true);
+    expect(store.getSnapshot().dismissedReviews.has('a')).toBe(true);
+    expect(store.target('orders/a')).toBeUndefined();
+    expect(store.call('a')).toBe(conflict);
+    expect(store.target('orders/other')?.state).toBe('conflict');
+    expect(store.getSnapshot().dismissedReviews.has('other')).toBe(false);
+    const adapter = createScriptedAgent([]);
+    const send = vi.spyOn(adapter, 'send');
+    store.configure({ ...store.options, adapter });
+    await store.send('Next');
+    const context = send.mock.calls[0]![1];
+    expect(context.pendingResults).toEqual([]);
+    expect(context.notices?.some(n => n.id === 'a')).toBe(false);
   });
 
-  it('applies stricter per-user restrictions at confirm time', async () => {
-    const { store, actions } = setup();
-    await store.act(change);
-    store.options.policy = { restrict: () => ({ reason: 'Read-only access' }) };
-    expect(await store.accept(change.id)).toBe(false);
-    expect(actions.apply).not.toHaveBeenCalled();
-  });
-
-  it('returns a conflict to a suggestion when the value comes back', async () => {
-    const { store, values, record } = setup();
-    await store.propose({ ...proposal, changes: [change] });
-    values.set(change.target, { value: 13 });
-    store.refresh();
-    expect(record().status).toBe('conflict');
-    values.set(change.target, change.before);
-    store.refresh();
-    expect(record()).toMatchObject({ status: 'suggested', current: undefined });
-    expect(await store.accept(change.id)).toBe(true);
-  });
-
-  it('stops even when the adapter ignores its signal', async () => {
-    const { store } = setup();
-    store.options.adapter = { async *send() { yield { type: 'text', delta: 'a' } as const; await new Promise(() => {}); } };
-    const run = store.send('Go');
-    await new Promise(resolve => setTimeout(resolve, 0));
-    store.stop();
-    await run;
-    expect(store.getSnapshot().run.status).toBe('stopped');
-    expect(store.getSnapshot().messages.at(-1)).toMatchObject({ text: 'a', status: 'stopped' });
+  it('keeps the pending denial path and allows a new conversation to reuse the id', async () => {
+    const { store, values, wait, onRespond } = setup();
+    store.setMode('auto');
+    values.set('orders/a', { value: 15 });
+    await store.send('Move');
+    store.dismiss('a');
+    store.newConversation();
+    expect(store.getSnapshot().dismissedReviews.size).toBe(0);
+    store.setMode('assist');
+    const task = store.send('Move again');
+    await wait();
+    expect(store.target('orders/a')?.state).toBe('conflict');
+    store.dismiss('a');
+    await task;
+    expect(store.call('a')?.status).toBe('denied');
+    expect(onRespond.mock.calls[1]![0][0].denial).toBe(store.strings.dismissed);
+    expect(store.getSnapshot().dismissedReviews.size).toBe(0);
   });
 });

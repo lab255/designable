@@ -3,9 +3,10 @@
 import { useRef } from 'react';
 import { useLandmark } from 'react-aria/useLandmark';
 import type { StoryObj } from '@storybook/react-vite';
+import { group, press, Review } from '../thread/__fixtures__/Review';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Button, PaneLayout, SplitPane, Stack, Text } from '../../react';
-import { AgentPane, AgentTarget } from '../index';
+import { AgentLauncher, AgentPane, AgentTarget } from '../index';
 import { Conversation, context, prompts, record } from '../thread/__fixtures__/Conversation';
 
 export default { title: 'Agent/AgentPane', component: AgentPane };
@@ -13,7 +14,7 @@ const height = { blockSize: '39rem' };
 function Orders() {
   const node = useRef<HTMLDivElement>(null);
   const { landmarkProps } = useLandmark({ role: 'region', 'aria-label': 'Orders' }, node);
-  return <div {...landmarkProps} ref={node}>
+  return <div {...landmarkProps} ref={node} style={{ paddingBlockEnd: '5rem' }}>
     <Stack>
       <Text role="title3">Late orders</Text>
       <AgentTarget id={record.target} label={record.title}><Button>{record.title}</Button></AgentTarget>
@@ -25,7 +26,7 @@ const menu: StoryObj['play'] = async ({ canvasElement, globals }) => {
   const button = within(canvasElement).getByRole('button', { name: 'Conversation options' });
   button.focus();
   await userEvent.keyboard('{Enter}');
-  await within(document.body).findByRole('menuitem', { name: 'Activity' });
+  await within(document.body).findByRole('menuitem', { name: 'Permissions' });
   await userEvent.keyboard('{Escape}');
   await waitFor(() => expect(button).toHaveFocus());
 };
@@ -86,22 +87,22 @@ export const Workspace: StoryObj = {
 };
 export const Sheet: StoryObj = {
   render: () => <Conversation initial="reply"><Orders /><div style={height}>
-    <AgentPane placement="sheet" composer={{ input: 'text' }} /></div></Conversation>,
+    <AgentLauncher /><AgentPane placement="sheet" composer={{ input: 'text' }} /></div></Conversation>,
   play: async ({ canvasElement, globals }) => {
     if (globals.kits === 'all') return;
     const c = within(canvasElement);
     const body = within(document.body);
-    const launch = c.getByRole('button', { name: /^Assist(ant)?$/ });
+    const launch = c.getByRole('button', { name: /^Assistant( ·|$)/ });
     launch.focus();
     await userEvent.keyboard('{Enter}');
-    const field = await body.findByRole('textbox', { name: 'Message the assistant' });
+    const field = await body.findByRole('textbox', { name: 'Message Assistant' });
     await waitFor(() => expect(field).toHaveFocus());
     if (globals.purpose === 'machine') return;
     await userEvent.keyboard('Keep this draft');
     (await body.findByRole('button', { name: /Show · Source/ })).focus();
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(c.getByRole('button', { name: record.title })).toHaveFocus());
-    c.getByRole('button', { name: 'Expand assistant' }).focus();
+    c.getByRole('button', { name: 'Review' }).focus();
     await userEvent.keyboard('{Enter}');
     const reopened = await body.findByRole('textbox');
     await waitFor(() => expect(reopened).toHaveFocus());
@@ -117,11 +118,11 @@ export const Sheet: StoryObj = {
 };
 export const Concierge: StoryObj = {
   render: () => <Conversation><div style={height}>
-    <AgentPane placement="concierge" prompts={['Which plan fits a team of 12?', 'Can we pay yearly?']} />
+    <AgentLauncher /><AgentPane placement="concierge" prompts={['Which plan fits a team of 12?', 'Can we pay yearly?']} />
   </div></Conversation>,
   play: async ({ canvasElement, globals }) => {
     if (globals.kits === 'all') return;
-    within(canvasElement).getByRole('button', { name: /^Assist(ant)?$/ }).focus();
+    within(canvasElement).getByRole('button', { name: /^Assistant( ·|$)/ }).focus();
     await userEvent.keyboard('{Enter}');
     await within(document.body).findByRole('complementary', { name: 'Assistant' });
   },
@@ -141,4 +142,15 @@ export const NoPermission: StoryObj = {
 export const Error: StoryObj = {
   render: () => <Conversation initial="failed"><div style={height}>
     <AgentPane placement="dock" defaultOpen prompts={prompts} /></div></Conversation>, play: menu,
+};
+
+export const Peek: StoryObj = {
+  render: () => <Review batch={group(3)}><AgentLauncher /><AgentPane placement="sheet" /></Review>,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all' || globals.purpose === 'machine') return;
+    await press(canvasElement, /^Assistant/);
+    await press(document.body, 'Back to console');
+    await within(canvasElement).findByRole('button', { name: 'Approve 3' });
+    await expect(within(canvasElement).queryByText('Check the next sailing.')).toBeNull();
+  },
 };

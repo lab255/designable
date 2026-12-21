@@ -1,0 +1,29 @@
+@layer able.components {
+  .able-ChartOverlay-line {
+    position: absolute;
+    inset-inline: 0;
+    pointer-events: none;
+    color: var(--able-color-agent-text);
+    border-block-start: var(--able-stroke-regular) dashed currentColor;
+    translate: 0 -50%;
+    font: var(--able-text-footnote);
+    font-variant-numeric: tabular-nums;
+  }
+  .able-ChartOverlay-line > span {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-end: 100%;
+    max-inline-size: 100%;
+    box-sizing: border-box;
+    padding-inline: var(--able-space-xxs);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background-color: var(--able-color-window-background);
+    &[data-below] { inset-block: 100% auto; }
+  }
+  @media (forced-colors: active) {
+    .able-ChartOverlay-line { color: CanvasText; }
+    .able-ChartOverlay-line > span { background-color: Canvas; }
+  }
+}

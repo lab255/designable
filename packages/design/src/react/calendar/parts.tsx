@@ -73,7 +73,7 @@ interface Zoom {
   back: () => void;
 }
 
-const ZoomContext = createContext<Zoom | null>(null);
+const ZoomContext = /* @__PURE__ */ createContext<Zoom | null>(null);
 
 function useZoom(): Zoom {
   const zoom = useContext(ZoomContext);

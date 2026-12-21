@@ -1,7 +1,8 @@
 'use client';
 
-import { createAgentStore, AgentPane, AgentProvider, useAgent, useAgentActions, ProposalCard } from '@able.online/design/agent';
-import { assistant, documentName, DraftScope, fillPrompt, orderActions, prompts } from './assistant';
+import { createAgentStore, AgentPane, AgentProvider, useAgent, AgentLauncher, useAgentScope } from '@able.online/design/agent';
+import { claudeAdapter } from './claude';
+import { assistant, documentName, DraftScope, fillPrompt, orderTools, readOrder, connect, prompts } from './assistant';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AlertDialog, Avatar, Button, CommandPalette, ButtonLink, DialogTrigger, Icon, Menu, MenuHeader, MenuItem, MenuSection, MenuTrigger, Popover, PopoverTrigger,
@@ -90,7 +91,7 @@ function Palette() {
     const products = q.length > 2 ? all('products').filter((p) => `${p.id} ${p.name}`.toLowerCase().includes(q)).slice(0, 5)
       .map((p) => ({ id: `/products?open=${p.id}`, group: 'Products', label: `${p.name} (${p.id})` })) : [];
     return [...pages, ...orders, ...customers, ...products,
-      ...(!text.trim() || pages.some(c => c.label.toLowerCase() === q) || demo === 'denied' ? [] : [{ id: 'ask', label: 'Ask the assistant: ' + text, group: 'Assistant' }])];
+      ...(!text.trim() || pages.some(c => c.label.toLowerCase() === q) || demo === 'denied' ? [] : [{ id: 'ask', label: 'Ask Assistant: ' + text, group: 'Assistant' }])];
   }, [commands, demo]);
   const isOpen = query.get('find') === '1';
   return (
@@ -98,7 +99,7 @@ function Palette() {
       onOpenChange={(open) => setQuery({ find: open ? '1' : null }, { replace: true })}
       onSelect={({ id, label }) => {
         if (id === 'ask') {
-          requestAnimationFrame(() => { open(); void send(label.slice('Ask the assistant: '.length)); });
+          requestAnimationFrame(() => { open(); void send(label.slice('Ask Assistant: '.length)); });
           return;
         }
         if (id === 'language') setPrefs({ language: language === 'technical' ? 'friendly' : 'technical' });
@@ -140,6 +141,7 @@ function SyncStatus() {
 }
 
 function DemoControl() {
+  const { store, sessions } = useAgent();
   const demo = useDemo();
   const narrow = useMedia('(max-width: 639px)');
   const label = DEMO_STATES.find((s) => s.id === demo)!.label;
@@ -149,7 +151,7 @@ function DemoControl() {
         {narrow ? <Icon name="eye" /> : `Demo: ${label}`}
       </Button>
       <Popover placement="bottom end">
-        <Menu aria-label="Demo state" selectionMode="single" selectedKeys={[demo]} onAction={(key) => setQuery({ demo: key === 'live' ? null : String(key) })}>
+        <Menu aria-label="Demo state" selectionMode="single" selectedKeys={[demo]} onAction={(key) => key === 'external' ? connect(store) : setQuery({ demo: key === 'live' ? null : String(key) })}>
           <MenuSection>
             <MenuHeader>See this page when…</MenuHeader>
             {DEMO_STATES.map((s) => (
@@ -157,6 +159,9 @@ function DemoControl() {
                 <span className="ws-Demo-item">{s.label}<Text as="span" role="footnote" tone="secondary">{s.hint}</Text></span>
               </MenuItem>
             ))}
+          </MenuSection>
+          <MenuSection>
+            <MenuItem id="external" isDisabled={sessions.length > 1 || demo === 'denied'}>Connect an external agent</MenuItem>
           </MenuSection>
         </Menu>
       </Popover>
@@ -236,11 +241,12 @@ export function Shell({ bare = false, children }: {
   const demo = useDemo();
   const offline = useOffline();
   const scope = useMemo(() => path === '/orders/new' ? 'draft-' + crypto.randomUUID() : '', [path]);
-  const [store] = useState(() => createAgentStore({ purpose: 'product', actions: {} }));
+  const [store] = useState(() => createAgentStore({ purpose: 'product' }));
   useEffect(() => () => store.stop(), [store]);
-  const adapter = useMemo(() => assistant(scope, store), [scope, store]);
-  return <AgentProvider store={store} offline={offline} adapter={adapter} actions={{ dispatch: 'reversible', correct: 'reversible', fill: 'draft' }}
-    policy={{ blocked: demo === 'denied' ? 'You need editing access to use the assistant.' : undefined }}>
+  const [live] = useState(() => import.meta.env.WORKSPACE_CLAUDE ? claudeAdapter() : undefined);
+  const adapter = useMemo(() => live ?? assistant(scope, store), [live, scope, store]);
+  return <AgentProvider store={store} offline={offline} adapter={adapter} tools={orderTools}
+    policy={{ auto: { scopes: ['orders'], maxCalls: 50 }, blocked: demo === 'denied' ? 'You need editing access to use the assistant.' : undefined }}>
     <DraftScope.Provider value={scope}><Workspace bare={bare} scope={scope}>{children}</Workspace></DraftScope.Provider>
   </AgentProvider>;
 }
@@ -248,7 +254,7 @@ export function Shell({ bare = false, children }: {
 function Workspace({ bare, scope, children }: { bare: boolean; scope: string; children: ReactNode }) {
   const { path, query } = useRoute();
   const demo = useDemo();
-  const { store, changes } = useAgent();
+  const { store } = useAgent();
   const version = useData();
   const [sample, attach] = useState<File>();
   const [includeDraft, include] = useState(true);
@@ -257,14 +263,13 @@ function Workspace({ bare, scope, children }: { bare: boolean; scope: string; ch
     ...(scope && includeDraft ? [{ id: scope, target: scope, label: 'New order' }] : []),
     ...(sample ? [{ id: 'sample', file: sample, label: sample.name }] : []),
   ];
-  const actions = useMemo(() => orderActions(store), [store]);
-  useAgentActions('orders', actions);
+  // Collection owns reveal on Orders. Other routes still need reads for Undo.
+  useAgentScope(path === '/orders' ? 'workspace' : 'orders', { read: readOrder });
   useEffect(() => store.refresh(), [store, version]);
   const compact = useMedia('(max-width: 959px)');
   const narrow = useMedia('(width < 45rem)');
   const opened = !bare && query.has('assistant');
   const toggle = (show: boolean) => setQuery({ assistant: show ? '1' : null }, { replace: true });
-  const pending = [...changes.values()].filter(r => ['suggested', 'conflict', 'failed'].includes(r.status)).length;
   const [menu, setMenu] = useState(false);
   const offline = useOffline();
   useArrival(path);
@@ -286,10 +291,7 @@ function Workspace({ bare, scope, children }: { bare: boolean; scope: string; ch
           )}
           {bare ? <strong className="ws-Bare-brand"><Mark />Quayside</strong> : <Palette />}
           <div className="ws-Top-end">
-            {!bare && <Button variant={opened ? 'soft' : 'ghost'} iconOnly={compact} aria-label={compact ? "Assistant" : undefined}
-              aria-expanded={opened} onPress={() => toggle(!opened)} iconStart={compact ? undefined : <Icon name="sparkle" />}>
-              {compact ? <Icon name="sparkle" /> : 'Assistant' + (pending ? ' · ' + pending : '')}
-            </Button>}
+            {!bare && <AgentLauncher iconOnly={compact} />}
             <SyncStatus />
             <DemoControl />
             {bare ? <ButtonLink variant="ghost" href="/sign-in">Sign in</ButtonLink> : <Account />}
@@ -301,6 +303,9 @@ function Workspace({ bare, scope, children }: { bare: boolean; scope: string; ch
           .ws-Work:not([data-dock]) > .able-SplitPane-track > .able-SplitPane-tools { display: none; }
           /* Show centres the target or its focusable child. Reserve the sticky bar above either. */
           .ws-Main [data-agent-target], .ws-Main [data-agent-target] [tabindex] { scroll-margin-block-start: calc(3.25rem + var(--able-space-group)); }
+          .ws-Lines .ws-Two.able-AgentTarget { display: grid; }
+          :is(.ws-Address .able-AgentTarget, .ws-Lines .ws-Two) > .able-AgentBadge { inset-inline-end: 0; max-inline-size: var(--able-hit-target); padding: 0; }
+          :is(.ws-Address .able-AgentTarget, .ws-Lines .ws-Two) > .able-AgentBadge > span { display: none; }
           .ws-Work[data-dock] .ws-Main { container-type: inline-size; }
           @container (width < 50rem) {
             .ws-Main .ws-Split, .ws-Main .ws-Form-row { grid-template-columns: minmax(0, 1fr); }
@@ -312,6 +317,14 @@ function Workspace({ bare, scope, children }: { bare: boolean; scope: string; ch
             .ws-Main .ws-Lines > li > .ws-Lines-amount { grid-column: 2 / 4; }
           }
           @media (width < 45rem) {
+            .ws-ActionBar[data-new-order] { position: static; }
+            /* Give the postcode choices the bottom edge when the sheet closes. */
+            body:has(.ws-ActionBar[data-new-order]):has(.ws-Main [data-agent-state="question"]) .able-ToastRegion:not(.ws-Notifications) {
+              inset-block-start: 3.25rem;
+              inset-block-end: auto;
+              inset-inline-end: var(--able-space-xs);
+              max-inline-size: calc(100vi - 4.5rem);
+            }
             .ws-Top { gap: var(--able-space-xxs); padding-inline: var(--able-space-xs); }
             .ws-Top .ws-Palette > .able-Button { min-inline-size: 0; }
             .ws-Top .ws-Palette kbd { display: none; }
@@ -327,7 +340,7 @@ function Workspace({ bare, scope, children }: { bare: boolean; scope: string; ch
           )}
           {children}
         </main>}>
-          {!bare && <AgentPane shortcut launcher={false} isOpen={opened} onOpenChange={toggle}
+          {!bare && <AgentPane shortcut isOpen={opened} onOpenChange={toggle}
             style={narrow ? undefined : { position: 'sticky', insetBlockStart: '3.25rem', blockSize: 'calc(100dvh - 3.25rem)' }}
             unavailable={demo === 'denied' ? 'You need editing access to use the assistant.' : undefined}
             emptyState={scope && !sample ? <>
@@ -336,18 +349,17 @@ function Workspace({ bare, scope, children }: { bare: boolean; scope: string; ch
               <Button onPress={() => attach(new File(['Sample purchase order'], documentName, { type: 'application/pdf' }))}>
                 Attach sample PDF
               </Button>
-            </> : undefined}
+            </> : path === '/orders' ? 'Ask about these orders, or have Assistant change them.' : undefined}
             prompts={sample ? [fillPrompt] : prompts(path)} composer={{ accept: '.pdf', context,
               onContextChange: scope ? next => {
                 include(next.some(c => c.id === scope));
                 if (!next.some(c => c.id === 'sample')) attach(undefined);
               } : undefined,
               placeholder: scope ? 'Attach PO-2291.pdf and ask to fill' : undefined }}
-            renderProposal={p => p.risk === 'draft' && changes.get(p.changes[0]!.id)?.direct
-              ? null : <ProposalCard proposal={p} />} />}
+            />}
         </SplitPane>
       </div>
-      <Toast queue={toasts} />
+      <Toast queue={toasts} className="ws-Notifications" />
       <LeaveGuard />
     </div>
   );

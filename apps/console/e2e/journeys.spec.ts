@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { initial } from '../src/plant';
+import { findDoor } from '../src/assistant';
 import AxeBuilder from '@axe-core/playwright';
+
+test('door lookup requires an active pickup even when called directly', async () => {
+  const context = { changes: [], signal: new AbortController().signal };
+  for (const access of [1, 4]) await expect(findDoor(access).run!({}, context)).rejects.toThrow('pickup code');
+  for (const access of [2, 3]) await expect(findDoor(access).run!({}, context)).resolves.toBe('B12');
+});
 
 async function tab(page: Page, name: string | RegExp, role: 'button' | 'textbox' | 'searchbox' | 'spinbutton' = 'button') {
   const target = page.getByRole(role, { name, exact: typeof name === 'string' });
@@ -276,15 +283,23 @@ for (const scheme of ['light', 'dark']) {
     await press(page, 'Assist');
     await press(page, 'Why is zone 3 running hot?');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Plant overview');
+    const draft = page.getByRole('radio', { name: '205 °C' });
+    await expect(draft).toBeChecked();
     await scan(page, 'barrel');
-    await press(page, 'Review on screen');
+    await draft.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.able-ChartOverlay-line')).toContainText('210 °C');
+    await scan(page, 'alternate');
+    await page.keyboard.press('ArrowLeft');
+    await press(page, 'Review 205 °C on screen');
     await expect(page.getByRole('heading', { name: 'Review setpoint' })).toBeFocused();
     await scan(page, 'assisted-review');
     await press(page, 'Arm Apply 205 °C');
     expect(await page.evaluate(() => JSON.parse(sessionStorage.line4).barrel)).toBeUndefined();
     await press(page, 'Apply 205 °C');
     await expect(page.getByText('Barrel zone 3 changed to 205 °C')).toBeVisible();
-    await expect(page.locator('[data-state=applied]')).toHaveCount(1);
+    await expect(page.getByText(/Zone 3 is at 205/)).toBeVisible();
+    await scan(page, 'operator-applied');
   });
 
   test('Help locates only the authenticated door ' + scheme, async ({ page }) => {
@@ -296,6 +311,7 @@ for (const scheme of ['light', 'dark']) {
     await page.keyboard.type('481206');
     await press(page, 'Continue');
     await press(page, 'Help');
+    await expect(page.getByRole('button', { name: "My code doesn't work" })).toHaveCount(0);
     await press(page, 'Which door is mine?');
     await expect(page.locator('[data-agent-target="bank/B12"]')).toHaveText('B12');
     await expect(page.getByRole('button', { name: /Open B12/ })).toHaveCount(0);
@@ -314,7 +330,7 @@ for (const condition of ['Disconnect', 'Fail sensor', 'Switch to manual']) {
     await normalShift(page);
     await press(page, 'Assist');
     await press(page, 'Why is zone 3 running hot?');
-    await press(page, 'Review on screen');
+    await press(page, 'Review 205 °C on screen');
     await press(page, 'Arm Apply 205 °C');
     const apply = page.getByRole('button', { name: 'Apply 205 °C', exact: true });
     await expect(apply).toBeEnabled();
@@ -328,12 +344,14 @@ for (const condition of ['Disconnect', 'Fail sensor', 'Switch to manual']) {
     if (condition === 'Switch to manual') {
       await expect(apply).toBeDisabled();
       await expect(page.getByRole('button', { name: 'Arm Apply 205 °C' })).toBeDisabled();
-      await expect(page.getByText('Out of date: zone 3 is in manual.', { exact: true }).first()).toBeVisible();
+      await expect(page.getByText(/Zone 3 is in manual/).first()).toBeVisible();
     }
-    await expect(page.getByRole('button', { name: 'Review on screen' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: /Review.*on screen/ })).toHaveCount(0);
+    await expect(page.getByText(/Controller offline|Signal lost|Zone 3 is in manual/).first()).toBeVisible();
+    await scan(page, 'invalidated');
     if (condition === 'Disconnect') await press(page, 'Reconnect');
     if (condition === 'Fail sensor') await press(page, 'Restore signal');
-    await expect(page.getByRole('button', { name: 'Review on screen' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: /Review.*on screen/ })).toHaveCount(0);
     expect(await page.evaluate(() => JSON.parse(sessionStorage.line4).barrel)).toBeUndefined();
   });
 }
@@ -358,11 +376,12 @@ test('TIC-204 rechecks the live value during review, before the alarm', async ({
   await page.goto('/');
   await press(page, 'Assist');
   await press(page, 'Why is TIC-204 hot?');
+  await page.clock.runFor(500);
   await press(page, 'Review on screen');
   await expect(page.getByText('72 °C → 66 °C', { exact: true })).toBeVisible();
   await press(page, 'Arm Apply 66 °C');
   await page.clock.runFor(1000);
-  await expect(page.getByRole('button', { name: 'Review on screen' })).toBeDisabled();
-  await expect(page.getByText(/Out of date. Close this review/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Review.*on screen/ })).toHaveCount(0);
+  await expect(page.getByText(/Out of date.*Close this review/)).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(sessionStorage.line4).target)).toBe(72);
 });

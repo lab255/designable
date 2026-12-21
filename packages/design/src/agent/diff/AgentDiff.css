@@ -4,6 +4,7 @@
     align-items: baseline;
     flex-wrap: wrap;
     gap: var(--able-space-xs) var(--able-space-sm);
+    min-inline-size: 0;
     max-inline-size: 100%;
     overflow-wrap: anywhere;
     color: var(--able-color-label);
@@ -11,8 +12,6 @@
     font-variant-numeric: tabular-nums;
   }
   .able-AgentDiff del { color: var(--able-color-tertiary-label); text-decoration: line-through; }
-  /* The tint spends some of the tertiary label’s contrast budget. */
-  [data-agent-state] .able-AgentDiff del { color: var(--able-color-secondary-label); }
   .able-AgentDiff ins { font-weight: var(--able-text-headline-weight); text-decoration: none; }
   .able-AgentDiff-arrow { vertical-align: middle; margin-inline: var(--able-space-xs); }
   .able-AgentDiff-arrow:dir(rtl) { transform: scaleX(-1); }

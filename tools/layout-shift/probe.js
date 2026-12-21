@@ -29,10 +29,18 @@
       line: tags.length ? Math.min(...tags.map((tag) => tag.height)) : 0,
     };
   }
-  function snapshot() {
+  const pressable = 'button,[role=button],a[href],input,[role=menuitem]';
+  const requests = ['able-AgentPreview', 'able-AgentMachineHandoff', 'able-AgentQuestion', 'able-AgentCallGroup'];
+  function regions(flow) {
+    if (!Array.isArray(flow) || flow.some(s => typeof s !== 'string' || !s.trim()))
+      throw Error('Expected layoutShift.flow to be an array of CSS selectors');
+    return new Set(flow.flatMap(s => [...document.querySelectorAll(s)]));
+  }
+  function snapshot(flow = []) {
     const boxes = {};
+    const roots = regions(flow);
     let order = 0;
-    const visit = (el, parent, index, scrollX, scrollY, layer, paint, sticky) => {
+    const visit = (el, parent, index, scrollX, scrollY, layer, paint, sticky, region, entry) => {
       if (!(el instanceof HTMLElement || el instanceof SVGSVGElement)) return;
       const name =
         [...el.classList].find((c) => c.startsWith('able-')) || el.getAttribute('role') || el.localName;
@@ -43,6 +51,10 @@
         keys.set(el, n ? base + '#' + n : base);
       }
       const path = keys.get(el);
+      if (roots.has(el)) {
+        region = path;
+        entry = undefined;
+      } else if (region && (!entry || el.matches('.able-AgentCall'))) entry = el;
       const s = getComputedStyle(el);
       if (s.display === 'none') return;
       if (s.position === 'fixed') scrollX = scrollY = 0;
@@ -59,6 +71,10 @@
         nodes.set(path, el);
         boxes[path] = {
           name,
+          flow: region,
+          entryText: entry && el.matches(pressable) ? entry.innerText : undefined,
+          requestKind: name === 'able-AgentDock-request'
+            ? requests.find(cls => el.firstElementChild?.classList.contains(cls)) : undefined,
           order: order++,
           layer,
           overlay: el.matches('.able-ModalOverlay, .able-Popover, .able-Tooltip, .able-Toast'),
@@ -99,7 +115,7 @@
       }
       let i = 0;
       for (const c of el.children)
-        visit(c, path, i++, scrollX + el.scrollLeft, scrollY + el.scrollTop, layer, paint, sticky);
+        visit(c, path, i++, scrollX + el.scrollLeft, scrollY + el.scrollTop, layer, paint, sticky, region, entry);
     };
     visit(root(), '', 0, window.scrollX, window.scrollY, '', false);
     if (root() !== document.body)
@@ -110,7 +126,54 @@
         )
           visit(el, '', i + 1, window.scrollX, window.scrollY, 'portal', false);
     // A portal can extend the document without changing any existing box.
-    return { boxes, documentHeight: document.documentElement.scrollHeight };
+    return { boxes, documentHeight: document.documentElement.scrollHeight, threads: threadPositions(roots, boxes) };
+  }
+  // The ordinary probe adds ancestor scroll offsets back in. Reading position
+  // needs actual viewport coordinates, including the effects of scroll anchoring.
+  function threadPositions(roots, boxes) {
+    const threads = {};
+    for (const body of roots) {
+      const viewport = body.closest('.able-AgentThread-scroll');
+      const path = keys.get(viewport);
+      if (!viewport || !boxes[path] || !boxes[keys.get(body)]) continue;
+      const range = viewport.scrollHeight - viewport.clientHeight;
+      const pos = threads[path] = { range, end: range - viewport.scrollTop };
+      const top = viewport.getBoundingClientRect().top + viewport.clientTop;
+      let bottom = top + viewport.clientHeight;
+      // Latest and the dock request can cover the lower part of the thread.
+      const pane = viewport.closest('.able-AgentPane') ?? viewport;
+      for (const overlay of pane.querySelectorAll('.able-AgentDock-request,.able-AgentThread-latest[data-visible]')) {
+        const r = overlay.getBoundingClientRect();
+        if (r.height && r.bottom > top) bottom = Math.min(bottom, r.top);
+      }
+      let partial;
+      for (const entry of body.querySelectorAll(':scope > .able-AgentThread-entry')) {
+        const rect = entry.getBoundingClientRect();
+        const key = keys.get(entry);
+        if (!boxes[key] || rect.bottom <= top || rect.top >= bottom) continue;
+        if (rect.top >= top && rect.bottom <= bottom) {
+          pos.anchor = key;
+          break;
+        }
+        partial ??= key;
+      }
+      // A long message can fill all the space above a request on a phone.
+      if (!pos.anchor && partial && bottom > top) {
+        pos.anchor = partial;
+        pos.partial = true;
+      }
+    }
+    return threads;
+  }
+  async function middle(flow) {
+    for (const body of regions(flow)) {
+      const viewport = body.closest('.able-AgentThread-scroll');
+      if (!viewport || !viewport.clientHeight) continue;
+      const range = viewport.scrollHeight - viewport.clientHeight;
+      if (range > 4) viewport.scrollTo({ top: range / 2, behavior: 'instant' });
+    }
+    await settle();
+    return snapshot(flow);
   }
   const settle = async () => {
     await frame();
@@ -193,5 +256,5 @@
     }
     return list.sort((a, b) => b.score - a.score);
   }
-  window.shift = { keys, snapshot, load, settle, targets, nodes };
+  window.shift = { keys, snapshot, middle, load, settle, targets, nodes };
 })();

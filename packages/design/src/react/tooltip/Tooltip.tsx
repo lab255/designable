@@ -1,12 +1,17 @@
 'use client';
 
 import type { ComponentPropsWithRef } from 'react';
-import { composeRenderProps, Tooltip as AriaTooltip } from 'react-aria-components';
+import { composeRenderProps, Tooltip as AriaTooltip, TooltipTrigger as AriaTooltipTrigger } from 'react-aria-components';
 import { rx } from '../shared';
-import { useKitScope } from '../provider/DesignProvider';
+import { useKit, useKitScope } from '../provider/DesignProvider';
 import { useOverlayContainer } from '../provider/OverlayContainer';
 
-export { TooltipTrigger } from 'react-aria-components';
+/** Hover waits for the kit's tooltipDelay (700 ms by default). Keyboard focus is immediate. */
+export function TooltipTrigger({ delay, ...rest }: ComponentPropsWithRef<typeof AriaTooltipTrigger>) {
+  const kit = useKit();
+  return <AriaTooltipTrigger {...rest} delay={delay ?? kit.web.tooltipDelay ?? 700} />;
+}
+
 export type TooltipProps = ComponentPropsWithRef<typeof AriaTooltip>;
 
 /** A short description on hover or keyboard focus. Escape hides it. Keep the trigger independently named. */

@@ -1,5 +1,6 @@
 /* @able.online/design — the cascade order, weakest first. Load it before any
-   other stylesheet: the first mention of a layer fixes its place.
+   other stylesheet. Keep in sync with LAYER_ORDER in tokens/build.ts.
+   Remember that the first mention of a layer fixes its place.
 
    `theme`, `base`, `components` and `utilities` are Tailwind's (and
    `properties`, its fallbacks for old browsers). Able sits above a page reset,

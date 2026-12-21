@@ -1,7 +1,7 @@
 'use client';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { useState } from 'react';
 import { Button } from '../button/Button';
 import { Icon } from '../icon/Icon';
@@ -36,6 +36,30 @@ function SavedProjects() {
 
 export const Default: Story = { render: () => <SavedProjects /> };
 export const NoMatches: Story = { render: () => <Results /> };
+
+const clearFilters = fn();
+
+/** One quiet line at the head of a pane. Longer messages wrap with their action. */
+export const Small: Story = {
+  render: () => (
+    <Stack style={{ inlineSize: 'min(100%, 20rem)' }}>
+      <EmptyState size="small" title="No recent searches" />
+      <EmptyState size="small" title="No results." icon={<Icon name="search" />}
+        action={<Button onPress={clearFilters}>Clear filters</Button>}>Try another name.</EmptyState>
+    </Stack>
+  ),
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole('heading')).toBeNull();
+    const action = canvas.getByRole('button', { name: 'Clear filters' });
+    await expect(action).toHaveAttribute('data-variant', 'link');
+    await userEvent.tab();
+    await expect(action).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(clearFilters).toHaveBeenCalled();
+  },
+};
 
 export const Keyboard: Story = {
   ...NoMatches,

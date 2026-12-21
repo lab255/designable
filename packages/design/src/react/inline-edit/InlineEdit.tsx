@@ -16,6 +16,8 @@ import { useMessages } from '../messages/Messages';
 import { cx } from '../shared';
 
 export interface InlineEditProps {
+  /** Preview text at rest and hint in an empty editor. Never used as the draft. */
+  ghostValue?: string;
   /** Start with a draft when the editor mounts. */
   initialDraft?: string;
   /** Called when editing begins or ends, including unmount. */
@@ -53,6 +55,7 @@ export interface InlineEditProps {
  * are saved together, use a Form.
  */
 export function InlineEdit({
+  ghostValue,
   initialDraft, onEditingChange, label, showLabel, value, onSave, validate, placeholder: emptyText, look = 'body', isRequired, isDisabled, strings, className,
 }: InlineEditProps) {
   const m = useMessages('inlineEdit', strings);
@@ -95,7 +98,7 @@ export function InlineEdit({
   const save = async (returnFocus: boolean) => {
     if (draft === null || isSaving) return;
     const next = draft.trim();
-    if (next === value) return close(m.unchanged, returnFocus);
+    if (draft === value || next === value) return close(m.unchanged, returnFocus);
     const wrong = isRequired && !next ? m.required(label) : validate?.(next);
     if (wrong) {
       setProblem(wrong);
@@ -136,7 +139,10 @@ export function InlineEdit({
         onPress={() => setDraft(value)}
       >
         <span id={`${id}-verb`} hidden>{m.edit(label)}</span>
-        <span id={`${id}-text`} className="able-InlineEdit-text" data-placeholder={value ? undefined : ''}>{value || placeholder}</span>
+        <span id={`${id}-text`} className="able-InlineEdit-text" data-placeholder={value ? undefined : ''}>
+          <span>{value || placeholder}</span>
+          {ghostValue != null && <span aria-hidden className="able-InlineEdit-ghost" data-ghost-value={ghostValue} />}
+        </span>
         <Icon name="edit" className="able-InlineEdit-pencil" />
       </AriaButton>
       {isEditing && (
@@ -157,7 +163,7 @@ export function InlineEdit({
           }}
         >
           <AriaGroup className="able-InlineEdit-control">
-            <AriaInput ref={input} className="able-Field-input able-InlineEdit-input" placeholder={placeholder} enterKeyHint="done" onFocus={(event) => event.currentTarget.select()} />
+            <AriaInput ref={input} className="able-Field-input able-InlineEdit-input" placeholder={ghostValue ?? placeholder} enterKeyHint="done" onFocus={(event) => event.currentTarget.select()} />
           </AriaGroup>
           <div className="able-InlineEdit-actions">
             <Button size="small" iconOnly variant="soft" aria-label={m.save} isPending={isSaving} onPress={() => void save(true)}><Icon name="check" /></Button>
@@ -170,3 +176,5 @@ export function InlineEdit({
     </div>
   );
 }
+
+InlineEdit.ghostValue = 'text' as const;

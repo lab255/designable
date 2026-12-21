@@ -1,5 +1,7 @@
 'use client';
 
+import { FieldGhost } from '../field/FieldGhost';
+
 import { useId, useState } from 'react';
 import {
   TextArea as AriaTextArea,
@@ -14,6 +16,8 @@ import { useMessages } from '../messages/Messages';
 import { cx, rx, type Size } from '../shared';
 
 export interface TextAreaProps extends Omit<AriaTextFieldProps, 'children' | 'type' | 'maxLength'>, FieldProps {
+  /** Paint this text over the current value without changing it. */
+  ghostValue?: string;
   placeholder?: string;
   size?: Size;
   /** Lines shown while empty. */
@@ -50,6 +54,7 @@ function countCharacters(text: string): number {
  * every key.
  */
 export function TextArea({
+  ghostValue,
   label, description, errorMessage, necessityIndicator, descriptionDisplay, placeholder,
   size = 'regular', minRows = 3, maxRows, characterLimit, strings,
   className, onChange, validate, 'aria-describedby': describedBy, ...rest
@@ -94,6 +99,7 @@ export function TextArea({
           >
             <AriaTextArea className="able-Field-input able-TextArea-input" placeholder={placeholder} rows={minRows} />
           </div>
+          {ghostValue != null && <FieldGhost value={ghostValue} />}
         </FieldControl>
       </FieldFrame>
       {limited && (
@@ -108,3 +114,5 @@ export function TextArea({
     </AriaTextField>
   );
 }
+
+TextArea.ghostValue = 'text' as const;

@@ -1,33 +1,34 @@
 'use client';
 
 import { createContext, useContext, useMemo, type ComponentPropsWithRef, type CSSProperties, type ElementType, type ReactNode } from 'react';
-import { buildTokens, defaultKit, kitRootProps, type AbleKit, type Density, type KitRootOptions, type Scheme, type Scope, type TokenSet } from '../../tokens/index';
+import { getDefaultKit, type AbleKit } from '../../kit/kit';
+import { buildTokens, classKey, kitRootProps, renderTokens, type Density, type KitRootOptions, type Scope, type TokenSet } from '../../tokens/build';
 
 import { MessagesProvider } from '../messages/Messages';
 import type { Messages } from '../messages/catalogue';
 
-const TokenContext = createContext<TokenSet | null>(null);
+const TokenContext = /* @__PURE__ */ createContext<TokenSet | null>(null);
 /** How the kit was applied, so a portalled overlay can be put under it the same way. */
-const RootContext = createContext<Pick<KitRootOptions, 'scheme' | 'scope'>>({});
-const DensityContext = createContext<Density | undefined>(undefined);
+const RootContext = /* @__PURE__ */ createContext<Pick<KitRootOptions, 'scheme' | 'darkSelector' | 'scope'>>({});
+const DensityContext = /* @__PURE__ */ createContext<Density | undefined>(undefined);
 
-export interface KitStyleProps {
+export interface KitStyleProps extends Pick<KitRootOptions, 'scheme' | 'darkSelector'> {
   /** The kit whose tokens to emit. */
   kit: AbleKit;
 }
 
 /**
  * Emits a kit's tokens as a stylesheet. React hoists it into `<head>` and
- * de-duplicates by kit, so it is safe to render anywhere, on the server or
- * the client, any number of times.
+ * de-duplicates by kit and class selector. Render it anywhere on the server
+ * or the client, any number of times.
  */
-export function KitStyle({ kit }: KitStyleProps) {
+export function KitStyle({ kit, scheme, darkSelector }: KitStyleProps) {
+  const byClass = scheme === 'class';
   const tokens = useMemo(() => buildTokens(kit), [kit]);
-  return (
-    <style href={`able-kit-${tokens.id}`} precedence="able-kit">
-      {tokens.css}
-    </style>
-  );
+  const css = useMemo(() => byClass ? renderTokens(kit, { layer: true, scheme: 'class', darkSelector }) : tokens.css,
+    [kit, tokens, byClass, darkSelector]);
+  const suffix = byClass ? `-class-${classKey(darkSelector)}` : '';
+  return <style href={`able-kit-${tokens.id}${suffix}`} precedence="able-kit">{css}</style>;
 }
 
 export interface DesignProviderProps {
@@ -36,9 +37,12 @@ export interface DesignProviderProps {
   /**
    * `auto` follows the user's system setting; `inherit` follows the CSS
    * `color-scheme` already on the page, for an app that switches with a class.
-   * Defaults to the kit's own scheme.
+   * `class` reads a dark selector directly. Inherits a parent's class mode,
+   * otherwise defaults to the kit's own scheme.
    */
-  scheme?: Scheme | 'inherit';
+  scheme?: KitRootOptions['scheme'];
+  /** For scheme="class", the selector of a dark page or pane. Inherits, then defaults to .dark. */
+  darkSelector?: string;
   /**
    * `kit` styles everything inside: element reset, base type, selection and
    * focus. `tokens` sets custom properties and the colour scheme and leaves
@@ -64,8 +68,9 @@ export interface DesignProviderProps {
  * re-themes just that part of the page, the way Aluminium's `ThemeScope` does.
  */
 export function DesignProvider({
-  kit = defaultKit,
+  kit = getDefaultKit(),
   scheme: schemeProp,
+  darkSelector: selectorProp,
   scope: scopeProp,
   density,
   paint = false,
@@ -76,19 +81,18 @@ export function DesignProvider({
   children,
 }: DesignProviderProps) {
   const tokens = useMemo(() => buildTokens(kit), [kit]);
-  const scheme = schemeProp ?? kit.web.scheme;
-  // A provider inside a tokens-only app stays tokens-only unless it says otherwise.
+  // Changing colour seeds or density within a class-based host keeps its mode.
   const parent = useContext(RootContext);
+  const scheme = schemeProp ?? (parent.scheme === 'class' ? 'class' : kit.web.scheme);
+  const darkSelector = selectorProp ?? parent.darkSelector;
   const scope = scopeProp ?? parent.scope;
-  const root = useMemo(() => ({ scheme, scope }), [scheme, scope]);
+  const root = useMemo(() => ({ scheme, darkSelector, scope }), [scheme, darkSelector, scope]);
   return (
     <TokenContext.Provider value={tokens}>
       <RootContext.Provider value={root}>
         {/* A nested kit starts again at its own density, as its tokens do. */}
         <DensityContext.Provider value={density}>
-          <style href={`able-kit-${tokens.id}`} precedence="able-kit">
-            {tokens.css}
-          </style>
+          <KitStyle kit={kit} {...root} />
           <Tag {...kitRootProps(kit, { ...root, density, paint })} className={className} style={style}>
             <MessagesProvider messages={messages}>{children}</MessagesProvider>
           </Tag>
@@ -102,7 +106,9 @@ export interface DesignContextProps {
   /** The kit already applied to an ancestor element. */
   kit: AbleKit;
   /** The scheme applied with it. Defaults to the kit's own scheme. */
-  scheme?: Scheme | 'inherit';
+  scheme?: KitRootOptions['scheme'];
+  /** For scheme="class", the selector of a dark page or pane. Defaults to .dark. */
+  darkSelector?: string;
   /** The scope applied with it. Defaults to `kit`. */
   scope?: Scope;
   /** The density applied with it, if any. */
@@ -118,17 +124,15 @@ export interface DesignContextProps {
  * Next.js layout, a server-rendered document): components and portalled
  * overlays then read the same kit and scheme as the page.
  */
-export function DesignContext({ kit, scheme: schemeProp, scope, density, messages, children }: DesignContextProps) {
+export function DesignContext({ kit, scheme: schemeProp, darkSelector, scope, density, messages, children }: DesignContextProps) {
   const tokens = useMemo(() => buildTokens(kit), [kit]);
   const scheme = schemeProp ?? kit.web.scheme;
-  const root = useMemo(() => ({ scheme, scope }), [scheme, scope]);
+  const root = useMemo(() => ({ scheme, darkSelector, scope }), [scheme, darkSelector, scope]);
   return (
     <TokenContext.Provider value={tokens}>
       <RootContext.Provider value={root}>
         <DensityContext.Provider value={density}>
-          <style href={`able-kit-${tokens.id}`} precedence="able-kit">
-            {tokens.css}
-          </style>
+          <KitStyle kit={kit} {...root} />
           <MessagesProvider messages={messages}>{children}</MessagesProvider>
         </DensityContext.Provider>
       </RootContext.Provider>
@@ -167,7 +171,7 @@ export function DensityRegion({ density, as: Tag = 'div', ...rest }: DensityRegi
  */
 export function useTokens(): TokenSet {
   const tokens = useContext(TokenContext);
-  return useMemo(() => tokens ?? buildTokens(defaultKit), [tokens]);
+  return useMemo(() => tokens ?? buildTokens(getDefaultKit()), [tokens]);
 }
 
 /** The nearest kit. */
@@ -176,7 +180,7 @@ export function useKit(): AbleKit {
 }
 
 /** The scheme of the nearest provider, or the kit's own default. `inherit` means the page decides. */
-export function useScheme(): Scheme | 'inherit' {
+export function useScheme(): NonNullable<KitRootOptions['scheme']> {
   const { scheme } = useContext(RootContext);
   const kit = useKit();
   return scheme ?? kit.web.scheme;
@@ -190,7 +194,7 @@ export function useScheme(): Scheme | 'inherit' {
 export function useKitScope(options: { paint?: boolean } = {}): ReturnType<typeof kitRootProps> {
   const kit = useKit();
   const scheme = useScheme();
-  const { scope } = useContext(RootContext);
+  const { scope, darkSelector } = useContext(RootContext);
   const density = useContext(DensityContext);
-  return useMemo(() => kitRootProps(kit, { scheme, scope, density, paint: options.paint }), [kit, scheme, scope, density, options.paint]);
+  return useMemo(() => kitRootProps(kit, { scheme, darkSelector, scope, density, paint: options.paint }), [kit, scheme, darkSelector, scope, density, options.paint]);
 }

@@ -50,6 +50,20 @@ createKit({ language: 'friendly', purpose: 'product', radius: 14, corners: 'squi
 
 An app that has to match existing measurements can also set `controlHeight: { small, regular, large }` (px), `motion: { short, medium, long }` (ms), and `layerBase` or `layers` (`z-index`). Heights and durations set this way are final: density and speed do not scale them.
 
+The following optional inputs live in `kit.web`. Aluminium ignores them.
+
+| Input | Default | Behaviour |
+| --- | --- | --- |
+| `controlText.small` | `footnote` | Choose `body`, `callout` or `footnote`. The line steps down the ramp until it fits between two regular strokes, stopping at caption. In a compact region it follows the regional body step. |
+| `rowHeight` | 36 px × kit density | Set a final row height in px independently of control heights. Values below 24 resolve to 24 and appear in `buildTokens(kit).warnings`. Regions still step rows and the hit target still applies. |
+| `iconInk` | `full` | `quiet` uses secondary ink at rest on neutral ghost icon buttons. Hover, press, keyboard focus, expanded, selected and high contrast use full ink. |
+| `toggleTrack` | From the body line and hit target | Set `{ width, height }` in px. The minimum height is 16 px or two thirds of the hit target, whichever is larger. Width is at least 1.5 times height. |
+| `highlight` | `step` | `glide` moves one highlight between rows in transient lists. Scopes and portalled overlays carry the choice in `data-able-highlight`. Forced colours always use individual rows. |
+| `tooltipDelay` | 700 ms | The first hover waits 0–2000 ms. A trigger can override the delay. Keyboard focus shows the tooltip immediately. |
+
+The track's width floor rounds up to the next even pixel. Track and tooltip
+clamps also appear in `buildTokens(kit).warnings` with the requested and used values.
+
 Tokens: `--able-corner-shape`; `--able-relief` (`-1`, `0`, `1`); `--able-shadow-control` and `--able-shadow-control-pressed` (a control at rest and held); `--able-shadow-inset` (wells: fields, tracks, troughs); `--able-shadow-thumb`; `--able-control-sheen` and `--able-control-sheen-pressed` (a `background-image` layered over a filled control). Every one is a complete value that composes in a list, and is empty in a flat kit.
 
 Rules for components:
@@ -93,11 +107,29 @@ these. Names in the colour group are Aluminium's `ColorToken`s in kebab case.
 
 A kit is applied to a **scope**, a root element. `scope="kit"`, the default, also styles plain elements inside it. `scope="tokens"` sets custom properties and the colour scheme only, for use inside an existing app, so a component must bring its own type, colour and box model and never lean on the reset. `tools/scope-audit` checks this.
 
+Runtime and static kit sheets open with the full layer order and place their
+rules in `able.tokens`. Use `renderTokens(kit, { layer: false })` to supply
+your own wrapper. Host rules in `components` and `utilities` can override a
+token on the same scope. Rules in `base` have lower priority.
+
+Prefer `scheme="inherit"` when the host already sets CSS `color-scheme`.
+Otherwise `scheme="class"` uses plain colours and a `darkSelector` (default
+`.dark`). Give `DesignProvider`, or `kitRootProps`, `KitStyle` and
+`DesignContext` together, the same scheme and selector. Put the selector on
+an ancestor of both the page and its portals. Use a nested provider with
+`scheme="light"` for a light island. These options belong to the scope.
+`web.scheme` remains `auto`, `light` or `dark`.
+
+Nested providers inherit class mode and its selector unless explicitly
+overridden. Use a single valid CSS selector. Unbalanced delimiters, braces
+and semicolons in `darkSelector` raise `RangeError`.
+
 ### Colour — `--able-color-*`
 
 | Group | Tokens |
 |---|---|
 | Text | `label` `secondary-label` `tertiary-label` `placeholder` `link` |
+| Icon buttons | `icon-label` follows `iconInk` for resting neutral ghost icons. Text labels keep their usual ink. |
 | Accent | `accent` `on-accent` `accent-text` `focus-ring`, and on the web `accent-indicator` `on-accent-indicator` `accent-indicator-hover` `accent-indicator-pressed` |
 | Selection | `selected-background` `selected-label` |
 | Surfaces | `window-background` `control-background` `elevated-background` `group-background` `sidebar-background` `scrim` |
@@ -107,7 +139,7 @@ A kit is applied to a **scope**, a root element. `scope="kit"`, the default, als
 | Web-derived | `accent-hover` `accent-pressed` `accent-subtle` `on-accent-subtle` `danger-hover` `danger-pressed` `inverse-hover` `inverse-pressed` `fill-track` `fill-track-hover` `track-border` `thumb` `raised-border` `control-border` (the 3:1 boundary of an input; use it for fields, checkboxes, radios and tracks) `disabled-border` `overlay-border` (popover, menu, tooltip, dialog edge: strong in flat kits) `skeleton` `control-raised` `on-danger` `on-success` `on-warning` `on-info` `danger-text` `success-text` `warning-text` `info-text` `inverse-background` `inverse-label` |
 | Edges | `selected-edge` `danger-edge` `hover-edge`: transparent in standard contrast, 3:1 or better in high contrast. They outline something selected, invalid or hovered whose fill is too faint to show it. `--able-control-rim` is the same for a filled control. `outline-border` is the edge of an outlined button or choice card: `border` in standard contrast, `control-border` in high |
 | Deprecated | `on-fill-hover` `on-fill-pressed`. Use the `-hover` or `-pressed` token of the fill |
-| Agent | `agent` (fill), `on-agent`, `agent-text`, `agent-subtle`, `agent-edge` (always visible). The kit’s `agent` accepts a hex hue or `accent`. The web also provides `--able-agent-structure` (brackets in technical and machine), `--able-agent-wash` (friendly tint outside machine), `--able-agent-hatch`, `--able-agent-bracket` and `--able-shadow-agent` for target marks. |
+| Agent | `agent` (fill), `on-agent`, `agent-text`, `agent-subtle`, `agent-edge` (always visible). The kit’s `agent` accepts a hex hue or `accent`. The web also provides `--able-agent-structure` (brackets in technical and machine) and `--able-agent-bracket` (arm length) for target marks. |
 | Charts | `chart-1` … `chart-6`: categorical series. `chart-1` is the accent; each is solved to 3:1 on every surface (4.5:1 in high contrast). Always pair with a shape, pattern or direct label |
 
 `accent` is a **fill** (3:1 against the window). `accent-text` is the accent
@@ -135,6 +167,19 @@ match and the difference.
 Every colour is emitted as `light-dark(<light>, <dark>)`; the scheme is chosen
 with `color-scheme` on the scope. High-contrast overrides are emitted under
 `@media (prefers-contrast: more)`.
+
+Class mode instead emits plain values under the selected dark ancestor.
+
+To change a host theme, pass the kit and new seeds to
+`recolorKit(kit, { accent: '#0E9384', status: { danger: '#C0392B' } })`.
+It accepts partial status and neutral values, a focus ring colour (or
+`null` to derive it), and an agent colour or `'accent'`. Colours are
+`#RRGGBB` or `#RRGGBBAA`. An invalid colour throws `RangeError`.
+Unchanged seeds return the original kit. Changing a seed solves both
+schemes and all related states together, including the ink on a fill.
+
+`skeleton` uses label ink at 10% in light and 13% in dark. It stays quieter
+than the empty progress track on the same surface.
 
 ### Space — `--able-space-*`
 
@@ -190,6 +235,12 @@ Language details: `--able-label-case` (`uppercase` | `none`),
 · `--able-icon-stroke` `--able-icon-cap` `--able-icon-join`
 · `--able-hit-target` (minimum interactive extent: 24 fine, 44 coarse, 48
 machine) · `--able-focus-width` `--able-focus-offset`.
+
+`--able-text-control-small` and its `-size`, `-line`, `-weight` and
+`-tracking` parts give small controls their fitted text role.
+`--able-toggle-track-width` and `--able-toggle-track-height` size the switch
+and its column in a settings list. Both are emitted in rem. The default
+track follows regional body text, with its width rounded to an even pixel.
 
 `data-able-density` on an element, or `DensityRegion`, steps control and row
 heights, spacing and body text for that region: `regular` is the kit's own
@@ -317,10 +368,17 @@ A state change never moves or resizes anything the person did not ask to change.
 | Kind | Duration | Easing | Notes |
 |---|---|---|---|
 | State change (hover, press, toggle) | short | standard | Press responds on pointer-down. |
+| Travelling highlight | short | standard | Transform only. Jump under reduced motion. |
 | Enter (popover, dialog, toast) | medium | emphasis | Origin-aware: grows from its trigger. |
 | Exit | short | in | Exits are faster than entrances. |
 | Page reveal on scroll | long | out | Once. Opacity plus ≤ `--able-motion-distance`. Staggers ≤ 60ms, ≤ 6 items. |
 | Parallax / zoom | scroll-linked | linear | Transform and opacity only. Depth × `--able-expression`. |
+
+Use `--able-ease-emphasis` for position and size changes, including thumbs,
+sliding pieces and entrances. `emphasis: 'spring'` gives a small overshoot
+in CSS. Still kits always use the crisp curve. Colour and opacity use
+`--able-ease`, exits use `--able-ease-in`, and `--able-expression` scales
+distance while the curve stays fixed. Keep JavaScript springs out of components.
 
 ### Busy indicators
 

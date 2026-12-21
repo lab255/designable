@@ -100,7 +100,7 @@
   .able-Button[data-size='small'] {
     --able-_height: var(--able-control-height-small);
     padding-inline: calc(var(--able-control-padding-x) * 0.75);
-    font: var(--able-text-footnote);
+    font: var(--able-text-control-small);
     font-weight: var(--able-control-weight);
     line-height: 1;
   }
@@ -121,6 +121,10 @@
     overflow-wrap: anywhere;
     /* Trim so the label is optically centred whatever the font's metrics. */
     padding-block: 0.25em;
+  }
+  /* At the smallest height the text may use the whole line between the strokes. */
+  .able-Button[data-size='small']:not([data-variant='link']) .able-Button-label {
+    padding-block: clamp(0px, (var(--able-_height) - 1em) / 2 - var(--able-stroke-regular), 0.25em);
   }
   .able-Button-icon { display: inline-flex; flex: none; }
   .able-Button:not([data-icon-only]) .able-Button-icon[data-slot='start'] { margin-inline-start: calc(var(--able-space-xxs) * -1); }
@@ -175,7 +179,19 @@
   .able-Button[data-variant='outline'][data-tone='accent'] { --able-_fg: var(--able-color-accent-text); }
   .able-Button[data-variant='outline'][data-tone='danger'] { --able-_fg: var(--able-color-danger-text); }
 
-  .able-Button[data-variant='ghost'] { --able-_fg: var(--able-color-label); }
+  /* Quiet ink is only for idle chrome. The same rule serves unlatched ToggleButtons. */
+  .able-Button[data-variant='ghost'][data-tone='neutral'][data-icon-only]:not(
+    [data-disabled], [data-hovered], [data-pressed], [data-focus-visible], [aria-expanded='true'],
+    [data-selected], [data-state]:not([data-state='idle'])
+  ) { --able-_fg: var(--able-color-icon-label); }
+  /* Reset at every kit boundary so a nested toolbar can return to full ink. */
+  @media (forced-colors: none) and (not (prefers-contrast: more)) {
+    :where([data-able-kit], [data-able-tokens]) { --able-_disabled-icon-opacity: 1; }
+    [data-able-icon-ink='quiet'] { --able-_disabled-icon-opacity: var(--able-opacity-disabled); }
+    .able-Button[data-variant='ghost'][data-tone='neutral'][data-icon-only][data-disabled] > .able-Button-icon {
+      opacity: var(--able-_disabled-icon-opacity, 1);
+    }
+  }
   .able-Button[data-variant='ghost'][data-tone='accent'] { --able-_fg: var(--able-color-accent-text); }
   .able-Button[data-variant='ghost'][data-tone='danger'] { --able-_fg: var(--able-color-danger-text); }
 
@@ -202,6 +218,17 @@
 
   .able-Button[data-hovered] { --able-_overlay: var(--able-color-fill-hover); }
   .able-Button[data-pressed] { --able-_overlay: var(--able-color-fill-pressed); }
+  /* A toned hover has the fill of a soft button at rest. Only a press adds a wash. */
+  .able-Button:is([data-variant='outline'], [data-variant='ghost'])[data-tone='accent']:is([data-hovered], [data-pressed]) {
+    --able-_bg: var(--able-color-accent-subtle);
+    --able-_fg: var(--able-color-on-accent-subtle);
+  }
+  .able-Button:is([data-variant='outline'], [data-variant='ghost'])[data-tone='danger']:is([data-hovered], [data-pressed]) {
+    --able-_bg: var(--able-color-danger-background);
+  }
+  .able-Button:is([data-variant='outline'], [data-variant='ghost']):is([data-tone='accent'], [data-tone='danger'])[data-hovered]:not([data-pressed]) {
+    --able-_overlay: transparent;
+  }
   /* Colour answers at once; the body follows it in. */
   .able-Button[data-pressed]::after {
     clip-path: inset(

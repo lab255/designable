@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +7,7 @@ import { contrastRatio, composite, parseHex } from '../engine/color';
 import { kitColors } from './colors';
 import { toOklch } from '../engine/color';
 import { createKit, kits } from '../kit/kit';
-import { buildTokens } from './build';
+import { buildTokens, LAYER_ORDER, renderTokens } from './build';
 
 const src = fileURLToPath(new URL('..', import.meta.url));
 
@@ -21,6 +22,37 @@ function cssFiles(dir: string): string[] {
 const files = cssFiles(src);
 
 describe('token contract', () => {
+  it('starts the hoisted and static sheets with the same order as layers.css', () => {
+    const order = readFileSync(join(src, 'styles/layers.css'), 'utf8').match(/^@layer [^;]+;/m)?.[0];
+    expect(LAYER_ORDER).toBe(order);
+    for (const options of [{}, { selector: ':root' }, { scheme: 'class' }] as const) {
+      const kit = createKit();
+      expect(renderTokens(kit, { ...options, layer: true })).toBe(`${order}\n@layer able.tokens {\n${renderTokens(kit, { ...options, layer: false })}\n}`);
+    }
+  });
+
+  // SHA-256 of the 0.2.0 sheets (bbc37b6), excluding the changed skeleton
+  // and the agent family's retired wash, hatch and shadow. Strip additions
+  // from today's sheet, preserving every other byte, including rule order.
+  it.each([
+    ['friendly-machine', '123ah4n', '3f232904102422ae67136131329603a5aae9905b87a4e28284ae76280250a62b'],
+    ['friendly-marketing', '1179sib', '65cd29a6dbdabca6ddd484c0432e5eaf375ddb1eaa7c407a68b5c09e9a709ef7'],
+    ['friendly-product', 'ty2kd8', '44a14d4ee2b10380d1ad411ef4d094b31efd8f515a4a32eb5d214853bc536311'],
+    ['technical-machine', '16ypoz4', '86195a214a57727c2f544106e59426268649155591a021dd4f72a8e63712e35b'],
+    ['technical-marketing', '1nbh8h', 'f80d2b1f9eedcd0fb97674a3d24fef97d3445a13982e4621eece02935e44cde6'],
+    ['technical-product', '160c4z5', '576c6dcf79380a63f86ad65caefbe5cdf006c4e06d9f883d7aa7a0695720d639'],
+  ] as const)('%s keeps its id and existing declarations', (name, id, digest) => {
+    const kit = kits[name];
+    const set = buildTokens(kit);
+    expect(set.id).toBe(id);
+    expect(set.css).toBe(renderTokens(kit, { layer: true }));
+    const css = renderTokens(kit, { layer: false }).replace(
+      /^ +--able-(?:_(?:regular|compact|comfortable)-)?(?:color-(?:skeleton|icon-label)|toggle-track-(?:width|height)|text-control-small(?:-(?:size|line|weight|tracking))?):.*\n/gm, '',
+    );
+    expect(createHash('sha256').update(css).digest('hex')).toBe(digest);
+    expect(set.vars['--able-color-skeleton']).toMatch(/label\) 10%.*label\) 13%/);
+  });
+
   it('every token a stylesheet reads is defined by every kit', () => {
     const missing = new Set<string>();
     for (const file of files) {
@@ -34,6 +66,16 @@ describe('token contract', () => {
       }
     }
     expect([...missing]).toEqual([]);
+  });
+
+  it('agent marks use the edge and bracket alone', () => {
+    for (const kit of Object.values(kits)) {
+      const { vars } = buildTokens(kit);
+      expect(vars['--able-agent-bracket']).toBeDefined();
+      expect(vars['--able-agent-structure']).toBeDefined();
+      for (const token of ['--able-agent-hatch', '--able-agent-wash', '--able-shadow-agent'])
+        expect(vars).not.toHaveProperty(token);
+    }
   });
 
   it('stylesheets contain no literal colours', () => {

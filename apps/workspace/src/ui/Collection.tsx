@@ -1,7 +1,7 @@
 'use client';
 
 import { flushSync } from 'react-dom';
-import { useAgent, useAgentScope } from '@able.online/design/agent';
+import { useAgent, useAgentScope, type ScopeOptions } from '@able.online/design/agent';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Button, Cell, Column, EmptyState, FilterBar, Icon, List, ListItem, Pagination, Row, SearchField, Select,
@@ -44,6 +44,7 @@ export interface View {
 
 export interface CollectionProps<T extends { id: string }> {
   id: string;
+  read?: ScopeOptions['read'];
   target?: (row: T) => string;
   title: string;
   /** Plural noun, lower case: "orders". */
@@ -83,7 +84,7 @@ export function Collection<T extends { id: string }>(props: CollectionProps<T>) 
   useData();
   const { query } = useRoute();
   const demo = useDemo();
-  const { waitForTarget, targetAttributes } = useAgent();
+  const { waitForTarget, targetAttributes, retained, releaseRetained, marks } = useAgent();
   const docked = useMedia('(width >= 45rem)') && query.has('assistant');
   const [smallPane, setSmallPane] = useState(false);
   const compact = useMedia('(max-width: 639px)') || (docked && smallPane);
@@ -119,7 +120,7 @@ export function Collection<T extends { id: string }>(props: CollectionProps<T>) 
   const sortId = sortParam.replace(/^-/, '');
   const descending = sortParam.startsWith('-');
 
-  const found = useMemo(() => {
+  const matches = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const out = rows.filter((row) => {
       if (!active.every((a) => a.option.test(row))) return false;
@@ -139,6 +140,29 @@ export function Collection<T extends { id: string }>(props: CollectionProps<T>) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, q, activeKey, sortId, descending]);
 
+  // Table and List share an already filtered, paginated slice. Preserve the
+  // pre-save position even when the data update precedes the tool result.
+  const view = JSON.stringify([q, activeKey, sortParam, query.get('page'), demo]);
+  const previous = useRef({ view, ids: matches.map(r => r.id) });
+  const found = [...matches];
+  if (props.target && previous.current.view === view) {
+    const held = new Set(retained.get(id));
+    for (const [target, mark] of marks) {
+      if (mark.state === 'applying' && target.startsWith(id + '/')) held.add(target.split('/')[1]!);
+    }
+    if (held.size) {
+      const positions = previous.current.ids.flatMap((key, i) => held.has(key) ? [{ key, i }] : []);
+      for (const { key, i } of positions) {
+        const row = rows.find(r => r.id === key);
+        if (!row) continue;
+        const at = found.findIndex(r => r.id === key);
+        if (at >= 0) found.splice(at, 1);
+        found.splice(i, 0, row);
+      }
+    }
+  }
+  useEffect(() => { previous.current = { view, ids: found.map(r => r.id) }; });
+  useEffect(() => () => releaseRetained(id), [view, id, releaseRetained]);
   const pages = Math.max(1, Math.ceil(found.length / PAGE));
   const page = Math.min(pages, Math.max(1, Number(query.get('page')) || 1));
   const shown = found.slice((page - 1) * PAGE, page * PAGE);
@@ -187,10 +211,11 @@ export function Collection<T extends { id: string }>(props: CollectionProps<T>) 
   }, [demo, docked, rows.length === 0]);
 
   useAgentScope(id, {
+    read: props.read,
     async reveal(target) {
-      const index = found.findIndex(row => props.target?.(row) === target);
+      const index = found.findIndex(row => target.startsWith(props.target?.(row) + '/'));
       if (index < 0) {
-        const row = rows.find(row => props.target?.(row) === target);
+        const row = rows.find(row => target.startsWith(props.target?.(row) + '/'));
         if (!row) return { status: 'gone', reason: 'This record is unavailable.' };
         const unhide = () => flushSync(() => apply({ q: row.id }));
         // On a phone Show has already collapsed the sheet and unmounted the change list.
@@ -207,10 +232,7 @@ export function Collection<T extends { id: string }>(props: CollectionProps<T>) 
   });
   const mark = (row: T) => {
     if (!props.target) return {};
-    // The value owns registration and focus. Mirror its state on the row
-    // without registering the same id twice.
-    const { ref, 'data-agent-target': id, ...attrs } = targetAttributes(props.target(row));
-    return attrs;
+    return targetAttributes(props.target(row));
   };
 
   const finder = <SearchField aria-label={searchLabel} placeholder={searchLabel} value={text} onChange={setText} className="ws-Collection-search" />;
@@ -305,7 +327,7 @@ export function Collection<T extends { id: string }>(props: CollectionProps<T>) 
                 {({ row }) => (
                   <Row {...mark(row)} id={row.id}>
                     {visible.map((c) => (
-                      <Cell key={c.id} className={c.numeric ? 'ws-number' : undefined}>
+                      <Cell key={c.id} data-grid-column={props.target ? c.id : undefined} className={c.numeric ? 'ws-number' : undefined}>
                         {screen.partial && c.id === fragile?.column ? <Text as="span" tone="secondary"><span aria-hidden="true">—</span><span className="able-visually-hidden">Not available</span></Text> : c.render(row)}
                       </Cell>
                     ))}

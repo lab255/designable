@@ -1,0 +1,17 @@
+@layer able.components {
+  .able-AgentModeSwitch, .able-AgentPermissions {
+    font: var(--able-text-callout);
+    color: var(--able-color-label);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .able-AgentPermissions { max-inline-size: min(21rem, 80vi); padding: var(--able-space-md); }
+  .able-AgentModeSwitch .able-SegmentedControl { display: none; }
+  @container agent-composer (inline-size >= 25rem) {
+    .able-AgentModeSwitch .able-SegmentedControl { display: inline-flex; }
+    .able-AgentModeSwitch .able-AgentModeSwitch-menu { display: none; }
+  }
+  @media (forced-colors: active) {
+    .able-AgentModeSwitch, .able-AgentPermissions { color: CanvasText; }
+  }
+}

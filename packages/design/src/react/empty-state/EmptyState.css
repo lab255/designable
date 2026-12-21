@@ -14,6 +14,35 @@
   .able-EmptyState-icon { font: var(--able-text-title1); }
   .able-EmptyState-description { max-inline-size: 36ch; }
   .able-EmptyState-action { margin-block-start: var(--able-space-sm); }
+  /* The first line sits where the first result will go. Keep the copy in one
+     block so a long message and its action wrap together like ordinary prose. */
+  .able-EmptyState[data-size='small'] {
+    align-items: stretch;
+    gap: 0;
+    box-sizing: border-box;
+    min-block-size: max(var(--able-row-height), var(--able-hit-target));
+    padding: 0 var(--able-space-row-inset-x);
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+    text-align: start;
+    text-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+  .able-EmptyState[data-size='small'] .able-EmptyState-icon {
+    font: inherit;
+    margin-inline-end: var(--able-space-xs);
+  }
+  .able-EmptyState[data-size='small'] .able-EmptyState-icon > svg {
+    inline-size: 1em;
+    block-size: 1em;
+    vertical-align: -0.125em;
+  }
+  .able-EmptyState[data-size='small'] .able-Button[data-variant='link'] {
+    vertical-align: baseline;
+    border-block-width: 0;
+    line-height: inherit;
+  }
+  .able-EmptyState[data-size='small'] .able-Button-label { padding-block: 0; }
   @media (forced-colors: active) {
     .able-EmptyState { color: CanvasText; }
   }

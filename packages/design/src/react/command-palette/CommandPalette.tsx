@@ -21,6 +21,7 @@ import { Menu, MenuSection, MenuItem, MenuHeader } from '../menu/Menu';
 import { SearchField } from '../search-field/SearchField';
 import { Avatar } from '../avatar/Avatar';
 import { Badge } from '../badge/Badge';
+import { EmptyState } from '../empty-state/EmptyState';
 import { Button } from '../button/Button';
 import { useKitScope } from '../provider/DesignProvider';
 import { useOverlayContainer } from '../provider/OverlayContainer';
@@ -184,6 +185,13 @@ export function CommandPalette({
       : commands.filter((c) =>
           [c.label, c.description, c.snippet, ...(c.tags ?? [])].join(' ').toLowerCase().includes(q.toLowerCase()),
         );
+  const status = pending
+    ? m.searching
+    : q && results?.failed
+      ? m.failed
+      : items.length
+        ? m.resultCount(items.length, locale)
+        : null;
   const groups = new Map<string, Command[]>();
   const latest = history.flatMap((id) => items.filter((c) => c.id === id));
   if (!q && latest.length) groups.set(m.recent, latest);
@@ -245,17 +253,13 @@ export function CommandPalette({
                   clearLabel={m.clearSearch}
                 />
               </div>
-              <div role="status">
-                {pending
-                  ? m.searching
-                  : q && results?.failed
-                    ? m.failed
-                    : items.length
-                      ? m.resultCount(items.length, locale)
-                      : m.empty}
-              </div>
+              <div role="status" className="able-CommandPalette-status">{status}</div>
               <div className="able-CommandPalette-results">
                 <div className="able-CommandPalette-scroll" tabIndex={0} role="region" aria-label={m.results}>
+                  {/* A long no-match message wraps inside the results pane without moving the search field. */}
+                  <div role="status">
+                    {status === null && <EmptyState size="small" title={m.empty} />}
+                  </div>
                   <Menu
                     aria-label={m.commands}
                     onAction={(id) => {

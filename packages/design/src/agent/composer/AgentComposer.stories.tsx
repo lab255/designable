@@ -3,6 +3,7 @@
 import type { StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { AgentComposer, AgentThread } from '../index';
+import { Review } from '../thread/__fixtures__/Review';
 import { Conversation, context, prompts } from '../thread/__fixtures__/Conversation';
 
 export default { title: 'Agent/AgentComposer', component: AgentComposer };
@@ -70,5 +71,43 @@ export const PromptsOnly: StoryObj = {
     await c.findByRole('button', { name: 'Stop' });
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(c.queryByRole('button', { name: 'Stop' })).toBeNull());
+  },
+};
+
+export const TextAnswer: StoryObj = {
+  render: () => <Review question={{ kind: 'text', question: 'Who will sign for the crates?' }} />,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all' || globals.purpose === 'machine') return;
+    const c = within(canvasElement);
+    (await c.findByRole('textbox', { name: 'Who will sign for the crates?' })).focus();
+    await expect(c.getByRole('button', { name: 'Stop' })).toBeEnabled();
+    await userEvent.keyboard('Ari');
+    await userEvent.click(c.getByRole('button', { name: 'Send' }));
+    await c.findByText(/· Ari/);
+  },
+};
+export const Redirect: StoryObj = {
+  render: () => <Review />,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const c = within(canvasElement);
+    await c.findByRole('button', { name: 'Approve' });
+    c.getByRole('textbox').focus();
+    await userEvent.keyboard('Keep it in Rotterdam.{Escape}');
+    await expect(c.getByRole('button', { name: 'Approve' })).toBeVisible();
+    await userEvent.click(c.getByRole('button', { name: 'Send' }));
+    await c.findByText(/Denied: Keep it in Rotterdam/);
+    await expect(canvasElement.querySelector('[data-writes]')).toHaveTextContent('0');
+  },
+};
+export const External: StoryObj = {
+  render: () => <Review external="waiting" />,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const c = within(canvasElement);
+    (await c.findByRole('radio', { name: 'Assistant' })).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await c.findByText('Driven from Claude Desktop');
+    await expect(c.queryByRole('textbox', { name: 'Message Assistant' })).toBeNull();
   },
 };

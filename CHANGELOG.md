@@ -8,6 +8,57 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 
 ## [Unreleased]
 
+### Agent family, redesigned
+
+The agent family shipped in 0.2.0 is rebuilt around tool calls, modes and human-in-the-loop decisions. See `docs/AGENTIC.md`, which also lists every rename in §9.4.
+
+- **Breaking:** the model is now *tool calls* rather than proposals. The provider takes `tools` (each with `risk`, `effect`, `preview`, `run`, `undo`, `handoff`) instead of `actions`. An adapter yields call and turn events that map onto the Claude Messages API, and receives exactly one result for every tool call. That covers denials, Stop, retries and anything that finishes later, which arrives as a notice. `useAgentActions`, `proposals`, `accept`, `reject`, `resolve` and `canAccept` are replaced by `calls`, `approve`, `deny`, `answer`, `applyOption`, `dismiss`, `canApprove`, `canApplyOption` and `completeHandoff`.
+- **Breaking:** removed `ProposalCard`, `ChangeList`, `AgentSteps`, `AgentStatus`, `AgentActivity`, `AgentMarker`, `MachineProposal` and `isPendingChange`. In their place:
+  - `AgentDock`, `AgentCall`, `AgentCallGroup`, `AgentQuestion`, `AgentPreview`, `AgentModeSwitch`, `AgentPermissions`, `AgentLauncher`, `AgentSessionBar` and `MachineHandoff`;
+  - on the console side, `AgentBadge` and the tether.
+- **Breaking:** removed the tokens `--able-agent-hatch`, `--able-agent-wash` and `--able-shadow-agent`. `data-agent-state` values follow the new target states.
+- Added: modes *Ask*, *Assist* (the default) and *Auto*.
+  - Auto runs only reversible calls, within the app's scopes, up to 50 per run, and asks before it is first turned on.
+  - "Always allow" lasts for the conversation.
+  - Irreversible and consequential calls always need the confirmation dialog; `approve()` refuses them without `{ confirmed: true }`.
+  - Physical actions are never run: they are handed to the operator's own guarded control and settled only by `completeHandoff`.
+- Added: external agents through sessions (`openSession`, `pauseSession`, `closeSession`), for example an MCP client.
+  - Sessions are capped at Assist, with random connection ids and grants tied to the connection.
+  - A session can't act unattended unless opened with `unattended`, and then only for plain reads.
+  - Calls run by a backend are approvable only while the backend holds them; otherwise they show as *Done elsewhere*.
+- Added: questions (choice, multi, text and form, with validated answers) and option previews. Previews compare parameter sets without applying them, and go out of date when the person edits the console.
+- Added: `ghostValue` on TextField, NumberField, TextArea, Select, ComboBox, DateField, InlineEdit, Switch, Checkbox, RadioGroup, SegmentedControl and Slider. It shows a proposed value without changing the control's box or its accessible value. InlineEdit never saves a ghost on blur.
+- Added: `retainedRows` on `DataGrid`, and an overlay and dashed `line()` helper on Charts and `TrendChart`.
+- Added: a reference Claude API adapter in `apps/workspace`. It runs only when a key is set, through a local server route, and the key never reaches the browser.
+- Layout: no highlight, badge, ghost, tether or dock change moves the app or a control under the pointer. The layout gate gains `parameters.layoutShift.flow`, which lets a conversation transcript grow while checking that the reading position holds.
+
+### Kits, tokens and provider
+
+- **Breaking:** kit stylesheets are wrapped in `@layer able.tokens` and declare the full layer order, so host rules in later layers can override kit tokens. Pass `renderTokens(kit, { layer: false })` to wrap them yourself.
+- **Breaking:** skeleton ink rises to 10% in light and 13% in dark. Default switch widths round to even pixels.
+- Added: kit inputs `controlText.small`, `rowHeight`, `iconInk: 'quiet'`, `toggleTrack`, `highlight: 'glide'` and `tooltipDelay`. Clamped values are reported in `buildTokens(kit).warnings`.
+- Added: `recolorKit(kit, { accent, status })` and `KitColors`. Derived colours keep contrast, and equivalent hex values give the same kit id.
+- Added: `scheme="class"` with `darkSelector` on the providers, `KitStyle` and `kitRootProps`. Nested providers inherit it, and invalid selectors throw.
+- Fixed: the token cache is bounded to the 32 most recent ids, and unused preset kits are no longer built.
+
+### Controls
+
+- **Breaking:** `TooltipTrigger`'s default delay is 700 ms (was 1,500). It follows the nearest kit's `tooltipDelay`, and an explicit `delay` still wins.
+- **Breaking:** accent and danger ghost and outline buttons hover and press in their own tone.
+- **Breaking:** SettingList rows follow the row-height token and keep their minimum targets.
+- **Breaking:** ListBox, ComboBox and CommandPalette empty messages use the quiet, row-sized EmptyState.
+- Changed: when a Dialog assigns initial focus to a prefilled, editable, single-line input, it selects the value, so typing replaces it. Read-only fields and an app's own `autoFocus` are left alone.
+- Added: `EmptyState size="small"`, with inline prose and a link action. Small controls take `--able-text-control-small`, and quiet icon ink is available as a kit option.
+- Fixed: SegmentedControl's focus ring uses the focus colour, and the `more` glyph has stronger dots.
+- Fixed: Field reveal, clear, picker and stepper buttons keep 24 px press targets in compact controls without changing the field's height.
+
+### Lists and overlays
+
+- Added: with `highlight: 'glide'`, one highlight travels between menu and picker rows without moving them. It works in RTL and in virtualised lists, and falls back in forced colours.
+- Fixed: Menu, Tree and List rows show the keyboard focus ring only for keyboard use, not on pointer hover.
+- Fixed: custom row heights hold in compact checkbox rows and in pickers with avatars.
+- Fixed: Able popovers inside another library's dialog (Radix, or one that focuses its first control) return focus to their trigger, and no longer swallow the next outside press.
+
 ## [0.2.0] - 2026-12-21
 
 ### Agent family (new)

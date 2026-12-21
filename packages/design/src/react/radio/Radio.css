@@ -23,4 +23,13 @@
     scale: 1;
     transition: scale var(--able-duration-medium) var(--able-ease-emphasis);
   }
+
+  .able-Radio-button[data-ghost]:not([data-selected]) .able-Radio-box::after {
+    content: '';
+    position: absolute;
+    inset: var(--able-stroke-regular);
+    border: var(--able-stroke-regular) dashed var(--able-color-agent-text);
+    border-radius: inherit;
+    @media (forced-colors: active) { border-color: ButtonText; }
+  }
 }

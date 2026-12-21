@@ -7,6 +7,7 @@ import { Heading, Text } from '../text/Text';
 import { Stack } from '../layout/Layout';
 import { Button } from '../button/Button';
 import { TextField } from '../field/TextField';
+import { NumberField } from '../number-field/NumberField';
 import { Dialog, DialogTrigger } from '../overlays';
 
 export default {
@@ -49,8 +50,10 @@ export const Keyboard: Story = {
     const dialog = await within(document.body).findByRole('dialog', { name: 'Rename project' });
     const input = within(dialog).getByRole('textbox', { name: 'Project name' });
     await waitFor(() => expect(input).toHaveFocus());
-    await userEvent.keyboard('{End} East');
-    await expect(input).toHaveValue('North Pier East');
+    await expect(input).toHaveProperty('selectionStart', 0);
+    await expect(input).toHaveProperty('selectionEnd', 'North Pier'.length);
+    await userEvent.keyboard('East Pier');
+    await expect(input).toHaveValue('East Pier');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(trigger).toHaveFocus());
   },
@@ -75,6 +78,48 @@ async function openTask(title: string) {
   return within(document.body).findByRole('dialog', { name: title });
 }
 
+/** A number is ready to replace as soon as the dialog opens. */
+export const EditQuantity: Story = {
+  render: () => (
+    <DialogTrigger>
+      <Button>Edit quantity</Button>
+      <Dialog title="Edit quantity" actions={[{ role: 'cancel', label: 'Cancel' }, { role: 'default', label: 'Save' }]}>
+        <NumberField label="Quantity" defaultValue={125} />
+      </Dialog>
+    </DialogTrigger>
+  ),
+  play: async ({ globals }) => {
+    if (globals.kits === 'all') return;
+    const dialog = await openTask('Edit quantity');
+    const input = within(dialog).getByRole('textbox', { name: 'Quantity' });
+    await waitFor(() => expect(input).toHaveFocus());
+    await expect(input).toHaveProperty('selectionStart', 0);
+    await expect(input).toHaveProperty('selectionEnd', 3);
+    await userEvent.keyboard('4');
+    await expect(input).toHaveValue('4');
+  },
+};
+
+/** A read-only field still receives focus and keeps its own selection. */
+export const ReadOnlyField: Story = {
+  render: () => (
+    <DialogTrigger>
+      <Button>Project reference</Button>
+      <Dialog title="Project reference">
+        <TextField label="Reference" defaultValue="NP-482" isReadOnly onFocus={event => event.target.setSelectionRange(3, 6)} />
+      </Dialog>
+    </DialogTrigger>
+  ),
+  play: async ({ globals }) => {
+    if (globals.kits === 'all') return;
+    const dialog = await openTask('Project reference');
+    const input = within(dialog).getByRole('textbox', { name: 'Reference' });
+    await waitFor(() => expect(input).toHaveFocus());
+    await expect(input).toHaveProperty('selectionStart', 3);
+    await expect(input).toHaveProperty('selectionEnd', 6);
+  },
+};
+
 /** A specific field can request focus, including when a default action is present. */
 export const AutoFocus: Story = {
   render: () => (
@@ -82,14 +127,18 @@ export const AutoFocus: Story = {
       <Button>Edit delivery</Button>
       <Dialog title="Edit delivery" actions={[{ role: 'cancel', label: 'Cancel' }, { role: 'default', label: 'Save' }]}>
         <TextField label="Recipient" defaultValue="Ari Wells" />
-        <TextField label="Delivery note" autoFocus placeholder="Leave with reception" />
+        <TextField label="Delivery note" autoFocus defaultValue="Leave with reception"
+          onFocus={event => event.target.setSelectionRange(11, 20)} />
       </Dialog>
     </DialogTrigger>
   ),
   play: async ({ globals }) => {
     if (globals.kits === 'all') return;
     const dialog = await openTask('Edit delivery');
-    await waitFor(() => expect(within(dialog).getByRole('textbox', { name: 'Delivery note' })).toHaveFocus());
+    const note = within(dialog).getByRole('textbox', { name: 'Delivery note' });
+    await waitFor(() => expect(note).toHaveFocus());
+    await expect(note).toHaveProperty('selectionStart', 11);
+    await expect(note).toHaveProperty('selectionEnd', 20);
   },
 };
 

@@ -245,3 +245,9 @@ export const Stacked: StoryObj = {
     await expect(c.getAllByRole('button', { name: 'Dec, North Pier, 21,470' })[0]).toHaveFocus();
   },
 };
+
+export const ReferenceLine: StoryObj<{ frame: number }> = {
+  args: { frame: 1 },
+  parameters: { layoutShift: { agentStates: [0, 1, 2, 0] } },
+  render: ({ frame }) => <LineChart {...stats} overlay={({ line }) => frame ? line(frame === 1 ? 24 : 1000, 'Target') : null} />,
+};

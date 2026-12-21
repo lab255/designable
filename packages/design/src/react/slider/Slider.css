@@ -177,4 +177,21 @@
     .able-Slider[data-disabled] .able-Slider-fill::before { background-color: GrayText; }
     .able-Slider-tick::before { background-color: CanvasText; }
   }
+
+  .able-Slider-ghost { position: absolute; inset: 0; pointer-events: none; }
+  .able-Slider-ghost:dir(rtl)::before { translate: 50% -50%; }
+  .able-Slider-ghost::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: var(--able-_preview);
+    inset-block-start: 50%;
+    translate: -50% -50%;
+    box-sizing: border-box;
+    pointer-events: none;
+    inline-size: var(--able-_thumb);
+    block-size: var(--able-_thumb);
+    border: var(--able-stroke-regular) dashed var(--able-color-agent-text);
+    border-radius: var(--able-radius-toggle);
+    @media (forced-colors: active) { border-color: ButtonText; }
+  }
 }

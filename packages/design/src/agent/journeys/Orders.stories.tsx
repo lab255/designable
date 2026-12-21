@@ -1,121 +1,96 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
-import { useLandmark } from 'react-aria/useLandmark';
-import type { StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { DataGrid, MessagesProvider, Stack, Text, Toast, ToastQueue, type DataGridHandle } from '../../react';
-import { AgentPane, AgentProvider, AgentScope, AgentTarget, createAgentStore, createScriptedAgent, useAgent, type AgentChange } from '../index';
+import { Dispatch, prompts, type Flow } from './__fixtures__/dispatch';
+import { frames, keyboard, liveDemo, Stage, type Story } from './__fixtures__/stage';
 
-export default { title: 'Agent/Journeys/Orders' };
-
-const changes: AgentChange[] = [
-  ['MP-58214', 'Dispatch', 'Rotterdam · 12 Nov', 'Gdańsk · 14 Nov', 'Gdańsk can cover the whole order.'],
-  ['MP-58217', 'Promised', '12 Nov', '13 Nov', 'Space on tomorrow’s sailing.'],
-  ['MP-58231', 'Service', 'Standard', 'Express', 'Adds €18.40 to carriage.'],
-].map(([id, label, before, after, reason]) => ({
-  id: id!, target: 'orders/' + id + '/plan', label: label + ' · ' + id, action: 'dispatch',
-  before: { value: before! }, after: { value: after! }, reason,
-}));
-
-function Desk({ queue }: { queue: ToastQueue }) {
-  const { store, targetAttributes } = useAgent();
-  const grid = useRef<DataGridHandle>(null);
-  const main = useRef<HTMLElement>(null);
-  const { landmarkProps } = useLandmark({ role: 'main', focus: () => main.current?.focus() }, main);
-  const rows = changes.map(c => ({ ...c, value: String(store.scopes.get('orders')!.read(c.target).value) }));
-  return <div style={{ ...layout, inlineSize: '68rem' }}>
-    <main {...landmarkProps} ref={main} tabIndex={-1} style={{ minInlineSize: 0, minBlockSize: '26rem' }}>
-      <Stack gap="lg">
-        <Text as="h1" role="title1">Late orders</Text>
-        <Text as="h2" role="headline">Rotterdam · Dispatch</Text>
-        <AgentScope id="orders" hints={false} reveal={target => grid.current!.reveal(target.split('/')[1]!, 'plan')}>
-          <DataGrid label="Late orders" gridRef={grid} rows={rows} selectable={false}
-            rowProps={r => ({ ...targetAttributes('orders/' + r.id), 'data-agent-state': targetAttributes(r.target)['data-agent-state'] })}
-            columns={[
-              { id: 'order', label: 'Order', value: r => r.id },
-              { id: 'plan', label: 'Dispatch plan', value: r => r.value,
-                render: r => <AgentTarget as="span" id={r.target} label={r.label} style={{ inlineSize: '100%' }}>{r.value}</AgentTarget> },
-            ]} />
-        </AgentScope>
-      </Stack>
-    </main>
-    <div style={{ minInlineSize: 0, blockSize: '44rem' }}><MessagesProvider messages={{ agentStatus: { review: n => n + ' to review' } }}>
-      <AgentPane defaultOpen placement="dock" shortcut />
-    </MessagesProvider></div>
-    <Toast queue={queue} />
-  </div>;
+export default { title: 'Agent/Journeys/Orders', globals: { purpose: 'product', language: 'technical' } };
+function journey(flow: Flow): Story {
+  const compare = flow === 'compare' || flow === 'apply';
+  const auto = flow === 'auto' || flow === 'closed';
+  return {
+    ...frames(...(compare ? [1,2,3,4,flow === 'apply' ? 6 : 5] : [1,2,3,4,5,6,7,8])),
+    render: ({ frame }) => <Stage frame={frame}>{live => <Dispatch {...{ flow, live, frame }} />}</Stage>,
+    play: async ({ canvasElement, globals, args }) => {
+      if (args.frame || globals.kits === 'all' || globals.purpose !== 'product') return;
+      const { press, enter, advance, body } = keyboard(canvasElement);
+      if (auto) {
+        const radio = body.queryByRole('radio', { name: 'Assist' });
+        if (radio) { radio.focus(); await userEvent.keyboard('{ArrowRight}'); }
+        else {
+          await press('Assist');
+          await enter(await body.findByRole('menuitemradio', { name: /Auto/ }));
+        }
+        await waitFor(() => expect(body.getByRole('button', { name: 'Cancel' })).toHaveFocus());
+        await press('Turn on Auto');
+        const composer = await body.findByRole('textbox', { name: 'Message Assistant' });
+        await waitFor(() => expect(body.queryByRole('alertdialog')).toBeNull());
+        composer.focus();
+        await userEvent.paste(prompts.auto);
+        await userEvent.keyboard('{Enter}');
+        if (flow === 'closed') { await press('Close assistant'); await advance(); await press('Assistant'); }
+        await advance(flow === 'closed' ? 3 : 4);
+        if (flow === 'auto' && !liveDemo()) {
+          // Simulate a slow runner. The fifth write must wait for advance() before reaching MP-58190.
+          await new Promise(resolve => setTimeout(resolve, 3000));
+          await expect(canvasElement.querySelector('[data-agent-target="orders/MP-58160/promised"]'))
+            .toHaveAttribute('data-agent-state', 'applying');
+        }
+        await press('Pause');
+        await advance();
+        await press('Move MP-58190 to 15 Nov');
+        await press('Resume');
+        await advance(7);
+        const field = await body.findByRole('textbox', { name: 'Message Assistant' });
+        field.focus();
+        await userEvent.paste("Not yet. I'll send these after the 15:00 sailing is confirmed.");
+        await userEvent.keyboard('{Enter}');
+        await advance();
+        await body.findByText(/No emails were sent/);
+        await press('Undo all');
+        await expect(canvasElement.querySelector('[data-stage]')).toHaveAttribute('data-writes', '11');
+        return;
+      }
+      await press(compare ? prompts.compare : prompts.assist);
+      await advance(8);
+      if (compare) {
+        const option = await body.findByRole('radio', { name: /Express/ });
+        option.focus();
+        await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+        await expect(body.getByRole('radio', { name: 'Current' })).toBeChecked();
+        if (flow === 'apply') {
+          await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+          await press('Apply Express · Thu');
+          await advance(2);
+          await enter(within(canvasElement).getAllByRole('button', { name: 'Undo' })[0]!);
+        } else {
+          await press('Dismiss');
+          await advance();
+          await body.findByText(/Nothing changed/);
+          await expect(canvasElement.querySelector('[data-stage]')).toHaveAttribute('data-writes', '0');
+        }
+        return;
+      }
+      const dock = within(canvasElement.querySelector<HTMLElement>('.able-AgentDock')!);
+      const rows = await dock.findAllByRole('row');
+      rows[0]!.focus();
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+      const cell = canvasElement.querySelector('[data-agent-target="orders/MP-58231/service"]')!;
+      await waitFor(() => expect(cell.closest('[data-grid-column]') ?? cell).toHaveFocus());
+      await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+      const tether = within(await body.findByRole('dialog'));
+      await enter(tether.getByRole('button', { name: 'Skip' }));
+      await userEvent.keyboard('{F6}');
+      await press('Approve 2');
+      await advance(3);
+      await body.findByText(/stays on Standard/);
+      await press('Undo');
+      await waitFor(() => expect(canvasElement.querySelector('[data-agent-state=changed]')).toBeNull());
+    },
+  };
 }
-
-const layout = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 26rem), 1fr))',
-  gap: 'var(--able-space-xl)', maxInlineSize: '100%', alignItems: 'start' };
-
-function Sample() {
-  const [sample] = useState(() => {
-    const adapter = createScriptedAgent([
-      { type: 'step', id: 'read', label: 'Reading orders', status: 'done' },
-      { type: 'step', id: 'stock', label: 'Checking stock', status: 'done' },
-      { type: 'propose', proposal: { id: 'late', finding: '3 late Rotterdam orders can ship sooner.', changes, risk: 'reversible' } },
-    ]);
-    const store = createAgentStore({ purpose: 'product', actions: { dispatch: 'reversible' }, adapter, now: adapter.now });
-    const queue = new ToastQueue();
-    const values = new Map(changes.map(c => [c.target, c.before]));
-    const commit = async (batch: readonly AgentChange[], direction: 'apply' | 'undo') => {
-      const undo = direction === 'undo';
-      if (batch.some(c => values.get(c.target)?.value !== (undo ? c.after : c.before).value)) throw Error('Review the current plan.');
-      for (const c of batch) values.set(c.target, undo ? c.before : c.after);
-      if (!undo) queue.add({ title: batch.length === 1 ? '1 order updated' : batch.length + ' orders updated',
-        action: { label: 'Undo', onPress: () => void store.undo(batch.map(c => c.id)) } });
-    };
-    store.scopes.set('orders', { read: id => values.get(id)!, check: () => undefined,
-      apply: c => commit([c], 'apply'), undo: c => commit([c], 'undo'), applyBatch: commit });
-    return { store, queue, ready: store.send('Re-plan the late Rotterdam orders.') };
-  });
-  const [ready, setReady] = useState(false);
-  // The script yields only microtasks. Mount the grid before the first paint.
-  useLayoutEffect(() => { void sample.ready.then(() => flushSync(() => setReady(true))); }, [sample]);
-  return ready && <AgentProvider store={sample.store}><Desk queue={sample.queue} /></AgentProvider>;
-}
-
-export const ReplanLateOrders: StoryObj = {
-  render: () => <Sample />,
-  play: async ({ canvasElement, globals }) => {
-    if (globals.kits === 'all') return;
-    const canvas = within(canvasElement);
-    const first = await canvas.findByRole('row', { name: /Dispatch · MP-58214/ });
-    const target = canvasElement.querySelector('[data-agent-target="orders/MP-58231/plan"]')!;
-    await expect(target).toHaveAttribute('data-agent-state', 'suggested');
-    await expect(target.closest('[role=row]')).toHaveAttribute('data-agent-state', 'suggested');
-    first.focus();
-    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
-    const last = canvas.getByRole('row', { name: /Service · MP-58231/ });
-    await expect(last).toHaveFocus();
-    await userEvent.keyboard('{Enter}');
-    await waitFor(() => expect(target.closest('[data-grid-column]')).toHaveFocus());
-    await userEvent.keyboard('{Shift>}{F10}{/Shift}');
-    const dialog = await within(document.body).findByRole('dialog', { name: /Review suggestion for Service/ });
-    if (globals.purpose === 'machine') {
-      await userEvent.keyboard('{Escape}');
-      return;
-    }
-    const reject = within(dialog).getByRole('button', { name: 'Reject' });
-    reject.focus();
-    await userEvent.keyboard('{Enter}');
-    await waitFor(() => expect(target).toHaveAttribute('data-agent-state', 'idle'));
-    await userEvent.keyboard('{F6}');
-    await waitFor(() => expect(last).toHaveFocus());
-    const accept = canvas.getByRole('button', { name: 'Accept 2 changes' });
-    accept.focus();
-    await userEvent.keyboard('{Enter}');
-    await expect(await canvas.findByText('2 applied · 1 rejected', { selector: '.able-Text' })).toBeVisible();
-    await expect(canvas.getByRole('heading', { name: /3 late Rotterdam/ })).toHaveFocus();
-    await expect(target).toHaveTextContent('Standard');
-    const toast = await within(document.body).findByText('2 orders updated');
-    await waitFor(() => expect(toast).toBeVisible());
-    const close = within(toast.closest<HTMLElement>('.able-Toast')!).getAllByRole('button').at(-1)!;
-    close.focus();
-    await userEvent.keyboard('{Enter}');
-    await waitFor(() => expect(toast).not.toBeInTheDocument());
-  },
-};
+export const ReplanLateOrders = journey('assist');
+export const ComparePlans = journey('compare');
+export const ApplyOption = journey('apply');
+export const AutonomousRun = journey('auto');
+export const PaneClosed = journey('closed');

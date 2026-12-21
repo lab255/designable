@@ -10,13 +10,16 @@ import { useMergedRef } from '../../react/useMergedRef';
 import { useAgent } from '../core/AgentProvider';
 import type { AgentContextItem } from '../core/types';
 import { SuggestedPrompts, type SuggestedPrompt } from '../prompts/SuggestedPrompts';
-import { isWorking } from '../status/AgentStatus';
+import { active, requests } from '../call/requests';
+import { AgentModeSwitch } from '../mode/AgentModeSwitch';
+import type { AgentSession, AskUserInput } from '../core/types';
 
 export interface AgentComposerProps extends Omit<ComponentPropsWithRef<'div'>, 'children'> {
   context?: AgentContextItem[];
   onContextChange?(context: AgentContextItem[]): void;
   placeholder?: string;
   accept?: string;
+  session?: AgentSession;
   /** Optional host upload. Without it, files travel in the message context. */
   upload?: UseFileUploadOptions['upload'];
   input?: 'text' | 'prompts';
@@ -52,16 +55,28 @@ export function AgentComposer(props: AgentComposerProps) {
   return <ComposerView {...props} draft={draft} />;
 }
 
-export function ComposerView({ draft, context, onContextChange, input, upload, prompts = [], isDisabled, accept,
+export function ComposerView({ draft, session, context, onContextChange, input, upload, prompts = [], isDisabled, accept,
   strings, placeholder, className, ref, onKeyDownCapture, ...rest }: AgentComposerProps & { draft: ReturnType<typeof useAgentDraft> }) {
-  const { messages, run, send, stop, offline } = useAgent();
+  const state = useAgent();
+  const { messages, status, send, stop, offline, mode, name } = state;
+  const current = session ?? state.session;
+  const modes = useMessages('agentMode');
+  const sessions = useMessages('agentSession');
+  const request = requests(state).find(batch => batch[0]?.sessionId === current.id)?.[0];
+  const question = request?.executes === 'app' && request.tool === 'ask_user' ? request.input as AskUserInput : undefined;
+  const last = state.calls.findLast(c => c.sessionId === current.id);
+  const denied = last?.status === 'denied' && last.decidedBy === 'person' && last.runId === current.runId;
   const m = useMessages('agentComposer', strings);
   const { locale } = useLocale();
   const root = useRef<HTMLDivElement>(null);
   const summary = useId();
   const [invalid, setInvalid] = useState(false);
   const { machine, text, setText, promptsOnly, visible, remove, files, blocked, attachments } = draft;
-  const working = isWorking(run);
+  const working = active(status) && status !== 'waiting' && !request;
+  const showStop = working || (active(status) && (promptsOnly || !text.trim()));
+  const merged = useMergedRef(root, ref);
+  const hint = question && question.kind !== 'form' && question.allowOther !== false ? m.other :
+    request ? m.redirect(name) : denied ? m.why(name) : placeholder ?? m.placeholder;
   const canSend = !isDisabled && !blocked && !!text.trim();
   const types = accept?.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
   function choose(list: FileList | null) {
@@ -102,43 +117,51 @@ export function ComposerView({ draft, context, onContextChange, input, upload, p
       setText(messages.findLast(item => item.role === 'user')?.text ?? '');
     }
   }
-  return <div {...rest} ref={useMergedRef(root, ref)} className={cx('able-AgentComposer', className)}
-    onKeyDownCapture={keys} data-offline={offline || undefined}>
-    {!!visible.length && <>
-      <span hidden id={summary}>{m.summary(new Intl.ListFormat(locale).format(visible.map(item => item.label)))}</span>
-      <TagGroup aria-label={m.context} onRemove={isDisabled ? undefined : ids => {
-        remove(ids);
-        if (ids.size === visible.length) root.current?.querySelector('textarea')?.focus();
-      }}>
-        {visible.map(item => {
-          const file = attachments.find(f => f.id === item.id);
-          const failed = file?.status === 'error';
-          return <Tag key={item.id} id={item.id} textValue={item.label} data-failed={failed || undefined}>
-            {file?.status === 'uploading' && <ProgressCircle size="small" aria-label={m.uploading(item.label)} value={file.progress} />}
-            {failed && <Icon name="danger" size="small" />}
-            <span>{item.label}{failed && ' · ' + (file.error || m.failed)}</span>
-          </Tag>;
-        })}
-      </TagGroup>
-      {attachments.filter(f => f.status === 'error').map(f =>
-        <Button key={f.id} variant="link" size="small" isDisabled={isDisabled} onPress={() => files.onRetry(f.id)}>{m.retry(f.name)}</Button>)}
-    </>}
-    {promptsOnly ? <>
-      {prompts.length ? <SuggestedPrompts prompts={prompts} context={visible} isDisabled={isDisabled} strings={strings} /> : m.unavailable}
-      {working && <Button variant="outline" onPress={stop} iconStart={<Icon name="stop" />}>{m.stop}</Button>}
-    </> : <>
-      <TextArea aria-label={m.label} aria-describedby={visible.length ? summary : undefined} placeholder={placeholder ?? m.placeholder}
-        minRows={1} maxRows={6} isDisabled={isDisabled} value={text} onChange={setText} />
-      {invalid && <span role="status">{m.invalid}</span>}
-      <div className="able-AgentComposer-controls">
-        {!machine && <FileTrigger allowsMultiple acceptedFileTypes={types} onSelect={choose}>
-          <Button iconOnly variant="ghost" aria-label={m.attach} isDisabled={isDisabled}><Icon name="attach" /></Button>
-        </FileTrigger>}
-        <Button variant={working ? 'outline' : 'solid'} tone={working ? 'neutral' : 'accent'}
-          isDisabled={!working && !canSend} onPress={working ? stop : submit} iconStart={<Icon name={working ? 'stop' : 'send'} />}>
-          <TextMorph reserve={[m.send, m.stop]}>{working ? m.stop : m.send}</TextMorph>
-        </Button>
-      </div>
-    </>}
+  return <div {...rest} ref={merged} className={cx('able-AgentComposer', className)}
+    onKeyDownCapture={current.caller ? undefined : keys} data-offline={offline || undefined}>
+    {current.caller && <div className="able-AgentComposer-driven">{sessions.driven(current.caller.name)}</div>}
+    <div className="able-AgentComposer-local" inert={!!current.caller} aria-hidden={!!current.caller || undefined}>
+      <span hidden id={summary}>{[m.mode(modes[mode]), visible.length && m.summary(new Intl.ListFormat(locale).format(visible.map(item => item.label))),
+        question?.question ?? (request && hint)].filter(Boolean).join('. ')}</span>
+      {!!visible.length && <>
+        <TagGroup aria-label={m.context(name)} onRemove={isDisabled ? undefined : ids => {
+          remove(ids);
+          if (ids.size === visible.length) root.current?.querySelector('textarea')?.focus();
+        }}>
+          {visible.map(item => {
+            const file = attachments.find(f => f.id === item.id);
+            const failed = file?.status === 'error';
+            return <Tag key={item.id} id={item.id} textValue={item.label} data-failed={failed || undefined}>
+              {file?.status === 'uploading' && <ProgressCircle size="small" aria-label={m.uploading(item.label)} value={file.progress} />}
+              {failed && <Icon name="danger" size="small" />}
+              <span>{item.label}{failed && ' · ' + (file.error || m.failed)}</span>
+            </Tag>;
+          })}
+        </TagGroup>
+        {attachments.filter(f => f.status === 'error').map(f =>
+          <Button key={f.id} variant="link" size="small" isDisabled={isDisabled} onPress={() => files.onRetry(f.id)}>{m.retry(f.name)}</Button>)}
+      </>}
+      {promptsOnly ? <>
+        {prompts.length > 0 && <SuggestedPrompts prompts={prompts} context={visible} isDisabled={isDisabled || !!request} strings={strings} />}
+        <div className="able-AgentComposer-controls">
+          <AgentModeSwitch />
+          <Button variant="outline" data-reserved={!showStop || undefined} onPress={stop} iconStart={<Icon name="stop" />}>{m.stop}</Button>
+        </div>
+      </> : <>
+        <TextArea aria-label={question?.kind === 'text' ? question.question : m.label(name)} aria-describedby={summary} placeholder={hint}
+          minRows={1} maxRows={6} isDisabled={isDisabled} value={text} onChange={setText} />
+        {invalid && <span role="status">{m.invalid}</span>}
+        <div className="able-AgentComposer-controls">
+          {!machine && <FileTrigger allowsMultiple acceptedFileTypes={types} onSelect={choose}>
+            <Button iconOnly variant="ghost" aria-label={m.attach} isDisabled={isDisabled}><Icon name="attach" /></Button>
+          </FileTrigger>}
+          <AgentModeSwitch />
+          <Button variant={showStop || request ? 'outline' : 'solid'} tone={showStop ? 'neutral' : 'accent'}
+            isDisabled={!showStop && !canSend} onPress={showStop ? stop : submit} iconStart={<Icon name={showStop ? 'stop' : 'send'} />}>
+            <TextMorph reserve={[m.send, m.stop]}>{showStop ? m.stop : m.send}</TextMorph>
+          </Button>
+        </div>
+      </>}
+    </div>
   </div>;
 }

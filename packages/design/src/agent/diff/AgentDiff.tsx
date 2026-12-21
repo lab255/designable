@@ -8,7 +8,7 @@ import { useMessages } from '../../react/messages/Messages';
 import type { Strings } from '../../react/messages/catalogue';
 import { cx } from '../../react/shared';
 import { sharedRun, TextMorph } from '../../react/text-morph/TextMorph';
-import type { AgentChange, AgentValue } from '../core/types';
+import type { AgentValue } from '../core/types';
 
 export function formatAgentValue({ display, value, precision, unit }: AgentValue, locale: string) {
   if (display != null) return display;
@@ -23,7 +23,6 @@ export interface AgentDiffProps extends ComponentPropsWithRef<'span'> {
   after: AgentValue;
   applied?: boolean;
   delta?: boolean;
-  limits?: AgentChange['limits'];
   strings?: Strings<'agentTarget'>;
 }
 
@@ -52,13 +51,14 @@ function words(a: string, b: string) {
 function Arrow() { return <Icon className="able-AgentDiff-arrow" name="arrow-right" size="small" />; }
 
 /** Compare values in the reader’s locale. Pass display for a fully formatted value, including its units. */
-export function AgentDiff({ before, after, delta, limits, applied, strings, className, ...props }: AgentDiffProps) {
+export function AgentDiff({ before, after, delta, applied, strings, className, ...props }: AgentDiffProps) {
   const { locale } = useLocale();
   const m = useMessages('agentTarget', strings);
   const [expanded, setExpanded] = useState(false);
   const a = formatAgentValue(before, locale), b = formatAgentValue(after, locale);
+  if (a === b && before.value === after.value && before.unit === after.unit) return null;
   const long = a.length + b.length > 80;
-  const text = typeof before.value === 'string' && typeof after.value === 'string' && words(a, b);
+  const text = !before.unit && !after.unit && typeof before.value === 'string' && typeof after.value === 'string' && words(a, b);
   const difference = typeof before.value === 'number' && typeof after.value === 'number' && before.unit === after.unit
     ? after.value - before.value : 0;
   const unit = (v: AgentValue) => !v.display && v.unit ? <>{formatAgentValue({ ...v, unit: undefined }, locale)} <small>{v.unit}</small></> : formatAgentValue(v, locale);
@@ -72,6 +72,5 @@ export function AgentDiff({ before, after, delta, limits, applied, strings, clas
     {delta && difference !== 0 && <span className="able-AgentDiff-note">
       {(difference < 0 ? m.lower : m.higher)(formatAgentValue({ value: Math.abs(difference), precision: after.precision, unit: after.unit }, locale))}
     </span>}
-    {limits && <span className="able-AgentDiff-note">{m.limits(limits.low.toLocaleString(locale) + '–' + limits.high.toLocaleString(locale) + ' ' + limits.unit)}</span>}
   </span>;
 }

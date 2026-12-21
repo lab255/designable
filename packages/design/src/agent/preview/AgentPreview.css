@@ -1,0 +1,50 @@
+@layer able.components {
+  .able-AgentPreview {
+    color: var(--able-color-label);
+    font: var(--able-text-callout);
+    overflow-wrap: anywhere;
+    container-type: inline-size;
+  }
+  .able-AgentPreview .able-Segment-label { white-space: normal; text-align: center; }
+  .able-AgentPreview table {
+    table-layout: fixed;
+    inline-size: 100%;
+    border-spacing: 0;
+    font: var(--able-text-footnote);
+    font-variant-numeric: tabular-nums;
+  }
+  .able-AgentPreview :is(td, th) {
+    text-align: start;
+    padding: var(--able-space-xs);
+    border-inline: var(--able-stroke-regular) solid transparent;
+    border-block-end: var(--able-stroke-regular) solid var(--able-color-separator);
+  }
+  .able-AgentPreview [data-transposed] tbody :is(th,td) { border-block-start: var(--able-stroke-regular) solid transparent; }
+  .able-AgentPreview td[data-different] { font-weight: var(--able-text-headline-weight); }
+  .able-AgentPreview thead th { border-block-start: var(--able-stroke-regular) solid transparent; }
+  .able-AgentPreview [data-current] { border-inline-color: var(--able-color-agent-edge); }
+  .able-AgentPreview thead [data-current] { border-block-start-color: var(--able-color-agent-edge); }
+  .able-AgentPreview tbody tr:last-child [data-current] { border-block-end-color: var(--able-color-agent-edge); }
+  .able-AgentPreview table[data-transposed] { display: none; }
+  @container (inline-size < 22rem) {
+    .able-AgentPreview table[data-columns] { display: none; }
+    .able-AgentPreview table[data-transposed] { display: table; }
+  }
+  @container (inline-size < 35rem) {
+    .able-AgentPreview table[data-columns]:not([data-columns='3']) { display: none; }
+    .able-AgentPreview table[data-transposed]:not([data-transposed='3']) { display: table; }
+  }
+  .able-AgentPreview [data-transposed] tr[data-current] > :is(th,td) {
+    border-block-color: var(--able-color-agent-edge);
+    border-block-start: var(--able-stroke-regular) solid var(--able-color-agent-edge);
+    border-inline-color: transparent;
+  }
+  .able-AgentPreview [data-transposed] tr[data-current] > :first-child { border-inline-start-color: var(--able-color-agent-edge); }
+  .able-AgentPreview [data-transposed] tr[data-current] > :last-child { border-inline-end-color: var(--able-color-agent-edge); }
+  .able-AgentPreview-label { display: grid; }
+  .able-AgentPreview-label > span { grid-area: 1/1; }
+  .able-AgentPreview-label > [aria-hidden='true'] { visibility: hidden; }
+  @media (forced-colors: active) {
+    .able-AgentPreview [data-current] { border-inline-color: Highlight; }
+  }
+}

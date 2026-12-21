@@ -1,5 +1,6 @@
 import { densityFactor } from '../engine/build';
-import { defineKit, type CoreKit, type KitInput } from '../engine/kit';
+import { formatHex, normalizeHex, tryParseHex } from '../engine/color';
+import { defineKit, type CoreKit, type HexColor, type KitInput, type Neutral, type StatusColors } from '../engine/kit';
 
 /** Square and technical, or rounded and user-friendly. */
 export type Language = 'technical' | 'friendly';
@@ -17,8 +18,25 @@ export type Expression = 'still' | 'functional' | 'expressive';
 
 export type Scheme = 'auto' | 'light' | 'dark';
 
+interface ControlOptions {
+  /** Text role for small controls. Defaults to footnote and steps down to fit. */
+  controlText?: { small?: 'footnote' | 'callout' | 'body' };
+  /** Row height in px, independent of control height and kit density. Minimum 24. */
+  rowHeight?: number;
+  /** Resting ink for neutral ghost icon buttons. Defaults to full. */
+  iconInk?: 'full' | 'quiet';
+  /** Switch track in px. At least 16 high and 1.5 times as wide as it is high. */
+  toggleTrack?: { width: number; height: number };
+  /** Transient lists highlight each row separately (step) or slide one highlight between rows. */
+  highlight?: 'step' | 'glide';
+  /** Hover delay in ms for a cold tooltip, from 0 to 2000. Defaults to 700. */
+  tooltipDelay?: number;
+}
+
 /** Parameters that only the web uses. Aluminium ignores them. */
-export interface WebKit {
+export interface WebKit extends ControlOptions {
+  /** Original delay when clamped. Preserved through JSON so token diagnostics can report it. */
+  requestedTooltipDelay?: number;
   /** CSS font stacks. */
   fonts: { sans: string; mono: string; display: string };
   /** The display ramp used for heroes and section titles. */
@@ -156,7 +174,7 @@ export interface AbleKit extends CoreKit {
   web: WebKit;
 }
 
-export interface KitOptions extends Omit<KitInput, 'radius' | 'controlHeight' | 'motion'> {
+export interface KitOptions extends Omit<KitInput, 'radius' | 'controlHeight' | 'motion'>, ControlOptions {
   /**
    * The corner radius of a control, in px: the rest of the scale follows it.
    * `0` is square, `'pill'` rounds controls fully.
@@ -202,7 +220,7 @@ export interface KitOptions extends Omit<KitInput, 'radius' | 'controlHeight' | 
   language?: Language;
   /** Marketing site, product interface, or machine panel. Defaults to `product`. */
   purpose?: Purpose;
-  web?: Partial<Omit<WebKit, 'fonts' | 'display'>> & {
+  web?: Partial<Omit<WebKit, 'fonts' | 'display' | 'requestedTooltipDelay'>> & {
     fonts?: Partial<WebKit['fonts']>;
     display?: Partial<WebKit['display']>;
   };
@@ -378,12 +396,75 @@ export function createKit(options: KitOptions = {}): AbleKit {
   const durations = steps<keyof Durations>({ ...webOverride?.durations, ...steps({ short, medium: mid, long }) });
   const lifted = layerBase ? Object.fromEntries(Object.entries(DEFAULT_LAYERS).map(([name, z]) => [name, z + layerBase])) : {};
   const levels = steps<keyof Layers>({ ...lifted, ...webOverride?.layers, ...layers }, -Infinity);
+  const text = options.controlText?.small ?? webOverride?.controlText?.small;
+  const row = options.rowHeight ?? webOverride?.rowHeight;
+  const ink = options.iconInk ?? webOverride?.iconInk;
+  const track = options.toggleTrack ?? webOverride?.toggleTrack;
+  const highlight = options.highlight ?? webOverride?.highlight;
+  const delay = options.tooltipDelay ?? webOverride?.tooltipDelay;
+  if (text) web.controlText = { small: text };
+  if (row !== undefined && Number.isFinite(row)) web.rowHeight = row;
+  if (ink) web.iconInk = ink;
+  if (track && Number.isFinite(track.width) && Number.isFinite(track.height)) web.toggleTrack = { ...track };
+  if (highlight) web.highlight = highlight;
+  if (delay !== undefined && Number.isFinite(delay)) {
+    web.tooltipDelay = Math.min(2000, Math.max(0, delay));
+    if (delay !== web.tooltipDelay) web.requestedTooltipDelay = delay;
+  }
   if (radii) web.radii = radii;
   if (heights) web.controlHeights = heights;
   if (durations) web.durations = durations;
   if (levels) web.layers = levels;
 
   return { ...core, language, purpose, web };
+}
+
+/** Colour seeds for a host theme. Use null to restore a status or focus colour. */
+export interface KitColors {
+  accent?: HexColor;
+  status?: Partial<StatusColors>;
+  neutral?: Partial<Neutral>;
+  focusRing?: HexColor | null;
+  /** A hex colour or 'accent' to follow the new accent. */
+  agent?: string;
+}
+
+function seedHex(name: string, value: HexColor, current: HexColor | null | undefined): HexColor {
+  let hex: HexColor;
+  try {
+    hex = normalizeHex(value);
+  } catch {
+    throw new RangeError(`Expected #RRGGBB or #RRGGBBAA for ${name}`);
+  }
+  // A host's JSON kit may itself use lower case or an explicit opaque alpha.
+  if (!current || current === hex) return hex;
+  const previous = tryParseHex(current);
+  return previous && formatHex(previous) === hex ? current : hex;
+}
+
+/**
+ * A kit with other colour seeds. Everything derived from them is solved again.
+ * Accepts a kit loaded from JSON. Returns the original kit if nothing changed.
+ */
+export function recolorKit(kit: AbleKit, colors: KitColors): AbleKit {
+  const { status, neutral } = colors;
+  const focusRing = colors.focusRing == null ? colors.focusRing : seedHex('focusRing', colors.focusRing, kit.focusRing.color);
+  const agent = colors.agent === undefined || colors.agent === 'accent' ? colors.agent : seedHex('agent', colors.agent, kit.web.agent);
+  const next = { ...kit };
+  if (colors.accent !== undefined) next.accent = seedHex('accent', colors.accent, kit.accent);
+  if (focusRing !== undefined && focusRing !== kit.focusRing.color) next.focusRing = { ...kit.focusRing, color: focusRing };
+  if (agent !== undefined && agent !== kit.web.agent) next.web = { ...kit.web, agent };
+  for (const name of ['danger', 'warning', 'success', 'info'] as const) {
+    const seed = status?.[name];
+    const value = seed == null ? seed : seedHex(name, seed, kit.status[name]);
+    if (value !== undefined && value !== kit.status[name]) next.status = { ...next.status, [name]: value };
+  }
+  for (const name of ['hue', 'chroma', 'contrast'] as const) {
+    const value = neutral?.[name];
+    if (value !== undefined && value !== kit.neutral[name]) next.neutral = { ...next.neutral, [name]: value };
+  }
+  return next.accent === kit.accent && next.status === kit.status && next.neutral === kit.neutral &&
+    next.focusRing === kit.focusRing && next.web === kit.web ? kit : next;
 }
 
 /** Wraps an Aluminium kit (a built-in, or one loaded from TOML) with web defaults. */
@@ -397,10 +478,28 @@ export function fromCoreKit(core: CoreKit, options: Pick<KitOptions, 'language' 
 export const LANGUAGES = ['technical', 'friendly'] as const satisfies readonly Language[];
 export const PURPOSES = ['marketing', 'product', 'machine'] as const satisfies readonly Purpose[];
 
+let house: AbleKit | undefined;
+/** Providers can defer the house kit until a caller actually omits the kit. */
+export const getDefaultKit = () => house ??= createKit();
+
 /** The house kit: friendly, for products. What you get with no configuration. */
-export const defaultKit: AbleKit = createKit();
+export const defaultKit: AbleKit = /* @__PURE__ */ getDefaultKit();
 
 /** The six kits the two dials produce, keyed `language-purpose`. */
-export const kits = Object.fromEntries(
-  LANGUAGES.flatMap((language) => PURPOSES.map((purpose) => [`${language}-${purpose}`, createKit({ language, purpose })] as const)),
-) as Record<`${Language}-${Purpose}`, AbleKit>;
+export const kits = /* @__PURE__ */ makePresets();
+
+function makePresets() {
+  const presets = {} as Record<`${Language}-${Purpose}`, AbleKit>;
+  for (const language of LANGUAGES) {
+    for (const purpose of PURPOSES) {
+      let kit: AbleKit | undefined;
+      Object.defineProperty(presets, `${language}-${purpose}`, {
+        enumerable: true,
+        configurable: true,
+        get: () => kit ??= createKit({ language, purpose }),
+        set: (value: AbleKit) => { kit = value; },
+      });
+    }
+  }
+  return presets;
+}

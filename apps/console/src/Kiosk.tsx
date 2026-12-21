@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Icon, Stack, Surface, TextField } from '@able.online/design/react';
 import { ArmedAction, NumericKeypad } from '@able.online/design/machine';
 import { AgentProvider, SuggestedPrompts, useAgent } from '@able.online/design/agent';
-import { locker } from './assistant';
+import { locker, findDoor } from './assistant';
 import { focusTitle, go } from './navigation';
 
 const routes = ['/kiosk', '/kiosk/code', '/kiosk/locker', '/kiosk/collect', '/kiosk/receipt', '/kiosk/help', '/kiosk/retry'];
@@ -21,14 +21,19 @@ const instructions = [
 const occupied = [2, 3, 5, 7, 8, 11, 12, 14];
 const symbols = { Available: 'inbox', 'In use': 'lock', Yours: 'package' } as const;
 
+function HelpSession({ access }: { access: number }) {
+  const [adapter] = useState(locker);
+  return <AgentProvider adapter={adapter} tools={[findDoor(access)]} modes={['ask']}><LockerHelp /></AgentProvider>;
+}
+
 function LockerHelp() {
-  const { messages, locate, targetAttributes } = useAgent();
-  const answer = messages.find(m => m.role === 'agent')?.text;
-  useEffect(() => { if (answer) locate('bank/B12'); }, [answer, locate]);
+  const { messages, marks, targetAttributes } = useAgent();
+  const answer = messages.findLast(m => m.role === 'agent')?.text;
+
   return <Stack>
     <SuggestedPrompts prompts={['Which door is mine?']} />
-    <p role="status">{answer}</p>
-    <Lockers highlight={!!answer} assisted={targetAttributes} />
+    <p role="status" className="door-answer">{answer}</p>
+    <Lockers highlight={marks.has('bank/B12')} assisted={targetAttributes} />
   </Stack>;
 }
 
@@ -150,7 +155,7 @@ export function Kiosk({ path }: { path: string }) {
           step === 1 ? <Surface className="pad">
             <NumericKeypad layout="code" codeLength={6} keysOnly value={code} onChange={change} />
           </Surface> : step === 5 && !called && access >= 2 && access < 4
-            ? <AgentProvider adapter={locker}><LockerHelp /></AgentProvider>
+            ? <HelpSession access={access} />
             : <Lockers highlight={step === 2 || step === 3 || step === 6} />}
       </div>
     </main>

@@ -13,6 +13,8 @@ import { rx, type Size } from '../shared';
 import { DateSegments } from './DateSegments';
 
 export interface DateFieldProps<T extends DateValue> extends Omit<AriaDateFieldProps<T>, 'children'>, FieldProps {
+  /** Paint this text over the current value without changing it. */
+  ghostValue?: string;
   size?: Size;
 }
 
@@ -26,12 +28,13 @@ export interface DateFieldProps<T extends DateValue> extends Omit<AriaDateFieldP
  * to see the week to decide, use a DatePicker.
  */
 export function DateField<T extends DateValue>({
+  ghostValue,
   label, description, errorMessage, necessityIndicator, size = 'regular', shouldForceLeadingZeros = true, className, ...rest
 }: DateFieldProps<T>) {
   return (
     <AriaDateField {...rest} shouldForceLeadingZeros={shouldForceLeadingZeros} className={rx('able-Field able-DateField', className)} data-size={size}>
       <FieldFrame label={label} description={description} errorMessage={errorMessage} necessityIndicator={necessityIndicator} isRequired={rest.isRequired}>
-        <DateSegments className="able-Field-control able-DateInput" />
+        <DateSegments ghostValue={ghostValue} className="able-Field-control able-DateInput" />
       </FieldFrame>
     </AriaDateField>
   );
@@ -57,3 +60,5 @@ export function TimeField<T extends TimeValue>({
     </AriaTimeField>
   );
 }
+
+DateField.ghostValue = 'text' as const;

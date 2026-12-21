@@ -2,17 +2,17 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { composite, contrastRatio, parseHex } from '../engine/color';
-import { createKit, kits } from '../kit/kit';
+import { kits, recolorKit } from '../kit/kit';
 import { kitColors } from './colors';
 
 const ACCENTS = ['#2456E6', '#FFD400', '#B6F000', '#A5F3FC', '#FFC0CB', '#00C2A8', '#FF7A00', '#111111', '#FFFFFF', '#808080', '#7C3AED', '#0B3D2E', '#1C79C4', '#F5F5DC', '#3B0764', '#00FF00', '#FF0000', '#0000FF'];
 const SURFACES = ['window-background', 'control-background', 'elevated-background', 'group-background', 'sidebar-background', 'surface-raised', 'surface-overlay', 'surface-dialog'];
 const STATES = ['', '-hover', '-pressed'] as const;
 
-describe.each(Object.entries(kits))('accent-indicator, %s', (_name, { language, purpose }) => {
+describe.each(Object.entries(kits))('accent-indicator, %s', (_name, base) => {
   it.each(ACCENTS)('%s shows on every surface and carries its mark', (accent) => {
     for (const contrast of ['standard', 'more'] as const) {
-      const kit = createKit({ language, purpose, accent });
+      const kit = recolorKit(base, { accent });
       const colors = kitColors(kit, { contrast });
       const textMin = contrast === 'more' || kit.contrast === 'high' ? 7 : 4.5;
       for (const scheme of ['light', 'dark'] as const) {

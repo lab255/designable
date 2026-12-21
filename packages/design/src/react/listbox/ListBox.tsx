@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useState, type ReactNode, type Ref } from 'react';
 import {
   Header as AriaHeader,
   ListBox as AriaListBox,
@@ -10,12 +10,17 @@ import {
   type ListBoxProps as AriaListBoxProps,
   type ListBoxSectionProps as AriaListBoxSectionProps,
 } from 'react-aria-components';
+import { EmptyState } from '../empty-state/EmptyState';
+import { useHighlight } from '../highlight/useHighlight';
 import { Icon, type IconName } from '../icon/Icon';
 import type { Strings } from '../messages/catalogue';
 import { useMessages } from '../messages/Messages';
+import { useKit } from '../provider/DesignProvider';
+import { useOverlayPressStart } from '../provider/OverlayContainer';
 import { cx, rx } from '../shared';
 
 export interface ListBoxProps<T extends object> extends Omit<AriaListBoxProps<T>, 'renderEmptyState'> {
+  ref?: Ref<HTMLDivElement>;
   /** What to show when there is nothing to choose from. */
   emptyState?: ReactNode;
   /** Replaces the list's built-in words. */
@@ -33,6 +38,7 @@ export interface ListBoxProps<T extends object> extends Omit<AriaListBoxProps<T>
  */
 export function ListBox<T extends object>({ emptyState, strings, className, ...rest }: ListBoxProps<T>) {
   const m = useMessages('listBox', strings);
+  const customRow = useKit().web.rowHeight !== undefined;
   // React Aria populates its collection in the first commit. Don't paint
   // or announce the empty state while its children are still registering.
   const [registered, setRegistered] = useState(false);
@@ -40,8 +46,12 @@ export function ListBox<T extends object>({ emptyState, strings, className, ...r
   return (
     <AriaListBox
       {...rest}
+      ref={useHighlight(rest.ref)}
+      data-row-height={customRow || undefined}
       className={rx('able-ListBox', className)}
-      renderEmptyState={() => registered && <div className="able-ListBox-empty">{emptyState ?? m.empty}</div>}
+      renderEmptyState={() => registered && (
+        <EmptyState size="small" className="able-ListBox-empty" title={emptyState ?? m.empty} />
+      )}
     />
   );
 }
@@ -96,6 +106,7 @@ export function ListBoxItem<T extends object = object>({ children, description, 
     <AriaListBoxItem
       {...rest}
       {...node}
+      onPressStart={useOverlayPressStart(rest.onPressStart)}
       textValue={textValue ?? (typeof children === 'string' ? children : undefined)}
       className={rx('able-ListBoxItem', className)}
     >

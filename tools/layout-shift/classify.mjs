@@ -24,6 +24,7 @@ function refusal(before, after, target) {
 export function classify(before, after, action, target = '', documentHeight) {
   const validation = action === 'click' && refusal(before, after, target);
   const load = action.startsWith('load');
+  const agent = action.startsWith('agent:');
   const out = [];
   if (!load && documentHeight && documentHeight[0] !== documentHeight[1] && openedOverlay(before, after)) {
     out.push({
@@ -76,6 +77,10 @@ export function classify(before, after, action, target = '', documentHeight) {
   for (const [path, a] of Object.entries(before)) {
     const b = after[path];
     if (!b || a.name !== b.name || a.layer !== b.layer) continue;
+    // Direct children and nested AgentCall rows are independent entries.
+    // An edit to a neighbour cannot excuse a moving button.
+    const flow = agent && a.flow && a.flow === b.flow;
+    if (flow && path !== a.flow && (a.entryText === undefined || a.entryText !== b.entryText)) continue;
     // A new reporting interval redraws marks and ticks. The plot frame,
     // controls and surrounding layout still have to stay fixed.
     if (action === 'click' && /\/able-Chart-(point|axis)\[/.test(path)) {
@@ -85,7 +90,7 @@ export function classify(before, after, action, target = '', documentHeight) {
     const own = target === path;
     const parent = target.startsWith(path + '/');
     const inside = path.startsWith(target + '/');
-    if (a.hidden || a.value || (inside && !load)) continue;
+    if (a.hidden || a.value || (inside && !load && !agent)) continue;
     // getBoundingClientRect includes transforms. For a transformed subtree
     // check the layout box against its offset parent as an independent witness.
     if ((a.paint || b.paint) && ['ox', 'oy', 'ow', 'oh'].every((k) => a[k] === b[k])) continue;
@@ -115,6 +120,11 @@ export function classify(before, after, action, target = '', documentHeight) {
         continue;
     }
     const delta = ['x', 'y', 'w', 'h'].map((k) => Math.round((b[k] - a[k]) * 1000) / 1000);
+    if (flow && path === a.flow) delta[3] = 0;
+    // A replacement review may extend up from the same dock edge. A resize
+    // within one kind of request or any movement of the bottom still fails.
+    if (agent && a.requestKind && b.requestKind && a.requestKind !== b.requestKind &&
+        Math.abs(delta[1] + delta[3]) <= 0.5) delta[1] = delta[3] = 0;
     if (validation && path.startsWith(validation.form + '/')) {
       let push = 0, growth = 0;
       for (const [added, error] of validation.insertions) {
@@ -178,7 +188,8 @@ export function classify(before, after, action, target = '', documentHeight) {
     // excused, and only on load; any inline change is still reported.
     if (load && !inline && firstPass(before, after)) continue;
     let kind;
-    if (load) kind = 'load';
+    if (agent) kind = 'agent';
+    else if (load) kind = 'load';
     else if (swap && block) kind = 'swap';
     else if (own) kind = 'target';
     else if (inline) kind = 'inline';

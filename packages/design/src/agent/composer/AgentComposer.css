@@ -1,20 +1,27 @@
 @layer able.components {
   .able-AgentComposer {
-    display: flex;
-    flex-direction: column;
-    gap: var(--able-space-control);
+    container: agent-composer / inline-size;
+    position: relative;
     font: var(--able-text-callout);
     color: var(--able-color-label);
     min-inline-size: 0;
     overflow-wrap: anywhere;
   }
+  .able-AgentComposer-local { display: flex; flex-direction: column; gap: var(--able-space-control); }
+  .able-AgentComposer-local[inert] { visibility: hidden; }
+  .able-AgentComposer-driven { position: absolute; inset: 0; display: grid; align-items: center; overflow: auto; }
   .able-AgentComposer .able-Tag { max-inline-size: 100%; box-sizing: border-box; }
   .able-AgentComposer .able-TextArea-input { min-block-size: var(--able-hit-target); }
   .able-AgentComposer .able-ProgressCircle[data-size] { inline-size: 1.2em; }
   .able-AgentComposer .able-Tag-remove, .able-AgentComposer .able-ProgressCircle { flex: none; }
   .able-AgentComposer .able-Tag[data-failed] { color: var(--able-color-danger-text); border-color: currentColor; }
-  .able-AgentComposer-controls { display: flex; align-items: center; gap: var(--able-space-control); }
+  .able-AgentComposer-controls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--able-space-control); }
   .able-AgentComposer-controls > .able-Button:last-child { margin-inline-start: auto; }
+  .able-AgentComposer-controls [data-reserved] { visibility: hidden; }
+  .able-AgentComposer .able-TextArea-input { scrollbar-gutter: stable; }
+  @container agent-composer (inline-size < 20rem) {
+    .able-AgentComposer .able-TextArea-sizer { min-block-size: calc(2lh + var(--able-_pad-y) * 2); }
+  }
   @media (forced-colors: active) {
     .able-AgentComposer .able-Tag[data-failed] { border-style: dashed; }
   }

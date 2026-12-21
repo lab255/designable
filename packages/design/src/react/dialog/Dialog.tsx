@@ -124,7 +124,11 @@ function DialogContent({ title, description, alert, actions = [], closeLabel, st
         if (field.tabIndex < 0 || field.matches(':disabled, [aria-disabled="true"]') ||
           field.closest('[inert], [aria-hidden="true"]') || !field.getClientRects().length) continue;
         field.focus();
-        if (field === pane.ownerDocument.activeElement) return;
+        if (field !== pane.ownerDocument.activeElement) continue;
+        // Match Tab into a prefilled name. Leave paragraphs and non-text controls alone.
+        if (field instanceof HTMLInputElement && !field.readOnly && field.value &&
+          ['text', 'search', 'url', 'tel', 'email', 'password'].includes(field.type)) field.select();
+        return;
       }
     }
     fallback.current?.focus({ preventScroll: true });
@@ -232,6 +236,8 @@ function DialogContent({ title, description, alert, actions = [], closeLabel, st
 /**
  * A named, focus-contained task. Pair with DialogTrigger or control isOpen.
  * Focus starts at an autoFocus child, the first available field or a safe action.
+ * When the dialog picks an editable, prefilled single-line text input, it selects the value.
+ * Set autoFocus on the field to manage the selection yourself.
  * The body scrolls between the title and the actions. Escape returns focus.
  */
 export function Dialog(props: DialogProps) {

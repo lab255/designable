@@ -34,4 +34,22 @@
       opacity 0s,
       stroke-dashoffset var(--able-duration-medium) var(--able-ease-out);
   }
+
+  .able-Checkbox-button:not([data-selected]) .able-Checkbox-box[data-ghost=true] .able-Checkbox-check {
+    opacity: 1;
+    stroke: var(--able-color-agent-text);
+    stroke-linecap: butt;
+    stroke-dasharray: .16 .12;
+    stroke-dashoffset: 0;
+  }
+  .able-Checkbox-button[data-selected] .able-Checkbox-box[data-ghost=false]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: var(--able-stroke-regular) dashed currentColor;
+    border-radius: inherit;
+  }
+  @media (forced-colors: active) {
+    .able-Checkbox-button:not([data-selected]) .able-Checkbox-box[data-ghost=true] .able-Checkbox-check { stroke: ButtonText; }
+  }
 }

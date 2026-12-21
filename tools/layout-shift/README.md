@@ -5,7 +5,8 @@ This gate checks the [layout stability rule](../../docs/DESIGN_LANGUAGE.md#layou
 ```sh
 . ./env.sh
 (cd packages/design && node_modules/.bin/storybook build -o ../../.cache/stability-book)
-node --test tools/layout-shift/classify.test.mjs
+node --test tools/layout-shift/*.test.mjs
+node tools/layout-shift/run.mjs --self-test
 node tools/layout-shift/run.mjs --static .cache/stability-book
 ```
 
@@ -47,3 +48,72 @@ Load compares the first observable content frame, font readiness and a sample at
 The probe tracks persistent HTML and outer SVG boxes by node identity and path, including kit portals. It normalises scrolling and checks offset geometry for paint transforms. It flags load movement, target resizing or movement, inline changes elsewhere, block movement before the trigger and sibling movement during hover, focus or press. Block growth below a toggle is allowed. When a refused submit inserts and focuses an ErrorSummary, only the measured vertical space of that summary and new inline errors, including their gaps, may move controls within the submitted form. For single-expand accordions the probe subtracts the exact height of the preceding answer that closes. Dismissing a toast may shrink its bottom-anchored region. Undo may restore a table or list row and push later rows down by its height. The classifier ignores moving indicators, internals of the activated control, deliberately resized split panes, removal from tag groups and a shrinking tag editor after commit. Changing the number of chart points redraws marks and axis labels inside the fixed chart. The text inside a `TextMorph` is a moving indicator; its reserved box is not. An `InlineEdit` that swaps its text for a field is not a disclosure: any growth of what holds it, or movement after it, is reported as `swap`. A React Aria collection (List, ListBox, Tree, Table) builds its rows in a second pass, and on a busy page one frame can show it empty first: that block growth on load is excused, a width change is not. The app probe records an explicit language switch as a skip when it changes the root design language. New overlay content is allowed while the page behind it stays under test.
 
 Inspect skips and target counts before drawing conclusions. Hidden, disabled, inert and covered controls, elements replaced during hydration, transient frames, very late loading, nested SVG graphics and controls revealed only by a further interaction can escape measurement. A changed node can still move persistent neighbours. This is a geometry check, not a browser CLS score. Verify hydration separately with scripts disabled and enabled, and check touch, Safari, assistive technology and actual drag gestures manually.
+
+## Agent states and journey frames
+
+Set `parameters.layoutShift.agentStates` to an ordered list of at least two
+states. Strings set the story’s `agentState` arg. Integers set `frame`.
+Objects patch args directly, for example `[{ option: 'current' }, { option: 'express' }]`.
+
+```ts
+parameters: { layoutShift: { agentStates: ['idle', 'looking', 'proposed', 'applying', 'changed', 'idle'] } }
+```
+
+Render each arg synchronously in the same mounted tree. The gate waits for
+Storybook to acknowledge the args and for layout to settle. It compares
+each adjacent pair before play, then reloads for the usual interactions.
+Both axes count, including growth below the target. Each transition is
+named in the report and `--shots` saves each frame. Keep data constant
+across these frames or split the sequence at a real data change. A journey
+that remounts its entire tree loses the persistent boxes the probe tracks.
+
+### Conversation flow
+
+Only journeys opt into `parameters.layoutShift.flow`. Give it an array of
+CSS selectors for content that grows or folds between agent frames. Select
+the scrolling **body** inside the viewport. Leave the viewport itself, the
+console, targets, requests, tethers and pane controls under the normal check.
+
+```ts
+parameters: {
+  layoutShift: {
+    agentStates: [1, 2, 3, 4],
+    flow: ['.able-AgentThread-body'],
+  },
+}
+```
+
+The same region must match in both frames. Its x, y and width stay under
+test. Its height and descendant layout can change as entries flow. Each
+direct child and each nested `.able-AgentCall` row counts as a separate
+entry. If its rendered text is unchanged, the probe
+still compares persistent `button`, `[role=button]`, `a[href]`, `input` and
+`[role=menuitem]` boxes within that entry. A change in another entry
+cannot excuse a shift. The flow setting has no effect during load, play
+or the ordinary pointer and keyboard checks.
+
+When the kind of dock request changes, for example from Preview to Machine
+Handoff, the new surface can grow or shrink upward from the same bottom
+edge. Its width and horizontal position stay fixed. The same kind of
+request must keep all four edges fixed. Persistent controls are checked
+in either case.
+
+For a selected thread body the gate checks two reading positions.
+
+1. During the normal pass a reader at the end must stay within 1 CSS px
+   of the end, including when content first overflows. A failure is `follow`.
+2. If a thread can scroll more than 4 CSS px, the gate replays the sequence
+   on a fresh page. Before each such transition it scrolls to the midpoint,
+   outside the thread's 2 px end tolerance. It tracks the first fully visible
+   `.able-AgentThread-entry` above the request and Latest button. If no entry
+   fits entirely, it tracks the first partially visible entry and records
+   `partial: true`. The same entry must remain within 1 CSS px of its original
+   viewport y. A jump or
+   lost entry is an `anchor` failure. Closing the pane ends that reading
+   position. Screenshots always come from the original pass.
+
+Inspect `results[].reading` in `report.json` for checks, viewport positions,
+scroll ranges and skips when no entry is visible. Reading checks share the
+transition's name and comparison count. Run `node tools/layout-shift/run.mjs
+--self-test` for the Chromium fixtures without a Storybook build. They use
+the same probe and classifier and leave the existing report untouched.

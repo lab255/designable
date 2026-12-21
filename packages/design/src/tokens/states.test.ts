@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { composite, contrastRatio, parseHex, toOklch, type Rgba } from '../engine/color';
-import { createKit, kits } from '../kit/kit';
+import { createKit, kits, recolorKit } from '../kit/kit';
 import { buildTokens } from './build';
 import { kitColors } from './colors';
 import { resolveColorValue } from './resolve';
@@ -77,7 +77,7 @@ describe('text reads in every state', () => {
   for (const [name, { language, purpose }] of Object.entries(kits)) {
     for (const accent of ACCENTS) {
       it(`${name}, accent ${accent}`, () => {
-        const kit = createKit({ language, purpose, accent });
+        const kit = recolorKit(createKit({ language, purpose, iconInk: 'quiet' }), { accent });
         const failures: string[] = [];
         for (const contrast of ['standard', 'more'] as const) {
           const colors = kitColors(kit, { contrast });
@@ -95,7 +95,7 @@ describe('text reads in every state', () => {
               for (const [state, wash] of WASHES) {
                 const on = (bg: Rgba) => (wash ? composite(c(wash), bg) : bg);
                 // Outline and ghost buttons, rows, menu items, tabs, links.
-                for (const text of ['label', 'secondary-label', 'accent-text', 'link', 'danger-text', 'warning-text', 'success-text', 'info-text']) check(text, on(page), `${surface} ${state}`);
+                for (const text of ['label', 'secondary-label', 'icon-label', 'accent-text', 'link', 'danger-text', 'warning-text', 'success-text', 'info-text']) check(text, on(page), `${surface} ${state}`);
                 // Soft accent buttons and selected rows.
                 for (const text of ['on-accent-subtle', 'label', 'secondary-label']) check(text, on(tint), `selected ${surface} ${state}`);
                 // Soft neutral buttons.
@@ -149,6 +149,21 @@ describe('text reads in every state', () => {
         }
         expect(failures).toEqual([]);
       });
+    }
+  }
+});
+
+it('keeps a recoloured danger button readable at rest, on hover and while pressed', () => {
+  for (const base of Object.values(kits)) {
+    const kit = recolorKit(base, { accent: '#0E9384', status: { danger: '#C0392B' } });
+    for (const contrast of ['standard', 'more'] as const) {
+      const colors = kitColors(kit, { contrast });
+      for (const scheme of ['light', 'dark'] as const) {
+        const label = parseHex(colors['on-danger']![scheme].hex);
+        for (const fill of ['danger', 'danger-hover', 'danger-pressed']) {
+          expect(contrastRatio(label, parseHex(colors[fill]![scheme].hex))).toBeGreaterThanOrEqual(contrast === 'more' || kit.contrast === 'high' ? 7 : 4.5);
+        }
+      }
     }
   }
 });

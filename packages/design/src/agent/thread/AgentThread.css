@@ -1,5 +1,6 @@
 @layer able.components {
   .able-AgentThread {
+    position: relative;
     min-block-size: 0;
     min-inline-size: 0;
     display: flex;
@@ -13,7 +14,13 @@
     flex: 1 1 auto;
     scrollbar-gutter: stable;
     overscroll-behavior: contain;
-    scroll-padding-block: var(--able-space-sm);
+    overflow-anchor: none;
+    scroll-padding-block: var(--able-space-sm) calc(var(--able-_request, 0px) + var(--able-control-height-regular));
+  }
+  /* The thread observes this space even when the messages keep their size. */
+  .able-AgentThread-space {
+    visibility: hidden;
+    block-size: max(var(--able-_request, 0px), var(--able-_reading-space, 0px));
   }
   .able-AgentThread-scroll[data-focus-visible] {
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
@@ -24,10 +31,27 @@
     flex-direction: column;
     gap: var(--able-space-lg);
     padding: var(--able-space-md);
+    padding-block-end: var(--able-space-xs);
     overflow-wrap: anywhere;
   }
   .able-AgentThread-body > .able-Disclosure .able-AgentMessage + .able-AgentMessage { margin-block-start: var(--able-space-md); }
-  .able-AgentThread-latest { align-self: center; visibility: hidden; }
+  .able-AgentThread-family > [data-agent-parent] {
+    margin-inline-start: var(--able-space-sm);
+    padding-inline-start: var(--able-space-sm);
+    border-inline-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+  .able-AgentThread-entry:empty { display: none; }
+  .able-AgentThread-entry:has(> [data-agent-outcome]) + .able-AgentThread-entry:has(> [data-agent-outcome]) {
+    margin-block-start: calc(-1 * var(--able-space-lg));
+  }
+  .able-AgentThread-latest {
+    position: sticky;
+    inset-block-end: var(--able-_request, 0px);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    margin-inline: auto;
+    visibility: hidden;
+  }
   .able-AgentThread-latest[data-visible] { visibility: visible; }
   @media (forced-colors: active) {
     .able-AgentThread-scroll[data-focus-visible] { outline-color: Highlight; }

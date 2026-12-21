@@ -1,0 +1,21 @@
+@layer able.components {
+  .able-AgentMachineHandoff {
+    display: flex;
+    flex-direction: column;
+    gap: var(--able-space-control);
+    font: var(--able-text-body);
+    color: var(--able-color-label);
+    overflow-wrap: anywhere;
+  }
+  .able-AgentMachineHandoff .able-AgentDock-heading { font-family: var(--able-label-font); }
+  .able-AgentMachineHandoff .able-AgentDiff-values {
+    font: var(--able-text-readout);
+    font-variant-numeric: tabular-nums;
+  }
+  .able-AgentMachineHandoff :is(ins, del) { white-space: nowrap; }
+  .able-AgentMachineHandoff .able-AgentDiff del { text-decoration-skip-ink: none; }
+  .able-AgentMachineHandoff .able-AgentDiff del small { vertical-align: middle; }
+  @media (forced-colors: active) {
+    .able-AgentMachineHandoff { color: CanvasText; }
+  }
+}

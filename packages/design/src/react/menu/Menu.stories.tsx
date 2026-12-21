@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within, waitFor } from 'storybook/test';
 import { Button } from '../button/Button';
 import { Icon } from '../icon/Icon';
+import { DesignProvider, useKit, useScheme } from '../provider/DesignProvider';
 import { Menu, MenuHeader, MenuItem, MenuSection, MenuTrigger, Popover, SubmenuTrigger } from '../overlays';
 
 export default { title: 'Components/Menu', component: Menu } satisfies Meta<typeof Menu>;
@@ -122,5 +123,38 @@ export const OpenSubmenu: Story = {
     await waitFor(() => expect(page.getByRole('menuitem', { name: /^Duplicate/ })).toHaveFocus());
     await userEvent.keyboard('{ArrowDown}{ArrowRight}');
     await waitFor(() => expect(page.getByRole('menuitem', { name: 'PDF' })).toHaveFocus());
+  },
+};
+
+/** A single wash follows the active command across groups and rows of different heights. */
+export const Glide: Story = {
+  ...Default,
+  decorators: [Story => {
+    const kit = useKit();
+    return (
+      <DesignProvider scheme={useScheme()} kit={{ ...kit, web: { ...kit.web, highlight: 'glide' } }}>
+        <Story />
+      </DesignProvider>
+    );
+  }],
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const trigger = within(canvasElement).getByRole('button', { name: 'Document' });
+    const page = within(document.body);
+    await userEvent.tab();
+    await expect(trigger).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    const menu = await page.findByRole('menu');
+    const first = within(menu).getByRole('menuitem', { name: /^Duplicate/ });
+    await waitFor(() => expect(first).toHaveFocus());
+    await userEvent.keyboard('{End}');
+    const last = within(menu).getByRole('menuitem', { name: 'Move to trash' });
+    await waitFor(() => expect(last).toHaveFocus());
+    if (!matchMedia('(forced-colors: active)').matches) {
+      await waitFor(() => expect(menu).toHaveAttribute('data-able-glide', 'move'));
+      await expect(menu.style.getPropertyValue('--able-_glide-y')).toBe(last.offsetTop + 'px');
+    }
+    await userEvent.keyboard('{Home}');
+    await waitFor(() => expect(first).toHaveFocus());
   },
 };

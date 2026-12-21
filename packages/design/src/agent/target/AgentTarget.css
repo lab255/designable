@@ -1,36 +1,26 @@
 @layer able.components {
-  /* A zero-specificity fallback keeps sticky, pinned and absolute hosts in place. */
+  /* Sticky, pinned and absolutely positioned hosts keep their positioning. */
   :where([data-agent-target], [data-agent-state], [data-agent-located]) {
     position: relative;
-    scroll-margin-block: var(--able-space-group);
+    scroll-margin-block: var(--able-space-4xl);
   }
   .able-AgentProvider-live { display: contents; }
-  .able-AgentProvider-live, .able-AgentTarget, .able-AgentScope, .able-AgentMarker-review {
+  .able-AgentScope, .able-AgentTether {
     letter-spacing: var(--able-text-body-tracking);
-    box-sizing: border-box;
-    min-inline-size: 0;
     font: var(--able-text-body);
     color: var(--able-color-label);
   }
+  .able-AgentScope, .able-AgentTether, .able-AgentTarget {
+    box-sizing: border-box;
+    min-inline-size: 0;
+  }
   .able-AgentTarget {
-    border-radius: var(--able-radius-medium);
-    --able-_slot: max(var(--able-hit-target), var(--able-text-body-line));
+    border-radius: calc((1 - var(--able-agent-structure)) * var(--able-radius-medium));
+    max-inline-size: 100%;
   }
-  .able-AgentTarget:not([data-dense], [data-band]) { padding: var(--able-space-sm); }
-  /* Reserve a marker line, even at rest. A field already has a label line. */
-  .able-AgentTarget:not([data-dense], [data-marker=none]) {
-    padding-block-start: calc(var(--able-_slot) + var(--able-space-xs) + var(--able-space-sm));
-  }
-  .able-AgentTarget:not([data-dense], [data-marker=none]):has(> .able-Field > .able-Field-label) {
-    padding-block-start: var(--able-space-sm);
-    & > .able-Field > .able-Field-label {
-      box-sizing: border-box;
-      display: flex;
-      align-items: center;
-      min-block-size: var(--able-_slot);
-      padding-inline-end: min(55%, 14em);
-      overflow-wrap: anywhere;
-    }
+  span.able-AgentTarget {
+    display: inline-block;
+    vertical-align: baseline;
   }
   .able-AgentTarget[data-band] {
     position: absolute;
@@ -38,56 +28,63 @@
     pointer-events: none;
   }
   .able-AgentTarget-band {
+    display: block;
+    padding-block-start: var(--able-hit-target);
     color: var(--able-color-agent-text);
     background: var(--able-color-window-background);
     font: var(--able-text-caption);
   }
-  span.able-AgentTarget[data-dense] {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--able-hit-target);
-    padding-inline-start: calc(var(--able-hit-target) + var(--able-space-xs));
-    box-sizing: border-box;
-    max-inline-size: 100%;
-    white-space: nowrap;
+  .able-AgentTarget-value {
+    display: block;
+    position: relative;
+    min-inline-size: 0;
   }
-
-  [data-agent-state]:not([data-agent-state=idle], [data-agent-state=rejected]),
-  [data-agent-located] {
+  .able-AgentTarget-real { transition: opacity var(--able-duration-short) var(--able-ease); }
+  .able-AgentTarget-real[data-covered] { opacity: 0; }
+  .able-AgentTarget-ghost {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--able-color-agent-text);
+    animation: able-agent-ghost var(--able-duration-short) var(--able-ease-out);
+  }
+  @keyframes able-agent-ghost {
+    from {
+      opacity: 0;
+      translate: 0 calc(max(0, 2 * var(--able-expression) - 1) * var(--able-motion-distance) * .15);
+    }
+  }
+  /* A real broken border survives forced colours. Clipping its four sides
+     makes brackets in technical and machine kits, a full ring elsewhere. */
+  :where([data-agent-state]:not([data-agent-state=idle], [data-agent-state=changed]),
+  [data-agent-located], [data-agent-settling],
+  [data-agent-container]:has([data-agent-state]:not([data-agent-state=idle], [data-agent-state=changed]))) {
     --able-_edge: var(--able-color-agent-edge);
     --able-_arm: var(--able-agent-bracket);
-    --able-_weight: calc(var(--able-stroke-strong) - var(--able-agent-structure) * (var(--able-stroke-strong) - var(--able-stroke-regular)));
-    --able-_gap: calc(var(--able-focus-offset) + var(--able-stroke-regular));
-    --able-_cut: calc(var(--able-agent-structure) * (50% - var(--able-_arm)));
-    --able-_glow: var(--able-shadow-agent);
+    --able-_weight: var(--able-stroke-regular);
+    --able-_gap: calc(var(--able-focus-offset) + var(--able-_weight));
+    --able-_cut: max(0px, calc(var(--able-agent-structure) * (50% - var(--able-_arm))));
     --able-_line: solid;
-    --able-_wash: transparent;
-    --able-_hatch: none;
     --able-_depth: 1;
-    &:not([role=row]) {
-      background-color: var(--able-agent-wash);
-      background-image: var(--able-agent-hatch);
-    }
-    transition: background-color var(--able-duration-short) var(--able-ease);
-    /* Clip the four sides instead of painting over the target. A real border
-       also survives forced colours and draws the broken conflict strokes. */
-    /* Chromium allocates a column for tr::before. For selected table rows
-       paint from the static selection cell, relative to the row. This leaves
-       the grid's joined selection outline on the row's ::after. */
+    --able-_arrival: able-agent-arrive;
+    --able-_speed: var(--able-duration-short);
+    /* tr::before allocates a column. A selected row uses ::after already,
+       so paint from the static selection cell, relative to the row. */
     &:not(tr)::before, &:where(tr:not([data-selected]))::after,
     &:where(tr[data-selected]) > [data-selection-cell]::before {
       content: '';
       position: absolute;
       pointer-events: none;
       box-sizing: border-box;
-      inset: calc(-1 * var(--able-_gap));
-      border: var(--able-_weight) var(--able-_line) var(--able-_edge);
-      background-color: var(--able-_wash);
-      background-image: var(--able-_hatch);
+      inset: 0;
+      outline-offset: calc(var(--able-_gap) - var(--able-_weight));
+      outline: var(--able-_weight) var(--able-_line) var(--able-_edge);
       border-radius: inherit;
       corner-shape: inherit;
-      box-shadow: var(--able-_glow);
-      animation: able-agent-arrive calc(var(--able-expression) * var(--able-duration-medium)) var(--able-ease-emphasis);
+      animation: var(--able-_arrival) var(--able-_speed) var(--able-ease-out) both;
       z-index: var(--able-_depth);
       clip-path: polygon(-100% -100%, calc(50% - var(--able-_cut)) -100%, calc(50% - var(--able-_cut)) 50%,
         calc(50% + var(--able-_cut)) 50%, calc(50% + var(--able-_cut)) -100%, 200% -100%,
@@ -98,55 +95,72 @@
         50% calc(50% - var(--able-_cut)), -100% calc(50% - var(--able-_cut)));
     }
     &:focus-within { --able-_gap: calc(var(--able-focus-offset) + var(--able-focus-width) + var(--able-space-xxs)); }
-    &[role=row], &[data-dense] { --able-_gap: 0px; }
+    &:is([role=row], td, [data-agent-container], [data-agent-state=looking], [data-agent-state=evidence]) {
+      --able-_weight: var(--able-stroke-hairline);
+    }
+    &[role=row], &:is(td) { --able-_gap: 0px; }
+    /* A cell mark sits in the padding, clear of the first glyph. */
+    [data-grid-column] & { --able-_gap: var(--able-space-xs); --able-_weight: var(--able-stroke-hairline); }
     &[role=row] { --able-_depth: 2; }
     &[role=row][data-selected] { --able-_gap: calc(-1 * (var(--able-stroke-regular) + var(--able-stroke-hairline))); }
-    &[role=row]:is([data-agent-state=suggested], [data-agent-state=applying]):not([data-selected]) {
-      --able-_wash: var(--able-agent-wash);
-      --able-_hatch: var(--able-agent-hatch);
-    }
-    &[data-agent-state=conflict], &[data-agent-state=stale], &[data-agent-state=failed] {
-      --able-_edge: var(--able-color-warning-text);
-      --able-_glow: none;
-      &:not([role=row]) { background-image: none; background-color: transparent; }
-    }
-    &[data-agent-state=failed] { --able-_edge: var(--able-color-danger-text); }
-    &:is([data-agent-state=conflict], [data-agent-state=stale]) { --able-_line: dashed; }
-    &[data-agent-state=applied], &[data-dense] {
-      &:not(tr)::before, &:where(tr:not([data-selected]))::after,
-      &:where(tr[data-selected]) > [data-selection-cell]::before {
-        border: 0;
-        border-inline-start: var(--able-stroke-strong) solid var(--able-_edge);
-        clip-path: none;
-        box-shadow: none;
-        border-radius: var(--able-radius-none);
+    &[data-agent-state=looking] {
+      --able-_line: dotted;
+      [data-able-expression=expressive] & {
+        --able-_speed: var(--able-duration-medium);
+        --able-_arrival: able-agent-draw;
+        &::before {
+          mask-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor),
+            linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor);
+          mask-position: 0 0, 100% 0, 0 100%, 100% 100%;
+          mask-repeat: no-repeat;
+        }
       }
     }
-    &[data-agent-state=applied]:not([role=row]) { background-image: none; }
-    &[data-agent-located][data-dense]::before {
-      border-inline-start-width: calc(var(--able-stroke-strong) + var(--able-stroke-hairline));
-    }
+    &[data-agent-state=conflict] { --able-_edge: var(--able-color-warning-text); }
+    &[data-agent-state=failed] { --able-_edge: var(--able-color-danger-text); }
+    &:is([data-agent-state=conflict], [data-agent-state=preview]) { --able-_line: dashed; }
     &[data-agent-located] {
-      --able-_weight: calc(var(--able-stroke-strong) + var(--able-stroke-hairline));
-      &:not([role=row], [data-dense]) {
+      --able-_weight: var(--able-stroke-strong);
+      --able-_arm: calc(var(--able-agent-bracket) + var(--able-space-xxs));
+      --able-_arrival: able-agent-locate;
+      &:not([role=row], td) {
         --able-_gap: calc(var(--able-focus-offset) + var(--able-focus-width) + var(--able-space-xxs));
       }
-      --able-_arm: calc(var(--able-agent-bracket) + var(--able-space-xxs));
-      --able-_glow: var(--able-shadow-agent), var(--able-shadow-agent);
+    }
+    &[data-agent-settling] { --able-_arrival: able-agent-settle; --able-_speed: var(--able-duration-medium); }
+    &[data-agent-kind=add]::before {
+      outline: none;
+      border-block-start: var(--able-stroke-strong) solid var(--able-color-agent-edge);
+      clip-path: none;
     }
   }
-  @keyframes able-agent-arrive {
-    from { opacity: 0; transform: scale(calc(1 - var(--able-expression) * 0.015)); }
+  [data-agent-kind=remove] {
+    color: var(--able-color-secondary-label);
+    text-decoration: line-through;
+  }
+
+  [data-agent-secondary]:not([data-agent-located])::before { content: none; }
+  @keyframes able-agent-draw {
+    from { opacity: 0; mask-size: 0% 0%; }
+    to { mask-size: 50% 50%; }
+  }
+  @keyframes able-agent-arrive { from { opacity: 0; } }
+  @keyframes able-agent-locate {
+    from { outline-offset: calc(var(--able-_gap) - var(--able-_weight) - var(--able-space-xxs) * var(--able-expression)); }
+  }
+  @keyframes able-agent-settle {
+    from { background-color: var(--able-color-agent-subtle); }
+    to { opacity: 0; outline-offset: 0; }
   }
   [data-grid-column]:has([data-agent-target]):focus-visible {
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
     outline-offset: calc(-1 * var(--able-focus-width));
   }
-  .able-AgentTarget:focus-visible {
+  .able-AgentTarget:focus-visible, .able-AgentBadge[data-focus-visible] {
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
     outline-offset: var(--able-focus-offset);
   }
-  .able-AgentMarker {
+  .able-AgentBadge {
     position: relative;
     pointer-events: auto;
     box-sizing: border-box;
@@ -158,87 +172,177 @@
     min-inline-size: var(--able-hit-target);
     min-block-size: var(--able-hit-target);
     margin: 0;
-    padding: 0 var(--able-space-sm);
+    padding: 0 var(--able-space-xs);
     font: var(--able-text-caption);
-    font-family: var(--able-label-font);
     font-weight: var(--able-control-weight);
-    text-transform: var(--able-label-case);
-    letter-spacing: var(--able-label-tracking);
+    letter-spacing: var(--able-text-caption-tracking);
     color: var(--able-color-agent-text);
-    background: var(--able-agent-wash);
-    border: var(--able-stroke-hairline) solid currentColor;
+    background-color: var(--able-color-window-background);
+    border: var(--able-stroke-hairline) solid transparent;
     border-radius: var(--able-radius-toggle);
     corner-shape: round;
     cursor: pointer;
-    transition: background-color var(--able-duration-short) var(--able-ease), transform var(--able-duration-short) var(--able-ease);
-    &[data-state=failed] { color: var(--able-color-danger-text); background: var(--able-color-danger-background); }
-    &:is([data-state=conflict], [data-state=stale]) { color: var(--able-color-warning-text); background: var(--able-color-warning-background); }
-    &[data-hovered] { background-color: var(--able-color-fill-hover); }
-    &[data-pressed] { transform: scale(var(--able-press-scale)); background-color: var(--able-color-fill-pressed); }
-    &[data-focus-visible] {
-      outline: var(--able-focus-width) solid var(--able-color-focus-ring);
-      outline-offset: var(--able-focus-offset);
+    transition: color var(--able-duration-short) var(--able-ease), transform var(--able-duration-short) var(--able-ease);
+    &[data-state=failed] { color: var(--able-color-danger-text); }
+    &[data-state=conflict] { color: var(--able-color-warning-text); }
+    &[data-hovered] { text-decoration: underline; }
+    &[data-pressed] { transform: scale(var(--able-press-scale)); color: var(--able-color-label); }
+    &[data-machine] { cursor: default; pointer-events: none; background: none; min-block-size: 0; }
+    & > .able-Button-spinner { inline-size: 1em; block-size: 1em; }
+    & > span { text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    & > span[data-reserve]::after {
+      content: attr(data-reserve) / '';
+      display: block;
+      white-space: pre;
+      visibility: hidden;
+      block-size: 0;
+      overflow: clip;
     }
   }
-  .able-AgentTarget > .able-AgentMarker {
+  .able-AgentTarget > .able-AgentBadge {
     position: absolute;
-    inset-block-start: var(--able-space-sm);
+    z-index: 3;
+    inset-block-start: 0;
     inset-inline-end: var(--able-space-sm);
-    max-inline-size: 51%;
-    overflow-wrap: anywhere;
+    max-inline-size: 55%;
+    &[data-compact] {
+      padding: 0;
+      & > span { display: none; }
+    }
   }
-  .able-AgentTarget > .able-AgentMarker[data-dense] {
-    inset-inline: var(--able-stroke-strong) auto;
+  .able-AgentTarget[data-band] > .able-AgentBadge { max-inline-size: 100%; inset-inline-end: 0; }
+  .able-AgentTarget[data-agent-kind=add]::before {
+    inset-block-start: calc(var(--able-hit-target) / 2);
+    inset-block-end: auto;
+  }
+  .able-AgentTarget[data-agent-kind=add] > .able-AgentBadge {
+    inset-inline: 0;
+    inset-block-start: 0;
+    inline-size: fit-content;
+    margin-inline: auto;
+    background-color: var(--able-color-window-background);
+  }
+  .able-PropertyList-value > span:has(> .able-AgentTarget) { flex: 1; }
+  .able-PropertyList-value .able-AgentTarget { inline-size: 100%; }
+  /* Grid rows keep the same slot at rest. The word lives in the tether
+     and description when a cell only has room for the glyph. */
+  [data-grid-column] .able-AgentTarget, td.able-AgentTarget {
+    min-inline-size: min(100%, calc(8ch + var(--able-hit-target)));
+    padding-inline-end: calc(var(--able-hit-target) + var(--able-space-xxs));
+    white-space: nowrap;
+  }
+  :is(td, [role=gridcell], [role=rowheader])[data-grid-column] .able-AgentTarget {
+    inline-size: 100%;
+  }
+  [data-grid-column] .able-AgentTarget > .able-AgentBadge, td.able-AgentTarget > .able-AgentBadge {
+    inset-inline-end: 0;
     inset-block-start: 50%;
     translate: 0 -50%;
     padding: 0;
-    border-color: transparent;
     background: none;
+    & > span { display: none; }
   }
-  .able-AgentMarker-review {
-    display: grid;
-    gap: var(--able-space-sm);
-    max-inline-size: min(24rem, 85vi);
-    padding: var(--able-space-md);
+  .able-AgentTether-popover {
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+    &:has(.able-AgentTether-summary) { inline-size: 29rem; box-sizing: border-box; }
+    &[data-exiting] { pointer-events: none; }
+    & > div { box-sizing: border-box; }
+    /* React Aria's off-screen dismiss button. */
+    & > div > button:only-child:not([class]) {
+      box-sizing: border-box;
+      appearance: none;
+      color: inherit;
+      font: inherit;
+      letter-spacing: inherit;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+  }
+  .able-AgentTether {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--able-space-control);
+    padding: var(--able-space-sm);
+    max-inline-size: min(42rem, calc(100vi - 2 * var(--able-space-md)));
     overflow-wrap: anywhere;
+    &:focus-visible {
+      outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+      outline-offset: calc(-1 * var(--able-focus-width));
+    }
   }
-  .able-AgentMarker-actions { display: flex; gap: var(--able-space-control); flex-wrap: wrap; }
-  .able-AgentScope { display: flex; flex-direction: column; }
+  .able-AgentTether-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--able-space-xs);
+    inline-size: 100%;
+  }
+  .able-AgentTether-status, .able-AgentTether-diffs {
+    display: flex;
+    align-items: center;
+    gap: var(--able-space-xs);
+    & > .able-Icon { color: var(--able-color-agent-text); }
+  }
+  .able-AgentTether-status > span { flex: 1; min-inline-size: 0; }
+  .able-AgentTether-diffs { flex-wrap: wrap; column-gap: var(--able-space-md); }
+  /* The decision, alternate and overflow slots survive a write even
+     when More is the only action left. No summary text sizes this row. */
+  .able-AgentTether-actions {
+    display: grid;
+    inline-size: 100%;
+    min-block-size: max(var(--able-hit-target), var(--able-control-height-small));
+    grid-template-columns: minmax(0, 8rem) minmax(0, 7rem) 1fr max(var(--able-hit-target), var(--able-control-height-small));
+    gap: var(--able-space-xs);
+    align-items: center;
+    & > .able-Button:not([data-icon-only]) { inline-size: 100%; }
+    & .able-Button-label { inline-size: 100%; justify-content: center; }
+    & > [data-icon-only] { grid-area: 1 / 4; justify-self: center; }
+  }
+  .able-AgentTether-reason { flex-basis: 100%; }
+  .able-AgentScope { display: flex; flex-direction: column; position: relative; }
   .able-AgentScope-port {
     min-block-size: 0;
     overflow: auto;
     scrollbar-gutter: stable;
     padding: var(--able-space-sm);
   }
+  /* Sticky anchors scroll with an outer pane until they meet the grid.
+     The anchors have no height, so a hint never displaces a row. */
   .able-AgentScope-edge {
-    flex: none;
-    min-block-size: max(var(--able-control-height-small), var(--able-hit-target));
+    position: sticky;
+    z-index: 3;
+    block-size: 0;
+    inset-block-start: 0;
     display: flex;
     justify-content: center;
-    align-items: center;
+    align-items: start;
+    pointer-events: none;
+    &:last-child { inset-block: auto 0; align-items: end; }
   }
-  .able-AgentOffscreenHint.able-Button {
+  .able-AgentScope-hint.able-Button {
+    pointer-events: auto;
     min-block-size: var(--able-hit-target);
     background-color: var(--able-color-elevated-background);
     color: var(--able-color-agent-text);
+    font-variant-numeric: tabular-nums;
+    & .able-StableLabel { text-align: center; }
     box-shadow: var(--able-shadow-raised);
     &[data-located] { outline: var(--able-stroke-strong) solid var(--able-color-agent-edge); }
   }
   @media (prefers-contrast: more) {
-    [data-agent-state]:not([data-agent-state=idle], [data-agent-state=rejected]) { --able-_weight: var(--able-stroke-strong); }
+    button.able-AgentBadge { border-color: currentColor; }
+    [data-agent-state]:not([data-agent-state=idle]) { --able-_weight: var(--able-stroke-strong); }
   }
   @media (forced-colors: active) {
-    [data-agent-state]:not([data-agent-state=idle], [data-agent-state=rejected]) {
+    [data-agent-state]:not([data-agent-state=idle]), [data-agent-container], [data-agent-located] {
       --able-_edge: CanvasText;
-      --able-_line: dashed;
-      --able-_glow: none;
-      &[data-agent-located]:not(:focus-within) { --able-_edge: Highlight; }
+      &[data-agent-located] { --able-_edge: Highlight; }
+      &::before, &::after { forced-color-adjust: none; }
     }
-    [data-agent-state] {
-      --able-agent-wash: transparent;
-      --able-agent-hatch: none;
-    }
-    .able-AgentMarker[data-state] { color: ButtonText; background: ButtonFace; border-color: CanvasText; }
-    .able-AgentMarker[data-focus-visible], .able-AgentTarget:focus-visible { outline-color: Highlight; }
+    .able-AgentTarget-ghost { color: CanvasText; }
+    .able-AgentBadge[data-state] { color: ButtonText; background: ButtonFace; border-color: CanvasText; }
+    .able-AgentBadge[data-focus-visible], .able-AgentTarget:focus-visible { outline-color: Highlight; }
   }
 }

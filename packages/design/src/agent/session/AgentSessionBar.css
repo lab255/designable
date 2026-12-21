@@ -1,0 +1,20 @@
+@layer able.components {
+  .able-AgentSessionBar {
+    display: grid;
+    max-block-size: 28%;
+    overflow: auto;
+    flex: none;
+    gap: var(--able-space-xs);
+    color: var(--able-color-label);
+    font: var(--able-text-callout);
+    padding: var(--able-space-sm);
+    overflow-wrap: anywhere;
+  }
+  .able-AgentSessionBar .able-Icon { color: var(--able-color-agent-text); }
+  .able-AgentSessionBar-status { display: inline-flex; align-items: center; gap: var(--able-space-xs); }
+  .able-AgentSessionBar-status .able-TextMorph-text { text-align: start; }
+  .able-AgentSessionBar-actions { margin-inline-start: auto; }
+  @media (forced-colors: active) {
+    .able-AgentSessionBar .able-Icon { color: CanvasText; }
+  }
+}

@@ -6,7 +6,7 @@ import type { Strings } from '../messages/catalogue';
 import { useMessages } from '../messages/Messages';
 import { cx, rx } from '../shared';
 
-export const SidebarDismiss = createContext<(() => void) | undefined>(undefined);
+export const SidebarDismiss = /* @__PURE__ */ createContext<(() => void) | undefined>(undefined);
 export interface SidebarProps extends ComponentPropsWithRef<'nav'> {
   strings?: Strings<'sidebar'>;
 }

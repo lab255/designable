@@ -1,0 +1,37 @@
+@layer able.components {
+  @media (forced-colors: none) {
+    [data-able-glide] {
+      position: relative;
+      isolation: isolate;
+    }
+    [data-able-glide]::before {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+      z-index: -1;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      inline-size: var(--able-_glide-w, 0px);
+      block-size: var(--able-_glide-h, 0px);
+      transform: translate(var(--able-_glide-x, 0px), var(--able-_glide-y, 0px));
+      border-radius: var(--able-_row-radius);
+      background-color: var(--able-color-fill-hover);
+      box-shadow: inset 0 0 0 var(--able-stroke-regular) var(--able-color-hover-edge);
+      opacity: 0;
+      transition: opacity var(--able-duration-short) var(--able-ease);
+    }
+    /* offsetLeft is physical even when the label starts on the right. */
+    [data-able-glide]:dir(rtl)::before { inset-inline: auto 0; }
+    [data-able-glide]:not([data-able-glide='idle'])::before { opacity: 1; }
+    [data-able-glide='move']::before {
+      transition:
+        transform var(--able-duration-short) var(--able-ease),
+        opacity var(--able-duration-short) var(--able-ease);
+    }
+    [data-able-glide]:has([data-pressed])::before { background-color: var(--able-color-fill-pressed); }
+    [data-able-glide] :is(.able-MenuItem, .able-ListBoxItem):not([data-open]) {
+      background-color: transparent;
+      transition: none;
+    }
+  }
+}

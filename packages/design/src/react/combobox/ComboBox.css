@@ -59,6 +59,16 @@
     min-inline-size: 0;
   }
   .able-ComboBox-values > .able-Field-adornment { min-block-size: var(--able-_tag); padding-inline-start: calc(var(--able-control-padding-x) - var(--able-_inset)); }
+  /* Keep the committed tags in flow and accessible. A click on the preview
+     focuses the field instead of activating a covered remove button. */
+  .able-ComboBox-control:has(> .able-Field-ghost):not([data-focus-within], [data-focused]) > .able-ComboBox-values {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .able-ComboBox-values ~ .able-Field-ghost {
+    box-sizing: border-box;
+    padding-inline: calc(var(--able-control-padding-x) - var(--able-_inset));
+  }
   .able-ComboBox[data-multiple] .able-ComboBox-button {
     margin-block: calc((var(--able-_tag) - var(--able-_height)) / 2 + var(--able-_inset) + var(--able-stroke-regular));
     margin-inline-end: calc(var(--able-_inset) - var(--able-_edge));

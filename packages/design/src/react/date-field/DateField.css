@@ -10,7 +10,7 @@
     white-space: pre;
   }
   /* `font` resets the figures too, so they are asked for again. */
-  .able-Field[data-size='small'] .able-DateInput { font: var(--able-text-footnote); font-variant-numeric: tabular-nums; }
+  .able-Field[data-size='small'] .able-DateInput { font: var(--able-text-control-small); font-variant-numeric: tabular-nums; }
   .able-Field[data-size='large'] .able-DateInput { font-size: calc(var(--able-text-body-size) * 1.125); }
 
   /*
@@ -78,5 +78,22 @@
   @media (forced-colors: active) {
     .able-DateSegment[data-focused]:is([data-focused], [data-readonly], [data-invalid]) { forced-color-adjust: none; background-color: Highlight; color: HighlightText; outline-color: Highlight; }
     .able-DateSegment[data-disabled] { color: GrayText; }
+  }
+
+  .able-DateInput[data-ghost-value]:not([data-focus-within], :has([data-focused])) {
+    & > .able-DateSegment { opacity: 0; }
+    &::after {
+      content: attr(data-ghost-value) / '';
+      position: absolute;
+      pointer-events: none;
+      inset-inline: var(--able-_pad-x);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: var(--able-color-agent-text);
+    }
+  }
+  @media (forced-colors: active) {
+    .able-DateInput[data-ghost-value]::after { color: FieldText; }
   }
 }

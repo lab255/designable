@@ -116,6 +116,7 @@ function Row({ language, purpose, density, size }: { language: Language; purpose
         <ComboBox aria-label="Combo box" size={size} defaultValue="Leeds">{sites}</ComboBox>
         <ComboBox aria-label="Combo box, several" size={size} selectionMode="multiple" defaultValue={['Leeds']}>{sites}</ComboBox>
         <DateField aria-label="Date" size={size} />
+        <DatePicker aria-label="Due" size={size} />
       </div>
     </DesignProvider>
   );
@@ -136,6 +137,13 @@ export const SameHeight: Story = {
         const own = box.getBoundingClientRect().height;
         const name = box.querySelector('[aria-label]')?.getAttribute('aria-label') ?? box.className;
         if (Math.abs(own - height) > 0.1) wrong.push(`${row.dataset.row}: ${name} is ${own}, the button ${height}`);
+        // Axe measures the button itself, even when a pseudo-element extends its reach.
+        const input = box.querySelector('.able-Field-input')?.getBoundingClientRect();
+        for (const button of box.querySelectorAll('.able-Field-button, .able-NumberField-step')) {
+          const target = button.getBoundingClientRect();
+          if (Math.min(target.width, target.height) < 24) wrong.push(`${row.dataset.row}: ${name} target is ${target.width} × ${target.height}`);
+          if (input && input.right > target.left && target.right > input.left) wrong.push(`${row.dataset.row}: ${name} input overlaps its button`);
+        }
       }
     }
     await expect(wrong).toEqual([]);

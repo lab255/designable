@@ -168,7 +168,7 @@
     outline: none;
     resize: vertical;
   }
-  .able-Field[data-size='small'] .able-Field-input { font: var(--able-text-footnote); }
+  .able-Field[data-size='small'] .able-Field-input { font: var(--able-text-control-small); }
   /* A large field is larger type as well as a taller box: one eighth above body. */
   .able-Field[data-size='large'] :is(.able-Field-input, .able-Field-button) { font-size: calc(var(--able-text-body-size) * 1.125); }
   /*
@@ -195,9 +195,9 @@
     corner-shape: var(--able-control-corner-shape);
   }
   .able-Field-control > .able-Field-input:first-child { --able-_start: calc(var(--able-_pad-x) + var(--able-stroke-regular)); }
-  .able-Field-control > .able-Field-input:last-child { --able-_end: calc(var(--able-_pad-x) + var(--able-stroke-regular)); }
+  .able-Field-control > .able-Field-input:where(:nth-last-child(1 of :not(.able-Field-ghost))) { --able-_end: calc(var(--able-_pad-x) + var(--able-stroke-regular)); }
   .able-Field-control > .able-Field-input:not(:first-child) { --able-_start: var(--able-space-xs); }
-  .able-Field-control > .able-Field-input:not(:last-child) { --able-_end: var(--able-space-xs); }
+  .able-Field-control > .able-Field-input:where(:not(:nth-last-child(1 of :not(.able-Field-ghost)))) { --able-_end: var(--able-space-xs); }
   /* A button keeps the gap: it is small, and the space around it is part of what makes it easy to hit. */
   .able-Field-control > .able-Field-input:has(+ .able-Field-button) { --able-_end: 0px; border-inline-end-width: 0; }
   .able-Field-input::placeholder { color: var(--able-color-placeholder); opacity: 1; }
@@ -220,17 +220,27 @@
     transition: rotate var(--able-duration-short) var(--able-ease);
   }
 
-  /* A small button inside the box: clear, open, step. It never takes a tab stop of its own. */
+  /* Clear, reveal or open. Keep the highlight inset by 3px, but give the
+     button itself the kit's hit target. Take the gap before the
+     button first, never the input's hit area. */
   .able-Field-button {
-    --able-_inset: 3px;
+    --able-_inset: min(3px, (var(--able-_height) - var(--able-hit-target)) / 2 - var(--able-stroke-regular));
+    --able-_grow: calc(3px - var(--able-_inset));
+    --able-_overhang: var(--able-_reach);
     position: relative;
+    isolation: isolate;
     display: inline-grid;
     place-items: center;
     flex: none;
     inline-size: calc(var(--able-_height) - (var(--able-_inset) + var(--able-stroke-regular)) * 2);
     block-size: calc(var(--able-_height) - (var(--able-_inset) + var(--able-stroke-regular)) * 2);
+    margin-block: calc(-1 * var(--able-_grow));
+    margin-inline-start: calc(var(--able-_overhang) - min(var(--able-space-xs), var(--able-_grow)));
     margin-inline-end: calc(var(--able-_inset) - var(--able-control-padding-x));
-    border-radius: max(0px, calc(var(--able-radius-control) - (var(--able-_inset) + var(--able-stroke-regular)) * var(--able-corner-nest)));
+    /* If the field itself is shorter than the target, move just the target in from the edge. */
+    inset-inline-end: var(--able-_overhang);
+    padding-inline-start: calc(var(--able-_overhang) * 2);
+    border-radius: max(0px, calc(var(--able-radius-control) - (3px + var(--able-stroke-regular)) * var(--able-corner-nest)));
     corner-shape: var(--able-control-corner-shape);
     background-color: transparent;
     color: var(--able-color-secondary-label);
@@ -238,13 +248,14 @@
     cursor: default;
     outline: 0 solid transparent;
     touch-action: manipulation;
-    transition:
-      background-color var(--able-duration-short) var(--able-ease),
-      color var(--able-duration-short) var(--able-ease);
+    transition: color var(--able-duration-short) var(--able-ease);
   }
-  .able-Field[data-size='small'] .able-Field-button { font: var(--able-text-footnote); }
-  /* Centred on the button, but never past the end of the box: there it would scroll a full-width page sideways. */
-  .able-Field-button::before {
+  .able-Field[data-size='small'] .able-Field-button { font: var(--able-text-control-small); }
+  .able-Field-button:has(+ .able-Field-button) { --able-_overhang: 0px; }
+  /* The calendar trigger already sizes its own box and highlight. Keep its
+     extra reach on coarse pointers inside the end of the field. */
+  .able-DatePicker-trigger { --able-_inset: 3px; --able-_overhang: max(0px, (24px - var(--able-_height)) / 2); }
+  .able-DatePicker-trigger::before {
     content: '';
     position: absolute;
     inset-block-start: 50%;
@@ -253,8 +264,21 @@
     block-size: max(100%, var(--able-hit-target));
     translate: 0 -50%;
   }
-  .able-Field-button[data-hovered] { background-color: var(--able-color-fill-hover); color: var(--able-color-label); }
-  .able-Field-button[data-pressed] { background-color: var(--able-color-fill-pressed); color: var(--able-color-label); transition-duration: 0s; }
+  .able-Field-button::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    margin-block: var(--able-_grow);
+    margin-inline: calc(var(--able-_grow) + var(--able-_overhang)) calc(var(--able-_grow) - var(--able-_overhang));
+    border-radius: inherit;
+    corner-shape: inherit;
+    transition: background-color var(--able-duration-short) var(--able-ease);
+  }
+  .able-Field-button:is([data-hovered], [data-pressed]) { color: var(--able-color-label); }
+  .able-Field-button[data-hovered]::after { background-color: var(--able-color-fill-hover); }
+  .able-Field-button[data-pressed]::after { background-color: var(--able-color-fill-pressed); }
+  .able-Field-button[data-pressed], .able-Field-button[data-pressed]::after { transition-duration: 0s; }
   .able-Field-button[data-focus-visible] {
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
     outline-offset: calc(var(--able-focus-width) * -1);
@@ -317,5 +341,40 @@
     .able-Field-control[data-disabled] .able-Icon { opacity: 1; }
     .able-Field-button[data-focus-visible] { outline-color: Highlight; }
     .able-Field-button[data-disabled] { color: GrayText; }
+  }
+
+  /* The real input still determines the width, the height and the form value. */
+  .able-Field-control:has(> .able-Field-ghost):not([data-focus-within], [data-focused]) :is(.able-Field-input, .able-Select-value) {
+    opacity: 0;
+  }
+  /* A read-only preview needs a visible boundary while the real ink is hidden. */
+  .able-Field[data-readonly] > .able-Field-control:has(> .able-Field-ghost):not([data-focus-within]) {
+    border-color: var(--able-color-control-border);
+  }
+  .able-Field-ghost {
+    &::after { content: attr(data-ghost-value) / ''; }
+    position: absolute;
+    pointer-events: none;
+    user-select: none;
+    inset-block: var(--able-_pad-y);
+    align-content: center;
+    color: var(--able-color-agent-text);
+    font: var(--able-text-body);
+    letter-spacing: var(--able-text-body-tracking);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .able-Field[data-size='small'] .able-Field-ghost { font: var(--able-text-control-small); }
+  .able-Field[data-size='large'] .able-Field-ghost { font-size: calc(var(--able-text-body-size) * 1.125); }
+  .able-NumberField .able-Field-ghost { font-variant-numeric: tabular-nums; }
+  .able-Field-control[data-multiline]:has(textarea) .able-Field-ghost {
+    align-content: start;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .able-Field-control:is([data-focus-within], [data-focused]) > .able-Field-ghost { display: none; }
+  @media (forced-colors: active) {
+    .able-Field-ghost { color: FieldText; }
   }
 }

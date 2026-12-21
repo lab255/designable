@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import {
   RadioButton as AriaRadioButton,
   RadioField as AriaRadioField,
@@ -11,7 +11,11 @@ import {
 import { ChoiceHead, FieldError, FieldHelp, FieldLabelRow, necessityOf, type FieldProps } from '../field/Field';
 import { rx } from '../shared';
 
+const Ghost = createContext<string | undefined>(undefined);
+
 export interface RadioGroupProps extends Omit<AriaRadioGroupProps, 'children'>, FieldProps {
+  /** Draw the proposed position without changing the selection. */
+  ghostValue?: string;
   /** The options: `Radio` elements, each with a `value`. */
   children?: ReactNode;
   /** `card` gives each option its own bordered row: for a few weighty choices with descriptions. */
@@ -24,6 +28,7 @@ export interface RadioGroupProps extends Omit<AriaRadioGroupProps, 'children'>, 
  * as they go. Past about six options, use a Select.
  */
 export function RadioGroup({
+  ghostValue,
   label,
   description,
   errorMessage,
@@ -42,7 +47,7 @@ export function RadioGroup({
           {label}
         </FieldLabelRow>
       )}
-      <div className="able-ChoiceGroup-items">{children}</div>
+      <div className="able-ChoiceGroup-items"><Ghost.Provider value={ghostValue}>{children}</Ghost.Provider></div>
       {description != null && <FieldHelp display={display}>{description}</FieldHelp>}
       <FieldError>{errorMessage}</FieldError>
     </AriaRadioGroup>
@@ -66,7 +71,7 @@ export function Radio({ children, description, controlPosition = 'start', descri
   return (
     <AriaRadioField {...rest} className={rx('able-Radio', className)} data-control-position={controlPosition} data-description-display={display}>
       <ChoiceHead position={controlPosition} tip={display === 'tip' ? description : undefined} label={children} part="able-Radio">
-        <AriaRadioButton className="able-Radio-button">
+        <AriaRadioButton data-ghost={useContext(Ghost) === rest.value || undefined} className="able-Radio-button">
           <span className="able-Radio-box"><span className="able-Radio-dot" /></span>
           {children != null && <span className="able-Radio-label">{children}</span>}
         </AriaRadioButton>
@@ -75,3 +80,5 @@ export function Radio({ children, description, controlPosition = 'start', descri
     </AriaRadioField>
   );
 }
+
+RadioGroup.ghostValue = 'position' as const;

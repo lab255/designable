@@ -31,7 +31,11 @@
     /* Never rounder than one line of it: a deeper curve would cut across the first tag when tags wrap. */
     border-radius: min(var(--able-radius-control), var(--able-radius-large), calc(var(--able-_height) / 2));
   }
-  .able-Field[data-size='small'] > .able-TagField-control { --able-_text: var(--able-text-footnote-line); --able-_step: var(--able-space-xxs); }
+  .able-Field[data-size='small'] > .able-TagField-control {
+    /* Both the field and the pill have strokes. Leave room for both at the tightest step. */
+    --able-_text: min(var(--able-text-control-small-line), var(--able-_height) - var(--able-stroke-regular) * 4);
+    --able-_step: var(--able-space-xxs);
+  }
   .able-Field[data-size='large'] > .able-TagField-control { --able-_step: var(--able-space-sm); }
   .able-TagField-tags, .able-TagField-tags .able-TagGroup-list { display: contents; }
   .able-TagField-control .able-Tag {
@@ -45,7 +49,8 @@
     corner-shape: round;
     font: var(--able-text-body);
   }
-  .able-Field[data-size='small'] .able-Tag { font: var(--able-text-footnote); }
+  .able-Field[data-size='small'] .able-Tag { font: var(--able-text-control-small); line-height: var(--able-_text); }
+  .able-Field[data-size='small'] .able-Tag-remove .able-Icon { max-block-size: var(--able-_text); }
   /* A long entry wraps inside its tag; cutting an address short would hide the part that differs. */
   .able-TagField-text { min-inline-size: 0; overflow-wrap: anywhere; white-space: normal; text-align: start; }
   .able-TagField-control .able-Field-input {

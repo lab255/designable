@@ -1,5 +1,6 @@
 import { withBook } from '../a11y/browser.mjs';
 import { classify, openedOverlay } from './classify.mjs';
+import { agentFrames, readingChecks, setFrame } from './states.mjs';
 import { parseArgs } from 'node:util';
 import { mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +10,7 @@ const string = { type: 'string' },
   flag = { type: 'boolean' };
 const { values: o } = parseArgs({
   options: {
+    'self-test': flag,
     static: string,
     match: string,
     target: string,
@@ -24,6 +26,14 @@ const { values: o } = parseArgs({
     url: { ...string, multiple: true },
   },
 });
+if (o['self-test']) {
+  const { selfTest } = await import('./self-test.mjs');
+  const browser = await chromium.launch({ executablePath: process.env.ABLE_CHROMIUM || undefined });
+  try {
+    await selfTest(await browser.newPage());
+  } finally { await browser.close(); }
+  process.exit(0);
+}
 const out = o.out || '.cache/layout-shift';
 const baseline = JSON.parse(readFileSync(new URL('baseline.json', import.meta.url)));
 const variants = o.all
@@ -76,11 +86,11 @@ async function run({ stories = [], context, open }) {
         page.setDefaultTimeout(15000);
         await page.setViewportSize({ width: o.narrow ? 320 : 1280, height: 900 });
         page.on('dialog', (d) => d.dismiss());
-        const capture = () =>
-          page.evaluate(async () => {
+        const capture = (flow) =>
+          page.evaluate(async (flow) => {
             await shift.settle();
-            return shift.snapshot();
-          });
+            return shift.snapshot(flow);
+          }, flow);
         const load = async (play = true) => {
           if (language) {
             const status = await open(page, id, language, purpose, o.dark ? 'dark' : 'light', play);
@@ -157,7 +167,55 @@ async function run({ stories = [], context, open }) {
           );
           record(initial, fonts, 'load-fonts');
           record(fonts, late, 'load-1s');
-          if (play && !o.wrap) await load();
+          const { agentStates: states, flow = [] } = language && !o.wrap ? await page.evaluate(() => {
+            const params = window.__STORYBOOK_PREVIEW__.currentRender.story.parameters.layoutShift;
+            return { agentStates: params?.agentStates, flow: params?.flow };
+          }) : {};
+          if (states !== undefined) {
+            const frames = agentFrames(states);
+            const reading = (before, after, action, middle = false) => {
+              for (const check of readingChecks(before, after, middle)) {
+                (result.reading ??= []).push({ action, ...check });
+                if (!check.failed) continue;
+                const { kind, path, reason, from, to } = check;
+                const dy = to === null ? null : Math.round((to - from) * 1000) / 1000;
+                result.issues.push({ action, issues: [{
+                  kind, path, element: before.boxes[path].name, reason, delta: [0, dy, 0, 0],
+                }] });
+              }
+            };
+            let previous;
+            let replayTo = 0;
+            result.states = [];
+            if (flow.length) result.flow = flow;
+            for (const [index, frame] of frames.entries()) {
+              await page.evaluate(setFrame, frame.args);
+              const current = await capture(flow);
+              result.states.push(frame.name);
+              if (previous) {
+                record(previous, current, frame.action);
+                reading(previous, current, frame.action);
+                if (Object.values(previous.threads).some(t => t.range > 4)) replayTo = index;
+              }
+              previous = current;
+              if (o.shots) await page.screenshot({
+                path: out + '/' + key.replace(/[^\w-]/g, '_') + '-state-' + result.states.length + '.png',
+              });
+            }
+            // Never scroll the primary run. Its shots, end-follow checks and
+            // geometry must describe the same uninterrupted conversation.
+            if (replayTo) {
+              await load(false);
+              await page.evaluate(setFrame, frames[0].args);
+              await capture(flow);
+              for (const frame of frames.slice(1, replayTo + 1)) {
+                const before = await page.evaluate(flow => shift.middle(flow), flow);
+                await page.evaluate(setFrame, frame.args);
+                reading(before, await capture(flow), frame.action, true);
+              }
+            }
+          }
+          if ((play || states) && !o.wrap) await load(!!play);
           let candidates = await prepare();
           result.targets = candidates.length;
           for (let i = 0; i < Math.min(limit, result.targets); i++) {
@@ -336,6 +394,24 @@ for (const [component, rows] of Object.entries(groups)) {
 }
 for (const r of results)
   if (r.error || r.playError) lines.push('\n- ' + r.key + ' ' + (r.error || r.playError));
+const reading = results.flatMap(r => (r.reading ?? []).map(check => ({ key: r.key, ...check })));
+if (reading.length) {
+  lines.push('', '## Thread reading positions', '',
+    '| Check | Passed | Failed | Skipped |', '|---|---:|---:|---:|');
+  for (const kind of ['anchor', 'follow']) {
+    const checks = reading.filter(c => c.kind === kind);
+    const failed = checks.filter(c => c.failed).length;
+    const skipped = checks.filter(c => c.skip).length;
+    lines.push(`| ${kind} | ${checks.length - failed - skipped} | ${failed} | ${skipped} |`);
+  }
+  lines.push('');
+  for (const c of reading) {
+    if (c.failed || c.skip) lines.push(
+      '- ' + c.key + ' ' + c.action + ' ' + c.kind + ' · ' +
+      (c.reason ?? c.skip ?? (c.from + ' → ' + c.to + ' px')),
+    );
+  }
+}
 writeFileSync(out + '/summary.md', lines.join('\n') + '\n');
 writeFileSync(out + '/report.json', JSON.stringify({ counts, results }));
 console.log(headline);

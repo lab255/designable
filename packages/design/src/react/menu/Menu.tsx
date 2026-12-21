@@ -3,18 +3,24 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import {
   Menu as AriaMenu, MenuItem as AriaMenuItem, MenuSection as AriaMenuSection,
-  Text,
+  MenuTrigger as AriaMenuTrigger, Text, type MenuTriggerProps,
 } from 'react-aria-components';
+import { useHighlight } from '../highlight/useHighlight';
 import { Icon } from '../icon/Icon';
+import { OverlayTriggerButton, useOverlayPressStart } from '../provider/OverlayContainer';
 import { cx, rx, type Tone } from '../shared';
 
-export { MenuTrigger, SubmenuTrigger, Header as MenuHeader, Separator as MenuSeparator } from 'react-aria-components';
+export { SubmenuTrigger, Header as MenuHeader, Separator as MenuSeparator } from 'react-aria-components';
+
+export function MenuTrigger({ children, ...props }: MenuTriggerProps) {
+  return <AriaMenuTrigger {...props}><OverlayTriggerButton>{children}</OverlayTriggerButton></AriaMenuTrigger>;
+}
 
 export type MenuProps<T extends object = object> = ComponentPropsWithRef<typeof AriaMenu<T>>;
 
 /** A command list inside a Popover. Arrow keys move between commands and into submenus. Type to jump by name. */
 export function Menu<T extends object>({ className, ...rest }: MenuProps<T>) {
-  return <AriaMenu {...rest} className={rx('able-Menu', className)} />;
+  return <AriaMenu {...rest} ref={useHighlight(rest.ref)} className={rx('able-Menu', className)} />;
 }
 
 export type MenuSectionProps<T extends object = object> = ComponentPropsWithRef<typeof AriaMenuSection<T>>;
@@ -45,7 +51,7 @@ export function MenuItem<T extends object>({
   className, children, shortcut, description, iconStart, tone = 'neutral', textValue, ...rest
 }: MenuItemProps<T>) {
   return (
-    <AriaMenuItem {...rest} className={rx('able-MenuItem', className)} data-tone={tone}
+    <AriaMenuItem {...rest} onPressStart={useOverlayPressStart(rest.onPressStart)} className={rx('able-MenuItem', className)} data-tone={tone}
       textValue={textValue ?? (typeof children === 'string' ? children : undefined)}>
       {({ hasSubmenu, isSelected, selectionMode }) => (
         <>

@@ -54,3 +54,7 @@ export const Keyboard: Story = {
     await expect(button).toHaveAttribute('aria-expanded', 'false');
   },
 };
+
+export const ReferenceLine: Story = {
+  args: { overlay: ({ line }) => line(62.5, 'Proposed setpoint') },
+};

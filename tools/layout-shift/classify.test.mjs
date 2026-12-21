@@ -272,3 +272,49 @@ test('a collection caught before its rows exist may grow on load, but not change
   grown['/frame'].h += 239;
   assert.ok(classify(full, grown, 'load-fonts').length);
 });
+
+test('agent transitions check both axes with no trigger, including later siblings', () => {
+  const after = structuredClone(rest);
+  after['/frame'].h++;
+  after['/frame/trigger'].w++;
+  after['/frame/body'].y++;
+  assert.deepEqual(classify(rest, after, 'agent:idle→proposed').map(i => [i.kind, i.path]), [
+    ['agent', '/frame'], ['agent', '/frame/trigger'], ['agent', '/frame/body'],
+  ]);
+  assert.deepEqual(classify(rest, rest, 'agent:preview→idle'), []);
+});
+
+test('agent flow allows height only and requires the same region in both frames', () => {
+  const before = structuredClone(rest);
+  const region = '/frame';
+  for (const box of Object.values(before)) box.flow = region;
+  const after = structuredClone(before);
+  Object.assign(after[region], { x: 2, y: 3, w: 190, h: 240 });
+  after['/frame/body'].y += 70;
+  const action = 'agent:1→2';
+  assert.deepEqual(classify(before, after, action).map(i => i.delta), [[2, 3, -10, 0]]);
+  assert.equal(classify(before, after, 'load-fonts').length, 2);
+  delete after['/frame/body'].flow;
+  assert.equal(classify(before, after, action).length, 2);
+  delete after[region].flow;
+  assert.equal(classify(before, after, action)[0].delta[3], 120);
+});
+
+test('an unchanged entry keeps its pressables under test, including an empty label', () => {
+  const before = { '/flow/button': { ...box(0, 0), flow: '/flow', entryText: '' } };
+  const after = structuredClone(before);
+  after['/flow/button'].w += 1;
+  assert.equal(classify(before, after, 'agent:a→b').length, 1);
+  after['/flow/button'].entryText = 'Applied';
+  assert.deepEqual(classify(before, after, 'agent:a→b'), []);
+});
+
+test('only a different request kind can grow upward from the same bottom edge', () => {
+  const before = { request: { ...box(0, 60), requestKind: 'preview' } };
+  const after = { request: { ...box(0, 40), h: 60, requestKind: 'handoff' } };
+  const action = 'agent:preview→handoff';
+  assert.deepEqual(classify(before, after, action), []);
+  for (const edit of [{ requestKind: 'preview' }, { requestKind: undefined }, { x: 1 }, { w: 199 }, { y: 41 }])
+    assert.equal(classify(before, { request: { ...after.request, ...edit } }, action).length, 1);
+  assert.equal(classify(before, after, 'load-fonts').length, 1);
+});

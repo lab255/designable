@@ -1,5 +1,7 @@
 'use client';
 
+import { FieldGhost } from '../field/FieldGhost';
+
 import type { ReactNode } from 'react';
 import {
   Button as AriaButton,
@@ -11,11 +13,14 @@ import { FieldFrame, type FieldProps } from '../field/Field';
 import { Icon } from '../icon/Icon';
 import { ListBox } from '../listbox/ListBox';
 import { Popover } from '../popover/Popover';
+import { useOverlayPressStart } from '../provider/OverlayContainer';
 import { rx, type Size } from '../shared';
 
 export interface SelectProps<T extends object, M extends 'single' | 'multiple' = 'single'>
   extends Omit<AriaSelectProps<T, M>, 'children'>,
     FieldProps {
+  /** Paint this text over the current value without changing it. */
+  ghostValue?: string;
   size?: Size;
   /** Options as data. Pair with a function child that renders one `ListBoxItem` per item. */
   items?: Iterable<T>;
@@ -32,6 +37,7 @@ export interface SelectProps<T extends object, M extends 'single' | 'multiple' =
  * nothing is hidden. When people will want to type to filter, use a ComboBox.
  */
 export function Select<T extends object, M extends 'single' | 'multiple' = 'single'>({
+  ghostValue,
   label,
   description,
   errorMessage,
@@ -46,9 +52,10 @@ export function Select<T extends object, M extends 'single' | 'multiple' = 'sing
   return (
     <AriaSelect {...rest} className={rx('able-Field able-Select', className)} data-size={size}>
       <FieldFrame label={label} description={description} errorMessage={errorMessage} necessityIndicator={necessityIndicator} descriptionDisplay={descriptionDisplay} isRequired={rest.isRequired}>
-        <AriaButton className="able-Field-control able-Select-trigger">
+        <AriaButton onPressStart={useOverlayPressStart()} className="able-Field-control able-Select-trigger">
           <AriaSelectValue className="able-Select-value" />
           <span className="able-Field-indicator" aria-hidden="true"><Icon name="chevron-expand" /></span>
+          {ghostValue != null && <FieldGhost value={ghostValue} />}
         </AriaButton>
       </FieldFrame>
       <Popover offset={6} data-size={size}>
@@ -57,3 +64,5 @@ export function Select<T extends object, M extends 'single' | 'multiple' = 'sing
     </AriaSelect>
   );
 }
+
+Select.ghostValue = 'text' as const;

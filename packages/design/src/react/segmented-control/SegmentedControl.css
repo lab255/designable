@@ -63,7 +63,7 @@
       background-color var(--able-duration-short) var(--able-ease);
   }
   .able-SegmentedControl[data-size='small'] .able-Segment-button {
-    font: var(--able-text-footnote);
+    font: var(--able-text-control-small);
     font-weight: var(--able-control-weight);
     line-height: 1;
   }
@@ -95,6 +95,9 @@
     min-inline-size: 0;
   }
   .able-Segment-label { min-inline-size: 0; padding-block: 0.25em; overflow: hidden; text-overflow: ellipsis; }
+  .able-SegmentedControl[data-size='small'] .able-Segment-label {
+    padding-block: clamp(0px, (var(--able-_height) - 1em) / 2 - var(--able-_inset), 0.25em);
+  }
   .able-Segment-icon { display: inline-flex; flex: none; }
   .able-Segment-icon + .able-Segment-label { margin-inline-start: var(--able-space-xs); }
 
@@ -160,7 +163,9 @@
 
   .able-Segment-button[data-focus-visible] {
     z-index: 1;
-    outline: var(--able-focus-width) solid var(--able-color-label);
+    /* The ring crosses the shaded track as well as the page. A quarter
+       label ink keeps it distinct from both the track and the raised piece. */
+    outline: var(--able-focus-width) solid color-mix(in srgb, var(--able-color-focus-ring) 75%, var(--able-color-label));
     outline-offset: var(--able-focus-offset);
   }
 
@@ -176,5 +181,16 @@
     .able-Segment-button[data-disabled] .able-Segment-indicator::before { border-color: GrayText; background-color: GrayText; }
     .able-Segment-button[data-disabled][data-selected] { color: ButtonFace; }
     .able-Segment-button[data-focus-visible] { outline-color: ButtonText; }
+  }
+
+  .able-Segment-button[data-ghost]:not([data-selected])::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border: var(--able-stroke-regular) dashed var(--able-color-agent-text);
+    border-radius: inherit;
+    corner-shape: inherit;
+    @media (forced-colors: active) { border-color: ButtonText; }
   }
 }

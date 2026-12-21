@@ -15,7 +15,7 @@ interface ToggleLook {
   size?: Size;
 }
 
-const LookContext = createContext<ToggleLook>({});
+const LookContext = /* @__PURE__ */ createContext<ToggleLook>({});
 
 export interface ToggleButtonProps extends Omit<AriaToggleButtonProps, 'children'>, ToggleLook {
   children?: ReactNode;

@@ -1,5 +1,6 @@
 @layer able.components {
   .able-ListBox {
+    --able-_row-radius: min(var(--able-radius-control), max(0px, calc(var(--able-radius-popover) - (var(--able-_inset) + var(--able-stroke-hairline)) * var(--able-corner-nest))));
     --able-_inset: var(--able-space-xs);
     display: flex;
     flex-direction: column;
@@ -20,7 +21,7 @@
 
   .able-ListBoxItem {
     /* The space around one line of text in a standard row. A second line adds its own height and nothing else. */
-    --able-_pad: calc((max(var(--able-row-height), var(--able-hit-target)) - var(--able-text-body-line)) / 2);
+    --able-_pad: max(0px, (max(var(--able-row-height), var(--able-hit-target)) - var(--able-text-body-line)) / 2);
     position: relative;
     display: flex;
     align-items: flex-start;
@@ -29,7 +30,7 @@
     /* Inset so an option's text sits exactly under the value in the field that opened the list. */
     padding-block: var(--able-_pad);
     padding-inline: calc(var(--able-control-padding-x) - var(--able-_inset));
-    border-radius: min(var(--able-radius-control), max(0px, calc(var(--able-radius-popover) - (var(--able-_inset) + var(--able-stroke-hairline)) * var(--able-corner-nest))));
+    border-radius: var(--able-_row-radius);
     color: var(--able-color-label);
     font: var(--able-text-body);
     letter-spacing: var(--able-text-body-tracking);
@@ -54,6 +55,12 @@
     font-size: var(--able-text-caption-size);
   }
   .able-ListBoxItem:has(.able-ListBoxItem-media > .able-Avatar) { align-items: center; }
+  /* In a measured row the portrait borrows the space either side of
+     the text line. Keep a stroke of clearance even at compact density. */
+  .able-ListBox[data-row-height] .able-ListBoxItem-media:has(> .able-Avatar) { block-size: 1lh; }
+  .able-ListBox[data-row-height] .able-ListBoxItem-media > .able-Avatar[data-size] {
+    max-inline-size: calc(max(var(--able-row-height), var(--able-hit-target)) - 2 * var(--able-stroke-regular));
+  }
   .able-ListBoxItem-text { display: flex; flex: 1; flex-direction: column; min-inline-size: 0; }
   .able-ListBoxItem-label { overflow-wrap: anywhere; }
   .able-ListBoxItem-description {
@@ -186,13 +193,9 @@
     color: var(--able-color-secondary-label);
   }
 
-  .able-ListBox-empty {
-    padding-block: var(--able-space-sm);
+  /* Match the option text, accounting for the list's own inset. */
+  .able-ListBox .able-ListBox-empty[data-size='small'] {
     padding-inline: calc(var(--able-control-padding-x) - var(--able-_inset));
-    font: var(--able-text-body);
-    letter-spacing: var(--able-text-body-tracking);
-    color: var(--able-color-secondary-label);
-    text-wrap: balance;
   }
   /* A standing list that is empty says what belongs there, centred in the space the options will take. */
   .able-ListBoxEmpty {

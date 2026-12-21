@@ -10,6 +10,8 @@ import { ChoiceHead, FieldHelp, type FieldProps } from '../field/Field';
 import { rx } from '../shared';
 
 export interface SwitchProps extends Omit<AriaSwitchFieldProps, 'children'> {
+  /** Draw the proposed position without changing the selection. */
+  ghostValue?: boolean;
   /** The label. Without one, pass `aria-label`. */
   children?: ReactNode;
   /** Help shown under the label, and announced with the switch. */
@@ -38,6 +40,7 @@ export interface SwitchProps extends Omit<AriaSwitchFieldProps, 'children'> {
  * button, use a checkbox. For several in a column, use a `SettingList`.
  */
 export function Switch({
+  ghostValue,
   children,
   description,
   controlPosition,
@@ -54,6 +57,7 @@ export function Switch({
         <AriaSwitchButton className="able-Switch-button">
           <span className="able-Switch-track">
             <span className="able-Switch-thumb" />
+            {typeof ghostValue === 'boolean' && <span aria-hidden className="able-Switch-ghost" data-on={ghostValue} />}
           </span>
           {children != null && <span className="able-Switch-label">{children}</span>}
         </AriaSwitchButton>
@@ -62,3 +66,5 @@ export function Switch({
     </AriaSwitchField>
   );
 }
+
+Switch.ghostValue = 'position' as const;

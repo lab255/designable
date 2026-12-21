@@ -1,5 +1,7 @@
 'use client';
 
+import { FieldGhost } from '../field/FieldGhost';
+
 import type { ReactNode } from 'react';
 import {
   Button as AriaButton,
@@ -12,6 +14,8 @@ import { Icon } from '../icon/Icon';
 import { rx, type Size } from '../shared';
 
 export interface NumberFieldProps extends Omit<AriaNumberFieldProps, 'children'>, FieldProps {
+  /** Paint this text over the current value without changing it. */
+  ghostValue?: string;
   placeholder?: string;
   size?: Size;
   /** Content inside the field before the number: an icon or a symbol. */
@@ -30,6 +34,7 @@ export interface NumberFieldProps extends Omit<AriaNumberFieldProps, 'children'>
  * the text in the fields around it.
  */
 export function NumberField({
+  ghostValue,
   label,
   description,
   errorMessage,
@@ -54,8 +59,11 @@ export function NumberField({
               <AriaButton slot="increment" className="able-NumberField-step"><Icon name="add" size="small" /></AriaButton>
             </span>
           )}
+          {ghostValue != null && <FieldGhost value={ghostValue} />}
         </FieldControl>
       </FieldFrame>
     </AriaNumberField>
   );
 }
+
+NumberField.ghostValue = 'text' as const;

@@ -1,5 +1,7 @@
 'use client';
 
+import { FieldGhost } from './FieldGhost';
+
 import type { ReactNode } from 'react';
 import {
   Input as AriaInput,
@@ -11,6 +13,8 @@ import { rx, type Size } from '../shared';
 import { FieldControl, FieldFrame, type FieldProps } from './Field';
 
 export interface TextFieldProps extends Omit<AriaTextFieldProps, 'children'>, FieldProps {
+  /** Paint this text over the current value without changing it. */
+  ghostValue?: string;
   placeholder?: string;
   size?: Size;
   /** Content inside the field before the text: an icon or a unit. */
@@ -29,6 +33,7 @@ export interface TextFieldProps extends Omit<AriaTextFieldProps, 'children'>, Fi
  * In a kit with `relief: 'inset'` the field is a well cut into the surface.
  */
 export function TextField({
+  ghostValue,
   label,
   description,
   errorMessage,
@@ -53,8 +58,11 @@ export function TextField({
             <AriaInput className="able-Field-input" placeholder={placeholder} />
           )}
           {suffix != null && <span className="able-Field-adornment" data-slot="suffix">{suffix}</span>}
+          {ghostValue != null && <FieldGhost value={ghostValue} />}
         </FieldControl>
       </FieldFrame>
     </AriaTextField>
   );
 }
+
+TextField.ghostValue = 'text' as const;

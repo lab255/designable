@@ -1,0 +1,8 @@
+@layer able.components {
+  .able-AgentQuestion { color: var(--able-color-label); font: var(--able-text-body); overflow-wrap: anywhere; }
+  .able-AgentQuestion .able-Button .able-Text { display: block; margin-block-start: var(--able-space-xs); }
+  .able-AgentQuestion .able-Button { min-block-size: max(var(--able-hit-target), var(--able-control-height-regular)); }
+  @media (forced-colors: active) {
+    .able-AgentQuestion { color: CanvasText; }
+  }
+}

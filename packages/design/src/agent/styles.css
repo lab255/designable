@@ -2,19 +2,19 @@
 @import './diff/AgentDiff.css';
 @import './target/AgentTarget.css';
 
-/* — B: conversation — */
+/* — C: pane — */
 @import './pane/AgentPane.css';
 @import './thread/AgentThread.css';
 @import './thread/AgentMessage.css';
 @import './streaming/StreamingText.css';
 @import './composer/AgentComposer.css';
-@import './status/AgentStatus.css';
 @import './prompts/SuggestedPrompts.css';
 @import './sources/AgentSources.css';
-@import './steps/AgentSteps.css';
-
-/* — C: review — */
-@import './proposal/ProposalCard.css';
-@import './proposal/ChangeList.css';
-@import './activity/AgentActivity.css';
-@import './machine/MachineProposal.css';
+@import './dock/AgentDock.css';
+@import './call/AgentCall.css';
+@import './question/AgentQuestion.css';
+@import './preview/AgentPreview.css';
+@import './mode/AgentMode.css';
+@import './launcher/AgentLauncher.css';
+@import './session/AgentSessionBar.css';
+@import './machine/MachineHandoff.css';

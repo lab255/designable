@@ -9,9 +9,9 @@ import { AgentDiff } from './AgentDiff';
 export default { title: 'Agent/AgentDiff', component: AgentDiff };
 const values = { before: { value: 72, unit: '°C' }, after: { value: 64.5, unit: '°C' } };
 export const Default: StoryObj = {
-  render: () => <Stack gap="lg" style={{ font: 'var(--able-text-body)', color: 'var(--able-color-label)', letterSpacing: 'var(--able-text-body-tracking)', inlineSize: '32rem' }}>
+  render: () => <Stack gap="lg" style={{ font: 'var(--able-text-body)', color: 'var(--able-color-label)', letterSpacing: 'var(--able-text-body-tracking)', inlineSize: 'min(100%, 32rem)' }}>
     <Inline gap="lg">
-      <AgentDiff {...values} delta limits={{ low: 50, high: 80, unit: '°C' }} />
+      <AgentDiff {...values} delta />
       <I18nProvider locale="de-DE">
         <AgentDiff {...values} delta strings={{ current: 'Aktuell', suggestedValue: 'Vorgeschlagen', lower: v => v + ' niedriger' }} />
       </I18nProvider>

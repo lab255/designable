@@ -1,6 +1,7 @@
-import type { RevealResult } from './types';
+import type { AgentValue, RevealResult } from './types';
 
 export interface ScopeOptions {
+  read?(id: string): AgentValue;
   reveal?(id: string): RevealResult | Promise<RevealResult>;
   /** Position in the current sort order, including unmounted rows. */
   indexOf?(id: string): number;

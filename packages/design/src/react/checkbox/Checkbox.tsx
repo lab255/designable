@@ -12,6 +12,8 @@ import { ChoiceHead, FieldError, FieldHelp, FieldLabelRow, necessityOf, type Fie
 import { rx } from '../shared';
 
 export interface CheckboxProps extends Omit<AriaCheckboxFieldProps, 'children'> {
+  /** Draw the proposed position without changing the selection. */
+  ghostValue?: boolean;
   /** The label. Without one, pass `aria-label`. */
   children?: ReactNode;
   /** Help shown under the label. Read out after it. */
@@ -42,6 +44,7 @@ export interface CheckboxProps extends Omit<AriaCheckboxFieldProps, 'children'> 
  * stands for is selected.
  */
 export function Checkbox({
+  ghostValue,
   children,
   description,
   errorMessage,
@@ -54,7 +57,7 @@ export function Checkbox({
   const display = description != null && children != null ? descriptionDisplay : 'inline';
   const button = (
     <AriaCheckboxButton className="able-Checkbox-button">
-      <span className="able-Checkbox-box">
+      <span className="able-Checkbox-box" data-ghost={typeof ghostValue === 'boolean' ? ghostValue : undefined}>
         <svg className="able-Checkbox-mark" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
           <path className="able-Checkbox-check" d="M3.5 8.5l3 3 6-6.5" pathLength={1} />
           <path className="able-Checkbox-dash" d="M4 8h8" pathLength={1} />
@@ -119,3 +122,5 @@ export function CheckboxGroup({
     </AriaCheckboxGroup>
   );
 }
+
+Checkbox.ghostValue = 'position' as const;

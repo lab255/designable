@@ -85,10 +85,11 @@ for (const order of GOOD) {
   });
 }
 
-test('without layers.css, Tailwind first puts Able above the utilities', async ({ page }) => {
-  // The one order that does not work. If this starts to pass, the docs can drop the warning.
+test('without layers.css, the provider\'s kit stylesheet still keeps the utilities on top', async ({ page }) => {
+  // Tailwind loads first here. The kit's own stylesheet names the whole layer
+  // order, and React places it ahead of the links, so a utility still wins.
   await open(page, 'tailwind-able');
-  await expect(page.getByTestId('bare-button')).toHaveCSS('padding-inline-start', '0px');
+  await expect(page.getByTestId('bare-button')).toHaveCSS('padding-inline-start', '16px');
 });
 
 test('the tokens scope leaves the app its own elements', async ({ page }) => {

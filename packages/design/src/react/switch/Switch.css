@@ -1,12 +1,8 @@
 @layer able.components {
-  /*
-   * The track is sized from the type, so it scales with the kit and the user's font size; a kit made
-   * for reach sizes it from the target. A SettingList knows the size too, so a checkbox in one can
-   * line up with the switches around it.
-   */
+  /* A SettingList shares its trailing column with checkboxes and radio buttons. */
   :is(.able-Switch, .able-SettingList) {
-    --able-_track-h: round(max(calc(var(--able-text-body-line) + var(--able-space-xxs)), calc(var(--able-hit-target) * 2 / 3)), 2px);
-    --able-_track-w: calc(var(--able-_track-h) * 1.75);
+    --able-_track-h: var(--able-toggle-track-height);
+    --able-_track-w: var(--able-toggle-track-width);
   }
 
   /* The field: the pressable row (track and label), then help or a HelpTip, laid out like a checkbox. */
@@ -15,8 +11,9 @@
     --able-_thumb: calc(var(--able-_track-h) - var(--able-_inset) * 2);
     --able-_gap: var(--able-space-sm);
     /* Padding that brings the row up to the hit target, and the label's offset to centre on the track. */
-    --able-_pad: max(0px, calc((var(--able-hit-target) - var(--able-_track-h)) / 2));
-    --able-_lift: calc((var(--able-_track-h) - var(--able-text-body-line)) / 2);
+    --able-_line: max(var(--able-_track-h), var(--able-text-body-line));
+    --able-_pad: max(0px, calc((var(--able-hit-target) - var(--able-_line)) / 2));
+    --able-_lift: calc((var(--able-_line) - var(--able-text-body-line)) / 2);
     position: relative;
     display: flex;
     flex-direction: column;
@@ -45,6 +42,7 @@
     isolation: isolate;
     flex: none;
     color: var(--able-color-secondary-label);
+    margin-block-start: calc((var(--able-_line) - var(--able-_track-h)) / 2);
     inline-size: var(--able-_track-w);
     block-size: var(--able-_track-h);
     border-radius: var(--able-radius-toggle);
@@ -131,7 +129,7 @@
   .able-Switch > * > .able-Switch-tip,
   .able-Switch > .able-Switch-tip {
     font: var(--able-text-body);
-    margin-block-start: calc(var(--able-_pad) + (var(--able-_track-h) - 1.25em) / 2);
+    margin-block-start: calc(var(--able-_pad) + (var(--able-_line) - 1.25em) / 2);
     margin-inline-start: max(var(--able-space-xs), calc((var(--able-hit-target) - 1.25em) / 2));
     /* A row is as tall as the target, so the tip has all of it. */
     --able-_tip-up: calc(var(--able-hit-target) / 2);
@@ -272,10 +270,18 @@
    * adds only its own height.
    */
   .able-SettingList > :is(.able-Switch, .able-Checkbox, .able-Radio)[data-control-position='end'] {
-    padding-block: calc(
-      max(var(--able-space-row-inset-y), calc((max(var(--able-row-height), var(--able-hit-target)) - var(--able-_track-h)) / 2)) +
-        (var(--able-_track-h) - var(--able-text-body-line)) / 2
-    );
+    --able-_setting-height: max(var(--able-row-height), var(--able-hit-target), var(--able-_track-h) + 2 * var(--able-space-xxs));
+    padding-block: max(0px, (var(--able-_setting-height) - var(--able-text-body-line)) / 2);
+    border-block-start: 0;
+  }
+  /* Draw the separator inside the target so every row gets the full pressable height. */
+  .able-SettingList > * + :is(.able-Switch, .able-Checkbox, .able-Radio)[data-control-position='end']::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+    pointer-events: none;
   }
 
   @media (forced-colors: active) {
@@ -295,5 +301,24 @@
     .able-Switch[data-readonly][data-selected] .able-Switch-thumb { background-color: ButtonFace; }
     .able-SettingList { border-color: CanvasText; }
     .able-Switch-button[data-focus-visible] .able-Switch-track { outline-color: Highlight; }
+  }
+
+  .able-Switch-ghost {
+    position: absolute;
+    inset-block-start: var(--able-_inset);
+    inset-inline-start: var(--able-_inset);
+    box-sizing: border-box;
+    pointer-events: none;
+    inline-size: var(--able-_thumb);
+    block-size: var(--able-_thumb);
+    border: var(--able-stroke-regular) dashed currentColor;
+    color: var(--able-color-agent-text);
+    border-radius: max(0px, calc(var(--able-radius-toggle) - var(--able-_inset)));
+    &[data-on=true] { inset-inline: auto var(--able-_inset); }
+  }
+  .able-Switch[data-selected] .able-Switch-ghost { color: var(--able-color-thumb); }
+  @media (forced-colors: active) {
+    .able-Switch .able-Switch-ghost { color: ButtonText; }
+    .able-Switch[data-selected] .able-Switch-ghost { color: HighlightText; }
   }
 }

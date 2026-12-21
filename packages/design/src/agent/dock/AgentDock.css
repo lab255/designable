@@ -1,0 +1,71 @@
+@layer able.components {
+  .able-AgentDock {
+    position: relative;
+    flex: none;
+    min-inline-size: 0;
+    font: var(--able-text-callout);
+    color: var(--able-color-label);
+  }
+  .able-AgentDock-line {
+    display: flex;
+    align-items: center;
+    gap: var(--able-space-xs);
+    padding-inline: var(--able-space-md);
+    block-size: max(var(--able-hit-target), var(--able-control-height-regular));
+    font: var(--able-text-footnote);
+    color: var(--able-color-secondary-label);
+    font-variant-numeric: tabular-nums;
+  }
+  .able-AgentDock-line > .able-AgentDock-label { margin-inline-end: auto; min-inline-size: 0; overflow: hidden; }
+  .able-AgentDock-label > .able-TextMorph-text { text-align: start; }
+  .able-AgentDock-symbol {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 1.5em;
+    block-size: 1.5em;
+    color: var(--able-color-agent-text);
+  }
+  .able-AgentDock-symbol .able-Spinner, .able-AgentCall-title .able-Spinner,
+  .able-AgentLauncher-state .able-Spinner { inline-size: 1.2em; }
+  .able-AgentDock-request, .able-AgentDock-leaving {
+    position: absolute;
+    z-index: 2;
+    inset-inline: 0;
+    inset-block-end: 100%;
+    box-sizing: border-box;
+    max-block-size: var(--able-_limit, 50dvb);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    scroll-padding-block: var(--able-_heading, 0px) var(--able-space-md);
+    padding-inline: var(--able-space-md);
+    padding-block-end: var(--able-space-md);
+    background: var(--able-surface-raised);
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-strong-border);
+    box-shadow: var(--able-shadow-raised);
+    animation: able-request-in var(--able-duration-medium) var(--able-ease-emphasis);
+  }
+  .able-AgentDock-heading {
+    position: sticky;
+    inset-block-start: 0;
+    margin: 0;
+    padding-block: var(--able-space-sm);
+    font: var(--able-text-headline);
+    background: var(--able-surface-raised);
+    overflow-wrap: anywhere;
+    z-index: 3;
+  }
+  .able-AgentDock-next { font: var(--able-text-footnote); color: var(--able-color-secondary-label); }
+  .able-AgentDock-leaving { animation: able-request-out var(--able-duration-short) var(--able-ease-in); }
+  @keyframes able-request-out {
+    to { translate: 0 var(--able-motion-distance); opacity: 0; }
+  }
+  @keyframes able-request-in {
+    from { translate: 0 var(--able-motion-distance); opacity: calc(1 - var(--able-expression)); }
+  }
+  @media (forced-colors: active) {
+    .able-AgentDock-request, .able-AgentDock-leaving { border-block-color: CanvasText; }
+    .able-AgentDock-symbol { color: CanvasText; }
+  }
+}

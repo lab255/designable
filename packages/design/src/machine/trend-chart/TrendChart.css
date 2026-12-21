@@ -1,3 +1,4 @@
+@import '../../react/charts/ChartOverlay.css';
 @layer able.components {
   .able-TrendChart { container-type: inline-size; }
   .able-TrendChart :is(h1, h2, h3, h4, h5, h6).able-MachineRow { font: var(--able-text-title3); letter-spacing: var(--able-text-title3-tracking); }

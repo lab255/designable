@@ -112,7 +112,7 @@
     scrollbar-gutter: stable;
     overflow: auto;
   }
-  .able-CommandPalette-dialog [role='status'] {
+  .able-CommandPalette-status {
     min-block-size: 2lh;
     font: var(--able-text-footnote);
     color: var(--able-color-secondary-label);

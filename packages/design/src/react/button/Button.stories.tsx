@@ -6,6 +6,7 @@ import { Icon } from '../icon/Icon';
 import { Inline, Stack } from '../layout/Layout';
 import { DesignProvider, useKit, useScheme } from '../provider/DesignProvider';
 import { Segment, SegmentedControl } from '../segmented-control/SegmentedControl';
+import { ToggleButton } from '../toggle-button/ToggleButton';
 import { Text } from '../text/Text';
 import { Button, ButtonLink, type ButtonState } from './Button';
 
@@ -66,6 +67,29 @@ export const WithIcons: Story = {
     </Inline>
   ),
 };
+
+function QuietToolbar() {
+  const kit = useKit();
+  const quiet = useMemo(() => createKit({ language: kit.language, purpose: kit.purpose, iconInk: 'quiet' }), [kit]);
+  return (
+    <DesignProvider kit={quiet} scheme={useScheme()}>
+      <Stack>
+        {(['small', 'regular'] as const).map(size => (
+          <Inline key={size}>
+            <Button size={size} variant="ghost" iconOnly aria-label="More actions"><Icon name="more" /></Button>
+            <Button size={size} variant="ghost" iconOnly aria-label="Expand"><Icon name="chevron-down" /></Button>
+            <Button size={size} variant="ghost" iconOnly aria-label="Close" isDisabled><Icon name="close" /></Button>
+            <Button size={size} variant="ghost" iconOnly aria-label="Search"><Icon name="search" /></Button>
+            <ToggleButton size={size} variant="ghost" iconOnly aria-label="Show details" defaultSelected={size === 'regular'}><Icon name="info" /></ToggleButton>
+          </Inline>
+        ))}
+      </Stack>
+    </DesignProvider>
+  );
+}
+
+/** Quiet ink yields to full ink on interaction and in high contrast. */
+export const QuietIcons: Story = { render: () => <QuietToolbar /> };
 
 /**
  * Disabled. It explains nothing, so prefer leaving a button enabled and

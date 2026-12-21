@@ -35,11 +35,15 @@
   }
   .able-AgentMessage[data-role='agent'] .able-AgentMessage-by { color: var(--able-color-agent-text); }
   .able-AgentMessage time { color: var(--able-color-secondary-label); font-variant-numeric: tabular-nums; }
-  .able-AgentMessage-note[data-error], .able-AgentMessage[data-role='error'] { color: var(--able-color-danger-text); }
+  .able-AgentMessage-note[data-error] { color: var(--able-color-danger-text); }
   .able-AgentMessage-note > span { flex: 1 1 10rem; }
-  .able-AgentMessage[data-role='notice'], .able-AgentMessage[data-role='step'] {
+  .able-AgentMessage[data-role='notice'] {
     color: var(--able-color-secondary-label);
     font: var(--able-text-callout);
+  }
+  .able-AgentMessage-actions { margin-inline-start: auto; }
+  @media (hover: hover) {
+    .able-AgentMessage:not([data-actions]) .able-AgentMessage-actions { opacity: 0; }
   }
   @media (forced-colors: active) {
     .able-AgentMessage[data-role='user'] { border-inline-start: var(--able-stroke-strong) solid CanvasText; }

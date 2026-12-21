@@ -11,7 +11,7 @@
     letter-spacing: var(--able-text-body-tracking);
   }
   .able-TextArea-sizer[data-capped] { max-block-size: calc(1lh * var(--able-_max) + var(--able-_pad-y) * 2); }
-  .able-Field[data-size='small'] .able-TextArea-sizer { font: var(--able-text-footnote); }
+  .able-Field[data-size='small'] .able-TextArea-sizer { font: var(--able-text-control-small); }
   .able-TextArea-sizer::after {
     /* The trailing space keeps a final empty line from collapsing. */
     content: attr(data-text) ' ';

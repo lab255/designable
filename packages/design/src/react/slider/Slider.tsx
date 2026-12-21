@@ -19,6 +19,8 @@ export interface SliderTick {
 }
 
 export interface SliderProps<T extends number | number[] = number> extends Omit<AriaSliderProps<T>, 'children' | 'orientation'> {
+  /** Draw the proposed position without changing the selection. */
+  ghostValue?: T;
   /** The visible label. Without one, pass `aria-label`. */
   label?: ReactNode;
   /** Help shown under the slider. */
@@ -50,6 +52,7 @@ const MAX_AUTO_TICKS = 41;
  * NumberField or use that instead.
  */
 export function Slider<T extends number | number[] = number>({
+  ghostValue,
   label,
   description,
   showValue = label != null,
@@ -97,6 +100,9 @@ export function Slider<T extends number | number[] = number>({
               data-at-min={!isRange && state.getThumbPercent(0) === 0 ? '' : undefined}
             >
               <AriaSliderFill className="able-Slider-fill" />
+              {[ghostValue].flat().map((v, i) => typeof v === 'number' && Number.isFinite(v) &&
+                <span key={i} aria-hidden className="able-Slider-ghost"
+                  style={{ '--able-_preview': Math.max(0, Math.min(1, (v - minValue) / span)) * 100 + '%' } as React.CSSProperties} />)}
               {state.values.map((_, i) => (
                 <AriaSliderThumb
                   // eslint-disable-next-line react/no-array-index-key -- thumbs are positional
@@ -131,3 +137,5 @@ export function Slider<T extends number | number[] = number>({
     </AriaSlider>
   );
 }
+
+Slider.ghostValue = 'position' as const;

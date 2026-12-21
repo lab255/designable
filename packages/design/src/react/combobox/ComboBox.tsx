@@ -1,5 +1,7 @@
 'use client';
 
+import { FieldGhost } from '../field/FieldGhost';
+
 import {
   Children,
   isValidElement,
@@ -34,6 +36,7 @@ import { useLiveRegion } from '../live-region/useLiveRegion';
 import { type Strings } from '../messages/catalogue';
 import { useMessages } from '../messages/Messages';
 import { Popover } from '../popover/Popover';
+import { useOverlayPressStart } from '../provider/OverlayContainer';
 import { rx, type Size } from '../shared';
 import { Spinner, type SpinnerStyle } from '../spinner/Spinner';
 import { Tag, TagGroup } from '../tag/Tag';
@@ -46,6 +49,8 @@ type Value = Key | null | readonly Key[];
 const CREATE = 'able-ComboBox-create';
 
 export interface ComboBoxProps<T extends object, M extends Mode = 'single'> extends Omit<AriaComboBoxProps<T, M>, 'children'>, FieldProps {
+  /** Paint this text over the current value without changing it. */
+  ghostValue?: string;
   placeholder?: string;
   size?: Size;
   /**
@@ -124,7 +129,7 @@ export interface ComboBoxProps<T extends object, M extends Mode = 'single'> exte
  */
 export function ComboBox<T extends object, M extends Mode = 'single'>(props: ComboBoxProps<T, M>) {
   const {
-    label, description, errorMessage, necessityIndicator, descriptionDisplay, placeholder, size = 'regular', prefix, suffix,
+    ghostValue, label, description, errorMessage, necessityIndicator, descriptionDisplay, placeholder, size = 'regular', prefix, suffix,
     emptyState: emptyOverride, noMatchesState: noMatchesOverride, strings,
     isLoading = false, spinnerVariant, onCreate, createLabel: createOverride, children, className,
     selectionMode, value, defaultValue, selectedKey, defaultSelectedKey, onChange, onSelectionChange, onInputChange, name,
@@ -197,6 +202,7 @@ export function ComboBox<T extends object, M extends Mode = 'single'>(props: Com
   };
 
   const canEdit = !rest.isDisabled && !rest.isReadOnly;
+  const createPressStart = useOverlayPressStart();
   const showCreate = onCreate != null && canEdit && text.trim() !== '' && !exact;
   const items = rest.items ?? rest.defaultItems;
   const options = typeof children === 'function' ? <AriaCollection items={items}>{children}</AriaCollection> : children;
@@ -223,6 +229,7 @@ export function ComboBox<T extends object, M extends Mode = 'single'>(props: Com
           multiple={multiple}
           prefix={prefix}
           suffix={suffix}
+          ghostValue={ghostValue}
           placeholder={placeholder}
           tagsLabel={typeof label === 'string' ? m.chosen(label) : rest['aria-label'] ? m.chosen(rest['aria-label']) : m.chosenUnlabelled}
           keys={keys}
@@ -241,7 +248,7 @@ export function ComboBox<T extends object, M extends Mode = 'single'>(props: Com
           {options}
           {showCreate && (
             // The typed text is its text value, so whatever filter the field uses keeps it.
-            <AriaListBoxItem id={CREATE} textValue={text} className="able-ListBoxItem able-ComboBox-create">
+            <AriaListBoxItem onPressStart={createPressStart} id={CREATE} textValue={text} className="able-ListBoxItem able-ComboBox-create">
               <span className="able-ListBoxItem-icon able-ComboBox-createIcon" aria-hidden="true"><Icon name="add" /></span>
               <span className="able-ListBoxItem-text"><span className="able-ListBoxItem-label">{createLabel(text.trim())}</span></span>
             </AriaListBoxItem>
@@ -272,6 +279,7 @@ function List({ emptyState, noMatchesState, children }: { emptyState: ReactNode;
 }
 
 interface ControlProps {
+  ghostValue?: string;
   multiple: boolean;
   prefix: ReactNode;
   suffix?: ReactNode;
@@ -297,7 +305,7 @@ function Control(props: ControlProps) {
   return state ? <ControlBox {...props} state={state} /> : null;
 }
 
-function ControlBox({ multiple, prefix, suffix, placeholder, tagsLabel, keys, canEdit, isDisabled, stateRef, inputRef, isLoading, spinnerVariant, onRemove, onExact, state }: ControlProps & { state: State }) {
+function ControlBox({ ghostValue, multiple, prefix, suffix, placeholder, tagsLabel, keys, canEdit, isDisabled, stateRef, inputRef, isLoading, spinnerVariant, onRemove, onExact, state }: ControlProps & { state: State }) {
   stateRef.current = state;
 
   // Every option, not just the ones that match: decides whether the media slot exists,
@@ -376,7 +384,7 @@ function ControlBox({ multiple, prefix, suffix, placeholder, tagsLabel, keys, ca
   const leads = (!multiple && media != null) || prefix != null;
   const busy = <span className="able-ComboBox-busy" aria-hidden="true"><Spinner variant={spinnerVariant} /></span>;
   const button = (
-    <AriaButton className="able-Field-button able-ComboBox-button" data-loading={(isLoading && !leads) || undefined}>
+    <AriaButton onPressStart={useOverlayPressStart()} className="able-Field-button able-ComboBox-button" data-loading={(isLoading && !leads) || undefined}>
       <Icon name="chevron-down" />
       {isLoading && !leads && busy}
     </AriaButton>
@@ -423,6 +431,7 @@ function ControlBox({ multiple, prefix, suffix, placeholder, tagsLabel, keys, ca
           />
         </div>
         {button}
+        {ghostValue != null && <FieldGhost value={ghostValue} />}
       </FieldControl>
     );
   }
@@ -443,6 +452,7 @@ function ControlBox({ multiple, prefix, suffix, placeholder, tagsLabel, keys, ca
       {/* The suffix's buttons are its own: not the list toggle, and not named by the field's label. */}
       {suffix != null && <ButtonContext.Provider value={null}>{suffix}</ButtonContext.Provider>}
       {button}
+      {ghostValue != null && <FieldGhost value={ghostValue} />}
     </FieldControl>
   );
 }
@@ -461,3 +471,5 @@ function firstMatch(collection: State['collection']): Key | null {
 function isAvatar(node: ReactNode): boolean {
   return Children.toArray(node).some((child) => isValidElement(child) && child.type === Avatar);
 }
+
+ComboBox.ghostValue = 'text' as const;

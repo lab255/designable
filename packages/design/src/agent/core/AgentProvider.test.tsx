@@ -4,14 +4,14 @@ import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { DesignProvider } from '../../react/provider/DesignProvider';
 import { createKit } from '../../kit';
-import { AgentProvider, useAgent, useAgentPane } from './AgentProvider';
+import { AgentProvider, useAgent, useAgentPane, useAgentTools } from './AgentProvider';
 import { createScriptedAgent } from './script';
 import { createAgentStore } from './store';
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 it('updates memoized marks and locations without invalidating rows on streamed text', async () => {
-  const store = createAgentStore({ purpose: 'product', actions: { move: 'reversible' },
+  const store = createAgentStore({ purpose: 'product',
     adapter: createScriptedAgent([{ type: 'text', delta: 'Checking' }, { type: 'text', delta: ' orders' }]) });
   const id = 'orders/42';
   const renderRow = vi.fn();
@@ -29,44 +29,40 @@ it('updates memoized marks and locations without invalidating rows on streamed t
   const renders = renderRow.mock.calls.length;
   await act(async () => store.send('Review orders'));
   expect(renderRow).toHaveBeenCalledTimes(renders);
-  await act(async () => store.act({ id: 'priority', target: id, label: 'Priority', action: 'move',
-    before: { value: 'Standard' }, after: { value: 'Express' } }));
-  expect(row.dataset.agentState).toBe('suggested');
+  store.configure({ ...store.options, tools: [{ name: 'move', title: 'Move', risk: 'reversible', description: '',
+    input: {}, effect: 'write', preview: () => [{ id: 'priority', target: id, label: 'Priority',
+      before: { value: 'Standard' }, after: { value: 'Express' } }] }],
+    adapter: createScriptedAgent([{ type: 'call.start', id: 'priority', executes: 'app', tool: 'move' },
+      { type: 'call.ready', id: 'priority', input: {} }, { type: 'turn.end', reason: 'tool_use' }]) });
+  await act(async () => { void store.send('Check priority'); });
+  expect(row.dataset.agentState).toBe('proposed');
   expect(row.getAttribute('aria-description')).toContain('Express');
   act(() => store.locate(id));
   expect(row.dataset.agentLocated).toBe('true');
-  act(() => { store.locate(); store.reject('priority'); });
+  await act(async () => { store.locate(); store.deny('priority'); });
   expect(row.dataset.agentLocated).toBeUndefined();
   expect(row.dataset.agentState).toBe('idle');
   expect(row.hasAttribute('aria-description')).toBe(false);
 });
 
-it('coalesces changes into a polite outcome and leaves focus alone', async () => {
-  vi.useFakeTimers();
-  const store = createAgentStore({ purpose: 'product', actions: { change: 'draft' } });
-  const { getByRole } = render(<AgentProvider store={store}><input aria-label="Message" /></AgentProvider>);
-  const input = getByRole('textbox');
-  input.focus();
-  const region = getByRole('status');
-  await act(async () => {
-    await store.propose({ id: 'batch', risk: 'draft', finding: 'Two changes', changes: ['a', 'b'].map(id => ({
-      id, target: 'orders/' + id, action: 'change', label: id, before: { value: 1 }, after: { value: 2 },
-    })) });
-    vi.advanceTimersByTime(149);
-  });
-  expect(region.textContent).toBe('');
-  act(() => vi.advanceTimersByTime(1));
-  expect(region.textContent).toBe('2 suggestions to review.');
-  act(() => {
-    store.reject('a');
-    vi.advanceTimersByTime(100);
-    store.reject('b');
-    vi.advanceTimersByTime(100);
-  });
-  expect(region.textContent).toBe('2 suggestions to review.');
-  act(() => vi.advanceTimersByTime(50));
-  expect(region.textContent).toBe('Suggestion rejected.');
-  expect(document.activeElement).toBe(input);
+it('lends page tools while mounted, without moving focus, and applies the kit ceiling', async () => {
+  const store = createAgentStore({ purpose: 'product' });
+  function Page() {
+    useAgentTools([{ name: 'find', description: 'Find', title: 'Find', effect: 'read', risk: 'view', input: {} }]);
+    return null;
+  }
+  const page = (show: boolean) => <DesignProvider kit={createKit({ purpose: 'machine' })}>
+    <AgentProvider store={store} announce="end"><input aria-label="Message" />{show && <Page />}</AgentProvider>
+  </DesignProvider>;
+  const { getByRole, rerender } = render(page(true));
+  const field = getByRole('textbox');
+  field.focus();
+  expect(store.tool('find')).toBeDefined();
+  expect(store.getSnapshot().modes).toEqual(['ask', 'assist']);
+  expect(store.getSnapshot().announce).toBe('end');
+  rerender(page(false));
+  expect(store.tool('find')).toBeUndefined();
+  expect(document.activeElement).toBe(field);
 });
 
 it.each(['product', 'machine'] as const)('gates shortcut by the actual %s kit', purpose => {
@@ -78,4 +74,15 @@ it.each(['product', 'machine'] as const)('gates shortcut by the actual %s kit', 
   render(<DesignProvider kit={createKit({ purpose })}><AgentProvider><Pane /></AgentProvider></DesignProvider>);
   document.dispatchEvent(new KeyboardEvent('keydown', { key: '.', ctrlKey: true }));
   expect(open).toHaveBeenCalledTimes(purpose === 'product' ? 1 : 0);
+});
+
+it('exposes the stable option check through useAgent', () => {
+  const store = createAgentStore({ purpose: 'product' });
+  function Check() {
+    const { canApplyOption } = useAgent();
+    expect(canApplyOption).toBe(store.canApplyOption);
+    return <span>{canApplyOption('missing', 'first')}</span>;
+  }
+  const view = render(<AgentProvider store={store}><Check /></AgentProvider>);
+  expect(view.getByText(store.strings.unavailable)).toBeTruthy();
 });

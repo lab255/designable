@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { AgentProvider } from '../core/AgentProvider';
 import { createScriptedAgent } from '../core/script';
 import { createAgentStore } from '../core/store';
-import { AgentStatus } from '../status/AgentStatus';
+import { AgentDock } from '../dock/AgentDock';
 import { StreamingText } from './StreamingText';
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -40,8 +40,8 @@ it.each([true, false])('coalesces completed paragraphs without announcing tokens
     { type: 'text', delta: 'First.\n\nSec' }, { wait: 100 }, { type: 'text', delta: 'ond.\n\nUn' },
     { wait: 200 }, { type: 'text', delta: 'finished.' },
   ]);
-  const store = createAgentStore({ adapter, purpose: 'product', actions: {} });
-  const { getAllByRole } = render(<AgentProvider store={store}><AgentStatus readReplies={readReplies} /></AgentProvider>);
+  const store = createAgentStore({ adapter, purpose: 'product' });
+  const { getAllByRole } = render(<AgentProvider store={store} announce={readReplies ? 'paragraphs' : 'end'}><AgentDock /></AgentProvider>);
   const live = () => getAllByRole('status').map(node => node.textContent).join('');
   await act(async () => { void store.send('Read orders'); });
   await act(async () => { adapter.advance(100); });
@@ -57,8 +57,8 @@ it.each([true, false])('coalesces completed paragraphs without announcing tokens
 it('never announces a start for an immediate reply', async () => {
   vi.useFakeTimers();
   const adapter = createScriptedAgent([{ type: 'text', delta: 'All orders are ready.' }]);
-  const store = createAgentStore({ adapter, purpose: 'product', actions: {} });
-  const { getAllByRole } = render(<AgentProvider store={store}><AgentStatus /></AgentProvider>);
+  const store = createAgentStore({ adapter, purpose: 'product' });
+  const { getAllByRole } = render(<AgentProvider store={store}><AgentDock /></AgentProvider>);
   const live = () => getAllByRole('status').map(node => node.textContent).join('');
   await act(async () => { await store.send('Read orders'); });
   await act(async () => { await vi.advanceTimersByTimeAsync(1001); });
@@ -71,8 +71,8 @@ it('flushes completed paragraphs on Stop and leaves partial text in the store', 
   vi.useFakeTimers();
   const text = 'Read **214** orders.\n\nNo delays.\n\nCheck';
   const adapter = createScriptedAgent([{ type: 'text', delta: text }, { wait: 5000 }]);
-  const store = createAgentStore({ adapter, purpose: 'product', actions: {} });
-  const { getAllByRole } = render(<AgentProvider store={store}><AgentStatus /></AgentProvider>);
+  const store = createAgentStore({ adapter, purpose: 'product' });
+  const { getAllByRole } = render(<AgentProvider store={store}><AgentDock /></AgentProvider>);
   await act(async () => { void store.send('Read orders'); });
   await act(async () => { store.stop(); });
   const live = () => getAllByRole('status').map(node => node.textContent).join('');
@@ -86,10 +86,10 @@ it('flushes completed paragraphs on Stop and leaves partial text in the store', 
 it('does not repeat earlier paragraphs when the status remounts mid-run, and speaks words, not Markdown', async () => {
   vi.useFakeTimers();
   const adapter = createScriptedAgent([{ type: 'text', delta: 'First **one**.\n\nSecond.\n\n' }, { wait: 5000 }, { type: 'text', delta: 'Third.' }]);
-  const store = createAgentStore({ adapter, purpose: 'product', actions: {} });
-  const view = (key: string) => <AgentProvider store={store}><AgentStatus key={key} /></AgentProvider>;
+  const store = createAgentStore({ adapter, purpose: 'product' });
+  const view = (key: string) => <AgentProvider store={store}><AgentDock key={key} /></AgentProvider>;
   const { rerender } = render(view('dock'));
-  const spoken = () => Array.from(document.querySelectorAll('.able-AgentStatus [role=status]')).map(n => n.textContent).join('');
+  const spoken = () => Array.from(document.querySelectorAll('.able-AgentDock [role=status]')).map(n => n.textContent).join('');
   await act(async () => { void store.send('Go'); await vi.advanceTimersByTimeAsync(2000); });
   expect(spoken()).toBe('First one. Second.');
   rerender(view('peek'));

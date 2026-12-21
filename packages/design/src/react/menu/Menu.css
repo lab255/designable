@@ -1,5 +1,8 @@
+@import '../highlight/Highlight.css';
+
 @layer able.components {
   .able-Menu {
+    --able-_row-radius: min(var(--able-radius-control), max(0px, var(--able-radius-popover) - (var(--able-space-xs) + var(--able-stroke-hairline)) * var(--able-corner-nest)));
     padding: var(--able-space-xs);
     min-inline-size: min(13rem, 80vi);
   }
@@ -18,12 +21,15 @@
   }
   .able-MenuItem {
     position: relative;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: var(--able-space-sm);
     min-block-size: max(var(--able-row-height), var(--able-hit-target));
-    padding: var(--able-space-xs) calc(var(--able-control-padding-x) - var(--able-space-xs));
-    border-radius: min(var(--able-radius-control), max(0px, var(--able-radius-popover) - (var(--able-space-xs) + var(--able-stroke-hairline)) * var(--able-corner-nest)));
+    padding-inline: calc(var(--able-control-padding-x) - var(--able-space-xs));
+    padding-block: clamp(0px, (max(var(--able-row-height), var(--able-hit-target)) - var(--able-text-body-line)) / 2, var(--able-space-xs));
+    border-radius: var(--able-_row-radius);
+    outline: none;
     cursor: default;
     font: var(--able-text-body);
     transition: background-color var(--able-duration-short) var(--able-ease);

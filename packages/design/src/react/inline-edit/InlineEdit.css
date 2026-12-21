@@ -100,4 +100,22 @@
     .able-InlineEdit-field[data-invalid] .able-InlineEdit-control { outline: var(--able-stroke-strong) solid CanvasText; }
     :is(.able-InlineEdit-value[data-focus-visible], .able-InlineEdit-control[data-focus-within]) { outline-color: Highlight; }
   }
+
+  .able-InlineEdit-text:has(.able-InlineEdit-ghost) {
+    position: relative;
+    & > :first-child { opacity: 0; }
+  }
+  .able-InlineEdit-ghost {
+    &::after { content: attr(data-ghost-value) / ''; }
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--able-color-agent-text);
+  }
+  @media (forced-colors: active) {
+    .able-InlineEdit-ghost { color: ButtonText; }
+  }
 }

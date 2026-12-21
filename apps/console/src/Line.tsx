@@ -1,8 +1,8 @@
 'use client';
 
 import { flushSync } from 'react-dom';
-import { AgentPane, AgentProvider, AgentTarget, MachineProposal, useAgent, useAgentActions, type AgentActions, type AgentChange } from '@able.online/design/agent';
-import { alarmBlock, demand, heatUp, interlocks, lineAssistant, measurement, outlet, questions, zone, type Shift } from './assistant';
+import { AgentPane, AgentProvider, AgentTarget, useAgent, useAgentScope, useAgentTools } from '@able.online/design/agent';
+import { alarmBlock, demand, heatUp, interlocks, lineAssistant, measurement, meltSamples, outlet, questions, read, zone, type Shift } from './assistant';
 import { useEffect, useLayoutEffect, useMemo, useState, useRef, useCallback, type ReactNode, type Dispatch, type SetStateAction } from 'react';
 import { Button, Icon, Inline, Stack, Surface, TextField } from '@able.online/design/react';
 import {
@@ -25,7 +25,10 @@ const steps = [
 export function Line({ path, theme }: { path: string; theme: ReactNode }) {
   const [p, update] = useState<Shift>(() => JSON.parse(sessionStorage.getItem('line4') ?? 'null') ?? initial());
   const [assistant] = useState(lineAssistant);
-  return <AgentProvider actions={{ setpoint: 'physical' }} adapter={assistant.adapter(p)}
+  const plant = useRef(p);
+  plant.current = p;
+  const [adapter] = useState(() => assistant.adapter(() => plant.current));
+  return <AgentProvider modes={['assist']} adapter={adapter}
     offline={p.disconnected !== null} policy={{ blocked: p.alarm ? alarmBlock : undefined }}>
     <Operator path={path} theme={theme} p={p} update={update} assistant={assistant} />
   </AgentProvider>;
@@ -34,40 +37,62 @@ export function Line({ path, theme }: { path: string; theme: ReactNode }) {
 function Operator({ path, theme, p, update, assistant }: {
   path: string; theme: ReactNode; p: Shift; update: Dispatch<SetStateAction<Shift>>; assistant: ReturnType<typeof lineAssistant>;
 }) {
-  const { messages, confirmOnScreen, changes, store, targetAttributes } = useAgent();
+  const { messages, marks, store, targetAttributes } = useAgent();
   const [assist, setAssist] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [request, select] = useState<AgentChange>();
+  const [requestId, select] = useState<string>();
+  const call = requestId ? store.call(requestId) : undefined;
+  const request = call?.changes[0];
   const heading = useRef<HTMLHeadingElement>(null);
   const launch = useRef<HTMLButtonElement>(null);
-  const rise = assist && messages.some(m => m.sources?.some(s => s.id === 'trend')) ? heatUp(p) : undefined;
+  const chart = messages.findLast(m => m.sources?.some(s => s.kind === 'chart'))?.sources?.find(s => s.kind === 'chart');
+  const [selectedTrend, showTrend] = useState<{ chart: typeof chart; id: string }>();
+  const evidence = selectedTrend && selectedTrend.chart === chart ? selectedTrend.id : chart?.target;
+  const rise = assist && evidence === 'trend/rise' ? heatUp(p) : undefined;
   const barrel = request?.target === zone;
-  const stale = request && changes.get(request.id)?.status !== 'suggested';
+  const stale = !!call && (call.status !== 'handoff' || !!call.error);
   const [notice, announce] = useState('');
   const change = useCallback((patch: Partial<Shift>, message: string, alarm = false) => {
     update(prev => record({ ...prev, ...patch }, message, alarm ? 'TIC-204' : 'Line 4'));
     announce(message);
   }, [update]);
-  // Recheck live readings on every tick without replacing the action scope.
+  const [review, propose] = useState<number | null>(null);
   const live = useRef(p);
+  const busy = useRef(false);
+  busy.current = editing || (review !== null && !request);
+  const tools = useMemo(() => assistant.tools(() => live.current, id => {
+    const c = store.call(id)?.changes[0];
+    if (!c || assistant.check(live.current, c) || busy.current) throw Error('Check the current reading and finish any edit.');
+    flushSync(() => {
+      if (location.pathname !== '/device') go('/device');
+      select(id);
+      propose(Number(c.after.value));
+    });
+    heading.current?.focus();
+  }, () => busy.current), [store, assistant]);
+  useAgentTools(tools);
+  useAgentScope('line', { read: id => read(live.current,id) });
+  useAgentScope('events', { reveal: async id => {
+    if (path !== '/support/events') go('/support/events');
+    filterLog('');
+    return { status: 'shown', node: await store.waitForTarget(id) };
+  } });
+  useAgentScope('trend', { reveal: async id => {
+    showTrend({ chart, id });
+    if (path !== '/') go('/');
+    return { status: 'shown', node: await store.waitForTarget(id) };
+  } });
   useLayoutEffect(() => {
     live.current = p;
     store.refresh();
-  }, [p, store]);
-  const actions = useMemo<AgentActions>(() => ({
-    read: id => demand(live.current, id),
-    check: c => assistant.check(live.current, c),
-    async apply(c) {
-      const reason = assistant.check(live.current, c);
-      if (reason || request?.id !== c.id) throw Error(reason ?? 'Review the proposal again.');
-      const value = Number(c.after.value);
-      change(c.target === zone ? { barrel: value } : { target: value }, c.label + ' changed to ' + value + ' °C');
-    },
-  }), [assistant, change, request]);
-  useAgentActions('line', actions);
+    // Never re-arm a stale review, even if the connection later returns.
+    if (call?.status === 'handoff' && request) {
+      const reason = assistant.check(p, request);
+      if (reason) store.completeHandoff(call.id, { outOfDate: reason });
+    }
+  }, [p, store, call, request, assistant, editing, review]);
   const [draft, edit] = useState(p.note);
   const [reason, explain] = useState('');
-  const [review, propose] = useState<number | null>(null);
   const [filter, search] = useState(new URLSearchParams(location.search).get('q') ?? '');
   useEffect(() => {
     const timer = setInterval(() => update(prev => {
@@ -76,13 +101,17 @@ function Operator({ path, theme, p, update, assistant }: {
         const melt = measurement(prev, zone);
         next.melt = melt + Math.sign(prev.barrel - melt);
       }
+      if (prev.barrel != null) {
+        const value = prev.bad || prev.disconnected !== null ? null : measurement(next, zone);
+        next.meltSamples = [...meltSamples(prev).slice(-59), [next.now * 1000, value]];
+      }
       return next;
     }), 1000);
     return () => clearInterval(timer);
   }, []);
   useEffect(() => sessionStorage.setItem('line4', JSON.stringify(p)), [p]);
   useEffect(() => {
-    if (path !== '/device') { propose(null); select(undefined); }
+    if (path !== '/device' && !requestId) propose(null);
     announce('');
     search(new URLSearchParams(location.search).get('q') ?? '');
   }, [path]);
@@ -108,12 +137,20 @@ function Operator({ path, theme, p, update, assistant }: {
   const state = offline ? 'offline' : locked ? 'stopped' : 'running';
   const finding = offline ? 'Last outlet samples · stale' : p.bad ? 'Outlet signal lost' :
     a ? 'Outlet above 68 °C since ' + time(a.raised).slice(0, 5) : 'Outlet within limits';
-  const trend = <TrendChart priority="high" label={finding} unit="°C" samples={p.samples} limits={[60, 68]}
+  const preview = marks.get(zone);
+  const trend = assist && evidence === 'trend/melt' && !a ?
+    <TrendChart label="Barrel zone 3 · Melt temperature" unit="°C" limits={[190,225]}
+      samples={meltSamples(p)}
+      overlay={plot => <>
+        <AgentTarget id="trend/melt" label="Melt temperature" region={{ from: 1/3, to: 1 }} />
+        {preview?.state === 'preview' && preview.change && plot.line(Number(preview.change.after.value),'Preview')}
+      </>} /> :
+    <TrendChart priority="high" label={finding} unit="°C" samples={p.samples} limits={[60, 68]}
     overlay={({ x }) => {
       if (!rise) return null;
       const from = x(rise.from);
       const to = x(rise.to);
-      return to > from && <AgentTarget id="trend/rise" label="Heat-up" marker="none" region={{ from, to }}
+      return to > from && <AgentTarget id="trend/rise" label="Heat-up" badge="none" region={{ from, to }}
         role="img" aria-label={`Heat-up from ${rise.request.time} to ${rise.alarm.time}`} data-agent-evidence="" />;
     }} />;
   const alarm = <div className="annunciator" data-active={!!a}>
@@ -201,20 +238,23 @@ function Operator({ path, theme, p, update, assistant }: {
             {temperature}
             {(barrel || p.barrel != null) && <Readout label="Barrel zone 3" unit="°C" value={measurement(p, zone)} setpoint={demand(p, zone).value}
               limits={[190, 230]} quality={quality} />}
-            <AgentTarget id={barrel ? zone : outlet} label={barrel ? 'Barrel zone 3' : 'Outlet setpoint'} marker="none" dense>
+            <AgentTarget id={barrel ? zone : outlet} label={barrel ? 'Barrel zone 3' : 'Outlet setpoint'}>
             {review === null ? <SetpointEditor label="Outlet setpoint" value={p.target} unit="°C" min={60} max={75}
               isDisabled={!ready || locked} onEditingChange={setEditing} onConfirm={value => { propose(value); focusTitle(); }} /> :
-              <Surface><Stack gap="md"><h2 ref={heading}>Review setpoint</h2>
+              <Surface><Stack gap="md"><h2 tabIndex={-1} ref={heading}>Review setpoint</h2>
                 {request && <strong>{barrel ? 'Barrel zone 3 · 190–230 °C · High alarm 225 °C' : 'TIC-204 · 60–75 °C · High alarm 68 °C'}</strong>}
                 <p>{demand(p, barrel ? zone : outlet).value} °C → {review} °C</p>
-                {stale && <p role="status">Out of date. Close this review and ask again.</p>}
+                {stale && <p role="status">Out of date. {call?.outOfDate ?? call?.error} Close this review and ask again.</p>}
                 {!barrel && review > 68 && <p className="fault">Above high limit. This will trigger an alarm.</p>}
-                <Button onPress={() => { propose(null); select(undefined); focusTitle(); }}>Cancel</Button>
+                <Button onPress={() => { if (requestId) store.completeHandoff(requestId, 'dismissed'); propose(null); select(undefined); focusTitle(); }}>Cancel</Button>
                 <ArmedAction key={request?.id ?? 'manual'} timeoutMs={30000} label={'Apply ' + review + ' °C'} isDisabled={!ready || locked || stale}
                   onAction={async () => {
                     if (request) {
-                      if (!await confirmOnScreen(request.id)) return;
-                      store.review(request.id);
+                      if (!call?.inReview || call.status !== 'handoff' || request.after.value !== review ||
+                        assistant.check(live.current, request) || !ready || locked) return;
+                      change(barrel ? { barrel: review } : { target: review },
+                        (barrel ? 'Barrel zone 3' : 'Outlet setpoint') + ' changed to ' + review + ' °C');
+                      store.completeHandoff(call.id, 'done');
                     } else change({ target: review }, 'Setpoint changed to ' + review + ' °C');
                     select(undefined);
                     propose(null);
@@ -281,26 +321,9 @@ function Operator({ path, theme, p, update, assistant }: {
         </Stack>}
         <strong className="notice" role="status">{level > 1 ? notice : null}</strong>
       </div>
-      <AgentPane placement="region" isOpen={assist} launcher={false} prompts={questions}
+      <AgentPane placement="region" isOpen={assist} prompts={questions} label="Assist"
         composer={{ input: 'prompts', isDisabled: offline }}
-        onOpenChange={open => { setAssist(open); if (!open) launch.current?.focus(); }}
-        renderProposal={proposal => {
-          const target = proposal.changes[0]!.target;
-          return <MachineProposal proposal={proposal} tag={target === zone ? 'Z3' : 'TIC-204'}
-            process={{ value: { value: measurement(p, target), unit: '°C' }, quality, isInvalid: quality !== 'good' }}
-            alarms={{ high: target === zone ? 225 : 68 }} interlocks={interlocks(p)}
-            sources={(editing || (review !== null && request?.target !== target)) &&
-              <p>Finish or cancel the current edit before opening a new review.</p>}
-            onReview={c => {
-              if (assistant.check(p, c) || editing || (review !== null && request?.id !== c.id)) return null;
-              flushSync(() => {
-                if (path !== '/device') go('/device');
-                select(c);
-                propose(Number(c.after.value));
-              });
-              return heading.current;
-            }} />;
-        }} />
+        onOpenChange={open => { setAssist(open); if (!open) launch.current?.focus(); }} />
     </main>
     <nav aria-label="Line screens">{levels.map((route, i) =>
       <Button key={route} aria-current={level === i ? 'page' : undefined} variant={level === i ? 'soft' : 'outline'}

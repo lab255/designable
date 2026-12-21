@@ -5,6 +5,7 @@ import {
   resolveColors,
   TEXT_ROLES,
   type ColorTokenName,
+  type KitWarning,
   type ResolvedTheme,
   statusFills,
 } from '../engine/build';
@@ -33,6 +34,8 @@ export interface TokenSet {
   kit: AbleKit;
   /** The kit as Aluminium builds it: resolved colours, metrics, type and motion. */
   theme: ResolvedTheme;
+  /** Web parameters clamped during resolution, in the engine's warning format. */
+  warnings?: KitWarning[];
   /** Every custom property, name to value. */
   vars: Record<string, string>;
   /** The properties that change when the user asks for more contrast. */
@@ -345,14 +348,8 @@ function colorVars(theme: ResolvedTheme, high: boolean, fills: StatusFills, kit:
   const dd = derive(dark, 'dark', high, theme, fills, kit);
   for (const name of Object.keys(dl)) vars[`--able-color-${name}`] = pair(dl[name]!, dd[name]!);
   const machine = kit.purpose === 'machine';
-  const technical = kit.language === 'technical';
   vars['--able-agent-structure'] = machine ? '1' : 'var(--able-structure)';
-  vars['--able-agent-wash'] = machine || technical ? 'transparent' : 'var(--able-color-agent-subtle)';
   vars['--able-agent-bracket'] = machine ? 'var(--able-space-md)' : 'var(--able-space-sm)';
-  vars['--able-agent-hatch'] = high || machine || !technical ? 'none' :
-    'repeating-linear-gradient(45deg, color-mix(in srgb, var(--able-color-agent) 6%, transparent) 0 var(--able-stroke-hairline), transparent var(--able-stroke-hairline) var(--able-space-xs))';
-  vars['--able-shadow-agent'] = high || machine || technical ? NO_SHADOW :
-    '0 0 calc(var(--able-depth) * var(--able-space-md)) color-mix(in srgb, var(--able-color-agent) 22%, transparent)';
   // High contrast: a filled control, or one with nothing but a wash under the
   // pointer, is outlined, whatever its colour. The boundary of an input is
   // already solved for every surface, and does not depend on the accent.
@@ -365,6 +362,7 @@ function colorVars(theme: ResolvedTheme, high: boolean, fills: StatusFills, kit:
   // An outlined control has only its edge, and may sit on a selected row.
   vars['--able-color-outline-border'] = high ? vars['--able-color-control-border']! : 'var(--able-color-border)';
   vars['--able-color-hover-edge'] = high ? vars['--able-color-control-border']! : 'transparent';
+  vars['--able-color-icon-label'] = !high && kit.web.iconInk === 'quiet' ? 'var(--able-color-secondary-label)' : 'var(--able-color-label)';
   return vars;
 }
 
@@ -380,9 +378,10 @@ function tracking(size: number): string {
  */
 function resolveTheme(kit: AbleKit): ResolvedTheme {
   const theme = buildTheme(kit, 'macos');
-  const { controlHeights, durations } = kit.web;
+  const { controlHeights, durations, rowHeight } = kit.web;
   return {
     ...theme,
+    layout: rowHeight === undefined ? theme.layout : { ...theme.layout, rowHeightRegular: Math.max(24, rowHeight) },
     metrics: { ...theme.metrics, controlHeight: { ...theme.metrics.controlHeight, ...controlHeights } },
     motion: { ...theme.motion, ...durations },
   };
@@ -402,12 +401,45 @@ const PRESS: Record<Press, { inset: string; scale: string }> = {
   exaggerated: { inset: '2.5px', scale: '0.96' },
 };
 
+const TEXT_PARTS = ['', '-size', '-line', '-weight', '-tracking'];
+const hitTarget = (kit: AbleKit) => kit.web.pointer === 'coarse' ? (kit.purpose === 'machine' ? 48 : 44) : 24;
+
+/** Resolve both measures again where a region changes the body or the small control. */
+function controlVars(kit: AbleKit, theme: ResolvedTheme, v: Record<string, string>, small: number, compact: boolean, warnings?: KitWarning[]) {
+  const out: Record<string, string> = {};
+  const room = small - 2 * theme.metrics.stroke.regular;
+  const body = compact ? 'callout' : 'body';
+  let role: keyof typeof theme.typeScale = kit.web.controlText?.small ?? 'footnote';
+  if (role === 'body') role = body;
+  if (role === 'body' && theme.typeScale.body.lineHeight > room) role = 'callout';
+  if (role === 'callout' && theme.typeScale.callout.lineHeight > room) role = 'footnote';
+  if (role === 'footnote' && theme.typeScale.footnote.lineHeight > room) role = 'caption';
+  for (const part of TEXT_PARTS) out[`--able-text-control-small${part}`] = v[`--able-text-${role}${part}`]!;
+
+  const track = kit.web.toggleTrack;
+  const even = (value: number) => 2 * Math.round(value / 2);
+  const minimum = Math.ceil(hitTarget(kit) * 2 / 3);
+  const line = theme.typeScale[body].lineHeight + theme.metrics.spacing.xxs;
+  const height = Math.max(minimum, track?.height ?? even(line));
+  const width = Math.max(2 * Math.ceil(height * 1.5 / 2), track?.width ?? even(height * 1.75));
+  if (track && warnings) {
+    if (track.height !== height) warnings.push({ kind: 'parameter', name: 'web.toggleTrack.height', value: track.height, used: height });
+    if (track.width !== width) warnings.push({ kind: 'parameter', name: 'web.toggleTrack.width', value: track.width, used: width });
+  }
+  out['--able-toggle-track-height'] = rem(height);
+  out['--able-toggle-track-width'] = rem(width);
+  return out;
+}
+
 /** Every token a region's density may re-declare. One list for all kits: see `density()`. */
 export const DENSITY_TOKENS = [
   ...['xs', 'sm', 'md', 'lg', 'xl', 'xxl', 'control', 'button', 'related', 'group', 'section-header', 'row-inset-x', 'row-inset-y'].map((name) => `--able-space-${name}`),
   '--able-row-height',
   ...['height-small', 'height-regular', 'height-large', 'padding-x'].map((name) => `--able-control-${name}`),
-  ...['', '-size', '-line', '-weight', '-tracking'].map((part) => `--able-text-body${part}`),
+  ...TEXT_PARTS.map((part) => `--able-text-body${part}`),
+  ...TEXT_PARTS.map((part) => `--able-text-control-small${part}`),
+  '--able-toggle-track-height',
+  '--able-toggle-track-width',
 ];
 
 /** How much a region's density moves the kit's own: Aluminium's compact and comfortable steps. */
@@ -450,8 +482,10 @@ function density(kit: AbleKit, theme: ResolvedTheme, v: Record<string, string>):
     out['--able-control-height-regular'] = rem(heights.regular);
     out['--able-control-height-large'] = rem(heights.large);
     out['--able-control-padding-x'] = rem(paddingX(kit, heights.regular));
-    if (factor < 1 && !coarse) {
-      for (const part of ['', '-size', '-line', '-weight', '-tracking']) out[`--able-text-body${part}`] = v[`--able-text-callout${part}`]!;
+    const compact = factor < 1 && !coarse;
+    Object.assign(out, controlVars(kit, theme, v, heights.small, compact));
+    if (compact) {
+      for (const part of TEXT_PARTS) out[`--able-text-body${part}`] = v[`--able-text-callout${part}`]!;
     }
     return out;
   };
@@ -484,7 +518,7 @@ function build(kit: AbleKit): TokenSet {
   const wash = (lightPct: number, darkPct: number) =>
     `light-dark(color-mix(in srgb, var(--able-color-label) ${lightPct}%, transparent), color-mix(in srgb, var(--able-color-label) ${darkPct}%, transparent))`;
   v['--able-color-fill-track'] = wash(TRACK[always ? 'high' : 'standard'].light, TRACK[always ? 'high' : 'standard'].dark);
-  v['--able-color-skeleton'] = wash(7, 10);
+  v['--able-color-skeleton'] = wash(10, 13);
   v['--able-opacity-disabled'] = '0.45';
   // The boundary of every disabled control, and the neutral fill of a disabled "on" track.
   v['--able-color-disabled-border'] = 'color-mix(in srgb, var(--able-color-control-border) calc(var(--able-opacity-disabled) * 100%), transparent)';
@@ -626,7 +660,9 @@ function build(kit: AbleKit): TokenSet {
   v['--able-control-height-large'] = rem(h.large);
   v['--able-control-padding-x'] = rem(paddingX(kit, h.regular));
   v['--able-control-weight'] = String(Math.min(typeScale.headline.weight, kit.purpose === 'marketing' ? 600 : 500));
-  v['--able-hit-target'] = web.pointer === 'coarse' ? (kit.purpose === 'machine' ? '48px' : '44px') : '24px';
+  v['--able-hit-target'] = px(hitTarget(kit));
+  const warnings: KitWarning[] = [];
+  Object.assign(v, controlVars(kit, theme, v, h.small, false, warnings));
   v['--able-focus-width'] = px(metrics.focusRing.width);
   v['--able-focus-offset'] = px(metrics.focusRing.style === 'inset' ? -metrics.focusRing.width : metrics.focusRing.offset);
   // A scale is relative, so a wide button would travel further than a small
@@ -740,6 +776,7 @@ function build(kit: AbleKit): TokenSet {
 
   // High contrast: only what differs.
   const highContrastVars: Record<string, string> = {};
+  if (kit.contrast === 'standard' && web.iconInk === 'quiet') highContrastVars['--able-color-icon-label'] = 'var(--able-color-label)';
   if (kit.contrast === 'system') {
     const high = colorVars(theme, true, fills, kit);
     for (const [name, value] of Object.entries(high)) if (v[name] !== value) highContrastVars[name] = value;
@@ -764,7 +801,13 @@ function build(kit: AbleKit): TokenSet {
   }
 
   const id = hash(JSON.stringify(kit));
-  const set: TokenSet = { id, kit, theme, vars: v, highContrastVars, squircleVars, densityVars: density(kit, theme, v), css: '' };
+  if (web.requestedTooltipDelay !== undefined && web.tooltipDelay !== undefined) {
+    warnings.push({ kind: 'parameter', name: 'web.tooltipDelay', value: web.requestedTooltipDelay, used: web.tooltipDelay });
+  }
+  if (web.rowHeight !== undefined && web.rowHeight !== layout.rowHeightRegular) {
+    warnings.push({ kind: 'parameter', name: 'web.rowHeight', value: web.rowHeight, used: layout.rowHeightRegular });
+  }
+  const set: TokenSet = { id, kit, theme, warnings, vars: v, highContrastVars, squircleVars, densityVars: density(kit, theme, v), css: '' };
   set.css = render(set);
   return set;
 }
@@ -791,10 +834,48 @@ const densityName = (density: Density, name: string) => name.replace('--able-', 
 /** Both scopes of a kit: the whole page treatment, and tokens alone. */
 const scopeOf = (id: string) => `:is([data-able-kit="${id}"], [data-able-tokens="${id}"])`;
 
-function render(set: TokenSet, options: KitCssOptions = {}): string {
-  const selector = options.selector ?? scopeOf(set.id);
+// Keep byte-identical to styles/layers.css. React can hoist this before every other sheet.
+export const LAYER_ORDER = '@layer properties, theme, base, able.reset, able.tokens, able.base, able.components, able.patterns, able.utilities, components, utilities;';
+
+/** Check the selector boundary even during SSR, where CSS.supports is absent. */
+function validateDarkSelector(selector: string) {
+  const invalid = () => { throw new RangeError('Expected a valid CSS selector for darkSelector'); };
+  if (typeof selector !== 'string' || !selector.trim() || /[{};]|<\/style/i.test(selector)) invalid();
+  const stack: string[] = [];
+  let quote = '';
+  for (let i = 0; i < selector.length; i++) {
+    const char = selector[i]!;
+    if (char === '\\') {
+      if (++i === selector.length) invalid();
+    } else if (quote) {
+      if (char === quote) quote = '';
+      else if (/[\n\r\f]/.test(char)) invalid();
+    } else if (char === '"' || char === "'") quote = char;
+    else if (char === '/' && selector[i + 1] === '*') {
+      const end = selector.indexOf('*/', i + 2);
+      if (end < 0) invalid();
+      i = end + 1;
+    } else if (char === '(' || char === '[') stack.push(char === '(' ? ')' : ']');
+    else if ((char === ')' || char === ']') && stack.pop() !== char) invalid();
+  }
+  if (quote || stack.length) invalid();
+  if (typeof CSS !== 'undefined' && CSS.supports && !CSS.supports('selector(' + selector + ')')) invalid();
+}
+
+export function classKey(darkSelector = '.dark') {
+  validateDarkSelector(darkSelector);
+  return hash(darkSelector);
+}
+
+function render(set: TokenSet, options: KitCssOptions = {}, selectorKey?: string): string {
   const byClass = options.scheme === 'class';
+  // A class sheet wins over the same kit's system sheet only on its own scopes.
+  const marker = selectorKey && options.selector == null ? `[data-able-class="${selectorKey}"]` : '';
+  const selector = options.selector ?? scopeOf(set.id) + marker;
   const dark = `:is(${options.darkSelector ?? '.dark'})`;
+  // A pane may switch inside a scope, but a nested provider owns its own scheme.
+  const pane = `${dark}:where(:not([data-able-kit], [data-able-tokens]))`;
+  const darkPane = `:where(${selector}) ${pane}`;
   const parts: string[] = [];
   const wrap = (media: string, body: string[]) => parts.push(`${media} {\n${body.join('\n')}\n}`);
 
@@ -809,18 +890,23 @@ function render(set: TokenSet, options: KitCssOptions = {}): string {
     const out = [block(selector, { ...extra.light, ...light }, indent)];
     if (Object.keys(onDark).length > 0) {
       // The scope is the dark element, or is inside one; or a dark pane is inside the scope.
-      out.push(block(`:is(${selector}):where(${dark}, ${dark} *), :where(${selector}) ${dark}`, { ...extra.dark, ...onDark }, indent));
+      out.push(block(`:is(${selector}):where(${dark}, ${dark} *), ${darkPane}`, { ...extra.dark, ...onDark }, indent));
     }
     return out;
   };
 
   const carried = Object.fromEntries(DENSITIES.flatMap((name) => Object.entries(set.densityVars[name]).map(([key, value]) => [densityName(name, key), value])));
   parts.push(...declare(set.vars, '', { light: { 'color-scheme': 'light' }, dark: { 'color-scheme': 'dark' } }));
+  // Plain text inherits the colour computed on its parent. Rebind it at the
+  // pane boundary in full kit scopes only. Tokens-only hosts own their text.
+  if (marker) parts.push(block(`:where([data-able-kit="${set.id}"]${marker}) ${pane}`, { color: 'var(--able-color-label)' }));
   // A region's density. The kit carries the values and any kit's rule applies
   // them, so a region always takes the density of the kit it is in.
   parts.push(block(selector, carried));
   for (const name of DENSITIES) {
-    parts.push(block(`[data-able-density="${name}"]`, Object.fromEntries(Object.keys(set.densityVars[name]).map((key) => [key, `var(${densityName(name, key)})`]))));
+    const region = `[data-able-density="${name}"]`;
+    // Match the extra specificity of a class-mode provider that is itself a region.
+    parts.push(block(marker ? `${region}, ${marker}${region}` : region, Object.fromEntries(Object.keys(set.densityVars[name]).map((key) => [key, `var(${densityName(name, key)})`]))));
   }
   if (Object.keys(set.highContrastVars).length > 0) wrap('@media (prefers-contrast: more)', declare(set.highContrastVars, '  '));
   if (Object.keys(set.squircleVars).length > 0) wrap('@supports (corner-shape: squircle)', [block(selector, set.squircleVars, '  ')]);
@@ -832,9 +918,10 @@ function render(set: TokenSet, options: KitCssOptions = {}): string {
     for (const name of SHEENS) off[`--able-${name}`] = 'none';
     for (const name of ['control', 'control-pressed', 'inset', 'piece', 'thumb']) off[`--able-shadow-${name}`] = NO_SHADOW;
   }
-  wrap('@media (forced-colors: active)', [block(byClass ? `${selector}, :where(${selector}) ${dark}` : selector, off, '  ')]);
+  wrap('@media (forced-colors: active)', [block(byClass ? `${selector}, ${darkPane}` : selector, off, '  ')]);
   wrap('@media (prefers-reduced-motion: reduce)', [block(selector, STILL, '  ')]);
-  return parts.join('\n');
+  const css = parts.join('\n');
+  return options.layer === false ? css : `${LAYER_ORDER}\n@layer able.tokens {\n${css}\n}`;
 }
 
 /**
@@ -854,6 +941,14 @@ function resolveVars(vars: Record<string, string>, names: string[], appearance: 
 
 const cache = new WeakMap<AbleKit, TokenSet>();
 const byId = new Map<string, TokenSet>();
+const classSheets = new Map<string, string>();
+
+function remember<T>(entries: Map<string, T>, key: string, value: T): T {
+  entries.delete(key);
+  entries.set(key, value);
+  if (entries.size > 32) entries.delete(entries.keys().next().value!);
+  return value;
+}
 
 /** Resolves a kit into tokens. Cheap to call repeatedly: results are cached per kit. */
 export function buildTokens(kit: AbleKit): TokenSet {
@@ -861,13 +956,15 @@ export function buildTokens(kit: AbleKit): TokenSet {
   if (!set) {
     const id = hash(JSON.stringify(kit));
     set = byId.get(id) ?? build(kit);
-    byId.set(id, set);
     cache.set(kit, set);
   }
-  return set;
+  // Keep equivalent JSON kits hot without retaining every colour a host has tried.
+  return remember(byId, set.id, set);
 }
 
 export interface KitCssOptions {
+  /** Include the cascade order and able.tokens layer (default). Set false to embed in an existing layer. */
+  layer?: boolean;
   /**
    * The selector to apply the tokens to. Defaults to the kit's own scopes,
    * `[data-able-kit="<id>"]` and `[data-able-tokens="<id>"]`. Pass `":root"`
@@ -895,7 +992,11 @@ export interface KitCssOptions {
  */
 export function renderTokens(kit: AbleKit, options: KitCssOptions = {}): string {
   const set = buildTokens(kit);
-  return Object.values(options).some((value) => value != null) ? render(set, options) : set.css;
+  const selectorKey = options.scheme === 'class' ? classKey(options.darkSelector) : undefined;
+  if (options.selector != null || options.layer === false) return render(set, options, selectorKey);
+  if (!selectorKey) return set.css;
+  const key = `${set.id}-${selectorKey}`;
+  return remember(classSheets, key, classSheets.get(key) ?? render(set, options, selectorKey));
 }
 
 /** The earlier name of `renderTokens`. */
@@ -916,7 +1017,9 @@ export interface KitRootOptions {
    * `color-scheme` of the page around it, for an app that already sets one
    * (with a `.dark` class, say).
    */
-  scheme?: Scheme | 'inherit';
+  scheme?: Scheme | 'inherit' | 'class';
+  /** In class mode, a selector on the scope or an ancestor. Defaults to .dark. */
+  darkSelector?: string;
   /** What the kit may touch. Defaults to `kit`. */
   scope?: Scope;
   /** The density of this element and everything in it, relative to the kit. */
@@ -933,13 +1036,16 @@ export function kitRootProps(kit: AbleKit, options: KitRootOptions = {}): Record
   const scheme = options.scheme ?? kit.web.scheme;
   return {
     [options.scope === 'tokens' ? 'data-able-tokens' : 'data-able-kit']: buildTokens(kit).id,
-    'data-able-scheme': scheme === 'inherit' ? undefined : scheme,
+    'data-able-scheme': scheme === 'inherit' || scheme === 'class' ? undefined : scheme,
+    'data-able-class': scheme === 'class' ? classKey(options.darkSelector) : undefined,
     'data-able-density': options.density,
     'data-able-language': kit.language,
     'data-able-purpose': kit.purpose,
     'data-able-expression': kit.web.expression,
     'data-able-relief': kit.web.relief,
     'data-able-press': kit.web.press,
+    'data-able-highlight': kit.web.highlight,
+    'data-able-icon-ink': kit.contrast !== 'high' ? kit.web.iconInk : undefined,
     'data-able-spinner': kit.web.spinner,
     'data-able-corners': kit.web.corners === 'round' ? undefined : 'squircle',
     'data-able-paint': options.paint ? '' : undefined,

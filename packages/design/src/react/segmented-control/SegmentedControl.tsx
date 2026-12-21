@@ -1,6 +1,6 @@
 'use client';
 
-import { useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
+import { createContext, useContext, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import {
   RadioButton as AriaRadioButton,
   RadioField as AriaRadioField,
@@ -12,7 +12,11 @@ import {
 } from 'react-aria-components';
 import { rx, type Size } from '../shared';
 
+const Ghost = createContext<string | undefined>(undefined);
+
 export interface SegmentedControlProps extends Omit<AriaRadioGroupProps, 'children' | 'orientation'> {
+  /** Draw the proposed position without changing the selection. */
+  ghostValue?: string;
   size?: Size;
   ref?: Ref<HTMLDivElement>;
   /**
@@ -66,7 +70,7 @@ function useEqualFits(root: RefObject<HTMLElement | null>, enabled: boolean, chi
  * `aria-labelledby`. Inside a form, where the choice needs a visible label,
  * help or validation, use a RadioGroup.
  */
-export function SegmentedControl({ size = 'regular', fullWidth, className, children, ref, ...rest }: SegmentedControlProps) {
+export function SegmentedControl({ ghostValue, size = 'regular', fullWidth, className, children, ref, ...rest }: SegmentedControlProps) {
   const root = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => root.current!, []);
   const equal = useEqualFits(root, Boolean(fullWidth), children);
@@ -79,7 +83,7 @@ export function SegmentedControl({ size = 'regular', fullWidth, className, child
       data-size={size}
       data-full-width={fullWidth ? (equal ? 'equal' : 'content') : undefined}
     >
-      <SharedElementTransition>{children}</SharedElementTransition>
+      <SharedElementTransition><Ghost.Provider value={ghostValue}>{children}</Ghost.Provider></SharedElementTransition>
     </AriaRadioGroup>
   );
 }
@@ -95,7 +99,7 @@ export interface SegmentProps extends Omit<AriaRadioFieldProps, 'children'> {
 export function Segment({ children, icon, className, ...rest }: SegmentProps) {
   return (
     <AriaRadioField {...rest} className={rx('able-Segment', className)}>
-      <AriaRadioButton className="able-Segment-button">
+      <AriaRadioButton data-ghost={useContext(Ghost) === rest.value || undefined} className="able-Segment-button">
         {({ isSelected }) => (
           <>
             <AriaSelectionIndicator className="able-Segment-indicator" isSelected={isSelected} />
@@ -109,3 +113,5 @@ export function Segment({ children, icon, className, ...rest }: SegmentProps) {
     </AriaRadioField>
   );
 }
+
+SegmentedControl.ghostValue = 'position' as const;
