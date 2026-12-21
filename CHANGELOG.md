@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
 ### Agent family (new)
 
 - Added: `@able.online/design/agent` and `@able.online/design/styles/agent.css`, a family for an in-app assistant that proposes changes the app applies. See `docs/AGENTIC.md`.
