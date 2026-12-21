@@ -3,6 +3,7 @@ import { createKit, LANGUAGES, PURPOSES, type Language, type Purpose, type Schem
 import { DesignProvider } from '../src/react/index';
 import '../src/styles/index.css';
 import './preview.css';
+import { typableAvailable, typableCss, type Fonts } from './typable';
 
 // Storybook's preview page sets <base target="_parent">, so a link inside a
 // story, even one to a heading on the same page, would replace the page
@@ -48,7 +49,8 @@ if (typeof window !== 'undefined' && window.parent !== window && new URLSearchPa
  * combination at once, which is how parameterisation is reviewed.
  */
 const withKit: Decorator = (Story, context) => {
-  const { language, purpose, scheme, accent, kits, corners, relief, radius, press, spinner } = context.globals as {
+  const { language, purpose, scheme, accent, kits, corners, relief, radius, press, spinner, fonts } = context.globals as {
+    fonts: Fonts;
     press: 'kit' | 'none' | 'subtle' | 'firm' | 'exaggerated';
     spinner: 'kit' | 'ring' | 'dots' | 'slashes';
     corners: 'round' | 'squircle';
@@ -71,6 +73,8 @@ const withKit: Decorator = (Story, context) => {
   const pick = (l: Language, p: Purpose) => createKit({ language: l, purpose: p, ...(accent ? { accent } : {}), ...shape });
   const resolve = (kit: ReturnType<typeof createKit>): Scheme => (scheme === 'kit' ? kit.web.scheme : scheme);
 
+  const fontStyle = (kit: ReturnType<typeof createKit>) => (fonts && fonts !== 'system' ? <style>{typableCss(fonts, kit)}</style> : null);
+
   if (kits === 'all' && !fullscreen) {
     return (
       <div className="sb-matrix">
@@ -80,6 +84,7 @@ const withKit: Decorator = (Story, context) => {
             return (
               <DesignProvider key={`${l}-${p}`} kit={kit} scheme={resolve(kit)} paint className="sb-cell">
                 <div className="sb-cell-name">{l} · {p}</div>
+                {fontStyle(kit)}
                 <Story />
               </DesignProvider>
             );
@@ -92,6 +97,7 @@ const withKit: Decorator = (Story, context) => {
   const kit = pick(language, purpose);
   return (
     <DesignProvider kit={kit} scheme={resolve(kit)} paint className={fullscreen ? 'sb-full' : 'sb-single'}>
+      {fontStyle(kit)}
       <Story />
     </DesignProvider>
   );
@@ -228,6 +234,24 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    ...(typableAvailable
+      ? {
+          fonts: {
+            description: 'Typeface',
+            toolbar: {
+              title: 'Fonts',
+              icon: 'paragraph' as const,
+              items: [
+                { value: 'system', title: 'System fonts' },
+                { value: 'typable', title: 'Typable' },
+                { value: 'typable-luxe', title: 'Typable Luxe' },
+                { value: 'typable-technical', title: 'Typable Technical' },
+              ],
+              dynamicTitle: true,
+            },
+          },
+        }
+      : {}),
     kits: {
       description: 'Show one kit or all six',
       toolbar: {
@@ -241,7 +265,7 @@ const preview: Preview = {
       },
     },
   },
-  initialGlobals: { language: 'friendly', purpose: 'product', scheme: 'light', accent: '', kits: 'one', radius: 'kit', corners: 'round', relief: 'kit', press: 'kit', spinner: 'kit' },
+  initialGlobals: { language: 'friendly', purpose: 'product', scheme: 'light', accent: '', kits: 'one', radius: 'kit', corners: 'round', relief: 'kit', press: 'kit', spinner: 'kit', fonts: 'system' },
   parameters: {
     layout: 'centered',
     controls: { expanded: true, sort: 'requiredFirst' },
