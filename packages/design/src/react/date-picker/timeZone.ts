@@ -14,11 +14,15 @@ export interface ZoneName {
 /** Old names some browsers still list, for the names the cities use now. */
 const RENAMED: Record<string, string> = { Calcutta: 'Kolkata', Saigon: 'Ho Chi Minh', Katmandu: 'Kathmandu', Rangoon: 'Yangon', Kiev: 'Kyiv', Godthab: 'Nuuk', Faeroe: 'Faroe', Asmera: 'Asmara' };
 
-export function zoneName(id: string, at: Date, locale: string): ZoneName {
+function placeName(id: string) {
   const parts = id.split('/');
-  const offset = new Intl.DateTimeFormat(locale, { timeZone: id, timeZoneName: 'shortOffset' }).formatToParts(at).find(({ type }) => type === 'timeZoneName')?.value ?? '';
   const last = parts.at(-1)!;
-  return { id, city: (RENAMED[last] ?? last).replaceAll('_', ' '), region: parts.length > 1 ? parts[0]! : '', offset };
+  return { id, city: (RENAMED[last] ?? last).replaceAll('_', ' '), region: parts.length > 1 ? parts[0]! : '' };
+}
+
+export function zoneName(id: string, at: Date, locale: string): ZoneName {
+  const offset = new Intl.DateTimeFormat(locale, { timeZone: id, timeZoneName: 'shortOffset' }).formatToParts(at).find(({ type }) => type === 'timeZoneName')?.value ?? '';
+  return { ...placeName(id), offset };
 }
 
 /** Every zone this browser knows, UTC first. */
@@ -65,6 +69,17 @@ export function fold(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[_/,()]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+/** City and region search is available before any Intl work has run. */
+export function zonePlaces(ids: readonly string[]): ZoneEntry[] {
+  return ids.map((id) => {
+    const name = placeName(id);
+    return {
+      ...name, label: name.city, offset: '', country: '', long: '',
+      place: fold(name.city), words: fold(name.city + ' ' + id),
+    };
+  });
+}
+
 const countries = new Map<string, Map<string, string>>();
 
 /** Which country each zone belongs to, where the browser knows (`Intl.Locale` time zones). Worked out once per language, a row of codes per step. */
@@ -94,12 +109,17 @@ function* countrySteps(locale: string): Generator<void, Map<string, string>> {
 /** One zone's entry: its name and offset on the day `at`, and every word it can be found by. */
 export function zoneEntry(id: string, at: Date, locale: string, country = ''): ZoneEntry {
   const name = zoneName(id, at, locale);
-  const part = (options: Intl.DateTimeFormatOptions, language = locale, when = at) =>
-    new Intl.DateTimeFormat(language, { timeZone: id, ...options }).formatToParts(when).find(({ type }) => type === 'timeZoneName')?.value ?? '';
-  const long = id === 'UTC' ? '' : part({ timeZoneName: 'long' });
+  const part = (format: Intl.DateTimeFormat, when = at) =>
+    format.formatToParts(when).find(({ type }) => type === 'timeZoneName')?.value ?? '';
+  const long = id === 'UTC' ? '' : part(new Intl.DateTimeFormat(locale, { timeZone: id, timeZoneName: 'long' }));
   // "PST", "PDT", "PT": the English abbreviations people type, winter and summer, where there are any.
   const year = at.getUTCFullYear();
-  const english = id === 'UTC' ? [] : [part({ timeZoneName: 'short' }, 'en-US', new Date(Date.UTC(year, 0, 15))), part({ timeZoneName: 'short' }, 'en-US', new Date(Date.UTC(year, 6, 15))), part({ timeZoneName: 'shortGeneric' }, 'en-US')];
+  const english: string[] = [];
+  if (id !== 'UTC') {
+    const short = new Intl.DateTimeFormat('en-US', { timeZone: id, timeZoneName: 'short' });
+    english.push(part(short, new Date(Date.UTC(year, 0, 15))), part(short, new Date(Date.UTC(year, 6, 15))),
+      part(new Intl.DateTimeFormat('en-US', { timeZone: id, timeZoneName: 'shortGeneric' })));
+  }
   const abbreviation = [...new Set(english.filter((name) => /^[A-Z]{2,5}$/.test(name)))].join(' ');
   // "GMT+9" is also found as "UTC+9" and "+9".
   const offset = name.offset.replace(/^GMT/, '');
@@ -113,7 +133,9 @@ export function zoneEntry(id: string, at: Date, locale: string, country = ''): Z
   };
 }
 
-const indexes = new Map<string, ZoneEntry[]>();
+// Retain a few recent days, including unfinished builds when the picker closes.
+const indexes = new Map<string, ZoneIndexBuild>();
+const MAX_ZONE_INDEXES = 4;
 
 /** A zone index being built a little at a time, so opening a picker never waits for four hundred zones. */
 export interface ZoneIndexBuild {
@@ -132,7 +154,13 @@ export interface ZoneIndexBuild {
  */
 export function prepareZoneIndex(ids: readonly string[], at: Date, locale: string): ZoneIndexBuild {
   const key = `${locale}|${at.toISOString().slice(0, 10)}|${ids.join(',')}`;
-  let done = indexes.get(key) ?? null;
+  const cached = indexes.get(key);
+  if (cached) {
+    indexes.delete(key);
+    indexes.set(key, cached);
+    return cached;
+  }
+  let done: ZoneEntry[] | null = null;
   function* steps(): Generator<void, ZoneEntry[]> {
     const country = yield* countrySteps(locale);
     const entries: ZoneEntry[] = [];
@@ -146,13 +174,10 @@ export function prepareZoneIndex(ids: readonly string[], at: Date, locale: strin
   const step = () => {
     if (done) return true;
     const next = run.next();
-    if (next.done) {
-      done = next.value;
-      indexes.set(key, done);
-    }
+    if (next.done) done = next.value;
     return !!done;
   };
-  return {
+  const build = {
     result: () => done,
     step,
     finish: () => {
@@ -160,6 +185,9 @@ export function prepareZoneIndex(ids: readonly string[], at: Date, locale: strin
       return done!;
     },
   };
+  if (indexes.size >= MAX_ZONE_INDEXES) indexes.delete(indexes.keys().next().value!);
+  indexes.set(key, build);
+  return build;
 }
 
 /** The whole index at once. */
@@ -173,7 +201,8 @@ export function zoneIndex(ids: readonly string[], at: Date, locale: string): Zon
  * typed must match. Nothing is formatted here, only compared.
  */
 export function searchZones(index: readonly ZoneEntry[], query: string): ZoneEntry[] {
-  const terms = fold(query).split(' ').filter(Boolean);
+  // Accept ISO-style zero padding and the typographic minus in pasted offsets.
+  const terms = fold(query).replace(/−/g, '-').replace(/([+-])0(\d)/g, '$1$2').replace(/([+-]\d{1,2}):00\b/g, '$1').split(' ').filter(Boolean);
   if (terms.length === 0) return index as ZoneEntry[];
   const ranked: [number, ZoneEntry][] = [];
   for (const entry of index) {

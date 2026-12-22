@@ -24,8 +24,10 @@ export const Other: StoryObj = {
     await c.findByRole('button', { name: 'Skip' });
     c.getByRole('textbox').focus();
     await userEvent.keyboard('BS1 4DL');
-    await userEvent.click(c.getByRole('button', { name: 'Send' }));
-    await c.findByText(/· BS1 4DL/);
+    const send = c.getByRole('button', { name: 'Send' });
+    await expect(send).toHaveAttribute('data-variant', 'outline');
+    await userEvent.click(send);
+    await c.findByText('BS1 4DL', { selector: '[data-result]' });
   },
 };
 export const Skipped: StoryObj = {
@@ -33,7 +35,7 @@ export const Skipped: StoryObj = {
   play: async ({ globals, canvasElement }) => {
     if (globals.kits === 'all') return;
     await press(canvasElement, 'Skip');
-    await within(canvasElement).findByText(/· Skipped/);
+    await within(canvasElement).findByText('Skipped', { selector: '[data-result]' });
   },
 };
 export const External: StoryObj = { render: () => <Review question={choice} external="waiting" /> };

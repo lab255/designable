@@ -244,14 +244,14 @@ describe('scopes and schemes', () => {
   });
 
   it('uses the dark canvas and ink on inverse panes in class mode', () => {
-    const kit = createKit({ canvas: { light: '#FBF8F3', dark: '#15130F' }, texture: 'dots' });
+    const kit = createKit({ canvas: { light: '#F5F6F8', dark: '#121418' }, texture: 'dots' });
     const css = renderTokens(kit, { scheme: 'class', darkSelector: '.night' });
     expect(css).not.toContain('light-dark(');
-    expect(css).toContain('--able-color-window-background: #FBF8F3');
+    expect(css).toContain('--able-color-window-background: #F5F6F8');
     const pane = css.split('}').find(rule => rule.includes('[data-able-inverse]'))!;
     expect(pane).toContain('.night');
-    expect(pane).toContain('--able-color-window-background: #15130F');
-    expect(pane).toMatch(/--able-color-texture-ink: #[A-F0-9]{6}19;/);
+    expect(pane).toContain('--able-color-window-background: #121418');
+    expect(pane).toMatch(/--able-color-texture-ink: #[A-F0-9]{6}0A;/);
     expect(renderTokens(kit)).not.toContain('[data-able-inverse]');
   });
 

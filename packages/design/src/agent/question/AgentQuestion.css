@@ -1,7 +1,26 @@
 @layer able.components {
-  .able-AgentQuestion { color: var(--able-color-label); font: var(--able-text-body); overflow-wrap: anywhere; }
-  .able-AgentQuestion .able-Button .able-Text { display: block; margin-block-start: var(--able-space-xs); }
-  .able-AgentQuestion .able-Button { min-block-size: max(var(--able-hit-target), var(--able-control-height-regular)); }
+  .able-AgentQuestion {
+    container: agent-question / inline-size;
+    color: var(--able-color-label);
+    font: var(--able-text-body);
+    overflow-wrap: anywhere;
+  }
+  .able-AgentQuestion-choices .able-Button {
+    inline-size: 100%;
+    justify-content: start;
+    text-align: start;
+    font: var(--able-text-body);
+    min-block-size: max(var(--able-hit-target), var(--able-control-height-regular));
+    padding: var(--able-space-sm) var(--able-space-md);
+  }
+  .able-AgentQuestion-choices .able-Button-label { text-align: start; padding-block: 0; }
+  .able-AgentQuestion-choices .able-Text { display: block; margin-block-start: var(--able-space-xxs); }
+  .able-AgentQuestion .able-Form { gap: var(--able-space-md); }
+  .able-AgentQuestion .able-Field-label { font: var(--able-text-callout); }
+  @container agent-question (inline-size >= 20rem) {
+    .able-AgentQuestion-other.able-Form { flex-direction: row; align-items: end; }
+    .able-AgentQuestion-other .able-Field { flex: 1; }
+  }
   @media (forced-colors: active) {
     .able-AgentQuestion { color: CanvasText; }
   }

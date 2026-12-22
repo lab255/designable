@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import type { StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { AgentSessionBar } from '../index';
+import { useKit } from '../../react';
+import { AgentProvider, AgentSessionBar, createAgentStore } from '../index';
 import { press, Review } from '../thread/__fixtures__/Review';
 
 export default { title: 'Agent/AgentSessionBar', component: AgentSessionBar };
@@ -41,3 +43,37 @@ export const Waiting: StoryObj = {
 };
 export const Expired: StoryObj = { render: () => <Review external="expired" /> };
 export const Disconnected: StoryObj = { render: () => <Review external="disconnected" /> };
+
+// The live store normally pairs a local session with an external caller.
+// Supply a fixed local-only snapshot to exercise the switcher on its own.
+function LocalSessions() {
+  const { purpose } = useKit();
+  const [store] = useState(() => {
+    const source = createAgentStore({ purpose });
+    const state = source.getSnapshot();
+    const snapshot = { ...state, sessions: [state.session, { ...state.session, id: 'previous' }] };
+    source.getSnapshot = () => snapshot;
+    return source;
+  });
+  const { session, sessions } = store.getSnapshot();
+  const [selected, setSelected] = useState(session.id);
+  return <AgentProvider store={store}>
+    <div style={{ inlineSize: 'min(26rem, 100%)' }}>
+      <AgentSessionBar session={sessions.find(s => s.id === selected)!} onSessionChange={setSelected} />
+    </div>
+  </AgentProvider>;
+}
+
+export const SwitcherOnly: StoryObj = {
+  render: () => <LocalSessions />,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const group = within(canvasElement).getByRole('radiogroup');
+    const options = within(group).getAllByRole('radio');
+    await expect(group.parentElement!.getBoundingClientRect().bottom - group.getBoundingClientRect().bottom).toBeGreaterThan(1);
+    options[0]!.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(options[1]).toBeChecked();
+    await expect(options[1]).toHaveFocus();
+  },
+};

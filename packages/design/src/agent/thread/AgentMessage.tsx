@@ -49,20 +49,25 @@ export function AgentMessage({ role, author, time, dateTime, status = 'complete'
   const { hoverProps, isHovered } = useHover({});
   const [inside, setInside] = useState(false);
   const { focusWithinProps } = useFocusWithin({ onFocusWithinChange: setInside });
+  const stamp = <time dateTime={dateTime ?? (typeof time === 'number' ? new Date(time).toISOString() : time)}>{when}</time>;
+  const content = children ?? (text && <span className="able-AgentMessage-plain">{text}</span>);
+  const actions = (copy || failed) && <div className="able-AgentMessage-actions">
+    {copy && <Button variant="ghost" size="small" iconOnly aria-label={m.copy} isDisabled={status === 'streaming'}
+      successLabel={m.copied} errorLabel={m.copyFailed} action={() => navigator.clipboard.writeText(text)}><Icon name="copy" /></Button>}
+    {failed && onRetry && <Button variant="ghost" iconOnly size="small" aria-label={m.retry} onPress={onRetry}><Icon name="retry" /></Button>}
+  </div>;
   return <article {...hoverProps} {...focusWithinProps} data-actions={isHovered || inside || failed || undefined} aria-label={m.by(who, when)} aria-busy={status === 'streaming'} {...rest}
     data-role={role} data-status={status} className={cx('able-AgentMessage', className)}>
-    <div className="able-AgentMessage-by">
-      {role === 'agent' && <Icon name="sparkle" size="small" />}
+    {role === 'notice' ? <div>
+      <span className="able-visually-hidden">{who} </span>{content} · {stamp}{actions}
+    </div> : <div className="able-AgentMessage-by">
       <span>{who}</span>
-      <time dateTime={dateTime ?? (typeof time === 'number' ? new Date(time).toISOString() : time)}>{when}</time>
-      {(copy || failed) && <div className="able-AgentMessage-actions">
-        {copy && <Button variant="ghost" size="small" iconOnly aria-label={m.copy} isDisabled={status === 'streaming'}
-          successLabel={m.copied} errorLabel={m.copyFailed} action={() => navigator.clipboard.writeText(text)}><Icon name="copy" /></Button>}
-        {failed && onRetry && <Button variant="outline" size="small" onPress={onRetry}>{m.retry}</Button>}
-      </div>}
-    </div>
-    {children ?? (role === 'agent' ? <StreamingText text={text ?? ''} isStreaming={status === 'streaming'}
-      renderText={renderText} renderCitation={citation} /> : text && <div className="able-AgentMessage-plain">{text}</div>)}
+      {stamp}
+      {actions}
+    </div>}
+    {role === 'user' && content && <div className="able-AgentMessage-bubble">{content}</div>}
+    {role === 'agent' && (children ?? <StreamingText text={text ?? ''} isStreaming={status === 'streaming'}
+      renderText={renderText} renderCitation={citation} />)}
     {attachments}
     {!!sources?.length && <AgentSources sources={sources} />}
     {status === 'stopped' && <div className="able-AgentMessage-note"><Icon name="stop" />{m.stopped}</div>}

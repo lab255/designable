@@ -1,7 +1,7 @@
 import { buildTokens, createKit, kitRootProps, type AbleKit, type Language, type Scheme } from '@able.online/design';
 
-/** One brand accent on two different grounds. */
-const brand = { purpose: 'marketing', accent: '#0A6C94' } as const;
+/** One brand accent and cool grey canvas with two textures. */
+const brand = { purpose: 'marketing', accent: '#0A6C94', canvas: { light: '#F5F6F8', dark: '#121418' } } as const;
 
 const SYSTEM = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
@@ -10,7 +10,6 @@ export const kits: Record<Language, AbleKit> = {
     ...brand,
     name: 'Tarnwell technical',
     language: 'technical',
-    canvas: { light: '#FFFFFF', dark: '#0B0D10' },
     texture: { kind: 'dots', page: false },
     web: { fonts: { sans: `var(--font-technical), ${SYSTEM}`, display: `var(--font-technical), ${SYSTEM}` } },
   }),
@@ -18,7 +17,6 @@ export const kits: Record<Language, AbleKit> = {
     ...brand,
     name: 'Tarnwell friendly',
     language: 'friendly',
-    canvas: { light: '#FBF8F3', dark: '#15130F' },
     texture: 'grain',
     web: { fonts: { sans: `var(--font-friendly), ${SYSTEM}`, display: `var(--font-friendly), ${SYSTEM}` } },
   }),

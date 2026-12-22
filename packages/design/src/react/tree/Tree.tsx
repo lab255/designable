@@ -2,7 +2,7 @@
 import { useMessages } from '../messages/Messages';
 import type { Strings } from '../messages/catalogue';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Tree as Root, TreeItem, TreeItemContent, useDragAndDrop } from 'react-aria-components';
+import { Tree as Root, TreeItem, TreeItemContent, useDragAndDrop, useLocale } from 'react-aria-components';
 import { Menu, MenuItem, MenuTrigger } from '../menu/Menu';
 import { Popover } from '../popover/Popover';
 import { Button } from '../button/Button';
@@ -10,6 +10,7 @@ import { Icon } from '../icon/Icon';
 import { Skeleton } from '../skeleton/Skeleton';
 import { rx } from '../shared';
 import type { ComponentPropsWithRef } from 'react';
+
 export interface TreeNode {
   id: string;
   label: string;
@@ -46,6 +47,8 @@ export function Tree({
   ...rest
 }: TreeProps) {
   const m = useMessages('tree', strings);
+  const { locale } = useLocale();
+  const [announcement, announce] = useState('');
   const [local, setLocal] = useState(() => new Set(defaultExpandedKeys));
   const expanded = new Set(expandedKeys ?? local);
   const [loaded, setLoaded] = useState(new Map<string, readonly TreeNode[] | null>());
@@ -57,8 +60,10 @@ export function Tree({
       if (children) children.forEach(visit);
       else if (node.load && !requests.current.has(node.id) && !loaded.has(node.id)) {
         requests.current.add(node.id);
+        announce(m.loadingItem(node.label));
         const finish = (items: readonly TreeNode[] | null) => {
           requests.current.delete(node.id);
+          announce(items ? m.loadedItem(node.label, items.length, locale) : node.label + ' ' + m.retry);
           setLoaded((old) => new Map(old).set(node.id, items));
         };
         node.load().then(finish, () => finish(null));
@@ -164,11 +169,6 @@ export function Tree({
                     {onReorder && handlePosition === 'start' && <span />}
                     <span />
                     <Skeleton style={{ inlineSize: 40 + ((i * 23) % 35) + '%' }} />
-                    {i === 0 && (
-                      <span role="status" className="able-visually-hidden">
-                        {m.loadingItem(node.label)}
-                      </span>
-                    )}
                   </div>
                 )}
               </TreeItemContent>
@@ -196,18 +196,21 @@ export function Tree({
   }
 
   return (
-    <Root
-      {...rest}
-      className={rx('able-Tree', className)}
-      selectionMode={selectionMode}
-      expandedKeys={expanded}
-      onExpandedChange={(keys) => {
-        setLocal(keys);
-        onExpandedChange?.(keys);
-      }}
-      dragAndDropHooks={onReorder ? dragAndDropHooks : undefined}
-    >
-      {nodes.map(branch)}
-    </Root>
+    <>
+      <Root
+        {...rest}
+        className={rx('able-Tree', className)}
+        selectionMode={selectionMode}
+        expandedKeys={expanded}
+        onExpandedChange={(keys) => {
+          setLocal(keys);
+          onExpandedChange?.(keys);
+        }}
+        dragAndDropHooks={onReorder ? dragAndDropHooks : undefined}
+      >
+        {nodes.map(branch)}
+      </Root>
+      <span className="able-visually-hidden" role="status" aria-atomic="true">{announcement}</span>
+    </>
   );
 }

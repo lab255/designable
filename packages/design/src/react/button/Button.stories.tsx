@@ -8,6 +8,10 @@ import { DesignProvider, useKit, useScheme } from '../provider/DesignProvider';
 import { Segment, SegmentedControl } from '../segmented-control/SegmentedControl';
 import { ToggleButton } from '../toggle-button/ToggleButton';
 import { Text } from '../text/Text';
+import { MenuItem } from '../menu/Menu';
+import { ButtonGroup } from './ButtonGroup';
+import { MenuButton } from './MenuButton';
+import { SplitButton } from './SplitButton';
 import { Button, ButtonLink, type ButtonState } from './Button';
 
 const meta = {
@@ -57,15 +61,48 @@ export const Sizes: Story = {
   ),
 };
 
+/** Hold Send for alternatives. As the toolbar narrows, Settings goes into More first. */
 export const WithIcons: Story = {
-  render: (args) => (
-    <Inline gap="md">
-      <Button {...args} variant="solid" iconEnd={<Icon name="arrow-right" />}>Get started</Button>
-      <Button {...args} iconStart={<Icon name="add" />}>New project</Button>
-      <Button {...args} variant="ghost" iconOnly aria-label="Settings"><Icon name="settings" /></Button>
-      <Button {...args} variant="soft" tone="danger" iconOnly aria-label="Close"><Icon name="close" /></Button>
-    </Inline>
-  ),
+  render: function MessageActions(args) {
+    const [status, setStatus] = useState('Draft saved');
+    return (
+      <Stack style={{ inlineSize: 'min(100%, 36rem)' }}>
+        <Inline wrap={false}>
+          <SplitButton
+            label="Send"
+            menuLabel="More ways to send"
+            variant="solid"
+            size={args.size}
+            iconStart={<Icon name="arrow-right" />}
+            longPress
+            onPress={(event) => { args.onPress?.(event); setStatus('Message sent'); }}
+            onAction={() => setStatus('Scheduled for tomorrow')}
+          >
+            <MenuItem id="later">Send tomorrow</MenuItem>
+          </SplitButton>
+          <ButtonGroup overflow="menu" aria-label="Message actions" moreLabel="More message actions">
+            <MenuButton
+              label="Attach"
+              size={args.size}
+              priority={2}
+              iconStart={<Icon name="add" />}
+              onAction={(key) => setStatus(key === 'file' ? 'File attached' : 'Link attached')}
+            >
+              <MenuItem id="file">File</MenuItem>
+              <MenuItem id="link">Link</MenuItem>
+            </MenuButton>
+            <Button size={args.size} priority={1} iconStart={<Icon name="copy" />} onPress={() => setStatus('Message copied')}>
+              Copy
+            </Button>
+            <Button size={args.size} collapseBelow={360} variant="ghost" iconOnly aria-label="Settings" onPress={() => setStatus('Settings opened')}>
+              <Icon name="settings" />
+            </Button>
+          </ButtonGroup>
+        </Inline>
+        <Text role="footnote" tone="secondary"><span role="status">{status}</span></Text>
+      </Stack>
+    );
+  },
 };
 
 function QuietToolbar() {
@@ -210,19 +247,20 @@ export const StateLabels: Story = {
 
 /**
  * Without an icon or state labels, or with `stateIndicator="icon"`, the
- * indicator takes the label's place and the label keeps the width.
+ * indicator takes the label's place and the label keeps the width. Sign in
+ * uses the three slashes while waiting.
  */
 export const StateIndicator: Story = {
-  render: () => (
+  render: ({ size }) => (
     <Stack gap="lg">
       <Inline gap="md">
         {states.map((state) => (
-          <Button key={state} variant="solid" state={state}>Save changes</Button>
+          <Button key={state} size={size} variant="solid" state={state}>Save changes</Button>
         ))}
       </Inline>
       <Inline gap="md">
         {states.map((state) => (
-          <Button key={state} state={state} stateIndicator="icon" pendingLabel="Signing in" successLabel="Signed in" errorLabel="Sign-in failed">
+          <Button key={state} size={size} state={state} stateIndicator="icon" spinnerVariant="slashes" pendingLabel="Signing in" successLabel="Signed in" errorLabel="Sign-in failed">
             Sign in
           </Button>
         ))}

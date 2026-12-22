@@ -21,9 +21,9 @@ export function AgentPermissions({ strings, className, ...rest }: AgentPermissio
   const writes = tools.filter(t => t.effect === 'write');
   return <div {...rest} className={cx('able-AgentPermissions', className)}>
     <Stack>
-      <Text as="h2" ref={heading} tabIndex={-1} role="headline">{m.label}</Text>
+      <Text as="h2" ref={heading} tabIndex={-1} role="footnote" tone="secondary">{m.label}</Text>
       <div>{modes[mode]} · {details[mode]}</div>
-      <Text role="headline">{m.runs}</Text>
+      <Text role="footnote" tone="secondary">{m.runs}</Text>
       {!servers.length && !grants.length && mode !== 'auto' && m.none}
       {grants.map(g => <Inline justify="between" key={g.id}>
         <span>{[store.tool(g.tool)?.title ?? g.tool, g.scope, g.caller ?? name,
@@ -36,7 +36,7 @@ export function AgentPermissions({ strings, className, ...rest }: AgentPermissio
         const items = writes.filter(t => key === 'asks' ? t.risk === 'consequential' :
           t.risk === 'physical' || t.risk === 'irreversible');
         return items.length > 0 && <Stack key={key} gap="xs">
-          <Text role="headline">{m[key]}</Text>{items.map(t => <span key={t.name}>{t.title}</span>)}
+          <Text role="footnote" tone="secondary">{m[key]}</Text>{items.map(t => <span key={t.name}>{t.title}</span>)}
         </Stack>;
       })}
       {!!grants.length && <Button variant="outline" onPress={() => { heading.current?.focus(); revokeAll(); }}>{m.all}</Button>}

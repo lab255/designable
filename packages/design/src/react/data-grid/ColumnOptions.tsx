@@ -1,6 +1,6 @@
 'use client';
 import { useId, useState } from 'react';
-import { CheckboxContext, Dialog, type Key, type SortDescriptor } from 'react-aria-components';
+import { CheckboxContext, CheckboxFieldContext, Dialog, type Key, type SortDescriptor } from 'react-aria-components';
 import { parseDate, type CalendarDate } from '@internationalized/date';
 import { Button } from '../button/Button';
 import { SearchField } from '../search-field/SearchField';
@@ -30,6 +30,7 @@ interface Options {
   columns: readonly OptionColumn[];
   filters: Record<string, DataGridFilter>;
   onFilter: (id: string, value: DataGridFilter | undefined) => void;
+  onClearFilters: (ids: string[]) => void;
   sort?: SortDescriptor;
   onSort: (next: SortDescriptor) => void;
   /** Without it, a sort can be changed but not removed. */
@@ -195,7 +196,7 @@ function FilterInput({
 }
 
 /** One compact menu per column: a sort row, then the column's simple filter. The narrow list puts every column in one. */
-export function ColumnOptions({ messages: m, columns, filters, onFilter, sort, onSort, onClearSort, mobile }: Options) {
+export function ColumnOptions({ messages: m, columns, filters, onFilter, onClearFilters, sort, onSort, onClearSort, mobile }: Options) {
   const [open, setOpen] = useState(false);
   const active = columns.some((c) => isFilterActive(filters[c.id]));
   const label = mobile ? m.sortFilter : m.options(columns[0]!.label);
@@ -227,6 +228,7 @@ export function ColumnOptions({ messages: m, columns, filters, onFilter, sort, o
         <Dialog aria-label={label} className="able-DataGrid-dialog">
           {/* The menu opens from a table header: drop the table's selection-checkbox slots. */}
           <CheckboxContext.Provider value={null}>
+          <CheckboxFieldContext.Provider value={null}>
           <Stack gap="md">
             {mobile && sortable.length > 0 && (
               <Select
@@ -272,7 +274,7 @@ export function ColumnOptions({ messages: m, columns, filters, onFilter, sort, o
                   variant="ghost"
                   isDisabled={!filtersShown}
                   data-reserved={!filtersShown || undefined}
-                  onPress={() => filterable.forEach((c) => onFilter(c.id, undefined))}
+                  onPress={() => onClearFilters(filterable.map((c) => c.id))}
                 >
                   {mobile || filterable.length > 1 ? m.clearFilters : m.clearFilter}
                 </Button>
@@ -282,6 +284,7 @@ export function ColumnOptions({ messages: m, columns, filters, onFilter, sort, o
               </Button>
             </div>
           </Stack>
+          </CheckboxFieldContext.Provider>
           </CheckboxContext.Provider>
         </Dialog>
       </Popover>

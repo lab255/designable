@@ -49,7 +49,9 @@ it.each([undefined, 'done-elsewhere'] as const)('has no action on a remote mark 
 
 it('shows a decision for a held call', () => {
   const view = tether({ ...remote, hold: 'held' });
-  expect(view.getByRole('button', { name: 'Approve' })).toBeTruthy();
+  const approve = view.getByRole('button', { name: 'Approve' });
+  expect(approve.dataset.variant).toBe('solid');
+  expect(approve.dataset.tone).toBe('accent');
   expect(view.getByRole('button', { name: 'Skip' })).toBeTruthy();
 });
 

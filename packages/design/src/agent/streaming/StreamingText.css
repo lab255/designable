@@ -7,27 +7,33 @@
   }
   .able-StreamingText > :is(p, ol, ul, pre) { margin: 0; }
   .able-StreamingText > * + :is(p, ol, ul, pre) { margin-block-start: var(--able-space-sm); }
-  .able-StreamingText :is(ul, ol) { padding-inline-start: 1.5em; }
+  .able-StreamingText :is(ul, ol) { padding-inline-start: 1.25em; }
   .able-StreamingText ul { list-style: disc; }
   .able-StreamingText ol { list-style: decimal; }
   .able-StreamingText :is(p, pre) { white-space: pre-wrap; }
   .able-StreamingText :is(pre, code) {
     background-color: var(--able-color-group-background);
     border-radius: var(--able-radius-small);
-    font: var(--able-text-callout);
+    font: var(--able-text-footnote);
     font-family: var(--able-font-mono);
   }
-  .able-StreamingText pre { padding: var(--able-space-sm); }
+  .able-StreamingText code { padding-inline: var(--able-space-xxs); }
+  .able-StreamingText pre {
+    padding: var(--able-space-sm) var(--able-space-md);
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+    overflow: auto;
+    background: color-mix(in srgb, var(--able-color-group-background) calc(100% - 100% * var(--able-structure)), transparent);
+    border: calc(var(--able-structure) * var(--able-stroke-hairline)) solid var(--able-color-separator);
+  }
+  .able-StreamingText pre code { padding: 0; background: transparent; }
   .able-StreamingText-arrival {
-    position: relative;
-    inset-block-start: 0;
     --able-_arrival: var(--able-expression);
     animation: able-StreamingText-enter var(--able-duration-short) var(--able-ease-out);
   }
   @keyframes able-StreamingText-enter {
     from {
       opacity: clamp(0, 1 - 2 * var(--able-_arrival), 1);
-      inset-block-start: calc(var(--able-motion-distance) * 0.15 * max(0, 2 * var(--able-_arrival) - 1));
     }
   }
   .able-StreamingText[data-streaming]:empty::after,
@@ -37,9 +43,10 @@
     display: inline-block;
     vertical-align: text-bottom;
     margin-inline-start: var(--able-space-xxs);
-    inline-size: calc(var(--able-stroke-strong) + var(--able-structure) * 0.42em);
+    inline-size: calc(var(--able-stroke-strong) * (1 - var(--able-structure)) + var(--able-structure) * 0.5em);
     block-size: 1em;
-    border-radius: var(--able-radius-small);
+    border-radius: calc((1 - var(--able-structure)) * var(--able-radius-full));
+    corner-shape: round;
     background: var(--able-color-agent);
   }
   @media (prefers-reduced-motion: reduce), (forced-colors: active) {

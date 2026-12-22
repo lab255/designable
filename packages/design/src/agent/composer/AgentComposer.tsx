@@ -145,7 +145,7 @@ export function ComposerView({ draft, session, context, onContextChange, input, 
         {prompts.length > 0 && <SuggestedPrompts prompts={prompts} context={visible} isDisabled={isDisabled || !!request} strings={strings} />}
         <div className="able-AgentComposer-controls">
           <AgentModeSwitch />
-          <Button variant="outline" data-reserved={!showStop || undefined} onPress={stop} iconStart={<Icon name="stop" />}>{m.stop}</Button>
+          <Button size="small" variant="outline" data-reserved={!showStop || undefined} onPress={stop} iconStart={<Icon name="stop" />}>{m.stop}</Button>
         </div>
       </> : <>
         <TextArea aria-label={question?.kind === 'text' ? question.question : m.label(name)} aria-describedby={summary} placeholder={hint}
@@ -153,10 +153,10 @@ export function ComposerView({ draft, session, context, onContextChange, input, 
         {invalid && <span role="status">{m.invalid}</span>}
         <div className="able-AgentComposer-controls">
           {!machine && <FileTrigger allowsMultiple acceptedFileTypes={types} onSelect={choose}>
-            <Button iconOnly variant="ghost" aria-label={m.attach} isDisabled={isDisabled}><Icon name="attach" /></Button>
+            <Button size="small" iconOnly variant="ghost" aria-label={m.attach} isDisabled={isDisabled}><Icon name="attach" /></Button>
           </FileTrigger>}
           <AgentModeSwitch />
-          <Button variant={showStop || request ? 'outline' : 'solid'} tone={showStop ? 'neutral' : 'accent'}
+          <Button size="small" variant={showStop || request ? 'outline' : 'solid'} tone={showStop ? 'neutral' : 'accent'}
             isDisabled={!showStop && !canSend} onPress={showStop ? stop : submit} iconStart={<Icon name={showStop ? 'stop' : 'send'} />}>
             <TextMorph reserve={[m.send, m.stop]}>{showStop ? m.stop : m.send}</TextMorph>
           </Button>

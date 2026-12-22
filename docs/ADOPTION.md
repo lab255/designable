@@ -137,7 +137,7 @@ import { DesignProvider } from '@able.online/design/react';
 
 const kit = createKit({
   language: 'friendly', purpose: 'marketing', accent: '#0A6C94',
-  canvas: { light: '#FBF8F3', dark: '#15130F' },
+  canvas: { light: '#F5F6F8', dark: '#121418' },
   texture: 'grain',
 });
 const { theme, warnings } = buildTokens(kit);

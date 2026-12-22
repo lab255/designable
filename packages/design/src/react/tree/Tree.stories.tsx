@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Tree, type TreeNode } from './Tree';
 import type { StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 export default { title: 'Components/Tree', component: Tree };
 const nodes: TreeNode[] = [
   {
@@ -115,10 +115,12 @@ export const LazyChildren: StoryObj = {
     if (globals.kits === 'all') return;
     const c = within(canvasElement);
     await c.findByRole('button', { name: 'Expand East Depot' });
+    const status = c.getByRole('status');
+    await expect(status).toBeEmptyDOMElement();
     await userEvent.tab();
     await userEvent.keyboard('{ArrowLeft}{ArrowDown}{ArrowRight}');
     await expect(c.getByRole('row', { name: 'East Depot' })).toHaveFocus();
-    await expect(await c.findByRole('status')).toHaveTextContent('Loading East Depot');
+    await waitFor(() => expect(status).toHaveTextContent('Loading East Depot'));
     // Two placeholder rows stand at the children's depth, then the two children take their places.
     const pending = canvasElement.querySelectorAll<HTMLElement>('.able-Tree-pending');
     await expect(pending).toHaveLength(2);
@@ -130,6 +132,10 @@ export const LazyChildren: StoryObj = {
     await expect(skeleton.width).toBeGreaterThan(0);
     const log = await c.findByRole('row', { name: 'Receiving log' }, { timeout: 3000 });
     await expect(log).toBeVisible();
+    const label = within(log).getByText('Receiving log').getBoundingClientRect();
+    await expect(label.left).toBe(skeleton.left);
+    await expect(c.getByRole('status')).toBe(status);
+    await expect(status).toHaveTextContent('East Depot loaded, 2 items');
     await expect(Math.abs(c.getByRole('row', { name: /Archive/ }).getBoundingClientRect().top - archive.top)).toBeLessThanOrEqual(0.5);
   },
 };

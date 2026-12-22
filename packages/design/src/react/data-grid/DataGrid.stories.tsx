@@ -79,7 +79,59 @@ export const ShiftSelect: StoryObj = {
     }
   },
 };
-export const Compact = { render: () => <DataGrid {...props} density="compact" selectable={false} /> };
+const compactColumns = columns.map((column) => ({ ...column, sortable: true }));
+function CompactOrders() {
+  const [rows, setRows] = useState(orders);
+  return (
+    <DataGrid
+      {...props}
+      columns={compactColumns}
+      density="compact"
+      selectable={false}
+      rows={rows}
+      onReorder={setRows}
+    />
+  );
+}
+
+/** Sort or filter from a heading. Return to Custom order to drag a row or use its Move menu. */
+export const Compact: StoryObj = { render: () => <CompactOrders /> };
+/** Check a delivery filter, sort, then return to custom order with the filter still applied. */
+export const CompactKeyboard: StoryObj = {
+  ...Compact,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const c = within(canvasElement);
+    const table = !!c.queryByRole('region');
+    const options = c.getByRole('button', { name: table ? 'Delivery options' : 'Sort and filter' });
+    if (table) {
+      await tabTo(await c.findByRole('row', { name: /4218/ }));
+      await userEvent.keyboard('{ArrowUp}');
+      for (let i = 0; i < 10 && document.activeElement !== options; i++) await userEvent.keyboard('{ArrowRight}');
+      await expect(options).toHaveFocus();
+    } else await tabTo(options);
+    await userEvent.keyboard('{Enter}');
+    const dialog = within(await within(document.body).findByRole('dialog'));
+    const ready = dialog.getByRole('checkbox', { name: 'Ready' });
+    await tabTo(ready);
+    await userEvent.keyboard(' ');
+    await expect(ready).toBeChecked();
+    const ascending = dialog.getByRole('radio', { name: 'Ascending' });
+    await tabTo(ascending, true);
+    await userEvent.keyboard(' ');
+    await expect(ascending).toBeChecked();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(options).toHaveFocus());
+    await expect(c.getByText('2 orders')).toBeVisible();
+    await expect(canvasElement.querySelector('.able-DataGrid')).not.toHaveAttribute('data-reorderable');
+    await tabTo(c.getByRole('button', { name: 'Custom order' }), true);
+    await userEvent.keyboard('{Enter}');
+    await expect(await c.findByRole('button', { name: 'Move #4218' })).toBeEnabled();
+    await expect(c.getByRole('button', { name: 'Drag #4216' })).toBeEnabled();
+    await expect(c.getByText('2 orders')).toBeVisible();
+  },
+};
+
 const archive = Array.from({ length: 10000 }, (_, i) => ({ ...orders[i % orders.length]!, id: String(i + 1) }));
 /** Ten thousand orders, a thousand to a page. Only the rows on screen are rendered, so a long page
  * scrolls as smoothly as a short one; choose the page size below the grid. */
@@ -354,6 +406,7 @@ export const MoveWithoutDragging: StoryObj = {
       expect(canvasElement.querySelector('[role=row][data-key]')).toHaveAttribute('data-key', '4217'),
     );
     const move = c.getByRole('button', { name: 'Move #4218' });
+    await expect(c.getByText('Moved #4218 after #4217')).toHaveAttribute('role', 'status');
     // GridList returns focus to the moved row. Table restores its menu trigger.
     await waitFor(() => expect(c.queryByRole('region') ? move : c.getByRole('row', { name: /4218/ })).toHaveFocus());
     // The drag handle leads the row, before the checkbox.
@@ -457,12 +510,20 @@ export const SavedView: StoryObj = {
       }
     };
     await checkSaved();
+    const headerBounds = () =>
+      Array.from(canvasElement.querySelectorAll('.able-DataGrid-bar'), (node) => {
+        const { top, width, height } = node.getBoundingClientRect();
+        return { top, width, height };
+      });
+    const savedBounds = headerBounds();
     await tabTo(c.getByRole('button', { name: 'All orders' }));
     await userEvent.keyboard('{Enter}');
     await c.findByText('1–5 of 5');
+    await expect(headerBounds()).toEqual(savedBounds);
     await tabTo(c.getByRole('button', { name: 'Restore view' }));
     await userEvent.keyboard('{Enter}');
     await checkSaved();
+    await expect(headerBounds()).toEqual(savedBounds);
     await tabTo(c.getByRole('button', { name: '2 per page' }));
     await userEvent.keyboard('{Enter}');
     await within(document.body).findByRole('menuitemradio', { name: '5 per page' });

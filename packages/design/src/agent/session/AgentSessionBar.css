@@ -1,20 +1,61 @@
 @layer able.components {
   .able-AgentSessionBar {
-    display: grid;
-    max-block-size: 28%;
-    overflow: auto;
+    container: agent-session / inline-size;
     flex: none;
-    gap: var(--able-space-xs);
     color: var(--able-color-label);
     font: var(--able-text-callout);
-    padding: var(--able-space-sm);
+    border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
     overflow-wrap: anywhere;
   }
-  .able-AgentSessionBar .able-Icon { color: var(--able-color-agent-text); }
-  .able-AgentSessionBar-status { display: inline-flex; align-items: center; gap: var(--able-space-xs); }
+  .able-AgentSessionBar > .able-SegmentedControl {
+    margin: var(--able-space-sm) var(--able-_agent-inset) 0;
+    inline-size: calc(100% - 2 * var(--able-_agent-inset));
+  }
+  .able-AgentSessionBar > .able-SegmentedControl:only-child { margin-block-end: var(--able-space-sm); }
+  .able-AgentSessionBar-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--able-space-xs) var(--able-space-sm);
+    padding: var(--able-space-sm) var(--able-_agent-inset);
+  }
+  .able-AgentSessionBar-info {
+    display: grid;
+    grid-template-columns: var(--able-_glyph) minmax(0, 1fr);
+    column-gap: var(--able-space-xs);
+    align-items: center;
+  }
+  .able-AgentSessionBar-name { min-inline-size: 0; text-wrap: pretty; }
+  .able-AgentSessionBar-info .able-Icon { justify-self: center; align-self: start; margin-block-start: calc((1lh - 1em) / 2); color: var(--able-color-agent-text); }
+  .able-AgentSessionBar-status {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    color: var(--able-color-secondary-label);
+    font: var(--able-text-footnote);
+  }
+  .able-AgentSessionBar-dot {
+    justify-self: center;
+    inline-size: 0.5em;
+    block-size: 0.5em;
+    border-radius: calc((1 - var(--able-structure)) * 50%);
+    corner-shape: round;
+    background: currentColor;
+    color: var(--able-color-success-text);
+  }
+  .able-AgentSessionBar-status[data-state='waiting'] .able-AgentSessionBar-dot { color: var(--able-color-agent-text); }
+  .able-AgentSessionBar-status:is([data-state='paused'], [data-state='expired'], [data-state='disconnected']) .able-AgentSessionBar-dot { color: inherit; }
   .able-AgentSessionBar-status .able-TextMorph-text { text-align: start; }
-  .able-AgentSessionBar-actions { margin-inline-start: auto; }
+  .able-AgentSessionBar-actions { gap: var(--able-space-xxs); }
+  .able-AgentSessionBar-actions > .able-Button { padding-inline: var(--able-space-sm); }
+  .able-AgentSessionBar-actions > .able-Button:last-child { margin-inline-end: calc(-1 * var(--able-space-sm)); }
+  @container agent-session (inline-size < 20rem) {
+    .able-AgentSessionBar > .able-SegmentedControl:only-child { margin-block-end: var(--able-space-sm); }
+  .able-AgentSessionBar-row { grid-template-columns: minmax(0, 1fr); }
+  }
   @media (forced-colors: active) {
     .able-AgentSessionBar .able-Icon { color: CanvasText; }
+    .able-AgentSessionBar-dot { background: CanvasText; }
   }
 }

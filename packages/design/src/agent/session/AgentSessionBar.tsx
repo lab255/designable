@@ -17,26 +17,31 @@ export function AgentSessionBar({ session, onSessionChange, strings, className, 
   const m = useMessages('agentSession', strings);
   const external = session.caller ? session : sessions.find(s => s.caller);
   const paused = external?.status === 'paused';
+  const caller = external?.caller && external.caller.name + ' · ' + m.via;
   return <div {...rest} className={cx('able-AgentSessionBar', className)}>
     {sessions.length > 1 && onSessionChange && <SegmentedControl size="small" fullWidth aria-label={m.sessions}
       value={session.id} onChange={onSessionChange}>
       {sessions.map(s => <Segment key={s.id} value={s.id}>{s.caller?.name ?? name}</Segment>)}
     </SegmentedControl>}
-    {external?.caller && <Inline>
-      <span><Icon name="sparkle" size="small" /> {external.caller.name} · {m.via}</span>
-      <span className="able-AgentSessionBar-status"><span aria-hidden>● </span>
-        <TextMorph reserve={[m.paused, m.waiting, m.connected]}>
-          {paused ? m.paused : external.status === 'waiting' ? m.waiting : m.connected}
-        </TextMorph>
-      </span>
+    {external?.caller && <div className="able-AgentSessionBar-row">
+      <div className="able-AgentSessionBar-info">
+        <Icon name="sparkle" size="small" />
+        <span title={caller} className="able-AgentSessionBar-name">{caller}</span>
+        <span className="able-AgentSessionBar-status" data-state={external.status}>
+          <span aria-hidden className="able-AgentSessionBar-dot" />
+          <TextMorph reserve={[m.paused, m.waiting, m.connected]}>
+            {paused ? m.paused : external.status === 'waiting' ? m.waiting : m.connected}
+          </TextMorph>
+        </span>
+      </div>
       <Inline className="able-AgentSessionBar-actions">
-        <Button size="small" variant="outline" onPress={() => paused ? store.resumeSession(external.id) : store.pauseSession(external.id)}>
+        <Button size="small" variant="ghost" onPress={() => paused ? store.resumeSession(external.id) : store.pauseSession(external.id)}>
           <TextMorph reserve={[m.pause, m.resume]}>{paused ? m.resume : m.pause}</TextMorph>
         </Button>
-        <Button size="small" variant="ghost" onPress={() => { store.closeSession(external.id);
+        <Button size="small" variant="ghost" tone="danger" onPress={() => { store.closeSession(external.id);
           onSessionChange?.(store.getSnapshot().session.id);
           requestAnimationFrame(() => store.open()); }}>{m.disconnect}</Button>
       </Inline>
-    </Inline>}
+    </div>}
   </div>;
 }

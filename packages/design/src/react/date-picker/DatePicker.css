@@ -26,7 +26,7 @@
   .able-DatePicker-trigger[data-pressed]::after { background-color: var(--able-color-fill-pressed); }
 
   /* The calendar button has its own ring, so the field does not draw a second one around it. */
-  .able-DatePicker-control:has(> .able-DatePicker-trigger[data-focus-visible]) { outline-color: transparent; border-color: var(--able-color-strong-border); }
+  .able-DatePicker-control:where([data-focus-visible]):has(> .able-DatePicker-trigger:focus-within) { outline-color: transparent; border-color: var(--able-color-strong-border); }
 
   /* The two dates share a line when they fit and stack when they do not. */
   .able-DateRangePicker-inputs {
@@ -142,11 +142,35 @@
   .able-DatePicker-times > .able-Field { flex: 1 1 6rem; }
   /* The zone has a row of its own: its names are long. */
   .able-DatePicker-times > .able-DatePicker-zonePicker { flex-basis: 100%; }
+  /* Virtual focus can leave the group for an option while the combo box
+     still owns keyboard focus, including when Escape closes the list. */
+  .able-DatePicker-zonePicker[data-focused] > .able-Field-control:not([data-focus-within]) {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(-1 * var(--able-stroke-regular));
+  }
+  @media (forced-colors: active) {
+    .able-DatePicker-zonePicker[data-focused] > .able-Field-control:not([data-focus-within]) { outline-color: Highlight; }
+  }
   /* An empty part's separator is as quiet as the part it leads to: "dd / mm / yyyy" reads as one placeholder. */
   .able-DatePicker .able-DateSegment[data-type='literal']:has(+ .able-DateSegment[data-placeholder]) { color: var(--able-color-placeholder); }
   /* The zone's clear button sits before the chevron. It keeps its place when there is nothing to clear, so the text never reflows. */
   .able-DatePicker-zoneClear.able-Field-button { margin-inline-end: 0; }
   .able-DatePicker-zonePicker:is([data-empty], [data-disabled]) .able-DatePicker-zoneClear { visibility: hidden; }
+  /* Scroll the virtual list itself, within the height available to its popover. */
+  .able-Popover.able-DatePicker-zonePopover {
+    display: flex;
+    flex-direction: column;
+    overflow: clip;
+  }
+  .able-DatePicker-zonePopover > .able-ListBox {
+    /* Leave room for five rows. Register another page when the user scrolls. */
+    max-block-size: calc(5 * (max(var(--able-row-height), var(--able-hit-target)) + var(--able-text-footnote-line)));
+    /* The virtual spacer needs its full height, even in a short popover. */
+    display: block;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
   .able-DatePicker-times { contain: inline-size; }
 
   /* The filter's field: what was asked for. The days it means are on a line below, which keeps its room while there are none. */

@@ -3,7 +3,7 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: var(--able-space-xs);
+    gap: var(--able-space-xxs);
     min-inline-size: 0;
     max-inline-size: 100%;
     box-sizing: border-box;
@@ -12,11 +12,18 @@
     color: var(--able-color-label);
   }
   .able-AgentMessage[data-role='user'] {
-    margin-inline-start: calc((1 - var(--able-structure)) * var(--able-space-lg));
-    padding-inline: var(--able-space-sm);
-    padding-block: calc((1 - var(--able-structure)) * var(--able-space-xs));
+    align-items: end;
+    padding-inline-start: calc(var(--able-structure) * var(--able-space-sm));
     border-inline-start: calc(var(--able-structure) * var(--able-stroke-strong)) solid var(--able-color-separator);
-    border-radius: var(--able-radius-large);
+  }
+  .able-AgentMessage[data-role='user'] > * { min-inline-size: calc(var(--able-structure) * 100%); }
+  .able-AgentMessage-bubble {
+    box-sizing: border-box;
+    inline-size: fit-content;
+    max-inline-size: min(100%, 36ch + 2 * var(--able-space-md));
+    padding: calc((1 - var(--able-structure)) * var(--able-space-sm)) calc((1 - var(--able-structure)) * var(--able-space-md));
+    border-radius: calc(var(--able-radius-control) + var(--able-space-xs));
+    corner-shape: var(--able-control-corner-shape);
     background: color-mix(in srgb, var(--able-color-accent-subtle) calc(100% - 100% * var(--able-structure)), transparent);
   }
   .able-AgentMessage-plain { white-space: pre-wrap; }
@@ -29,19 +36,32 @@
     font: var(--able-text-footnote);
   }
   .able-AgentMessage-by > span {
-    font: var(--able-text-label);
+    font-family: var(--able-label-font);
+    font-weight: var(--able-text-headline-weight);
+    color: var(--able-color-label);
     letter-spacing: var(--able-label-tracking);
     text-transform: var(--able-label-case);
   }
-  .able-AgentMessage[data-role='agent'] .able-AgentMessage-by { color: var(--able-color-agent-text); }
-  .able-AgentMessage time { color: var(--able-color-secondary-label); font-variant-numeric: tabular-nums; }
+  /* The agent's name is one of the few things that carry the agent hue. */
+  .able-AgentMessage[data-role='agent'] .able-AgentMessage-by > span { color: var(--able-color-agent-text); }
+  .able-AgentMessage[data-role='user'] .able-AgentMessage-by > span {
+    color: var(--able-color-secondary-label);
+    font-weight: inherit;
+  }
+  .able-AgentMessage time { color: var(--able-color-tertiary-label); font-variant-numeric: tabular-nums; }
   .able-AgentMessage-note[data-error] { color: var(--able-color-danger-text); }
   .able-AgentMessage-note > span { flex: 1 1 10rem; }
   .able-AgentMessage[data-role='notice'] {
     color: var(--able-color-secondary-label);
-    font: var(--able-text-callout);
+    font: var(--able-text-footnote);
+    text-align: start;
   }
-  .able-AgentMessage-actions { margin-inline-start: auto; }
+  .able-AgentMessage-actions { margin-inline-start: auto; gap: var(--able-space-sm); }
+  .able-AgentMessage-actions > .able-Button[data-icon-only] { min-inline-size: var(--able-hit-target); }
+  .able-AgentMessage[data-continuation] .able-AgentMessage-by > :is(time, span) { position: absolute; clip-path: inset(50%); }
+  @media (prefers-contrast: more) {
+    .able-AgentMessage-bubble { outline: var(--able-stroke-hairline) solid var(--able-color-control-border); }
+  }
   @media (hover: hover) {
     .able-AgentMessage:not([data-actions]) .able-AgentMessage-actions { opacity: 0; }
   }

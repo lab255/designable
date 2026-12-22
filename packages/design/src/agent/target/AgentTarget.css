@@ -15,7 +15,14 @@
     min-inline-size: 0;
   }
   .able-AgentTarget {
-    border-radius: calc((1 - var(--able-agent-structure)) * var(--able-radius-medium));
+    border-radius: calc((1 - var(--able-agent-structure)) * (var(--able-radius-control) + var(--able-_gap, 0px)));
+    corner-shape: var(--able-control-corner-shape);
+    /* Offset the paint, then inset its block edges by the same amount.
+       The tether keeps its clearance and narrow scrollports keep their width. */
+    &:not([data-grid-column] *, [data-agent-kind=add])::before {
+      --able-_offset: calc(2 * var(--able-_gap) - var(--able-_weight));
+      inset-block: var(--able-_gap);
+    }
     max-inline-size: 100%;
   }
   span.able-AgentTarget {
@@ -80,7 +87,8 @@
       pointer-events: none;
       box-sizing: border-box;
       inset: 0;
-      outline-offset: calc(var(--able-_gap) - var(--able-_weight));
+      --able-_offset: calc(var(--able-_gap) - var(--able-_weight));
+      outline-offset: var(--able-_offset);
       outline: var(--able-_weight) var(--able-_line) var(--able-_edge);
       border-radius: inherit;
       corner-shape: inherit;
@@ -146,7 +154,7 @@
   }
   @keyframes able-agent-arrive { from { opacity: 0; } }
   @keyframes able-agent-locate {
-    from { outline-offset: calc(var(--able-_gap) - var(--able-_weight) - var(--able-space-xxs) * var(--able-expression)); }
+    from { outline-offset: calc(var(--able-_offset) - var(--able-space-xxs) * var(--able-expression)); }
   }
   @keyframes able-agent-settle {
     from { background-color: var(--able-color-agent-subtle); }
@@ -163,6 +171,7 @@
   .able-AgentBadge {
     position: relative;
     pointer-events: auto;
+    align-self: baseline;
     box-sizing: border-box;
     appearance: none;
     display: inline-flex;
@@ -264,8 +273,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--able-space-control);
-    padding: var(--able-space-sm);
+    gap: var(--able-space-xs);
+    padding: var(--able-space-sm) var(--able-space-md);
     max-inline-size: min(42rem, calc(100vi - 2 * var(--able-space-md)));
     overflow-wrap: anywhere;
     &:focus-visible {
@@ -285,6 +294,8 @@
     gap: var(--able-space-xs);
     & > .able-Icon { color: var(--able-color-agent-text); }
   }
+  .able-AgentTether-status { font: var(--able-text-callout); font-weight: var(--able-text-headline-weight); }
+  :is(.able-AgentBadge, .able-AgentTether-status) > .able-Icon { inline-size: 1em; block-size: 1em; }
   .able-AgentTether-status > span { flex: 1; min-inline-size: 0; }
   .able-AgentTether-diffs { flex-wrap: wrap; column-gap: var(--able-space-md); }
   /* The decision, alternate and overflow slots survive a write even
@@ -293,12 +304,24 @@
     display: grid;
     inline-size: 100%;
     min-block-size: max(var(--able-hit-target), var(--able-control-height-small));
-    grid-template-columns: minmax(0, 8rem) minmax(0, 7rem) 1fr max(var(--able-hit-target), var(--able-control-height-small));
+    grid-template-columns: minmax(0, max-content) minmax(0, 7rem) 1fr max(var(--able-hit-target), var(--able-control-height-small));
     gap: var(--able-space-xs);
     align-items: center;
-    & > .able-Button:not([data-icon-only]) { inline-size: 100%; }
-    & .able-Button-label { inline-size: 100%; justify-content: center; }
-    & > [data-icon-only] { grid-area: 1 / 4; justify-self: center; }
+    &::before {
+      content: attr(data-decision) / '';
+      grid-area: 1 / 1;
+      visibility: hidden;
+      padding-inline: calc(0.75 * var(--able-control-padding-x) + var(--able-stroke-regular));
+      font: var(--able-text-control-small);
+      font-weight: var(--able-control-weight);
+    }
+    & > .able-Button { justify-self: start; }
+    & > .able-Button:first-child:not([data-icon-only]) { grid-area: 1 / 1; }
+    & > [data-icon-only] {
+      grid-area: 1 / 4;
+      justify-self: end;
+      margin-inline-end: calc(-1 * var(--able-control-padding-x) / 2);
+    }
   }
   .able-AgentTether-reason { flex-basis: 100%; }
   .able-AgentScope { display: flex; flex-direction: column; position: relative; }

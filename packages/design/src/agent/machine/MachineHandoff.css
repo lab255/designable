@@ -2,12 +2,11 @@
   .able-AgentMachineHandoff {
     display: flex;
     flex-direction: column;
-    gap: var(--able-space-control);
+    gap: var(--able-space-sm);
     font: var(--able-text-body);
     color: var(--able-color-label);
     overflow-wrap: anywhere;
   }
-  .able-AgentMachineHandoff .able-AgentDock-heading { font-family: var(--able-label-font); }
   .able-AgentMachineHandoff .able-AgentDiff-values {
     font: var(--able-text-readout);
     font-variant-numeric: tabular-nums;

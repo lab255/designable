@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
   type ContextType,
+  type ComponentType,
   type KeyboardEvent,
   type MutableRefObject,
   type ReactNode,
@@ -23,10 +24,12 @@ import {
   ComboBox as AriaComboBox,
   ComboBoxStateContext,
   Input as AriaInput,
+  ListBox as AriaListBox,
   ListBoxItem as AriaListBoxItem,
   ListBoxLoadMoreItem as AriaListBoxLoadMoreItem,
   type ComboBoxProps as AriaComboBoxProps,
   type Key,
+  type InputProps,
 } from 'react-aria-components';
 import { Avatar } from '../avatar/Avatar';
 import { FieldControl, FieldFrame, type FieldProps } from '../field/Field';
@@ -52,6 +55,10 @@ export interface ComboBoxProps<T extends object, M extends Mode = 'single'> exte
   /** Paint this text over the current value without changing it. */
   ghostValue?: string;
   placeholder?: string;
+  /** Provide a custom popover for the list, such as one prepared before focus. */
+  popover?: ComponentType<{ children: ReactNode; 'data-size': Size; offset: number }>;
+  /** Render the text input with React Aria’s props and ref, for example to echo typing during a transition. */
+  renderInput?: InputProps['render'];
   size?: Size;
   /**
    * Content inside the field before the text: usually an icon. When the
@@ -130,7 +137,7 @@ export interface ComboBoxProps<T extends object, M extends Mode = 'single'> exte
 export function ComboBox<T extends object, M extends Mode = 'single'>(props: ComboBoxProps<T, M>) {
   const {
     ghostValue, label, description, errorMessage, necessityIndicator, descriptionDisplay, placeholder, size = 'regular', prefix, suffix,
-    emptyState: emptyOverride, noMatchesState: noMatchesOverride, strings,
+    popover: Popup = Popover, renderInput, emptyState: emptyOverride, noMatchesState: noMatchesOverride, strings,
     isLoading = false, spinnerVariant, onCreate, createLabel: createOverride, children, className,
     selectionMode, value, defaultValue, selectedKey, defaultSelectedKey, onChange, onSelectionChange, onInputChange, name,
     ...rest
@@ -237,14 +244,15 @@ export function ComboBox<T extends object, M extends Mode = 'single'>(props: Com
           isDisabled={rest.isDisabled}
           stateRef={state}
           inputRef={input}
+          renderInput={renderInput}
           isLoading={isLoading}
           spinnerVariant={spinnerVariant}
           onRemove={remove}
-          onExact={setExact}
+          onExact={onCreate ? setExact : undefined}
         />
       </FieldFrame>
-      <Popover offset={6} data-size={size}>
-        <List emptyState={emptyState} noMatchesState={noMatchesState}>
+      <Popup offset={6} data-size={size}>
+        <List isLoading={isLoading} emptyState={emptyState} noMatchesState={noMatchesState}>
           {options}
           {showCreate && (
             // The typed text is its text value, so whatever filter the field uses keeps it.
@@ -261,7 +269,7 @@ export function ComboBox<T extends object, M extends Mode = 'single'>(props: Com
             </AriaListBoxLoadMoreItem>
           )}
         </List>
-      </Popover>
+      </Popup>
       {multiple && name && keys.map((key) => (
         <input key={String(key)} type="hidden" name={name} value={String(key)} form={rest.form} disabled={rest.isDisabled} />
       ))}
@@ -272,13 +280,16 @@ export function ComboBox<T extends object, M extends Mode = 'single'>(props: Com
 }
 
 /** Says why the list is empty: nothing typed means nothing to choose from; otherwise nothing matched. */
-function List({ emptyState, noMatchesState, children }: { emptyState: ReactNode; noMatchesState: (text: string) => ReactNode; children: ReactNode }) {
+function List({ isLoading, emptyState, noMatchesState, children }: { isLoading: boolean; emptyState: ReactNode; noMatchesState: (text: string) => ReactNode; children: ReactNode }) {
   const state = useContext(ComboBoxStateContext);
   const text = state?.inputValue.trim() ?? '';
+  // The loading row is itself the placeholder until the first result.
+  if (isLoading && state?.collection.size === 0) return <AriaListBox className="able-ListBox">{children}</AriaListBox>;
   return <ListBox emptyState={text ? noMatchesState(text) : emptyState}>{children}</ListBox>;
 }
 
 interface ControlProps {
+  renderInput?: InputProps['render'];
   ghostValue?: string;
   multiple: boolean;
   prefix: ReactNode;
@@ -293,7 +304,7 @@ interface ControlProps {
   isLoading: boolean;
   spinnerVariant?: SpinnerStyle;
   onRemove: (keys: Set<Key>) => void;
-  onExact: (exact: boolean) => void;
+  onExact?: (exact: boolean) => void;
 }
 
 const same = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
@@ -305,7 +316,7 @@ function Control(props: ControlProps) {
   return state ? <ControlBox {...props} state={state} /> : null;
 }
 
-function ControlBox({ ghostValue, multiple, prefix, suffix, placeholder, tagsLabel, keys, canEdit, isDisabled, stateRef, inputRef, isLoading, spinnerVariant, onRemove, onExact, state }: ControlProps & { state: State }) {
+function ControlBox({ renderInput, ghostValue, multiple, prefix, suffix, placeholder, tagsLabel, keys, canEdit, isDisabled, stateRef, inputRef, isLoading, spinnerVariant, onRemove, onExact, state }: ControlProps & { state: State }) {
   stateRef.current = state;
 
   // Every option, not just the ones that match: decides whether the media slot exists,
@@ -323,13 +334,13 @@ function ControlBox({ ghostValue, multiple, prefix, suffix, placeholder, tagsLab
     return kind;
   }, [all]);
   let exact = false;
-  if (state.inputValue.trim()) {
+  if (onExact && state.inputValue.trim()) {
     for (const key of all.getKeys()) {
       const node = all.getItem(key);
       if (node?.type === 'item' && node.key !== CREATE && same(node.textValue, state.inputValue)) { exact = true; break; }
     }
   }
-  useLayoutEffect(() => onExact(exact), [exact, onExact]);
+  useLayoutEffect(() => onExact?.(exact), [exact, onExact]);
 
   // Typed text with matches: the first match is highlighted, so Enter or Tab takes it.
   // React Aria clears the highlight when the text changes, after this runs, so this
@@ -424,6 +435,7 @@ function ControlBox({ ghostValue, multiple, prefix, suffix, placeholder, tagsLab
             </TagGroup>
           )}
           <AriaInput
+            render={renderInput}
             ref={inputRef}
             className="able-Field-input able-TagField-input"
             placeholder={chosen.length === 0 ? placeholder : undefined}
@@ -448,7 +460,7 @@ function ControlBox({ ghostValue, multiple, prefix, suffix, placeholder, tagsLab
           {lead(showsChoice ? picture : prefix ?? <span className="able-ComboBox-placeholder" />)}
         </span>
       ) : prefix != null && <span className="able-Field-adornment" data-slot="prefix">{lead(prefix)}</span>}
-      <AriaInput ref={inputRef} className="able-Field-input" placeholder={placeholder} onKeyDown={onKeyDown} />
+      <AriaInput render={renderInput} ref={inputRef} className="able-Field-input" placeholder={placeholder} onKeyDown={onKeyDown} />
       {/* The suffix's buttons are its own: not the list toggle, and not named by the field's label. */}
       {suffix != null && <ButtonContext.Provider value={null}>{suffix}</ButtonContext.Provider>}
       {button}

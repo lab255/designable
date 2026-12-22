@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { Button, Icon, Inline, Stack, Text, Divider, Tag, TagGroup, Avatar } from '../index';
+import { useFilter } from 'react-aria-components';
+import { Button, Icon, Inline, Stack, Text, Divider, ComboBox, ListBoxItem, Avatar, Tag, TagGroup } from '../index';
 import { CommandPalette, type Command } from './CommandPalette';
 import { expect, userEvent, within, waitFor } from 'storybook/test';
 import type { StoryObj } from '@storybook/react-vite';
@@ -265,48 +266,98 @@ const contacts: Command[] = [
 ];
 function ControlledSearch() {
   const [open, setOpen] = useState(false);
-  const [chosen, setChosen] = useState<Command[]>([contacts[1]!]);
-  const people = contacts.filter((c) => !chosen.some((p) => p.id === c.id));
-  // The button leads and the tags follow on their own line, so removing a tag never moves it.
+  const [chosen, setChosen] = useState([contacts[1]!]);
+  const [query, setQuery] = useState('');
+  const { contains } = useFilter({ sensitivity: 'base' });
+  // Exclude recipients before filtering so opening the full list cannot offer them again.
+  const people = contacts.filter((person) => !chosen.some((recipient) => recipient.id === person.id));
+  const matches = people.filter((person) => contains(person.label, query));
+  const add = (person: Command) => {
+    setChosen([...chosen, person]);
+    setQuery('');
+  };
   return (
-    <Stack gap="sm" style={{ inlineSize: 'min(30rem, 100%)' }}>
+    <Stack gap="sm" style={{ inlineSize: 'min(32rem, 100%)' }}>
       <Inline gap="sm" align="center" justify="between">
-        <Text role="headline" id="notify-label">
-          Notify on delivery
-        </Text>
+        <Text role="headline">Notify on delivery</Text>
         <Button
           aria-haspopup="dialog"
           size="small"
-          iconStart={<Icon name="add" />}
+          iconStart={<Icon name="search" />}
           isDisabled={!people.length}
           onPress={() => setOpen(true)}
         >
-          Add a contact
+          Browse contacts
         </Button>
       </Inline>
-      {chosen.length ? (
-        <TagGroup aria-labelledby="notify-label" onRemove={(keys) => setChosen(chosen.filter((c) => !keys.has(c.id)))}>
-          {chosen.map((c) => (
-            <Tag key={c.id} id={c.id} textValue={c.label}>
-              <Avatar name={c.label} size="small" decorative />
-              {c.label}
-            </Tag>
-          ))}
-        </TagGroup>
-      ) : (
-        <Text tone="secondary">No one yet</Text>
-      )}
+      <ComboBox
+        label="Recipients"
+        placeholder="Type a name"
+        items={matches}
+        prefix={<Icon name="search" />}
+        value={chosen.at(-1)?.id ?? null}
+        inputValue={query}
+        onInputChange={setQuery}
+        onChange={(key) => {
+          const person = people.find((candidate) => candidate.id === key);
+          if (person) add(person);
+          else setQuery('');
+        }}
+        emptyState="All contacts added"
+        renderInput={(props) => (
+          <input
+            {...props}
+            onKeyDownCapture={(event) => {
+              props.onKeyDownCapture?.(event);
+              if (event.repeat || event.nativeEvent.isComposing || event.defaultPrevented) return;
+              if (event.key === 'Backspace' && !query && chosen.length) {
+                event.preventDefault();
+                setChosen(chosen.slice(0, -1));
+              }
+              // A paste or single character can open the list before it highlights the first match.
+              // Leave an explicit highlight to the combobox.
+              if (event.key === 'Enter' && query.trim() && matches[0] &&
+                  props['aria-expanded'] && !props['aria-activedescendant']) {
+                event.preventDefault();
+                event.stopPropagation();
+                add(matches[0]);
+              }
+            }}
+          />
+        )}
+      >
+        {(person) => (
+          <ListBoxItem textValue={person.label} description={person.description}>
+            {person.label}
+          </ListBoxItem>
+        )}
+      </ComboBox>
+      <TagGroup
+        aria-label="Recipients, chosen"
+        data-react-aria-top-layer=""
+        onRemove={(keys) => setChosen(chosen.filter((person) => !keys.has(person.id)))}
+      >
+        {chosen.map((person) => (
+          <Tag key={person.id} id={person.id} textValue={person.label}>
+            <Avatar name={person.label} size="small" decorative />
+            {person.label}
+          </Tag>
+        ))}
+      </TagGroup>
+      <span className="able-visually-hidden" role="status" data-live-announcer="">
+        {chosen.length ? chosen.map((person) => person.label).join(', ') : 'No recipients'}
+      </span>
       <CommandPalette
         isOpen={open}
         onOpenChange={setOpen}
         shortcut={{ key: 'j' }}
         commands={people}
-        onSelect={(c) => setChosen([...chosen, c])}
+        onSelect={add}
       />
     </Stack>
   );
 }
-/** The palette as a picker: each choice lands in the tag list below the button, where it can be removed. */
+/** Type a name or browse the palette. Both add removable tags to the same recipients field. */
 export const Controlled: StoryObj = {
   render: () => <ControlledSearch />,
   play: async ({ canvasElement, globals }) => {
@@ -316,7 +367,7 @@ export const Controlled: StoryObj = {
     const mod = /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? 'Meta' : 'Control';
     const chord = '{' + mod + '>}j{/' + mod + '}';
     await expect(c.queryByRole('button', { name: /Search/ })).toBeNull();
-    const button = c.getByRole('button', { name: 'Add a contact' });
+    const button = c.getByRole('button', { name: 'Browse contacts' });
     await tabUntil(button);
     await userEvent.keyboard('{Shift>}' + chord + '{/Shift}');
     await expect(body.queryByRole('dialog')).toBeNull();
@@ -334,15 +385,51 @@ export const Controlled: StoryObj = {
     await body.findByRole('dialog');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(button).toHaveFocus());
-    // Choosing a contact adds a removable tag beside the button.
+    // A palette choice joins the recipients already in the field.
     await userEvent.keyboard('{Enter}');
     const box = await body.findByRole('searchbox');
     await waitFor(() => expect(box).toHaveFocus());
     await userEvent.keyboard('Mara');
     await body.findByText('1 result');
     await userEvent.keyboard('{ArrowDown}{Enter}');
-    await expect(await c.findByRole('row', { name: 'Mara Chen' })).toBeVisible();
     await waitFor(() => expect(button).toHaveFocus());
+    const recipients = c.getByRole('grid', { name: 'Recipients, chosen' });
+    await expect(await within(recipients).findByRole('row', { name: 'Mara Chen' })).toBeVisible();
+    await expect(within(recipients).getByRole('row', { name: 'June Park' })).toBeVisible();
+    const input = c.getByRole('combobox', { name: 'Recipients' });
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull());
+    await userEvent.click(input);
+    await expect(input).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    const suggestions = await body.findByRole('listbox');
+    await expect(within(suggestions).queryByRole('option', { name: /June Park|Mara Chen/ })).toBeNull();
+    await userEvent.keyboard('Mara');
+    await waitFor(() => expect(within(suggestions).getByText('No matches for “Mara”')).toBeVisible());
+    await userEvent.keyboard('{Enter}');
+    await expect(within(recipients).getByRole('row', { name: 'Mara Chen', hidden: true })).toBeVisible();
+    await userEvent.clear(input);
+    await userEvent.keyboard('Rui');
+    const list = await body.findByRole('listbox');
+    const option = await within(list).findByRole('option', { name: /Rui Tan/ });
+    await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant', option.id));
+    await userEvent.keyboard('{Enter}');
+    await expect(input).toHaveValue('');
+    await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'false'));
+    await expect(within(recipients).getByRole('row', { name: 'Rui Tan' })).toBeVisible();
+    await userEvent.keyboard('{Backspace}');
+    await expect(within(recipients).queryByRole('row', { name: 'Rui Tan', hidden: true })).toBeNull();
+    await userEvent.keyboard('F');
+    await body.findByRole('option', { name: /Finn Park/ });
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(within(recipients).getByRole('row', { name: 'Finn Park' })).toBeVisible());
+    await userEvent.keyboard('{Backspace}');
+    await userEvent.keyboard('Sam');
+    await userEvent.click(await body.findByRole('option', { name: /Sam Nolan/ }));
+    await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'false'));
+    await expect(within(recipients).getByRole('row', { name: 'Sam Nolan' })).toBeVisible();
+    await userEvent.keyboard('{Backspace}{Escape}');
+    await expect(input).toHaveFocus();
+    await expect(within(recipients).getAllByRole('row')).toHaveLength(2);
   },
 };
 async function tabUntil(target: HTMLElement) {

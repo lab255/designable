@@ -20,6 +20,6 @@
   .able-HoldToConfirm-ring circle { stroke-width: 3; transform-origin: center; rotate: -90deg; }
   .able-HoldToConfirm-ring circle:first-child { opacity: var(--able-opacity-disabled); }
   .able-HoldToConfirm-hint { display: none; }
-  .able-HoldToConfirm:has([data-focus-visible]) .able-HoldToConfirm-hint { display: inline; }
+  .able-HoldToConfirm > [data-focus-visible] ~ .able-HoldToConfirm-status .able-HoldToConfirm-hint { display: inline; }
   @media (forced-colors: active) { .able-HoldToConfirm-ring { stroke: ButtonText; } }
 }

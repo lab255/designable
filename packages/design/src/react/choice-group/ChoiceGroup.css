@@ -356,7 +356,11 @@
   .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)[data-invalid][data-selected] {
     --able-_ring: inset 0 0 0 var(--able-stroke-regular) var(--able-color-danger);
   }
-  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio):has([data-focus-visible]) {
+  /* The card wraps the focusable label and its help. For a visible focus
+     state without DOM focus, the label's hit area covers the same card. */
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio):has(:focus-visible),
+  .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox-button, .able-Radio-button)[data-focus-visible]:not(:focus-within)::after {
+    border-radius: var(--able-_radius);
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
     outline-offset: var(--able-focus-offset);
   }
@@ -385,6 +389,7 @@
     :is(.able-Checkbox-button, .able-Radio-button)[data-focus-visible] :is(.able-Checkbox-box, .able-Radio-box) { outline-color: Highlight; }
     .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)::before { border-color: ButtonText; }
     .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio)[data-selected]::before { border-color: Highlight; box-shadow: inset 0 0 0 1px Highlight; }
-    .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio):has([data-focus-visible]) { outline-color: Highlight; }
+    .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio):has(:focus-visible),
+    .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox-button, .able-Radio-button)[data-focus-visible]:not(:focus-within)::after { outline-color: Highlight; }
   }
 }

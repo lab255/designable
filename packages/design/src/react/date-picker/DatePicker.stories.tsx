@@ -109,6 +109,54 @@ export const OpenWithZone: Story = {
   render: () => <DatePicker label="Launch" granularity="minute" timeZones defaultOpen defaultValue={parseZonedDateTime('2026-03-18T13:30[Asia/Tokyo]')} />,
 };
 
+/** Move beyond the first page without leaving the input or accepting a zone. */
+export const BrowseZones: Story = {
+  ...OpenWithZone,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const page = within(canvasElement.ownerDocument.body);
+    const box = await page.findByRole('combobox', { name: 'Time zone' });
+    await expect(page.queryByRole('listbox')).toBeNull();
+    await userEvent.click(box);
+    const list = await page.findByRole('listbox');
+    await expect(list.closest('[inert]')).toBeNull();
+    const control = box.closest('.able-Field-control')!;
+    const popup = list.closest('.able-Popover')!;
+    await waitFor(() => expect(Math.abs(popup.getBoundingClientRect().width - control.getBoundingClientRect().width)).toBeLessThan(1));
+    const active = () => canvasElement.ownerDocument.getElementById(box.getAttribute('aria-activedescendant') ?? '');
+    const position = () => Number(active()?.getAttribute('aria-posinset'));
+    const count = () => Number(active()?.getAttribute('aria-setsize'));
+    await waitFor(() => expect(active()).toHaveAccessibleName(/^Tokyo/));
+    await expect(position()).toBe(1);
+    const initial = count();
+    await expect(initial).toBe(8);
+    // A short viewport may take several Page Downs to reach the boundary.
+    for (let step = 0; step < initial && count() === initial; step++) {
+      const before = position();
+      await userEvent.keyboard('{PageDown}');
+      await waitFor(() => expect(position()).toBeGreaterThan(before));
+      if (position() >= initial) break;
+    }
+    await waitFor(() => expect(count()).toBeGreaterThan(initial), { timeout: 5000 });
+    while (position() <= initial) {
+      const before = position();
+      await userEvent.keyboard('{PageDown}');
+      await waitFor(() => expect(position()).toBeGreaterThan(before));
+    }
+    const later = position();
+    await expect(list).toContainElement(active());
+    await expect(later).toBeLessThanOrEqual(count());
+    await userEvent.keyboard('{PageUp}');
+    await waitFor(() => expect(position()).toBeLessThan(later));
+    await expect(box).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await expect(box).toHaveFocus();
+    await expect(box).toHaveAttribute('aria-expanded', 'false');
+    await expect(parseFloat(getComputedStyle(control).outlineWidth)).toBeGreaterThan(0);
+    await expect(box).toHaveValue('Tokyo, GMT+9');
+  },
+};
+
 /**
  * Journey: find a zone by city, clear the field and search again, and see
  * what happens to text that names no zone: it stays, and says so.
@@ -136,14 +184,18 @@ export const ClearZone: Story = {
     await userEvent.keyboard('Lond');
     const london = await page.findByRole('option', { name: /London/ });
     await waitFor(() => expect(london).toBeVisible());
+    // Clearing a partial query must not commit London on blur.
+    await userEvent.click(page.getByRole('button', { name: 'Clear time zone' }));
+    await expect(field).toHaveFocus();
+    await expect(field).toHaveValue('');
+    await waitFor(() => expect(page.getAllByRole('option')[0]).toHaveAccessibleName(/^New York/));
     // Text that names no zone stays as typed, and the list says so.
-    await userEvent.clear(field);
     await userEvent.keyboard('zzq');
-    const none = await page.findByText(/No zone matches “zzq”/);
+    const none = await page.findByText(/No zone matches “zzq”/, {}, { timeout: 5000 });
     await waitFor(() => expect(none).toBeVisible());
     await userEvent.tab();
     await expect(field).toHaveValue('zzq');
-    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'), { timeout: 5000 });
     await expect(field).toHaveAccessibleDescription(/No zone matches “zzq”/);
   },
 };
@@ -291,10 +343,12 @@ export const ChangeZone: Story = {
     await expect(box).toHaveValue('Tokyo, GMT+9');
     // Pressing in the field selects the zone's name, so typing replaces it.
     await userEvent.click(box);
-    await waitFor(() => expect([box.selectionStart, box.selectionEnd]).toEqual([0, box.value.length]));
+    await expect([box.selectionStart, box.selectionEnd]).toEqual([0, box.value.length]);
     await userEvent.keyboard('new york');
-    const newYork = await page.findByRole('option', { name: /New York/ });
-    // The list ignores the pointer while it is still arriving.
+    // Wait for the indexed row. The virtualizer can still be scrolling while
+    // the city-only result is being replaced by the labelled offset.
+    const newYork = await page.findByRole('option', { name: /^New York, GMT-4/ }, { timeout: 5000 });
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     await waitFor(() => expect(getComputedStyle(newYork).pointerEvents).not.toBe('none'));
     await userEvent.click(newYork);
     await waitFor(() => expect(zone).toHaveTextContent('New York time, GMT-4'));
@@ -303,6 +357,27 @@ export const ChangeZone: Story = {
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(button).toHaveFocus());
     await expect(canvas.getByRole('group', { name: 'Launch' })).toHaveTextContent(/18\/03\/2026.*13:30/);
+  },
+};
+
+/** Pasting a country and leaving the picker immediately still commits the best match. */
+export const CommitZone: Story = {
+  ...OpenWithZone,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const page = within(canvasElement.ownerDocument.body);
+    const zone = canvasElement.querySelector('.able-DatePicker-zone')!;
+    const box = await page.findByRole('combobox', { name: 'Time zone' });
+    box.focus();
+    await userEvent.paste('United Kingdom');
+    await expect(box).toHaveValue('United Kingdom');
+    // Leave before the suggestions have had time to appear.
+    await userEvent.tab();
+    await waitFor(() => expect(zone).toHaveTextContent('London time'));
+    page.getByRole('button', { name: 'Done' }).focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(page.queryByRole('combobox')).toBeNull());
+    await expect(zone).toHaveTextContent('London time');
   },
 };
 
@@ -321,10 +396,8 @@ export const FindZone: Story = {
     const box = await page.findByRole('combobox', { name: 'Time zone' });
     for (const [typed, found] of [['japan', /^Tokyo/], ['pst', /^Los Angeles/], ['+5:30', /^Kolkata/], ['sao paulo', /^S[aã]o Paulo/], ['buenos', /^Buenos Aires/]] as const) {
       await userEvent.clear(box);
-      // Focus selects the text a frame later; let that happen before typing.
-      await new Promise((done) => requestAnimationFrame(done));
       await userEvent.type(box, typed, { skipClick: true });
-      await waitFor(() => expect(page.getAllByRole('option')[0]).toHaveAccessibleName(found));
+      await waitFor(() => expect(page.getAllByRole('option')[0]).toHaveAccessibleName(found), { timeout: 5000 });
     }
     await userEvent.keyboard('{Escape}');
   },

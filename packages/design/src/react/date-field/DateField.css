@@ -80,7 +80,7 @@
     .able-DateSegment[data-disabled] { color: GrayText; }
   }
 
-  .able-DateInput[data-ghost-value]:not([data-focus-within], :has([data-focused])) {
+  .able-DateInput[data-ghost-value]:not([data-focus-within]) {
     & > .able-DateSegment { opacity: 0; }
     &::after {
       content: attr(data-ghost-value) / '';

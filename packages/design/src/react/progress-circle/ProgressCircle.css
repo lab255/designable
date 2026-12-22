@@ -28,11 +28,13 @@
    * a dot in the middle of the ring.
    */
   .able-ProgressCircle-tick {
+    visibility: hidden;
     stroke: currentColor;
     stroke-dasharray: 100 110;
     stroke-dashoffset: 105;
   }
   .able-ProgressCircle svg[data-complete] .able-ProgressCircle-tick {
+    visibility: visible;
     stroke-dashoffset: 0;
     transition: stroke-dashoffset calc(1.2 * var(--able-duration-medium)) var(--able-ease-out) var(--able-duration-medium);
   }

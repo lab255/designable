@@ -165,7 +165,7 @@ export function AgentPane({ placement, label, isOpen, defaultOpen, onOpenChange,
 
   const live = useAnnouncements(undefined, 'pane');
   if (!open) return live;
-  const heading = <span className="able-AgentPane-name"><Icon name="sparkle" />{title}</span>;
+  const heading = <span className="able-AgentPane-name"><Icon size="small" name="sparkle" />{title}</span>;
   const pane = <Landmark {...rest} label={title} ref={merged} data-placement={mode}
     data-peek={collapsed || undefined} className={cx('able-AgentPane', className)}
     onKeyDown={event => {
@@ -180,17 +180,17 @@ export function AgentPane({ placement, label, isOpen, defaultOpen, onOpenChange,
         {quick && <Button variant="solid" tone="accent" size="small" isDisabled={store.canApprove(ids) !== true}
           onPress={() => void store.approve(ids)}>{ids.length > 1 ? calls.count(ids.length, store.locale) : calls.approve}</Button>}
         <Button size="small" variant="outline" onPress={() => reveal()}>{dock.review}</Button>
-        <Button variant="ghost" iconOnly aria-label={m.close} onPress={() => toggle(false)}><Icon name="close" /></Button>
+        <Button variant="ghost" size="small" iconOnly aria-label={m.close} onPress={() => toggle(false)}><Icon name="close" /></Button>
       </div>
     </> : <>
       <div className="able-AgentPane-head">
         <div className="able-AgentPane-info">{!sheet && heading}</div>
-        {sheet && <Button variant="ghost" iconOnly aria-label={m.back} onPress={() => {
+        {sheet && <Button variant="ghost" size="small" iconOnly aria-label={m.back} onPress={() => {
           const back = store.consoleFocus;
           void beforeShow().then(() => (back?.isConnected ? back : node.current?.querySelector('button'))?.focus());
         }}><Icon name="chevron-down" /></Button>}
         <MenuTrigger>
-          <Button ref={menu} variant="ghost" iconOnly aria-label={m.menu}><Icon name="more" /></Button>
+          <Button ref={menu} variant="ghost" size="small" iconOnly aria-label={m.menu}><Icon name="more" /></Button>
           <Popover placement="bottom end">
             <Menu aria-label={m.menu}>
               <MenuItem isDisabled={active(status) || !!unavailable} onAction={start}>{m.newChat}</MenuItem>
@@ -202,7 +202,7 @@ export function AgentPane({ placement, label, isOpen, defaultOpen, onOpenChange,
         {showPermissions && <Popover isOpen triggerRef={menu} placement="bottom end" onOpenChange={setShowPermissions}>
           <Dialog aria-label={permissions.label}><AgentPermissions /></Dialog>
         </Popover>}
-        {!sheet && <Button variant="ghost" iconOnly aria-label={m.close} onPress={() => toggle(false)}>
+        {!sheet && <Button variant="ghost" size="small" iconOnly aria-label={m.close} onPress={() => toggle(false)}>
           <Icon name="close" />
         </Button>}
       </div>
@@ -210,7 +210,7 @@ export function AgentPane({ placement, label, isOpen, defaultOpen, onOpenChange,
         {sessions.length > 1 && <AgentSessionBar session={current} onSessionChange={id => { setRequested(undefined); setSelected(id); }} />}
         <AgentThread key={current.id} messages={visible} renderText={renderText} emptyState={<>
           {emptyState ?? <div className="able-AgentPane-welcome">
-            <Text role="title3">{m.greeting}</Text><Text role="callout" tone="secondary">{m.hint}</Text>
+            <Text role="headline">{m.greeting}</Text><Text role="callout" tone="secondary">{m.hint}</Text>
           </div>}
           <Text role="callout" tone="secondary">{store.options.policy?.blocked ?? modes[state.mode] + ' · ' + details[state.mode]}</Text>
           {!draft.promptsOnly && !!questions.length && !current.caller && <SuggestedPrompts prompts={questions} context={draft.visible}

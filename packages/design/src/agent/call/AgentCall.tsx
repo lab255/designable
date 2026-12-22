@@ -1,6 +1,6 @@
 'use client';
 
-import type { ComponentPropsWithRef } from 'react';
+import { useState, type ComponentPropsWithRef } from 'react';
 import { Button, cx, Disclosure, Icon, Inline, Spinner, Text, useMessages, type Strings } from '../../react';
 import { useAgent } from '../core/AgentProvider';
 import type { AgentCallRecord as Call, AskUserInput, PresentOptionsInput } from '../core/types';
@@ -18,7 +18,7 @@ export interface AgentCallProps extends ComponentPropsWithRef<'div'> {
 export function Diffs({ call }: { call: Call }) {
   return call.changes.map(({ id, before, after, label }) =>
     before.value === after.value && before.unit === after.unit ? null :
-    <div key={id}>{call.changes.length > 1 && label + ' '}<AgentDiff before={before} after={after}
+    <div key={id}>{call.changes.length > 1 && <span className="able-AgentCall-label">{label} </span>}<AgentDiff before={before} after={after}
       applied={call.status === 'done' && !call.previewOnly} /></div>);
 }
 
@@ -86,19 +86,24 @@ export function AgentCall({ call: c, density = 'line', strings, className, ...re
   const full = density === 'full';
   const compact = !full && c.executes === 'app' && c.effect === 'write' && (busy || done || c.status === 'conflict');
   const prefix = !busy && (elsewhere(c) || !done || typeof c.output !== 'string' || c.tool === 'ask_user' || c.risk === 'physical');
-  const caption = [c.caller?.name, prefix && title, result].filter(Boolean).join(' · ');
-  const summary = <><span className="able-AgentCall-symbol"><IconOrSpinner call={c} label={result ?? title} /></span>
+  const separator = <span className="able-AgentCall-separator"> · </span>;
+  const caption = <>
+    {c.caller?.name && <>{c.caller.name}{separator}</>}
+    {prefix && <>{title}{separator}</>}
+    <span data-result={!busy || undefined}>{result}</span>
+  </>;
+  const summary = <><CallSymbol busy={busy} call={c} label={result ?? title} />
     <span className={compact ? 'able-AgentCall-caption' : undefined}>
-      {caption} <Source call={c} strings={strings} />
+      {caption}{c.source.kind !== 'app' && <>{separator}<Source call={c} strings={strings} /></>}
     </span></>;
-  return <div {...rest} data-agent-outcome={c.id} tabIndex={-1} data-state={c.status}
+  return <div {...rest} data-agent-outcome={c.id} tabIndex={-1} data-state={c.status} data-full={full || undefined}
     className={cx('able-AgentCall', className)}>
-    {full && <>{summary}<Diffs call={c} /></>}
+    {full && <><span className="able-AgentCall-title">{summary}</span><Diffs call={c} /></>}
     <div className="able-AgentCall-line">
       <Disclosure title={full ? m.details : <span className="able-AgentCall-title">{summary}<span className="able-visually-hidden"> {m.details}</span></span>}>
         {c.status === 'conflict' && c.error && <div>{c.error}</div>}
         {!full && <Diffs call={c} />}
-        <Text role="footnote" mono>{c.tool}</Text>
+        <Text className="able-AgentCall-tool" role="footnote" mono>{c.tool}</Text>
         <div>{m.parameters}<Parameters input={c.input ?? c.partial} /></div>
         {c.output !== undefined && <div>{m.result}<pre>{raw(c.output)}</pre></div>}
       </Disclosure>
@@ -110,8 +115,18 @@ export function AgentCall({ call: c, density = 'line', strings, className, ...re
   </div>;
 }
 
-function IconOrSpinner({ call: c, label }: { call: Call; label: string }) {
-  if (c.status === 'forming' || c.status === 'running' && !c.inReview) return <span aria-hidden><Spinner aria-label={label} /></span>;
+function CallSymbol({ busy, call, label }: { busy: boolean; call: Call; label: string }) {
+  const [spinning, setSpinning] = useState(busy);
+  if (busy && !spinning) setSpinning(true);
+  return <span className="able-AgentCall-symbol" aria-hidden>
+    {spinning && <span data-leaving={!busy || undefined} onAnimationEnd={event => {
+      if (event.target === event.currentTarget && !busy) setSpinning(false);
+    }}><Spinner aria-label={label} /></span>}
+    {!busy && <span data-arriving={spinning || undefined}><CallIcon call={call} /></span>}
+  </span>;
+}
+
+function CallIcon({ call: c }: { call: Call }) {
   if (elsewhere(c)) return <Icon size="small" name="check" />;
   if (c.status === 'denied' || c.status === 'cancelled') return <span aria-hidden>–</span>;
   return <Icon size="small" name={c.undone ? 'undo' : c.previewOnly ? 'eye' : c.status === 'done' ? 'check' :

@@ -4,7 +4,7 @@ import { Grid, Stack } from '../react/layout/Layout';
 import { DesignProvider, useKit } from '../react/provider/DesignProvider';
 import { Heading, Text } from '../react/text/Text';
 import { buildTokens } from '../tokens/build';
-import { paper } from './__fixtures__/TexturePage';
+import { coolGrey } from './__fixtures__/TexturePage';
 
 const meta = { title: 'Foundations/Canvas' } satisfies Meta;
 export default meta;
@@ -57,7 +57,7 @@ export const Surfaces: Story = {
       <Grid columns={4}>
         <Ladder title="Kit ramp" />
         <Ladder title="White and black" canvas={{ light: '#FFFFFF', dark: '#000000' }} />
-        <Ladder title="Paper and ink" canvas={paper} />
+        <Ladder title="Cool grey" canvas={coolGrey} />
         <Ladder title="Mist and navy" canvas={{ light: '#EDF2F7', dark: '#101C2B' }} />
       </Grid>
       <Heading>Outside the canvas range</Heading>

@@ -51,9 +51,9 @@ export function AgentLauncher({ label, iconOnly, strings, className, ...rest }: 
         {iconOnly ? <Icon name="sparkle" /> : title}
       </Button>
       {detail && <span id={description} hidden>{count ? dock.needs(first?.caller?.name ?? name) + ' · ' + detail : detail}</span>}
-      <span className="able-AgentLauncher-state" aria-hidden>
+      <span className="able-AgentLauncher-state" data-idle={!count && !working || undefined} aria-hidden>
         {count ? <Badge>{count.toLocaleString(store.locale)}</Badge> : working ? <>
-          {paused ? <Icon name="pause" /> : <Spinner />}{!iconOnly && <span className="able-AgentLauncher-summary">{summary}</span>}
+          {paused ? <Icon name="pause" size="small" /> : <Spinner />}{!iconOnly && <span className="able-AgentLauncher-summary">{summary}</span>}
         </> : sessions.length > 1 && '●'}
       </span>
     </div>

@@ -7,7 +7,7 @@ import { Link } from '../react/link/Link';
 import { DesignProvider, useKit } from '../react/provider/DesignProvider';
 import { Text } from '../react/text/Text';
 import { ACCENT_MATRIX } from '../tokens/accents.fixture';
-import { paper } from './__fixtures__/TexturePage';
+import { coolGrey } from './__fixtures__/TexturePage';
 
 const meta = { title: 'Foundations/Canvas and accent' } satisfies Meta;
 export default meta;
@@ -17,7 +17,7 @@ function Matrix() {
   return (
     <Grid minColumnWidth="13rem" style={{ inlineSize: '100%' }}>
       {ACCENT_MATRIX.map(accent => (
-        <DesignProvider key={accent} kit={recolorKit(base, { accent, canvas: paper })} paint scheme="inherit" style={{ padding: 'var(--able-space-lg)' }}>
+        <DesignProvider key={accent} kit={recolorKit(base, { accent, canvas: coolGrey })} paint scheme="inherit" style={{ padding: 'var(--able-space-lg)' }}>
           <Inline gap="md" justify="between">
             <Text role="footnote" mono>{accent}</Text>
             <Checkbox defaultSelected>Print</Checkbox>
@@ -32,5 +32,5 @@ function Matrix() {
   );
 }
 
-/** The same warm canvas in both schemes. Each Save button shows the kit's focus ring. */
-export const WarmPaper: StoryObj<typeof meta> = { render: () => <Matrix /> };
+/** The same cool grey canvas in both schemes. Each Save button shows the kit's focus ring. */
+export const CoolGrey: StoryObj<typeof meta> = { render: () => <Matrix /> };

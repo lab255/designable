@@ -42,7 +42,7 @@ Dials are shorthand for parameters. Set any parameter directly and use
 ```ts
 createKit({
   language: 'technical', purpose: 'marketing', accent: '#0A6C94',
-  canvas: { light: '#FFFFFF', dark: '#0B0D10' },
+  canvas: { light: '#F5F6F8', dark: '#121418' },
   texture: { kind: 'dots', page: false },
 });
 ```
@@ -55,7 +55,7 @@ Five parameters sit beside the dials and work with any of the six kits:
 | --- | --- | --- |
 | `radius` | a number of px, `'pill'`, `{ base, style }`, or named steps such as `{ control: 6, xl: 12 }` | The corner radius of a control; the whole radius scale follows it, except steps set by name. Maps to Aluminium's `radius`; named steps are web only. |
 | `corners` | `'round'` · `'squircle'` · a superellipse exponent | Corner geometry. A squircle is a true superellipse drawn with CSS `corner-shape`; radii grow by about 1.6× so it keeps the optical roundness of the arc it replaces. Browsers without `corner-shape` draw the arc at the original radius. Web only. |
-| `relief` | `'inset'` · `'flat'` · `'pop'` | How controls sit on the surface: recessed wells, no depth, or raised with a highlight, shade and contact shadow. Defaults to `flat` in every kit. Web only. |
+| `relief` | `'flat'` · `'pop'` · `'inset'` | Start with `flat`, the default in every kit. For depth, prefer `pop` to raise controls and let them sink when pressed. Use `inset` sparingly for controls that sit in wells at rest and sink deeper when pressed. Web only. |
 | `press` | `'none'` · `'subtle'` · `'firm'` · `'exaggerated'` | How much a control gives when pressed: how far each edge moves in, whatever the control's size. `none` 0 px (colour alone answers), `subtle` 0.25 px, `firm` 1 px, `exaggerated` 2.5 px (a visible squeeze, for playful or touch-first products). Defaults to `subtle` in friendly product and marketing kits, and `none` in technical and machine kits; a level set explicitly applies in every kit, machine included. Web only. |
 | `spinner` | `'ring'` · `'dots'` · `'slashes'` | How every busy indicator under the kit is drawn (Spinner, an indeterminate ProgressCircle, a waiting Button, a loading ComboBox) unless the component says otherwise (`variant` / `spinnerVariant`). `ring` is the default. Carried as `data-able-spinner` on the scope. Web only. |
 
@@ -214,7 +214,7 @@ than the empty progress track on the same surface.
 
 `createKit` solves contrast at the strongest pixel allowed by
 `--able-color-texture-ink`. Intensity is `subtle`, `regular` or `strong`.
-The default is strong for dots and regular for grid and grain.
+All three patterns default to `subtle`.
 `Section`, `Hero` and `CTA` can request a layer with `texture`, select a
 different kind, or force an opaque band with `texture={false}`. A plain band
 otherwise lets the page pattern continue. Keep cards, controls and overlays

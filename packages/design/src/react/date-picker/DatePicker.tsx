@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useDeferredValue, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { startTransition, useContext, useEffect, useId, useLayoutEffect, useMemo, useOptimistic, useRef, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import {
   Button as AriaButton,
   DatePicker as AriaDatePicker,
@@ -8,6 +8,13 @@ import {
   DateRangePicker as AriaDateRangePicker,
   DateRangePickerStateContext,
   Dialog as AriaDialog,
+  Collection,
+  ComboBoxStateContext,
+  ListStateContext,
+  PopoverContext,
+  useSlottedContext,
+  ListLayout,
+  Virtualizer,
   useLocale,
   type DatePickerProps as AriaDatePickerProps,
   type DateRangePickerProps as AriaDateRangePickerProps,
@@ -18,6 +25,10 @@ import {
   DateFormatter, endOfMonth, getLocalTimeZone, isEqualDay, now as nowIn, startOfMonth, startOfWeek, toCalendarDateTime, today, toZoned,
   type CalendarDate, type ZonedDateTime,
 } from '@internationalized/date';
+import { DismissButton, Overlay, usePopover } from 'react-aria';
+import { useMergedRef } from '../useMergedRef';
+import { useKitScope } from '../provider/DesignProvider';
+import { useOverlayContainer } from '../provider/OverlayContainer';
 import { Button } from '../button/Button';
 import { Calendar, RangeCalendar, type CalendarProps } from '../calendar/Calendar';
 import { ComboBox } from '../combobox/ComboBox';
@@ -35,7 +46,7 @@ import { DateTextInput } from './DateTextInput';
 import { PresetList } from './PresetList';
 import { describeRange, resolveRange, type DateRangeValue, type RelativeRange } from './range';
 import { fitIso, readIso } from './pasteIso';
-import { allTimeZones, describeZone, prepareZoneIndex, searchZones, zoneEntry, type ZoneEntry } from './timeZone';
+import { allTimeZones, describeZone, fold, prepareZoneIndex, searchZones, zoneEntry, zonePlaces, type ZoneEntry } from './timeZone';
 
 export interface DatePreset<V> {
   label: string;
@@ -152,12 +163,15 @@ function ZoneStatement({ id, zone, onZone }: { id: string; zone: string; onZone:
   );
 }
 
+const INITIAL_ZONES = 8;
+const ZONE_PAGE = 50;
+
 /**
  * The zone, as a ComboBox: type a city, a country, an abbreviation or an
  * offset ("lisbon", "japan", "pst", "+5:30"). The words are worked out once
  * when the picker first opens, so a keystroke only compares strings. The text
  * echoes at once; the list follows in the next idle moment and gives way to
- * the next key, and it holds only the best matches, so typing never waits.
+ * the next key. Only rows in and near the viewport are drawn.
  *
  * The clear button, or selecting the text and deleting it, empties the field
  * to type afresh; the zone stays until another is chosen. Leaving the field
@@ -168,25 +182,27 @@ function ZonePicker({ zones, zone, size, onZone }: { zones: boolean | string[]; 
   const state = useContext(DatePickerStateContext)!;
   const { locale } = useLocale();
   const m = useMessages('datePicker');
-  const index = useZoneIndex(zones, zone, state.value ? state.value.toDate(zone) : null, locale);
-  const { ready, entries } = index;
-  const chosen = entries.find(({ id }) => id === zone);
+  const { ready, entries, chosen, build } = useZoneIndex(zones, zone, state.value ? state.value.toDate(zone) : null, locale);
   // The field's text is held here: typing never reverts it, and a choice writes the chosen name.
   const [text, setText] = useState<string | null>(null);
-  const shown = text ?? chosen?.label ?? '';
-  // The list follows the text a moment later, so a keystroke only redraws the field.
-  const query = useDeferredValue(shown);
+  const shown = text ?? chosen.label;
+  const selecting = useRef(false);
   const [unmatched, setUnmatched] = useState(false);
-  // Until someone types, the field shows the chosen zone's name: that is not a search. Then the
-  // chosen zone, your own and UTC come first.
-  const items = useMemo(() => {
-    // Still being prepared: the chosen zone alone, so the field can name it.
-    if (!ready) return entries;
-    if (query.trim() !== '' && query !== chosen?.label) return searchZones(entries, query).slice(0, ZONE_MATCHES);
+  // Keep the browsing order stable across searches. React Aria builds a
+  // collection even for virtual rows, so only hand it the best 50 matches.
+  const all = useMemo(() => {
     const first = [zone, getLocalTimeZone(), 'UTC'];
     const lead = first.map((id) => entries.find((entry) => entry.id === id)).filter((entry, at, all): entry is ZoneEntry => !!entry && all.indexOf(entry) === at);
-    return [...lead, ...entries.filter((entry) => !lead.includes(entry))].slice(0, ZONE_MATCHES);
-  }, [ready, entries, query, chosen, zone]);
+    return [...lead, ...entries.filter((entry) => !lead.includes(entry))];
+  }, [entries, zone]);
+  // Register more options as they come into view. This also keeps the
+  // first character from having to unregister hundreds of hidden rows.
+  const [limit, setLimit] = useState(INITIAL_ZONES);
+  const page = useMemo(() => limit < all.length ? all.slice(0, limit) : all, [all, limit]);
+  const query = shown === chosen.label ? '' : shown.trim();
+  const browsing = !query;
+  const items = useMemo(() => query ? searchZones(entries, query).slice(0, ZONE_PAGE) : page, [entries, page, query]);
+  const options = useMemo(() => <Collection items={items}>{zoneOption}</Collection>, [items]);
   const choose = (id: string) => {
     setText(null);
     setUnmatched(false);
@@ -194,103 +210,261 @@ function ZonePicker({ zones, zone, size, onZone }: { zones: boolean | string[]; 
   };
   // Leaving the field: empty puts the name back, a partial name takes the best match, and text that
   // names no zone stays, marked, so it can be corrected rather than lost.
-  const settle = () => {
-    if (text == null || text === chosen?.label) return setText(null);
-    if (text.trim() === '') return setText(null);
-    const best = searchZones(index.finish(), text)[0];
+  const settle = (text: string) => {
+    if (text === chosen.label || !text.trim()) {
+      setText(null);
+      setUnmatched(false);
+      return;
+    }
+    // A blur can close the whole picker. Resolve ambiguous text here while
+    // the field still exists. Exact city names need no additional indexing.
+    const query = fold(text);
+    const exact = entries.find(entry => entry.place === query);
+    const best = exact ?? searchZones(ready ? entries : build.finish(), text)[0];
     if (best) choose(best.id);
-    else setUnmatched(true);
+    else {
+      setText(text);
+      setUnmatched(true);
+    }
   };
   return (
-    <ComboBox
-      label={m.timeZone}
-      description={m.zoneHint}
-      errorMessage={unmatched ? m.noZone(shown.trim()) : undefined}
-      isInvalid={unmatched}
-      size={size}
-      className="able-DatePicker-zonePicker"
-      data-empty={shown === '' || undefined}
-      items={items}
-      value={zone}
-      inputValue={shown}
-      allowsCustomValue
-      // Typed text that matches nothing keeps the list open to say so.
-      allowsEmptyCollection
-      menuTrigger="focus"
-      noMatchesState={m.noZone}
-      onInputChange={(next) => {
-        setText(next);
-        setUnmatched(false);
-      }}
-      // Pressing in the field selects its text, so what is typed replaces the zone instead of joining it.
-      onFocus={(event) => {
-        index.finish();
-        const target = event.target as HTMLInputElement;
-        // Only if nothing has been typed since: selecting later would swallow the first key.
-        const before = target.value;
-        if (before === '') return;
-        requestAnimationFrame(() => { if (target.ownerDocument.activeElement === target && target.value === before) target.select(); });
-      }}
-      onBlur={settle}
-      onChange={(key) => key != null && choose(String(key))}
-      suffix={
-        // Always laid out, shown only when there is text, so the field never changes width.
-        <AriaButton
-          className="able-Field-button able-DatePicker-zoneClear"
-          aria-label={m.clearZone}
-          excludeFromTabOrder
-          isDisabled={shown === ''}
-          onPress={(event) => {
-            setText('');
-            setUnmatched(false);
-            event.target.closest('.able-Field-control')?.querySelector('input')?.focus();
-          }}
-        >
-          <Icon name="close" />
-        </AriaButton>
-      }
-    >
-      {(item) => <ListBoxItem id={item.id} textValue={item.label} description={item.country || item.region || undefined} className="able-DatePicker-zoneOption">{item.label}</ListBoxItem>}
-    </ComboBox>
+    <Virtualizer layout={ListLayout}>
+      <ComboBox
+        label={m.timeZone}
+        description={m.zoneHint}
+        errorMessage={unmatched ? m.noZone(shown.trim()) : undefined}
+        isInvalid={unmatched}
+        size={size}
+        className="able-DatePicker-zonePicker"
+        popover={ZonePopover}
+        // Capture scrolling from the portalled list, including keyboard paging.
+        // The initial size estimate alone must never request another page.
+        render={(props) => (
+          <div {...props} onScrollCapture={({ target }) => {
+            if (!browsing || limit >= all.length || !(target instanceof HTMLElement) || target.role !== 'listbox') return;
+            const { scrollTop, scrollHeight, clientHeight } = target;
+            if (scrollTop > 1 && scrollHeight - scrollTop <= clientHeight * 1.5) setLimit(limit + ZONE_PAGE);
+          }} />
+        )}
+        data-empty={shown === '' || undefined}
+        items={items}
+        value={zone}
+        inputValue={shown}
+        allowsCustomValue
+        // Typed text that matches nothing keeps the list open to say so.
+        allowsEmptyCollection
+        menuTrigger="focus"
+        noMatchesState={m.noZone}
+        isLoading={!ready && items.length === 0}
+        onInputChange={(next) => {
+          setText(next);
+          setUnmatched(false);
+        }}
+        // React Aria ignores focus restored by the list while typing.
+        onFocus={(event) => {
+          selecting.current = true;
+          (event.target as HTMLInputElement).select();
+        }}
+        renderInput={(props) => <ZoneInput {...props} selecting={selecting} settle={settle} />}
+        onBlur={(event) => settle(event.target.value)}
+        onChange={(key) => key != null && choose(String(key))}
+        suffix={
+          // Always laid out, shown only when there is text, so the field never changes width.
+          <AriaButton
+            className="able-Field-button able-DatePicker-zoneClear"
+            aria-label={m.clearZone}
+            data-react-aria-top-layer=""
+            preventFocusOnPress
+            excludeFromTabOrder
+            isDisabled={shown === ''}
+            onPress={(event) => {
+              setText('');
+              setUnmatched(false);
+              event.target.closest('.able-Field-control')?.querySelector('input')?.focus();
+            }}
+          >
+            <Icon name="close" />
+          </AriaButton>
+        }
+      >
+        {options}
+      </ComboBox>
+    </Virtualizer>
   );
 }
 
-/**
- * The zones and their words, built in idle moments after the picker opens,
- * so opening it does not wait. Focusing the field finishes the job at once.
- * Until then `entries` holds the chosen zone alone.
- */
-function useZoneIndex(zones: boolean | string[], zone: string, at: Date | null, locale: string) {
-  const [build] = useState(() => prepareZoneIndex(Array.isArray(zones) ? zones : allTimeZones(), at ?? new Date(), locale));
-  const [entries, setEntries] = useState(build.result);
-  const [fallback] = useState(() => [zoneEntry(zone, at ?? new Date(), locale)]);
-  useEffect(() => {
-    if (entries) return;
-    let stop = false;
-    const later = (run: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 120 }) : setTimeout(run, 16));
-    const work = () => {
-      if (stop) return;
-      const until = performance.now() + 12;
-      while (performance.now() < until) if (build.step()) return setEntries(build.result());
-      later(work);
-    };
-    later(work);
-    return () => { stop = true; };
-  }, [build, entries]);
-  return {
-    ready: entries != null,
-    entries: entries ?? fallback,
-    finish: (): ZoneEntry[] => {
-      if (entries) return entries;
-      const all = build.finish();
-      setEntries(all);
-      return all;
-    },
-  };
+// Warm up the first page while the calendar is idle. Keep the popup in
+// React Aria's overlay tree, inert and invisible until the field opens.
+interface ZonePopoverProps {
+  children: ReactNode;
+  'data-size': Size;
+  offset: number;
 }
 
-/** How many matches the zone list offers at once: enough to choose between, few enough to draw within a frame. */
-const ZONE_MATCHES = 12;
+function ZonePopover({ children, ...props }: ZonePopoverProps) {
+  const state = useContext(ComboBoxStateContext);
+  const [warm, setWarm] = useState(false);
+  const building = !state;
+  useEffect(() => {
+    if (building) return;
+    const prepare = () => startTransition(() => setWarm(true));
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(prepare);
+      return () => cancelIdleCallback(id);
+    }
+    const id = requestAnimationFrame(prepare);
+    return () => cancelAnimationFrame(id);
+  }, [building]);
+  // The collection builder visits these children without a ComboBox state.
+  if (!state) return children;
+  if (!warm && !state.isOpen) return null;
+  return <ZoneOverlay {...props}>{children}</ZoneOverlay>;
+}
+
+function ZoneOverlay({ children, offset, ...rest }: ZonePopoverProps) {
+  const state = useContext(ComboBoxStateContext)!;
+  const context = useSlottedContext(PopoverContext)!;
+  const overlay = useOverlayContainer();
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const ref = useMergedRef(popoverRef, context.ref);
+  const { popoverProps, placement } = usePopover({
+    triggerRef: context.triggerRef!, scrollRef: context.scrollRef, popoverRef,
+    placement: context.placement, isNonModal: true, offset,
+  }, state);
+  // The overlay is portalled. Measure the trigger while the list is still
+  // hidden so the virtualizer lays rows out at their final width.
+  const trigger = context.triggerRef;
+  useLayoutEffect(() => {
+    const element = trigger?.current;
+    const popup = popoverRef.current;
+    if (!element || !popup) return;
+    const measure = () => popup.style.setProperty('--trigger-width', element.getBoundingClientRect().width + 'px');
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [trigger]);
+  // React Aria freezes the last visible collection on close. Before the
+  // first open, use the registered collection to lay out an actual page.
+  const list = state.isOpen ? state : { ...state, collection: state.selectionManager.collection };
+  // The outer date dialog would otherwise mark each option inert while
+  // the list is prepared. Control visibility on the popup as a whole.
+  return (
+    <Overlay portalContainer={overlay.UNSTABLE_portalContainer} restoreFocus={false}>
+      <div
+        {...useKitScope()}
+        {...rest}
+        {...popoverProps}
+        ref={ref}
+        className="able-Popover able-DatePicker-zonePopover"
+        style={{
+          ...popoverProps.style,
+          zIndex: 'var(--able-layer-overlay)',
+          ...(!state.isOpen && { position: 'fixed', top: 0, left: 0, visibility: 'hidden' }),
+        }}
+        data-trigger="ComboBox"
+        data-placement={placement ?? undefined}
+        data-react-aria-top-layer={!state.isOpen ? '' : undefined}
+        aria-hidden={!state.isOpen || undefined}
+        inert={!state.isOpen}
+      >
+        <ListStateContext.Provider value={list}>{children}</ListStateContext.Provider>
+        {state.isOpen && <DismissButton onDismiss={state.close} />}
+      </div>
+    </Overlay>
+  );
+}
+
+// Only the native field echoes each edit synchronously. Rebuilding React
+// Aria’s collection is interruptible, even when the next key arrives first.
+function ZoneInput({ value, onChange, onKeyDown, onMouseDown, onMouseUp, settle, selecting, ...props }: ComponentPropsWithRef<'input'> & {
+  settle: (text: string) => void;
+  selecting: { current: boolean };
+}) {
+  const state = useContext(ComboBoxStateContext);
+  const [draft, echo] = useOptimistic(value);
+  return (
+    <input
+      {...props}
+      value={draft}
+      onMouseDown={(event) => {
+        selecting.current = false;
+        onMouseDown?.(event);
+      }}
+      onMouseUp={(event) => {
+        onMouseUp?.(event);
+        if (selecting.current) {
+          event.preventDefault();
+          event.currentTarget.select();
+          selecting.current = false;
+        }
+      }}
+      onChange={(event) => {
+        const next = event.currentTarget.value;
+        startTransition(() => {
+          echo(next);
+          onChange?.(event);
+        });
+      }}
+      onKeyDown={(event) => {
+        selecting.current = false;
+        // Never accept the previous query's highlighted row.
+        if (draft !== value && !event.nativeEvent.isComposing) {
+          if (event.key === 'Tab') return;
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            settle(event.currentTarget.value);
+            state?.close();
+            return;
+          }
+        }
+        onKeyDown?.(event);
+      }}
+    />
+  );
+}
+
+function zoneOption(item: ZoneEntry) {
+  return <ListBoxItem id={item.id} textValue={item.label} description={item.country || item.region || undefined} className="able-DatePicker-zoneOption">{item.label}</ListBoxItem>;
+}
+
+/** Search places immediately. Build offsets, localised names and abbreviations
+ * in short tasks, including while the field has focus. */
+function useZoneIndex(zones: boolean | string[], zone: string, at: Date | null, locale: string) {
+  const [opened] = useState(() => new Date());
+  const day = (at ?? opened).toISOString().slice(0, 10);
+  const names = Array.isArray(zones) ? zones.join(',') : null;
+  const ids = useMemo(() => names === null ? allTimeZones() : names ? names.split(',') : [], [names]);
+  const build = useMemo(() => prepareZoneIndex(ids, at ?? opened, locale), [ids, day, locale]);
+  const [index, setIndex] = useState(() => ({ ids, locale, entries: build.result() }));
+  const current = build.result();
+  // Keep the previous day's labels while the offsets refresh. Never reuse
+  // entries from another language or another set of allowed zones.
+  const entries = current ?? (index.ids === ids && index.locale === locale ? index.entries : null);
+  const chosen = useMemo(() => entries?.find(entry => entry.id === zone) ?? zoneEntry(zone, at ?? opened, locale), [entries, zone, day, locale]);
+  const places = useMemo(() => entries ?? zonePlaces(ids).map(entry => entry.id === zone ? chosen : entry), [entries, ids, chosen, zone]);
+  useEffect(() => {
+    if (current) {
+      if (index.entries !== current) setIndex({ ids, locale, entries: current });
+      return;
+    }
+    // Yield between chunks without the delay browsers impose on nested timers.
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      const until = performance.now() + 6;
+      do {
+        if (build.step()) return setIndex({ ids, locale, entries: build.result() });
+      } while (performance.now() < until);
+      port2.postMessage(null);
+    };
+    port2.postMessage(null);
+    return () => {
+      port1.close();
+      port2.close();
+    };
+  }, [build, current, index.entries, ids, locale]);
+  return { ready: !!current, entries: places, chosen, build };
+}
 
 function DatePanel({ presets, presetsLabel, visibleMonths, availability, limits, size, zonePicker }: Pick<DatePickerProps<DateValue>, 'presets' | 'presetsLabel' | 'visibleMonths' | 'availability' | 'size'> & { limits: Limits; zonePicker?: ReactNode }) {
   const state = useContext(DatePickerStateContext)!;

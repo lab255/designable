@@ -61,7 +61,7 @@ export function ParametersForm({ schema, input, preview, save, cancel, label, di
   }
   return <Stack>
     <Field schema={schema} label={m.parameters} value={draft} required change={change} />
-    <Inline><Button variant="solid" tone="accent" isDisabled={disabled || state !== 'valid'} onPress={() => save(draft)}>{label}</Button>
+    <Inline className="able-AgentDock-actions"><Button variant="solid" tone="accent" isDisabled={disabled || state !== 'valid'} onPress={() => save(draft)}>{label}</Button>
       <Button variant="ghost" isDisabled={state === 'busy'} onPress={cancel}>{m.cancel}</Button></Inline>
     {state === 'invalid' && <span role="alert">{core.invalid}</span>}
   </Stack>;

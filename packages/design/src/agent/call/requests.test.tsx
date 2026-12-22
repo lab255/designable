@@ -66,3 +66,14 @@ it('removes only the completed review dismissed by the store', () => {
   const state = { ...store.getSnapshot(), calls: [conflict, other, pending], dismissedReviews: new Set([conflict.id]) };
   expect(requests(state)).toEqual([[other], [pending]]);
 });
+
+it.each(['line', 'full'] as const)('keeps the %s call glyph separate from the title and result', density => {
+  const view = render(<AgentProvider store={store}>
+    <AgentCall density={density} call={record('call', { status: 'failed' })} />
+  </AgentProvider>);
+  const title = view.container.querySelector('.able-AgentCall-title')!;
+  expect(title.firstElementChild?.className).toBe('able-AgentCall-symbol');
+  expect(title.querySelector('[data-result]')?.textContent).toBe(enMessages.agentCall.failed);
+  expect(title.textContent).toContain('move');
+  expect(view.getByRole('button', { name: /Details/ })).toBeTruthy();
+});

@@ -20,10 +20,10 @@ export interface BreadcrumbsProps extends Omit<ComponentPropsWithRef<'nav'>, 'ch
   /**
    * How each level is drawn. `chevron` is a row of text links with chevrons
    * between them; `button` makes each level a quiet button with a quieter
-   * chevron between. Defaults to the kit's language: `button` in friendly
-   * kits, `chevron` in technical ones.
+   * chevron between. `pill` gives each button a fully rounded outline.
+   * Friendly kits default to `pill` and technical kits to `chevron`.
    */
-  variant?: 'chevron' | 'button';
+  variant?: 'chevron' | 'button' | 'pill';
   /**
    * The most levels to show, counting the current page. Levels between the
    * root and the nearest ancestors fold into a "more" menu. The trail also
@@ -132,7 +132,7 @@ export function Breadcrumbs({
   const ariaLabel = ariaLabelProp ?? m.label;
   const moreLabel = moreLabelProp ?? ((count: number) => m.more(count, locale));
   const kit = useKit();
-  const look = variant ?? (kit.language === 'friendly' ? 'button' : 'chevron');
+  const look = variant ?? (kit.language === 'friendly' ? 'pill' : 'chevron');
   const items = Children.toArray(children).filter(isValidElement) as ReactElement<BreadcrumbProps>[];
   const infos = items.map((item, i) => describe(item, i, isDisabled));
   const cap = Math.max(1, maxVisible ?? Infinity);
@@ -179,7 +179,7 @@ export function Breadcrumbs({
           <Icon name="more" />
         </AriaButton>
         <Popover placement="bottom start">
-          <Menu aria-label="Hidden levels" onAction={(key) => {
+          <Menu aria-label={moreLabel(hidden.size)} onAction={(key) => {
             const info = infos.find((item) => item.key === key);
             info?.onPress?.(undefined as never);
             onAction?.(key);

@@ -2,7 +2,7 @@ import { CalendarDate, CalendarDateTime } from '@internationalized/date';
 import { describe, expect, it } from 'vitest';
 import { parseDateText, type ParseDateOptions } from './parseDate';
 import { fitIso, readIso } from './pasteIso';
-import { searchZones, zoneIndex, zoneName } from './timeZone';
+import { prepareZoneIndex, searchZones, zoneIndex, zoneName, zonePlaces } from './timeZone';
 import { describeRange, parseRange, resolveRange, stringifyRange, type DateSelection } from './range';
 
 // A Wednesday.
@@ -146,9 +146,38 @@ describe('readIso and fitIso', () => {
   });
 });
 
+describe('prepareZoneIndex', () => {
+  it('resumes an unfinished day across remounts and evicts old days', () => {
+    const build = (day: number) => prepareZoneIndex(['Asia/Tokyo', 'UTC'], new Date(Date.UTC(2035, 0, day)), 'en-GB');
+    const first = build(1);
+    expect(first.step()).toBe(false);
+    expect(build(1)).toBe(first);
+    const entries = first.finish();
+    for (const day of [2, 3, 4]) build(day);
+    expect(build(1).result()).toBe(entries);
+    build(5);
+    expect(build(1).result()).toBe(entries);
+    for (const day of [6, 7, 8, 9]) build(day);
+    expect(build(1).result()).toBeNull();
+  });
+});
+
 describe('searchZones', () => {
   const index = zoneIndex(['UTC', 'America/Los_Angeles', 'America/New_York', 'America/Sao_Paulo', 'Asia/Kolkata', 'Asia/Tokyo', 'Europe/London', 'Pacific/Auckland'], new Date('2026-03-18T12:00:00Z'), 'en-GB');
   const first = (query: string) => searchZones(index, query)[0]?.id;
+
+  it('filters immediately by city and region before offset formatting', () => {
+    const places = zonePlaces(['America/New_York', 'Europe/Paris', 'Asia/Calcutta']);
+    expect(searchZones(places, 'new york').map(entry => entry.id)).toEqual(['America/New_York']);
+    expect(searchZones(places, 'asia kolkata')[0]?.id).toBe('Asia/Calcutta');
+    expect(searchZones(places, 'Europe')[0]?.id).toBe('Europe/Paris');
+    expect(searchZones(places, '')).toBe(places);
+  });
+
+  it('accepts ISO offsets and a pasted minus sign', () => {
+    expect(first('UTC+05:30')).toBe('Asia/Kolkata');
+    expect(first('−04:00')).toBe('America/New_York');
+  });
 
   it('finds a zone by city, country, abbreviation or offset', () => {
     expect(first('tok')).toBe('Asia/Tokyo');

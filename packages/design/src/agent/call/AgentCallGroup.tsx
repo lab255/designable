@@ -3,6 +3,7 @@
 import { createContext, useContext, useLayoutEffect, useId, useMemo, useRef, useState, type ComponentPropsWithRef, type KeyboardEvent } from 'react';
 import { GridListItem, ListLayout, Virtualizer, useLocale } from 'react-aria-components';
 import { Button, cx, Inline, List, MenuItem, SplitButton, Stack, Text, TextField, TextMorph, useKit, useMessages, type Strings } from '../../react';
+import { RequestHeading } from '../dock/RequestHeading';
 import { useAgent } from '../core/AgentProvider';
 import { grantable } from '../core/permissions';
 import type { AgentCallRecord as Call, CallDecision as CoreDecision, RevealResult } from '../core/types';
@@ -46,7 +47,7 @@ function tabWithinRow(e: KeyboardEvent<HTMLDivElement>) {
 
 /** Decide parallel calls together. Arrow through the rows to point, Enter to visit, Tab to skip or restore. */
 export function AgentCallGroup({ calls, heading, onDecide, strings, className, ...rest }: AgentCallGroupProps) {
-  const { store, name, status, dismissedReviews, locate, show, canApprove, approve, deny, skip, restore, dismiss, handoff, previewInput, mode } = useAgent();
+  const { store, name, located, status, dismissedReviews, locate, show, canApprove, approve, deny, skip, restore, dismiss, handoff, previewInput, mode } = useAgent();
   const m = useMessages('agentCall', strings);
   const { locale } = useLocale();
   const { purpose } = useKit();
@@ -154,7 +155,7 @@ export function AgentCallGroup({ calls, heading, onDecide, strings, className, .
       const editable = c.status === 'awaiting' || c.skipped;
       const progress = c.status === 'running' ? m.running : c.status === 'done' ? m.done : m.skipped;
       return <GridListItem key={c.id} id={c.id} textValue={text} className="able-ListItem able-AgentCallGroup-row"
-        data-agent-row={c.id} data-skipped={c.skipped || undefined} onFocus={() => locate(id)} onBlur={clear}
+        data-agent-row={c.id} data-located={!!id && located === id || undefined} data-skipped={c.skipped || undefined} onFocus={() => locate(id)} onBlur={clear}
         onHoverStart={() => locate(id)} onHoverEnd={clear}>
         <div className="able-AgentCallGroup-item">
           {(!single || !c.changes.length) && <strong>{text}</strong>} <Source call={c} strings={strings} />
@@ -177,16 +178,16 @@ export function AgentCallGroup({ calls, heading, onDecide, strings, className, .
       </GridListItem>;
     })}
   </List>;
-  return <div {...rest} role="group" aria-labelledby={uid} data-agent-call={first.id} className={cx('able-AgentCallGroup', className)}>
-    <Stack ref={root} onKeyDownCapture={tabWithinRow}>
-      <h3 className="able-AgentDock-heading" tabIndex={-1} id={uid}>{title}</h3>
+  return <div {...rest} role="group" aria-labelledby={uid} data-agent-call={first.id} data-single={single && !!first.changes.length || undefined} className={cx('able-AgentCallGroup', className)}>
+    <Stack gap="sm" ref={root} onKeyDownCapture={tabWithinRow}>
+      <RequestHeading id={uid}>{title}</RequestHeading>
       {large && expanded ? <Virtualizer layout={layout} layoutOptions={{ estimatedRowHeight: 72 }}>{rows}</Virtualizer> : rows}
       {large && !expanded && <Button size="small" variant="link" onPress={() => setExpanded(true)}>{m.showAll(calls.length, locale)}</Button>}
       {edit && tool ? <ParametersForm schema={tool.input} input={edit.input} label={m.save} disabled={allowed !== true}
         preview={v => previewInput(first.id, v)} save={v => decide(false, v)}
         cancel={async () => { await previewInput(first.id, edit.input); setEdit(undefined); }} /> : <>
-        {first.caller && !preview && <TextField label={m.reason} value={reason} onChange={setReason} />}
-        <Inline>
+        {first.caller && !preview && <TextField className="able-AgentCallGroup-reason" size="small" label={m.reason} value={reason} onChange={setReason} />}
+        <Inline className="able-AgentDock-actions">
           {manual ? <Button variant="outline" isDisabled={!!first.error || first.inReview}
             onPress={async () => { await store.pane?.beforeShow?.(); handoff(first.id); }}>
             {first.inReview ? m.review : m.open(tool?.title ?? first.tool)}</Button> :

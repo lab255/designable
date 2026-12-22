@@ -60,9 +60,14 @@ export const Keyboard: Story = {
     const canvas = within(canvasElement);
     await userEvent.tab();
     const button = canvas.getByRole('button', { name: 'Mark reviewed' });
+    const tick = canvas.getByRole('progressbar', { name: 'Review' }).querySelector('.able-ProgressCircle-tick');
+    await expect(tick).not.toBeVisible();
     await expect(button).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     await expect(canvas.getByRole('progressbar', { name: 'Review' })).toHaveAttribute('aria-valuenow', '100');
+    await expect(tick).toBeVisible();
     await expect(button).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(tick).not.toBeVisible();
   },
 };

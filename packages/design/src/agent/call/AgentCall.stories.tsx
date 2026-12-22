@@ -33,7 +33,17 @@ function VisitLast() {
 export const LargeBatch: StoryObj = {
   render: () => <Review batch={group(24)}><VisitLast /><AgentPane placement="dock" defaultOpen composer={{ input: 'text' }} /></Review>,
   play: async ({ canvasElement, globals }) => {
-    if (globals.kits === 'all' || globals.purpose === 'machine') return;
+    if (globals.kits === 'all') return;
+    if (globals.purpose === 'machine') {
+      // Machine reviews are sequential. Wait for the complete queue and the
+      // status transition before inspecting the first decision.
+      const canvas = within(canvasElement);
+      await canvas.findByText('23 more after this');
+      const label = canvasElement.querySelector('.able-AgentDock-label')!;
+      await Promise.allSettled(label.getAnimations({ subtree: true }).map(a => a.finished));
+      await expect(canvas.getByRole('button', { name: 'Approve' })).toBeVisible();
+      return;
+    }
     await within(canvasElement).findByRole('button', { name: 'Show all 24' });
     await press(canvasElement, 'Review MP-58237');
     const row = await within(canvasElement).findByRole('row', { name: /MP-58237/ });

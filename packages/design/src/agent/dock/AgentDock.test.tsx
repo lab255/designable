@@ -9,6 +9,7 @@ import { createAgentStore } from '../core/store';
 import { AgentLauncher } from '../launcher/AgentLauncher';
 import { AgentPane } from '../pane/AgentPane';
 import { AgentDock } from './AgentDock';
+import { NextRequest, RequestHeading } from './RequestHeading';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -149,4 +150,15 @@ it('also clears a completed review dismissed from the console', async () => {
   expect(store.target('orders/2')).toBeUndefined();
   expect(view.queryByRole('button', { name: 'Keep mine' })).toBeNull();
   expect(view.getByRole('button', { name: /1 skipped/ })).toBeTruthy();
+});
+
+it('keeps the waiting count out of the heading and group names', () => {
+  const view = render(<NextRequest value="1 more after this">
+    <div role="group" aria-labelledby="decision">
+      <RequestHeading id="decision">Move order</RequestHeading>
+    </div>
+  </NextRequest>);
+  const heading = view.getByRole('heading', { name: 'Move order' });
+  expect(view.getByRole('group', { name: 'Move order' })).toBeTruthy();
+  expect(heading.parentElement?.lastElementChild).toBe(view.getByText('1 more after this'));
 });

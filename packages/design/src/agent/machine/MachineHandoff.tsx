@@ -2,6 +2,7 @@
 
 import { useEffect, useId, type ComponentPropsWithRef } from 'react';
 import { Button, cx, Icon, Inline, Text, useMessages, type Strings } from '../../react';
+import { RequestHeading } from '../dock/RequestHeading';
 import { useAgent } from '../core/AgentProvider';
 import type { AgentCallRecord } from '../core/types';
 import { AgentDiff } from '../diff/AgentDiff';
@@ -32,12 +33,12 @@ export function MachineHandoff({ call, plantRevision, strings, className, ...res
     c.outOfDate || c.status === 'conflict' || c.status === 'failed' ? 'stale' : issue ? 'blocked' : c.inReview ? 'reviewing' : 'ready';
   return <div {...rest} className={cx('able-AgentMachineHandoff', className)} data-state={state} data-agent-call={c.id}
     role="group" aria-labelledby={id}>
-    <h3 tabIndex={-1} id={id} className="able-AgentDock-heading">{c.caller && c.caller.name + ' · '}{change.label}</h3>
+    <RequestHeading id={id}>{c.caller && c.caller.name + ' · '}{change.label}</RequestHeading>
     <AgentDiff before={change.before} after={change.after} applied={state === 'applied'} delta />
     <Text role="callout">{describe(store, c)}</Text>
     <Inline><Icon name={state === 'applied' ? 'check' : issue ? 'warning' : 'sparkle'} />
       {m[state]}{issue && ' · ' + issue}</Inline>
-    {c.status === 'handoff' && <Inline>
+    {c.status === 'handoff' && <Inline className="able-AgentDock-actions">
       <Button variant="outline" isDisabled={state !== 'ready'} onPress={() => {
         refresh(change.target);
         if (store.call(c.id) === c) handoff(c.id);

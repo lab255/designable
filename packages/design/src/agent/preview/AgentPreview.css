@@ -5,8 +5,26 @@
     overflow-wrap: anywhere;
     container-type: inline-size;
   }
-  .able-AgentPreview .able-Segment-label { white-space: normal; text-align: center; }
+  /* Preview labels can wrap. Keep their columns equal when measuring a
+     wrapped summary would otherwise switch the picker between widths. */
+  .able-AgentPreview .able-SegmentedControl .able-Segment { flex-basis: 0; }
+  .able-AgentPreview .able-SegmentedControl[data-size='small'] .able-Segment-label {
+    white-space: normal;
+    text-align: center;
+    text-wrap: balance;
+    padding-block: var(--able-space-xxs);
+    line-height: 1.15;
+  }
+  .able-AgentPreview .able-Segment-button:has(.able-AgentPreview-note) { padding-inline: var(--able-space-xxs); }
+  .able-AgentPreview-note {
+    display: block;
+    color: var(--able-color-secondary-label);
+    font: var(--able-text-footnote);
+    line-height: inherit;
+  }
   .able-AgentPreview table {
+    --able-_frame: color-mix(in srgb, var(--able-color-agent-edge) calc(var(--able-structure) * 100%), transparent);
+    --able-_wash: color-mix(in srgb, var(--able-color-agent-subtle) calc((1 - var(--able-structure)) * 100%), transparent);
     table-layout: fixed;
     inline-size: 100%;
     border-spacing: 0;
@@ -15,16 +33,31 @@
   }
   .able-AgentPreview :is(td, th) {
     text-align: start;
-    padding: var(--able-space-xs);
-    border-inline: var(--able-stroke-regular) solid transparent;
-    border-block-end: var(--able-stroke-regular) solid var(--able-color-separator);
+    padding: var(--able-space-xs) var(--able-space-sm);
+    color: var(--able-color-secondary-label);
+    border-inline: var(--able-stroke-hairline) solid transparent;
+    border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
   }
-  .able-AgentPreview [data-transposed] tbody :is(th,td) { border-block-start: var(--able-stroke-regular) solid transparent; }
-  .able-AgentPreview td[data-different] { font-weight: var(--able-text-headline-weight); }
-  .able-AgentPreview thead th { border-block-start: var(--able-stroke-regular) solid transparent; }
-  .able-AgentPreview [data-current] { border-inline-color: var(--able-color-agent-edge); }
-  .able-AgentPreview thead [data-current] { border-block-start-color: var(--able-color-agent-edge); }
-  .able-AgentPreview tbody tr:last-child [data-current] { border-block-end-color: var(--able-color-agent-edge); }
+  .able-AgentPreview [data-transposed] tbody :is(th,td) { border-block-start: var(--able-stroke-hairline) solid transparent; }
+  .able-AgentPreview tr > :first-child { padding-inline-start: 0; }
+  .able-AgentPreview tbody th { font-weight: inherit; }
+  .able-AgentPreview thead th { font-weight: var(--able-text-headline-weight); }
+  .able-AgentPreview td[data-different] { color: var(--able-color-label); font-weight: var(--able-text-headline-weight); }
+  .able-AgentPreview thead th { border-block-start: var(--able-stroke-hairline) solid transparent; }
+  .able-AgentPreview :is(th, td)[data-current], .able-AgentPreview tr[data-current] > * {
+    background: var(--able-_wash);
+    border-inline-color: var(--able-_frame);
+  }
+  .able-AgentPreview thead [data-current] {
+    border-start-start-radius: var(--able-radius-small);
+    border-start-end-radius: var(--able-radius-small);
+  }
+  .able-AgentPreview table:not([data-transposed]) tbody tr:last-child [data-current] {
+    border-end-start-radius: var(--able-radius-small);
+    border-end-end-radius: var(--able-radius-small);
+  }
+  .able-AgentPreview thead [data-current] { border-block-start-color: var(--able-_frame); }
+  .able-AgentPreview table:not([data-transposed]) tbody tr:last-child [data-current] { border-block-end-color: var(--able-_frame); }
   .able-AgentPreview table[data-transposed] { display: none; }
   @container (inline-size < 22rem) {
     .able-AgentPreview table[data-columns] { display: none; }
@@ -35,16 +68,31 @@
     .able-AgentPreview table[data-transposed]:not([data-transposed='3']) { display: table; }
   }
   .able-AgentPreview [data-transposed] tr[data-current] > :is(th,td) {
-    border-block-color: var(--able-color-agent-edge);
-    border-block-start: var(--able-stroke-regular) solid var(--able-color-agent-edge);
+    border-block-color: var(--able-_frame);
     border-inline-color: transparent;
   }
-  .able-AgentPreview [data-transposed] tr[data-current] > :first-child { border-inline-start-color: var(--able-color-agent-edge); }
-  .able-AgentPreview [data-transposed] tr[data-current] > :last-child { border-inline-end-color: var(--able-color-agent-edge); }
+  .able-AgentPreview [data-transposed] tr[data-current] > :first-child {
+    border-inline-start-color: var(--able-_frame);
+    border-start-start-radius: var(--able-radius-small);
+    border-end-start-radius: var(--able-radius-small);
+  }
+  .able-AgentPreview [data-transposed] tr[data-current] > :last-child {
+    border-inline-end-color: var(--able-_frame);
+    border-start-end-radius: var(--able-radius-small);
+    border-end-end-radius: var(--able-radius-small);
+  }
   .able-AgentPreview-label { display: grid; }
   .able-AgentPreview-label > span { grid-area: 1/1; }
   .able-AgentPreview-label > [aria-hidden='true'] { visibility: hidden; }
+  @media (prefers-contrast: more) {
+    .able-AgentPreview table { --able-_frame: var(--able-color-agent-edge); }
+  }
   @media (forced-colors: active) {
-    .able-AgentPreview [data-current] { border-inline-color: Highlight; }
+    .able-AgentPreview table { --able-_frame: Highlight; }
+    .able-AgentPreview table :is(td, th)[data-current], .able-AgentPreview table tr[data-current] > * {
+      forced-color-adjust: none;
+      color: HighlightText;
+      background: Highlight;
+    }
   }
 }

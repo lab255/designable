@@ -276,6 +276,12 @@ export const ServerErrors: Story = {
       </FormActions>
     </Form>
   ),
+};
+
+/** Apply both corrections, leaving the Server Errors example ready to try by hand. */
+export const ApplySuggestions: Story = {
+  ...ServerErrors,
+  tags: ['!autodocs'],
   play: async ({ canvasElement, globals }) => {
     if (globals.kits === 'all') return;
     const canvas = within(canvasElement);
@@ -291,6 +297,14 @@ export const ServerErrors: Story = {
     await expect(canvas.queryByRole('button', { name: 'Use sam@example.com' })).toBeNull();
     await waitFor(() => expect(document.querySelector('[data-able-announcer="polite"]')).toHaveTextContent('Changed to sam@example.com'));
     // The other error and its correction stay until they are dealt with.
-    await expect(canvas.getByRole('button', { name: 'Use fabrication-uk' })).toBeVisible();
+    const correction = canvas.getByRole('button', { name: 'Use fabrication-uk' });
+    await expect(correction).toBeVisible();
+    await userEvent.click(correction);
+    const slug = canvas.getByRole('textbox', { name: 'Workspace address' });
+    await expect(slug).toHaveValue('fabrication-uk');
+    await expect(slug).toHaveFocus();
+    await waitFor(() => expect(slug).not.toHaveAttribute('aria-invalid'));
+    await expect(canvas.queryByText('That address is taken.')).toBeNull();
+    await waitFor(() => expect(document.querySelector('[data-able-announcer="polite"]')).toHaveTextContent('Changed to fabrication-uk'));
   },
 };

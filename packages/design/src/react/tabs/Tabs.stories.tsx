@@ -136,6 +136,10 @@ export const OverflowKeyboard: Story = {
     await expect(within(list).getByRole('tab', { name: 'Summary' })).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
     await expect(canvas.getByRole('tabpanel', { name: 'Items' })).toHaveTextContent('Order 4417 · Items');
+    await userEvent.keyboard('{Home}{Enter}');
+    await expect(within(list).getByRole('tab', { selected: true })).toHaveTextContent('Summary');
+    await userEvent.keyboard('{ArrowRight} ');
+    await expect(within(list).getByRole('tab', { selected: true })).toHaveTextContent('Items');
     await userEvent.keyboard('{End}');
     const last = within(list).getByRole('tab', { name: 'History' });
     await expect(last).toHaveFocus();
@@ -159,6 +163,13 @@ export const OverflowKeyboard: Story = {
 
     const manual = canvas.getByRole('tablist', { name: 'Order 4417, pill tabs' });
     await userEvent.tab();
+    await expect(manual).toHaveAttribute('tabindex', '-1');
+    await expect(within(manual).getByRole('tab', { name: 'Summary' })).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    await expect(canvas.getByRole('tabpanel', { name: 'History' })).toHaveFocus();
+    // Simulate focus arriving on the scrolling surface from outside the list.
+    manual.focus();
+    await expect(within(manual).getByRole('tab', { name: 'Summary' })).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
     await expect(within(manual).getByRole('tab', { name: 'Items' })).toHaveFocus();
     await expect(within(manual).getByRole('tab', { selected: true })).toHaveTextContent('Summary');
@@ -168,5 +179,12 @@ export const OverflowKeyboard: Story = {
     await expect(within(manual).getByRole('tab', { selected: true })).toHaveTextContent('Items');
     await userEvent.keyboard(' ');
     await expect(canvas.getByRole('tabpanel', { name: 'Shipping' })).toHaveTextContent('Order 4417 · Shipping');
+    await userEvent.keyboard('{End}');
+    await expect(within(manual).getByRole('tab', { name: 'History' })).toHaveFocus();
+    await expect(within(manual).getByRole('tab', { selected: true })).toHaveTextContent('Shipping');
+    await userEvent.keyboard('{Enter}{Home}');
+    await expect(within(manual).getByRole('tab', { selected: true })).toHaveTextContent('History');
+    await userEvent.keyboard(' ');
+    await expect(within(manual).getByRole('tab', { selected: true })).toHaveTextContent('Summary');
   },
 };

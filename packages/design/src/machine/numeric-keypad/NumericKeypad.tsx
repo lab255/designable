@@ -48,9 +48,11 @@ export function NumericKeypad({ value, onChange, allowNegative = true, allowDeci
   const numeric = /^-?(?:\d+\.?\d*|\.\d+)$/.test(value) ? Number(value) : NaN;
   const outside = !code && limits && (numeric < limits[0] || numeric > limits[1]);
   const noteId = useId();
-  const note = code
+  const range = !code && limits ? [numbers.display(limits[0]), numbers.display(limits[1]), unit] as const : undefined;
+  const hint = code
     ? codeLength == null ? undefined : m.digits(value.length, codeLength, numbers.locale)
-    : limits && (outside ? m.invalid : m.range)(numbers.display(limits[0]), numbers.display(limits[1]), unit);
+    : range && m.range(...range);
+  const error = range && m.invalid(...range);
   const reading = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     // Keep the least significant digit in view as the draft grows.
@@ -72,10 +74,14 @@ export function NumericKeypad({ value, onChange, allowNegative = true, allowDeci
   return (
     <div role="group" data-layout={layout} aria-label={m.keypad} {...rest} className={cx('able-NumericKeypad', className)}>
       {!keysOnly && <>
-        {label && <span className="able-MachineLabel">{label}</span>}
+        <div className="able-NumericKeypad-header">
+          {label && <span className="able-MachineLabel">{label}</span>}
+          <span className={cx('able-MachineNote', outside && 'able-MachineFault')}>
+            <span id={noteId} aria-live="polite" aria-atomic="true">{outside ? error : hint}</span>
+            {range && <span aria-hidden="true">{outside ? hint : error}</span>}
+          </span>
+        </div>
         <div className="able-NumericKeypad-display" data-invalid={outside || undefined}>
-          <span id={noteId} aria-live="polite" aria-atomic="true" title={note}
-            className={cx('able-MachineNote', outside && 'able-MachineFault')}>{note}</span>
           <output aria-label={label} aria-describedby={noteId} dir="ltr">
             <bdi dir="ltr" ref={reading}>{numbers.display(value) || '—'}</bdi> {!code && unit && <span>{unit}</span>}
           </output>

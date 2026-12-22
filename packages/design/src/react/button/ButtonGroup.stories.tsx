@@ -4,6 +4,7 @@ import { Icon } from '../icon/Icon';
 import { Stack } from '../layout/Layout';
 import { MenuItem } from '../menu/Menu';
 import { Text } from '../text/Text';
+import { Surface } from '../surface/Surface';
 import { ToggleButton } from '../toggle-button/ToggleButton';
 import { Button } from './Button';
 import { ButtonGroup } from './ButtonGroup';
@@ -43,12 +44,53 @@ export const Joined: Story = {
         <Button variant="soft" iconOnly aria-label="Pause"><Icon name="pause" /></Button>
         <Button variant="soft" iconOnly aria-label="Next"><Icon name="chevron-right" /></Button>
       </ButtonGroup>
+      <ButtonGroup joined aria-label="Zoom">
+        <Button variant="ghost">Fit</Button>
+        <Button variant="ghost">Actual size</Button>
+      </ButtonGroup>
       <ButtonGroup joined aria-label="Review">
         <Button variant="solid">Approve</Button>
         <Button variant="solid">Request changes</Button>
       </ButtonGroup>
+      <Surface variant="raised" padding="md">
+        <Stack gap="sm">
+          <Text role="headline">Drawing scale</Text>
+          <ButtonGroup joined aria-label="Drawing scale">
+            <Button variant="soft">50%</Button>
+            <Button variant="soft">100%</Button>
+            <Button variant="soft">200%</Button>
+          </ButtonGroup>
+        </Stack>
+      </Surface>
     </Stack>
   ),
+  play: async ({ canvasElement }) => {
+    for (const group of canvasElement.querySelectorAll('.able-ButtonGroup')) {
+      for (const item of group.querySelectorAll('.able-ButtonGroup-item + .able-ButtonGroup-item')) {
+        const key = item.querySelector<HTMLElement>('.able-Button')!;
+        const face = getComputedStyle(key, '::after');
+        const seam = getComputedStyle(item, '::before');
+        if (key.dataset.variant === 'outline') {
+          await expect(seam.content).toBe('none');
+          await expect(face.borderInlineStartColor).not.toBe(face.backgroundColor);
+        } else if (parseFloat(getComputedStyle(group).columnGap) > 0) {
+          const previous = item.previousElementSibling!.getBoundingClientRect();
+          const current = item.getBoundingClientRect();
+          const gap = Math.max(previous.left, current.left) - Math.min(previous.right, current.right);
+          await expect(gap).toBeCloseTo(parseFloat(getComputedStyle(group).columnGap), 1);
+          await expect(seam.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+        } else {
+          await expect(seam.content).not.toBe('none');
+          await expect(parseFloat(seam.width)).toBeGreaterThan(0);
+          await expect(seam.backgroundColor).not.toBe(face.backgroundColor);
+          if (matchMedia('(forced-colors: active)').matches) {
+            // ButtonFace on solid keys, ButtonText on the others.
+            await expect(seam.backgroundColor).toBe(getComputedStyle(key).color);
+          }
+        }
+      }
+    }
+  },
 };
 
 /** A joined set of drawing aids beside separate commands. Only the aids share seams. */

@@ -10,6 +10,8 @@
     font: var(--able-text-body);
   }
   .able-AgentThread-scroll {
+    /* Position hidden bylines within the conversation's scroll range. */
+    position: relative;
     overflow: auto;
     flex: 1 1 auto;
     scrollbar-gutter: stable;
@@ -29,20 +31,29 @@
   .able-AgentThread-body {
     display: flex;
     flex-direction: column;
-    gap: var(--able-space-lg);
-    padding: var(--able-space-md);
-    padding-block-end: var(--able-space-xs);
+    --able-_turn-gap: var(--able-space-lg);
+    gap: var(--able-_turn-gap);
+    padding: var(--able-space-lg) var(--able-_agent-inset) var(--able-space-sm);
     overflow-wrap: anywhere;
   }
-  .able-AgentThread-body > .able-Disclosure .able-AgentMessage + .able-AgentMessage { margin-block-start: var(--able-space-md); }
+  .able-AgentPane[data-placement='concierge'] .able-AgentThread-body { --able-_turn-gap: var(--able-space-xl); }
+  .able-AgentThread-body > .able-Disclosure { border: none; background: transparent; box-shadow: none; }
+  .able-AgentThread-body > .able-Disclosure .able-AgentThread-entry + .able-AgentThread-entry { margin-block-start: var(--able-_turn-gap); }
+  /* Earlier clips its body while opening. Keep the hit area inside its own inset. */
+  .able-AgentThread-body > .able-Disclosure .able-AgentMessage-actions > .able-Button[data-icon-only]:last-child {
+    margin-inline-end: 0;
+  }
   .able-AgentThread-family > [data-agent-parent] {
-    margin-inline-start: var(--able-space-sm);
-    padding-inline-start: var(--able-space-sm);
+    margin-inline-start: calc(var(--able-_glyph) / 2);
+    padding-inline-start: calc(var(--able-_hang) - var(--able-_glyph) / 2 - var(--able-stroke-hairline));
     border-inline-start: var(--able-stroke-hairline) solid var(--able-color-separator);
   }
   .able-AgentThread-entry:empty { display: none; }
+  .able-AgentThread-entry:has(> .able-AgentMessage) + .able-AgentThread-entry:has(> [data-agent-outcome]) {
+    margin-block-start: calc(var(--able-space-sm) - var(--able-_turn-gap));
+  }
   .able-AgentThread-entry:has(> [data-agent-outcome]) + .able-AgentThread-entry:has(> [data-agent-outcome]) {
-    margin-block-start: calc(-1 * var(--able-space-lg));
+    margin-block-start: calc(-1 * var(--able-_turn-gap));
   }
   .able-AgentThread-latest {
     position: sticky;
@@ -50,9 +61,14 @@
     inline-size: fit-content;
     max-inline-size: 100%;
     margin-inline: auto;
+    margin-block-end: var(--able-space-sm);
     visibility: hidden;
+    opacity: 0;
+    scale: calc(1 - 0.04 * var(--able-expression));
+    transition: opacity var(--able-duration-short) var(--able-ease), scale var(--able-duration-short) var(--able-ease-emphasis);
   }
-  .able-AgentThread-latest[data-visible] { visibility: visible; }
+  .able-AgentThread-latest .able-Button { border-radius: var(--able-radius-toggle); corner-shape: round; }
+  .able-AgentThread-latest[data-visible] { visibility: visible; opacity: 1; scale: 1; }
   @media (forced-colors: active) {
     .able-AgentThread-scroll[data-focus-visible] { outline-color: Highlight; }
   }

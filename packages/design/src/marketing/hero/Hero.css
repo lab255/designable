@@ -59,6 +59,20 @@
       linear-gradient(to bottom, var(--able-color-separator) var(--able-stroke-hairline), transparent var(--able-stroke-hairline));
     background-size: calc(100cqi / 12) calc(100cqi / 12);
   }
+  /* Mask one coat of ink so grid crossings stay as quiet as the lines.
+     Match the explicit request too, since machine and high contrast omit
+     the Texture element and supply transparent ink. */
+  .able-Hero[data-texture='grid'] .able-Hero-grid > i,
+  .able-Texture[data-kind='grid'] ~ .able-Hero-grid > i {
+    background: var(--able-color-texture-ink);
+    mask-image:
+      linear-gradient(to right, black var(--able-stroke-hairline), transparent var(--able-stroke-hairline)),
+      linear-gradient(to bottom, black var(--able-stroke-hairline), transparent var(--able-stroke-hairline));
+    mask-size: calc(100cqi / 12) calc(100cqi / 12);
+  }
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active), print {
+    .able-Texture[data-kind='grid'] ~ .able-Hero-grid { display: none; }
+  }
 
   /* Copy ------------------------------------------------------------- */
 
@@ -144,6 +158,13 @@
 
   /* The hero is the scene's track here, and its copy and picture share one screen. */
   .able-Hero[data-layout='zoom'] { --able-_pad-end: var(--able-space-xl); clip-path: none; }
+  /* In the full-height scene a grid crossing can land on the overline.
+     Keep the machine kit's high-contrast separators quiet behind the text. */
+  @scope ([data-able-purpose='machine']) to ([data-able-kit], [data-able-tokens]) {
+    .able-Hero[data-layout='zoom']:not([data-texture]) .able-Hero-grid {
+      opacity: calc(var(--able-structure) * 0.18);
+    }
+  }
   .able-Hero[data-layout='zoom'] .able-Scene-stage { display: flex; flex-direction: column; }
   .able-Hero[data-layout='zoom'] .able-Hero-inner {
     flex: 1;

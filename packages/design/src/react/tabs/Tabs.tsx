@@ -61,6 +61,9 @@ export function TabList<T extends object>({ className, ref, ...rest }: TabListPr
   useLayoutEffect(() => {
     const node = list.current;
     if (!node) return;
+    // Firefox puts scroll containers in the tab order. Only the roving tab
+    // should be a stop, including when moving backwards with Shift+Tab.
+    node.tabIndex = -1;
     const update = () => {
       const vertical = node.getAttribute('aria-orientation') === 'vertical';
       const room = vertical ? node.scrollHeight - node.clientHeight : node.scrollWidth - node.clientWidth;
@@ -95,7 +98,8 @@ export function TabList<T extends object>({ className, ref, ...rest }: TabListPr
     const vertical = node.getAttribute('aria-orientation') === 'vertical';
     const rtl = getComputedStyle(node).direction === 'rtl';
     const distance = (vertical ? node.clientHeight : node.clientWidth) * 0.8 * toward;
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = getComputedStyle(node).getPropertyValue('--able-expression').trim() === '0' ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches;
     node.scrollBy({
       left: vertical ? 0 : rtl ? -distance : distance,
       top: vertical ? distance : 0,
@@ -104,7 +108,18 @@ export function TabList<T extends object>({ className, ref, ...rest }: TabListPr
   };
 
   return (
-    <div className="able-TabList-frame" data-overflow-start={edges.start || undefined} data-overflow-end={edges.end || undefined}>
+    <div
+      className="able-TabList-frame"
+      data-overflow-start={edges.start || undefined}
+      data-overflow-end={edges.end || undefined}
+      onFocusCapture={(event) => {
+        // Browsers can focus a scroll container itself. React Aria handles
+        // Enter and Space on the roving tab, so pass bare list focus to it.
+        if (event.target === list.current && !list.current.contains(event.relatedTarget)) {
+          list.current.querySelector<HTMLElement>('[role="tab"][tabindex="0"]')?.focus();
+        }
+      }}
+    >
       <List {...rest} ref={merged} className={rx('able-TabList', className)} />
       <span className="able-TabList-scrollers">
         <Button className="able-TabList-scroll" data-side="start" ref={earlier} aria-label={m.earlier} preventFocusOnPress onPress={() => page(-1)}>

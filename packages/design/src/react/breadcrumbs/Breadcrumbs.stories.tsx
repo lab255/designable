@@ -34,12 +34,14 @@ function FilePath(props: Omit<BreadcrumbsProps, 'children'>) {
 
 const label = (text: string) => <Text role="footnote" tone="secondary">{text}</Text>;
 
-/** The kit decides: buttons in friendly kits, chevrons in technical ones. */
+/** The kit decides: pills in friendly kits, chevrons in technical ones. */
 export const Default: Story = { render: () => <Trail /> };
 
 export const Chevron: Story = { render: () => <Trail variant="chevron" /> };
 
 export const Buttons: Story = { render: () => <Trail variant="button" /> };
+
+export const Pills: Story = { render: () => <Trail variant="pill" /> };
 
 export const Comparison: Story = {
   render: () => (
@@ -48,6 +50,8 @@ export const Comparison: Story = {
       <Trail variant="chevron" aria-label="Project path, chevrons" />
       {label('Buttons')}
       <Trail variant="button" aria-label="Project path, buttons" />
+      {label('Pills')}
+      <Trail variant="pill" aria-label="Project path, pills" />
     </Stack>
   ),
 };

@@ -29,9 +29,17 @@
   .able-SpinnerShapes-dot:nth-child(5) { opacity: 0.44; }
   .able-SpinnerShapes-dot:nth-child(n + 6) { opacity: 0.3; }
 
+  /* Fill the button's icon slot without scaling the SVG box or changing the lean.
+     Keep the resting bars legible at small control sizes. */
+  .able-Button-spinner .able-SpinnerShapes-slashes {
+    transform-origin: center;
+    scale: 1.22;
+    --able-_slash-rest: 0.65;
+  }
+
   /* The emphasis passes from the first bar to the last, then rests, and comes round again. */
   .able-SpinnerShapes-slash {
-    opacity: 0.4;
+    opacity: var(--able-_slash-rest, 0.4);
     animation: able-spinner-pass var(--able-_spinner-pass, 1.2s) cubic-bezier(0.45, 0, 0.55, 1) infinite;
   }
   .able-SpinnerShapes-slash:nth-child(1) { animation-delay: calc(-1 * var(--able-_spinner-pass, 1.2s)); }
@@ -40,7 +48,7 @@
 
   @keyframes able-spinner-step { to { rotate: 1turn; } }
   @keyframes able-spinner-pass {
-    0%, 60%, 100% { opacity: 0.4; }
+    0%, 60%, 100% { opacity: var(--able-_slash-rest, 0.4); }
     25% { opacity: 1; }
   }
 

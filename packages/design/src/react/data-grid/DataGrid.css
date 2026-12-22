@@ -397,7 +397,7 @@
     font: var(--able-text-body);
   }
   /* Every control in the grid's own bars takes the small control height, whatever size it was given,
-     so both follow density. In the tool and bulk bars it is the small button outright, type included:
+     at regular density in the toolbar and row density in paging. In the tool and bulk bars:
      a consumer's solid bulk action is no bigger than Clear selection beside it. The paging row keeps
      the rows' text, to match its page field. */
   :is(.able-DataGrid-bar, .able-DataGrid-paging) .able-Button {

@@ -158,9 +158,9 @@ export function AgentTether({ record, strings, close }: Props) {
         </Button>)}
     {question?.kind === 'multi' && <Button size="small" isDisabled={!answers.length}
       onPress={() => decide(() => store.answer(id, answers))}>{m.next}</Button>}
-    {(canAct || skipAction || conflict || more || state === 'applying') && <div className="able-AgentTether-actions">
+    {(canAct || skipAction || conflict || more || state === 'applying') && <div className="able-AgentTether-actions" data-decision={m.approve}>
       {conflict && <Button size="small" variant="outline" onPress={skip}>{m.keep}</Button>}
-      {canAct && <Button size="small" variant="soft" isDisabled={blocked}
+      {canAct && <Button size="small" variant="solid" tone="accent" isDisabled={blocked}
         onPress={() => consequential ? confirm(call) : submit()}>{label}</Button>}
       {skipAction && <Button size="small" variant="ghost" onPress={skip}>
         {preview ? m.dismiss : m.skip}

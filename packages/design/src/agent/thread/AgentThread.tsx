@@ -24,7 +24,10 @@ function Trail({ records, all }: { records: Call[]; all: boolean }) {
   if (records.length === 1 && !all) return <AgentCall call={first} />;
   const writes = records.filter(c => c.effect === 'write');
   return <div className="able-AgentCall-line" tabIndex={-1} data-agent-outcome={first.id}>
-    <Disclosure title={writes.length ? outcome(writes, m, locale) : m.looked(records.length, locale)}>
+    <Disclosure title={<span className="able-AgentCall-title">
+      <span className="able-AgentCall-symbol"><Icon name="layers" size="small" /></span>
+      <span>{writes.length ? outcome(writes, m, locale) : m.looked(records.length, locale)}</span>
+    </span>}>
       {records.map(call => <AgentCall key={call.id} call={call} />)}
     </Disclosure>
     <Undo calls={records} all={all} />
@@ -159,6 +162,7 @@ export function AgentThread({ messages: supplied, strings, renderText, emptyStat
     records.forEach(item => rendered.add(item.id));
     return <Trail key={c.id} records={records} all={summary} />;
   }
+  const bylines = new Set<string>();
   function turn(message: Message) {
     const run = visible.filter(c => c.runId === message.runId);
     const user = messages.find(item => item.runId === message.runId && item.role === 'user');
@@ -166,10 +170,13 @@ export function AgentThread({ messages: supplied, strings, renderText, emptyStat
     const records = visible.filter(c => message.callIds?.includes(c.id));
     const error = message.status === 'failed' ? (message.runId === session.runId ? session.error : undefined) : undefined;
     const show = !records.length || !!message.text || !!message.sources?.length || !['complete', 'streaming'].includes(message.status);
+    const byline = machine && show && !message.note && message.turnId && message.role + ':' + message.turnId;
+    const continuation = byline && bylines.has(byline);
+    if (byline) bylines.add(byline);
     const caller = state.sessions.find(s => s.id === message.sessionId)?.caller;
     return <div key={message.id} className="able-AgentThread-entry">
       {records.map(line)}
-      {show && <AgentMessage role={message.note ? 'notice' : message.role} time={message.time}
+      {show && <AgentMessage data-continuation={continuation || undefined} role={message.note ? 'notice' : message.role} time={message.time}
         text={message.text === error ? undefined : message.text} author={caller?.name} strings={strings}
         sources={message.sources} status={message.status} renderText={renderText}
         error={error} changed={run.some(c => c.effect === 'write' && c.status === 'done' && !c.previewOnly && !c.undone)}

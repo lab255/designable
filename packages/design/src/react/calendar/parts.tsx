@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState,
+  createContext, startTransition, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState,
   type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject,
 } from 'react';
 import {
@@ -248,7 +248,18 @@ export interface CalendarGridProps {
 export function CalendarGrid({ offset = 0, className }: CalendarGridProps) {
   return (
     <div className={cx('able-Calendar-frame', className)}>
-      <AriaCalendarGrid offset={{ months: offset }} weekdayStyle="short" className="able-Calendar-grid">
+      <AriaCalendarGrid
+        offset={{ months: offset }}
+        weekdayStyle="short"
+        className="able-Calendar-grid"
+        // Let the next field receive focus before repainting six weeks of days.
+        render={({ onBlur, ...props }) => (
+          <table {...props} onBlur={(event) => {
+            if (event.relatedTarget?.getAttribute('role') === 'combobox') startTransition(() => onBlur?.(event));
+            else onBlur?.(event);
+          }} />
+        )}
+      >
         <CalendarGridHeader>{(day) => <CalendarHeaderCell className="able-Calendar-weekday">{day}</CalendarHeaderCell>}</CalendarGridHeader>
         <CalendarGridBody>
           {(date) => <DayCell date={date} offset={offset} />}

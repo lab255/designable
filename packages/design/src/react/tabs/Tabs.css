@@ -6,9 +6,9 @@
    * and goes), and a chevron there scrolls by a page.
    */
   .able-TabList-frame {
-    /* The chevron's strip is clear; the tabs fade in beyond it. */
-    --able-_clear: var(--able-hit-target);
-    --able-_fade: calc(var(--able-hit-target) + var(--able-space-xl));
+    /* The fade continues under the chevron all the way to the edge. */
+    --able-_clear: 0px;
+    --able-_fade: min(40%, calc(var(--able-hit-target) + var(--able-space-3xl)));
     --able-_toward: right;
     position: relative;
     display: flex;
@@ -29,6 +29,8 @@
     /* A tab reached by the arrow keys comes into view clear of the fade. */
     scroll-padding-inline: var(--able-_fade);
     gap: var(--able-space-control);
+  }
+  .able-TabList-frame:is([data-overflow-start], [data-overflow-end]) > .able-TabList {
     mask-image: linear-gradient(
       to var(--able-_toward),
       transparent var(--able-_from-clear, 0px),
@@ -221,6 +223,8 @@
   }
   .able-Tabs[data-variant='attached'][data-orientation='vertical'] { align-items: stretch; }
   @media (forced-colors: active) {
+    /* A hard edge keeps the chevron clear without fading high-contrast text. */
+    .able-TabList-frame { --able-_clear: var(--able-hit-target); --able-_fade: var(--able-_clear); }
     .able-Tab[data-selected] { color: Highlight; }
     /* Fills are gone in forced colours: the selected pill takes the underline back. */
     .able-Tabs[data-variant='pill'] .able-Tab[data-selected]::after {

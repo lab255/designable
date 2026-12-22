@@ -56,7 +56,15 @@ export const Keyboard: Story = {
     const canvas = within(canvasElement.querySelector<HTMLElement>('.sb-cell') ?? canvasElement);
     await userEvent.tab();
     await expect(canvas.getByRole('button', { name: '7' })).toHaveFocus();
+    const status = canvas.getByRole('status');
+    const label = canvas.getByText('Offset').getBoundingClientRect();
+    const note = canvasElement.querySelector('.able-NumericKeypad-header .able-MachineNote')!;
+    const rect = note.getBoundingClientRect();
+    await expect(rect.top).toBeLessThan(label.bottom);
+    await expect(rect.left).toBeGreaterThan(label.right);
+    const before = status.getBoundingClientRect().top;
     await userEvent.keyboard('99');
+    await expect(status.getBoundingClientRect().top).toBe(before);
     await expect(canvas.getByRole('status')).toHaveAccessibleDescription('Enter a value from -10 to 10 mm');
     await userEvent.keyboard('{Delete}{ArrowRight} .55{Backspace}');
     await expect(canvas.getByRole('status')).toHaveTextContent('8.5');

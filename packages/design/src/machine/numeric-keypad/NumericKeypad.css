@@ -1,13 +1,22 @@
 @layer able.components {
   .able-NumericKeypad { display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; gap: max(12px, var(--able-space-sm)); }
-  .able-NumericKeypad-display .able-MachineNote {
-    display: block;
+  .able-NumericKeypad-header {
+    display: flex;
+    align-items: baseline;
+    gap: var(--able-space-sm);
+    overflow-wrap: anywhere;
+  }
+  .able-NumericKeypad-header .able-MachineLabel { max-inline-size: 50%; }
+  .able-NumericKeypad-header .able-MachineNote {
+    flex: 1;
+    display: grid;
+    min-inline-size: 0;
     min-block-size: 1lh;
     text-align: end;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
+  /* The longer of the range and its error reserves space, even when wrapped. */
+  .able-NumericKeypad-header .able-MachineNote > span { grid-area: 1 / 1; }
+  .able-NumericKeypad-header .able-MachineNote > [aria-hidden] { visibility: hidden; }
   .able-NumericKeypad-display {
     min-inline-size: 0;
     background: var(--able-color-control-background);

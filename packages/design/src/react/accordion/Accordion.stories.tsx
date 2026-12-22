@@ -27,13 +27,25 @@ export const Keyboard: Story = {
     if (globals.kits === 'all') return;
     const canvas = within(canvasElement);
     const first = canvas.getByRole('button', { name: 'When will my order ship?' });
+    const group = canvasElement.querySelector('.able-Accordion')!;
+    const measure = () => {
+      const { x, width } = group.getBoundingClientRect();
+      return [x, width];
+    };
+    const expanded = measure();
     await userEvent.tab();
     await expect(first).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    const panel = group.querySelector('.able-Disclosure-panel')!;
+    await Promise.all(panel.getAnimations().map(animation => animation.finished));
+    await expect(panel).toHaveAttribute('hidden');
+    await expect(measure()).toEqual(expanded);
     await userEvent.tab();
     const next = canvas.getByRole('button', { name: 'Can I collect it?' });
     await expect(next).toHaveFocus();
     await userEvent.keyboard(' ');
     await expect(next).toHaveAttribute('aria-expanded', 'true');
     await expect(first).toHaveAttribute('aria-expanded', 'false');
+    await expect(measure()).toEqual(expanded);
   },
 };

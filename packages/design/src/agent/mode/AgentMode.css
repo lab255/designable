@@ -5,7 +5,9 @@
     min-inline-size: 0;
     overflow-wrap: anywhere;
   }
-  .able-AgentPermissions { max-inline-size: min(21rem, 80vi); padding: var(--able-space-md); }
+  .able-AgentPermissions { max-inline-size: min(21rem, 80vi); padding: var(--able-space-xs); }
+  .able-AgentPermissions > .able-Stack { padding-inline: var(--able-space-row-inset-x); gap: var(--able-space-xs); }
+  .able-AgentModeSwitch-menu .able-Button-icon[data-slot='end'] { color: var(--able-color-tertiary-label); }
   .able-AgentModeSwitch .able-SegmentedControl { display: none; }
   @container agent-composer (inline-size >= 25rem) {
     .able-AgentModeSwitch .able-SegmentedControl { display: inline-flex; }

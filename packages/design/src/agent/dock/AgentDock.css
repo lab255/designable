@@ -1,5 +1,7 @@
 @layer able.components {
   .able-AgentDock {
+    --able-_shadow-raised-up: var(--able-shadow-raised);
+    --able-_rule: max(var(--able-agent-structure), 1 - var(--able-depth));
     position: relative;
     flex: none;
     min-inline-size: 0;
@@ -7,62 +9,129 @@
     color: var(--able-color-label);
   }
   .able-AgentDock-line {
-    display: flex;
+    display: grid;
+    grid-template-columns: var(--able-_glyph) minmax(0, 1fr) auto auto;
+    grid-auto-flow: column;
     align-items: center;
     gap: var(--able-space-xs);
-    padding-inline: var(--able-space-md);
+    padding-inline: var(--able-_agent-inset, var(--able-space-lg));
     block-size: max(var(--able-hit-target), var(--able-control-height-regular));
     font: var(--able-text-footnote);
     color: var(--able-color-secondary-label);
     font-variant-numeric: tabular-nums;
   }
-  .able-AgentDock-line > .able-AgentDock-label { margin-inline-end: auto; min-inline-size: 0; overflow: hidden; }
+  .able-AgentDock-line > .able-AgentDock-label { justify-self: start; min-inline-size: 0; overflow: hidden; }
+  .able-AgentDock-line > .able-Button:last-child { margin-inline-end: calc(-0.75 * var(--able-control-padding-x)); }
   .able-AgentDock-label > .able-TextMorph-text { text-align: start; }
   .able-AgentDock-symbol {
     display: grid;
     place-items: center;
-    flex: none;
-    inline-size: 1.5em;
-    block-size: 1.5em;
+    inline-size: var(--able-_glyph);
+    block-size: 1lh;
     color: var(--able-color-agent-text);
   }
-  .able-AgentDock-symbol .able-Spinner, .able-AgentCall-title .able-Spinner,
-  .able-AgentLauncher-state .able-Spinner { inline-size: 1.2em; }
-  .able-AgentDock-request, .able-AgentDock-leaving {
+  :is(.able-AgentDock-symbol, .able-AgentCall-title, .able-AgentLauncher-state) .able-Spinner {
+    inline-size: 1em;
+    color: var(--able-color-agent-text);
+  }
+  .able-AgentDock-request, .able-AgentDock-leaving, .able-AgentDock:has(> :is(.able-AgentDock-request, .able-AgentDock-leaving))::before {
     position: absolute;
     z-index: 2;
     inset-inline: 0;
     inset-block-end: 100%;
+    animation: able-request-in var(--able-duration-medium) var(--able-ease-emphasis);
+  }
+  /* Mirror just the shadow, outside the scrolling region. */
+  .able-AgentDock:has(> :is(.able-AgentDock-request, .able-AgentDock-leaving))::before {
+    content: '';
+    block-size: var(--able-_request-height, 0px);
+    pointer-events: none;
+    border-end-start-radius: var(--able-_request-radius, var(--able-radius-none));
+    border-end-end-radius: var(--able-_request-radius, var(--able-radius-none));
+    scale: 1 -1;
+    opacity: calc(1 - var(--able-_rule));
+    z-index: 1;
+    box-shadow: var(--able-_shadow-raised-up);
+  }
+  :is(.able-AgentPane:not([data-placement='dock']), .able-AgentPane-sheet) .able-AgentDock {
+    --able-_request-radius: calc((1 - var(--able-_rule)) * var(--able-radius-large));
+  }
+  .able-AgentDock-request, .able-AgentDock-leaving {
     box-sizing: border-box;
     max-block-size: var(--able-_limit, 50dvb);
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
-    scroll-padding-block: var(--able-_heading, 0px) var(--able-space-md);
-    padding-inline: var(--able-space-md);
-    padding-block-end: var(--able-space-md);
+    scroll-padding-block: var(--able-_heading, 0px)
+      calc(var(--able-_actions, var(--able-control-height-regular)) + var(--able-focus-offset) + var(--able-focus-width));
+    padding: 0 var(--able-_agent-inset) var(--able-space-md);
     background: var(--able-surface-raised);
-    border-block-start: var(--able-stroke-hairline) solid var(--able-color-strong-border);
-    box-shadow: var(--able-shadow-raised);
-    animation: able-request-in var(--able-duration-medium) var(--able-ease-emphasis);
+    border-block-start: var(--able-stroke-hairline) solid light-dark(
+      color-mix(in srgb, var(--able-color-overlay-border) calc(100% * var(--able-_rule)), transparent),
+      var(--able-color-overlay-border));
+    border-start-start-radius: var(--able-_request-radius, var(--able-radius-none));
+    border-start-end-radius: var(--able-_request-radius, var(--able-radius-none));
   }
   .able-AgentDock-heading {
     position: sticky;
     inset-block-start: 0;
-    margin: 0;
-    padding-block: var(--able-space-sm);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: var(--able-space-sm);
+    padding-block: var(--able-space-md) var(--able-space-xs);
+    margin-block-end: calc(-1 * var(--able-space-xs));
     font: var(--able-text-headline);
     background: var(--able-surface-raised);
     overflow-wrap: anywhere;
     z-index: 3;
   }
+  .able-AgentDock-heading h3 { margin: 0; font: inherit; text-wrap: pretty; }
+  .able-AgentPane[data-placement='concierge'] .able-AgentDock-heading { font: var(--able-text-title3); }
   .able-AgentDock-next { font: var(--able-text-footnote); color: var(--able-color-secondary-label); }
-  .able-AgentDock-leaving { animation: able-request-out var(--able-duration-short) var(--able-ease-in); }
-  @keyframes able-request-out {
-    to { translate: 0 var(--able-motion-distance); opacity: 0; }
+  .able-AgentDock-request[data-short] { scroll-padding-block-start: var(--able-space-xs); }
+  .able-AgentDock-request[data-short] .able-AgentDock-heading { position: relative; }
+  .able-AgentDock-actions { margin-block-start: calc(var(--able-space-md) - var(--able-space-sm)); }
+  .able-AgentDock .able-AgentDock-actions {
+    position: sticky;
+    z-index: 2;
+    inset-block-end: 0;
+    padding-block-start: var(--able-space-sm);
+    margin-block-start: calc(var(--able-space-md) - 2 * var(--able-space-sm));
+    background: var(--able-surface-raised);
   }
+  .able-AgentDock .able-AgentDock-actions::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 100%;
+    block-size: var(--able-space-md);
+    background: inherit;
+  }
+  .able-AgentDock .able-AgentDock-actions::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 0;
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+  @supports (animation-timeline: scroll(nearest)) {
+    .able-AgentDock .able-AgentDock-actions::before {
+      opacity: 0;
+      animation: able-request-divider linear;
+      animation-timeline: scroll(nearest);
+    }
+    @keyframes able-request-divider { 0%, 99% { opacity: 1; } to { opacity: 0; } }
+  }
+  .able-AgentDock-leaving, .able-AgentDock:has(> .able-AgentDock-leaving)::before { animation: able-request-out var(--able-duration-short) var(--able-ease-in); }
+  .able-AgentDock-request > * { animation: able-request-content var(--able-duration-short) var(--able-ease); }
+  @keyframes able-request-content { from { opacity: calc(1 - var(--able-expression)); } }
+  @keyframes able-request-out { to { opacity: 0; } }
   @keyframes able-request-in {
-    from { translate: 0 var(--able-motion-distance); opacity: calc(1 - var(--able-expression)); }
+    from { translate: 0 calc(var(--able-motion-distance) * 0.5 * var(--able-expression)); opacity: calc(1 - var(--able-expression)); }
+  }
+  @media (prefers-contrast: more), (forced-colors: active) {
+    .able-AgentDock { --able-_rule: 1; }
   }
   @media (forced-colors: active) {
     .able-AgentDock-request, .able-AgentDock-leaving { border-block-color: CanvasText; }

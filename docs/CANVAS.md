@@ -53,9 +53,9 @@ interface Canvas {
   highContrast?: { light?: HexColor; dark?: HexColor };
 }
 
-createKit({ language: 'friendly', purpose: 'marketing', accent: '#0E9384', canvas: { light: '#FBF8F3', dark: '#15130F' } });
+createKit({ language: 'friendly', purpose: 'marketing', accent: '#0E9384', canvas: { light: '#F5F6F8', dark: '#121418' } });
 
-recolorKit(kit, { canvas: { light: '#FFFFFF', dark: '#000000' }, accent: '#0E9384' });
+recolorKit(kit, { canvas: { light: '#F5F6F8', dark: '#121418' }, accent: '#0E9384' });
 recolorKit(kit, { canvas: null });   // back to the ramp
 ```
 
@@ -248,13 +248,13 @@ interface Texture {
   kind: TextureKind | 'auto';
   /** Pitch. Ignored by grain. Defaults to regular. */
   scale?: 'fine' | 'regular' | 'coarse';
-  /** Peak ink. Defaults to strong for dots, regular for grid and grain. */
+  /** Peak ink. Defaults to subtle for every kind. */
   intensity?: 'subtle' | 'regular' | 'strong';
   /** Whether a painted page carries it. Defaults to true. False keeps it for grounds that ask. */
   page?: boolean;
 }
 
-createKit({ purpose: 'marketing', canvas: { light: '#FBF8F3', dark: '#15130F' }, texture: 'grain' });
+createKit({ purpose: 'marketing', canvas: { light: '#F5F6F8', dark: '#121418' }, texture: 'grain' });
 createKit({ language: 'technical', texture: { kind: 'dots', scale: 'coarse', page: false } });
 ```
 
@@ -409,11 +409,11 @@ Stories, each under all six kits in light and dark:
 
 - **Foundations / Canvas.** The surface ladder (window, sidebar, group,
   control, elevated, overlay, dialog) with its text roles, for: no canvas;
-  pure white and true black; warm paper and warm ink; a cool grey and a navy.
+  pure white and true black; cool grey in both schemes; mist and navy.
   A row of out-of-range canvases showing the clamped result beside the
   warning.
 - **Foundations / Canvas and accent.** The 24 accents of the existing matrix
-  on a warm canvas, both schemes: a solid button, a link, a ticked box, a
+  on a cool grey canvas, both schemes: a solid button, a link, a ticked box, a
   focus ring.
 - **Foundations / Texture.** Each kind at each intensity and scale, with a
   heading, a lead, a ghost button, a link and a card on it.
@@ -422,12 +422,12 @@ Stories, each under all six kits in light and dark:
 - **A play journey** on the textured page story that tabs through the
   controls on the ground and asserts each focus ring is visible.
 
-The sample marketing site uses both, one per look:
+Both looks on the sample marketing site share a cool grey canvas.
 
 | Look | Canvas | Texture |
 |---|---|---|
-| Friendly | Warm paper: `#FBF8F3` light, `#15130F` dark | `grain`, on the page |
-| Technical | `#FFFFFF` light, `#0B0D10` dark | `dots`, `page: false`: the pricing band and the closing call to action opt in; the hero keeps its column grid |
+| Friendly | `#F5F6F8` light, `#121418` dark | `grain`, on the page |
+| Technical | `#F5F6F8` light, `#121418` dark | `dots`, `page: false`: the pricing band and the closing call to action opt in; the hero keeps its column grid |
 
 It also writes the two `theme-color` tags from the kit. The product and
 console samples stay on the default ramp, as the control case.

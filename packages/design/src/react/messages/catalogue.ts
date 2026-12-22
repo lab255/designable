@@ -265,6 +265,8 @@ export const tree = /* @__PURE__ */ defineMessages('tree', {
   loading: 'Loading',
   retry: 'Couldn’t load. Retry',
   loadingItem: (label: string) => 'Loading ' + label + '…',
+  loadedItem: (label: string, count: number, locale: string) =>
+    label + ' loaded, ' + count.toLocaleString(locale) + (count === 1 ? ' item' : ' items'),
 });
 export const filterBar = /* @__PURE__ */ defineMessages('filterBar', {
   filters: 'Filters',

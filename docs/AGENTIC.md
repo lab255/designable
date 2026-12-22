@@ -1193,9 +1193,9 @@ call, with history behind "Earlier".
 ### 4.3 `AgentMessage`
 
 **Roles.** `user` (inline-end bubble in friendly kits, plain block with a
-"You" overline in technical) · `agent` (full-width prose with the agent
-glyph and, for an external session, the caller's name) · `notice` (system:
-"Conversation started on Orders", "Mode changed to Auto").
+"You" overline in technical) · `agent` (full-width prose with the author's
+name at headline weight) · `notice` (a quiet line with a timestamp). The byline
+sits outside the user bubble. The pane title carries the agent mark.
 **Anatomy.** Overline (who, time) · body (`StreamingText`) · attachments ·
 sources (4.14). Copy and Retry appear on hover or focus of the message, in
 its overline row's reserved end slot; they are not a row of their own.
@@ -1248,14 +1248,15 @@ reserved width · count in Auto · Pause/Resume in Auto, in a reserved slot)
 · **one request**:
 an `AgentCallGroup`, an `AgentQuestion`, an `AgentPreview` or a
 `MachineHandoff`. When several requests are waiting (an approval and then a
-question from a second session), the dock shows the oldest and "1 more
-after this".
+question from a second session), the dock shows the oldest with "1 more
+after this" beside the heading.
 **Behaviour.** The status line is a row of fixed height above the composer
 that is always there. A request is laid **over the foot of the thread**,
 anchored to that row, with a maximum block size of half the pane; taller
-content scrolls inside it with its heading pinned, so a request is never
-cut off at the top. The thread's box and the composer's box do not change
-when a request arrives or leaves: the thread only adds end padding equal
+content scrolls between the heading and the pinned decision row. In a
+short pane the heading scrolls too, leaving room to edit the fields. The
+thread's box and the composer's box stay fixed when a request arrives or
+leaves. The thread adds end padding equal
 to the request's height, so its last lines can scroll clear, and what a
 person is reading further up does not move. When a request is resolved it
 leaves the dock and its record appears in the thread at the point it
@@ -1338,8 +1339,10 @@ type AskUserInput = {
 without applying any.
 **Anatomy.** Title · `SegmentedControl` as a radio group (Current, then each
 option; more than four options become a `Select`) · comparison table (rows:
-the values that differ; columns: Current and each option; the chosen
-column carries the agent edge) · per-option summary line · footer: **Apply
+the values that differ; columns: Current and each option). The chosen
+option has a tint in friendly kits and a frame in technical kits. When
+the table is present, summaries and recommendations appear in the picker.
+The footer contains **Apply
 *option*** · **Adjust…** · **Dismiss**.
 **States.** showing an option · showing Current · adjusting (the option's
 parameter form, preview following) · applying · applied ("Applied Gdańsk ·
@@ -1757,7 +1760,7 @@ run is working.
 | Presence in Auto | Edge on the working target only | The edge fades out on one target as it fades in on the next, `short`; scroll follows only if the person has not scrolled | Same | Edge only; no scroll |
 | `located` | Thicker edge; instant scroll | Edge steps out by `xxs` once; smooth scroll | One ring outward × `motion-distance`; smooth scroll | Thicker edge; instant scroll |
 | Streaming text | Appears | Word fade | Word fade and rise | Appears |
-| Dock: a request arrives or leaves | Immediately | Rises from the status line by `motion-distance` and fades in, `medium`; leaves faster, `short` | Same, with the emphasis curve | Immediately |
+| Dock: a request arrives or leaves | Immediately | Rises by half the motion distance and fades in over `medium`. Fades out over `short`. The next request fades in on the same surface. | Same, with the emphasis curve | Immediately |
 | Mark clears (deny, dismiss) | Immediately | Fade `short` | Fade `short` | Immediately |
 
 Nothing loops except the busy spinner. Nothing moves for more than five

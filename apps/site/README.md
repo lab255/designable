@@ -16,7 +16,7 @@ node tools/shoot.mjs --out ../../.cache/shots --size 1280x900,390x844 / /pricing
 - **Forms** send nothing anywhere. The server actions only validate.
 - `app/site.css` holds page furniture and product art, from tokens only. `html:not([data-js])` rules keep the site complete without JavaScript.
 
-The friendly look uses warm paper and grain on the page. The technical
+Both looks use cool grey in light and dark. Friendly adds grain to the page. The technical
 look keeps the hero grid and reserves dots for pricing and the closing calls
 to action. Both share one brand accent. The active kit supplies the two
 `theme-color` tags. The browser selects one using `prefers-color-scheme`,

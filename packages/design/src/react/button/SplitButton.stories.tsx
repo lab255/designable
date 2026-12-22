@@ -129,8 +129,7 @@ export const KeyboardLongPress: Story = {
     await expect(send).toHaveAccessibleDescription(/Shift \+ F10/);
     await userEvent.tab();
     await expect(send).toHaveFocus();
-    // What the browser dispatches for the context-menu key and for Shift + F10.
-    send.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 0, detail: 0 }));
+    await userEvent.keyboard('{Shift>}{F10}{/Shift}');
     const menu = await page.findByRole('menu');
     await expect(within(menu).getAllByRole('menuitem')).toHaveLength(3);
     await expect(args.onPress).not.toHaveBeenCalled();

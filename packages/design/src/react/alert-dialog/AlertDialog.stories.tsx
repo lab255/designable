@@ -31,17 +31,27 @@ export const SafeFallback: Story = {
 
 export const Keyboard: Story = {
   ...Default,
+  decorators: [(Story) => <div style={{ display: 'grid', justifyItems: 'start' }}><Story /><span data-after-trigger="" aria-hidden="true" /></div>],
   play: async ({ canvasElement, globals }) => {
     if (globals.kits === 'all') return;
     const trigger = within(canvasElement).getByRole('button', { name: 'Delete draft' });
+    // A new line can move the following content without changing the viewport.
+    const after = canvasElement.querySelector('[data-after-trigger]')!;
+    const measure = () => {
+      const { x, y, width, height } = trigger.getBoundingClientRect();
+      return [after.getBoundingClientRect().top, x, y, width, height];
+    };
+    const closed = measure();
     await userEvent.tab();
     await expect(trigger).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     const dialog = await within(document.body).findByRole('alertdialog', { name: 'Delete this draft?' });
     await expect(dialog).toHaveAccessibleDescription('The unpublished changes to North Pier will be lost.');
     await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus());
+    await expect(measure()).toEqual(closed);
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(trigger).toHaveFocus());
+    await expect(measure()).toEqual(closed);
   },
 };
 

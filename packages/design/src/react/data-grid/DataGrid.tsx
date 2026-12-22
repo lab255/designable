@@ -143,6 +143,7 @@ export interface DataGridProps<T extends { id: string }> extends Omit<ComponentP
    * Supply the full rows collection, and clear these ids when changing the view. */
   retainedRows?: readonly string[];
   columns: readonly DataColumn<T>[];
+  /** Row density. The toolbar and help line keep their regular size when views change. */
   density?: 'compact' | 'regular';
   pinned?: boolean;
   selectable?: boolean;
@@ -164,7 +165,9 @@ export interface DataGridProps<T extends { id: string }> extends Omit<ComponentP
   pagination?: boolean;
   /** The page sizes people can choose from. The first is the default. */
   pageSizeOptions?: readonly number[];
-  /** Supply a handler to enable custom ordering. Persist the returned full ordered array. */
+  /** Supply a handler to enable custom ordering. Persist the returned full ordered array.
+   * With a filter active, moving a row places it before or after the visible target in
+   * the full custom order. Hidden rows keep their relative order. */
   onReorder?: (rows: T[]) => void;
   /** The drag handle of a reorderable grid. `grip` is a dotted handle in the first column; `edge` is a
    * strip along one side of each row, set by `handleSide`. Dots are square in technical kits and round
@@ -589,6 +592,14 @@ function GridContent<T extends { id: string }>({
       const next = { ...filters };
       if (isFilterActive(v)) next[id] = v;
       else delete next[id];
+      update({ filters: next });
+    },
+    // The narrow dialog clears several columns in a single view update.
+    onClearFilters: (columns: string[]) => {
+      if (!columns.some((id) => isFilterActive(filters[id]))) return;
+      const next = { ...filters };
+      for (const id of columns) delete next[id];
+      setPage(1);
       update({ filters: next });
     },
     onClearSort:
@@ -1110,9 +1121,10 @@ function GridContent<T extends { id: string }>({
         ) : (
           <>
             {onReorder && (
-              <div className="able-DataGrid-help">
+              <div className="able-DataGrid-help" data-able-density="regular">
                 <span className="able-DataGrid-count">
                   <span aria-hidden data-reserve={m.moveHint} />
+                  <span aria-hidden data-reserve={m.sortedHint} />
                   <span>{sorting ? m.sortedHint : m.moveHint}</span>
                 </span>
                 <Button
@@ -1128,7 +1140,8 @@ function GridContent<T extends { id: string }>({
                 </span>
               </div>
             )}
-            <div className="able-DataGrid-bar">
+            {/* A saved view changes row density. Keep the toolbar in place. */}
+            <DensityRegion density="regular" className="able-DataGrid-bar">
               <Inline justify="between" className="able-DataGrid-tools" inert={bulk}>
                 <strong>{loading ? m.loading(label) : m.total(sorted.length, label, locale)}</strong>
                 {small ? (
@@ -1236,7 +1249,7 @@ function GridContent<T extends { id: string }>({
                   </Button>
                 </Inline>
               )}
-            </div>
+            </DensityRegion>
             <span role="status" className="able-visually-hidden">
               {m.selected(ids.size, locale)} · {m.total(sorted.length, label, locale)}
             </span>

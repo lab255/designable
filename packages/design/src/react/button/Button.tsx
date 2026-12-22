@@ -144,6 +144,8 @@ export interface ButtonProps extends Omit<AriaButtonProps, 'children'>, ButtonLo
    * Called when the button is held down for half a second, and for the
    * equivalent on other inputs: the context-menu key or Shift + F10, and a
    * secondary click. The press that was held does not also fire `onPress`.
+   * While focused, the button consumes Shift + F10. Call `preventDefault()`
+   * from `onKeyDown` to handle the shortcut yourself.
    *
    * Never make this the only way to reach something: a held press is
    * invisible, and impossible for some people. Put the same options behind a
@@ -201,11 +203,40 @@ function useActionState(
   return [controlled ?? own, start];
 }
 
+type ButtonKeyEvent = Parameters<NonNullable<ButtonProps['onKeyDown']>>[0];
+
+/** The native menu can target the newly focused menu item after the shortcut opens a popover. */
+function suppressNativeMenu(event: ButtonKeyEvent) {
+  const doc: Document = event.currentTarget.ownerDocument;
+  const controller = new AbortController();
+  const options = { capture: true, signal: controller.signal };
+  const clear = () => {
+    controller.abort();
+    clearTimeout(timer);
+  };
+  // Windows can dispatch contextmenu as the default action of keyup.
+  // If focus leaves the window first, that keyup may never arrive.
+  const timer = setTimeout(clear, event.type === 'keyup' ? 500 : 1000);
+  doc.defaultView?.addEventListener('blur', clear, { signal: controller.signal });
+  doc.addEventListener('visibilitychange', clear, options);
+  doc.addEventListener('contextmenu', (native) => {
+    if (native.detail !== 0) return;
+    native.preventDefault();
+    native.stopPropagation();
+    clear();
+  }, options);
+  doc.addEventListener('pointerdown', clear, options);
+  doc.addEventListener('keyup', (up) => {
+    if (up.key === event.key) setTimeout(clear, 0);
+  }, options);
+}
+
 /** A held press, and the other ways of asking for the same thing. */
 function useLongPress(onLongPress: ButtonProps['onLongPress'], isDisabled: boolean) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const held = useRef(false);
   const last = useRef(0);
+  const menuKey = useRef(false);
   const handler = useRef(onLongPress);
   handler.current = onLongPress;
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -238,6 +269,27 @@ function useLongPress(onLongPress: ButtonProps['onLongPress'], isDisabled: boole
       const was = held.current;
       held.current = false;
       return was;
+    },
+    key(event: ButtonKeyEvent, consumer?: ButtonProps['onKeyDown']) {
+      consumer?.(event);
+      const down = event.type === 'keydown';
+      const context = event.key === 'ContextMenu';
+      const shortcut = down && event.key === 'F10' && event.shiftKey;
+      if (isDisabled || !handler.current || event.isDefaultPrevented() || !(context || shortcut)) {
+        if (context) menuKey.current = false;
+        if (!consumer) event.continuePropagation();
+        return;
+      }
+      event.preventDefault();
+      if (event.repeat) return;
+      if (context && down) {
+        menuKey.current = true;
+        return;
+      }
+      if (context && !menuKey.current) return;
+      menuKey.current = false;
+      suppressNativeMenu(event);
+      handler.current({ pointerType: 'keyboard' });
     },
     contextMenu(event: ReactMouseEvent) {
       if (isDisabled || !handler.current) return;
@@ -449,6 +501,8 @@ export function Button({
     <AriaButton
       {...rest}
       {...(onLongPress ? { onContextMenu: long.contextMenu } : null)}
+      onKeyDown={onLongPress ? (event) => long.key(event, rest.onKeyDown) : rest.onKeyDown}
+      onKeyUp={onLongPress ? (event) => long.key(event, rest.onKeyUp) : rest.onKeyUp}
       id={id}
       ref={mergedRef}
       isPending={current === 'pending'}

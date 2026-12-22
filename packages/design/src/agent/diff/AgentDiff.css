@@ -3,7 +3,7 @@
     display: inline-flex;
     align-items: baseline;
     flex-wrap: wrap;
-    gap: var(--able-space-xs) var(--able-space-sm);
+    gap: var(--able-space-xxs) var(--able-space-xs);
     min-inline-size: 0;
     max-inline-size: 100%;
     overflow-wrap: anywhere;
@@ -11,9 +11,11 @@
     font: var(--able-text-body);
     font-variant-numeric: tabular-nums;
   }
-  .able-AgentDiff del { color: var(--able-color-tertiary-label); text-decoration: line-through; }
+  .able-AgentDiff del { color: var(--able-color-tertiary-label); text-decoration: line-through; text-decoration-thickness: from-font; }
   .able-AgentDiff ins { font-weight: var(--able-text-headline-weight); text-decoration: none; }
-  .able-AgentDiff-arrow { vertical-align: middle; margin-inline: var(--able-space-xs); }
+  .able-AgentDiff .able-AgentDiff-arrow { vertical-align: -0.1em; inline-size: 0.875em; block-size: 0.875em; color: var(--able-color-tertiary-label); }
+  .able-AgentDiff-values del:has(+ .able-AgentDiff-arrow) { margin-inline-end: var(--able-space-xs); }
+  .able-AgentDiff-arrow + ins { margin-inline-start: var(--able-space-xs); }
   .able-AgentDiff-arrow:dir(rtl) { transform: scaleX(-1); }
   .able-AgentDiff small, .able-AgentDiff-note { font: var(--able-text-callout); color: var(--able-color-secondary-label); }
   .able-AgentDiff-values[data-clamp] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }

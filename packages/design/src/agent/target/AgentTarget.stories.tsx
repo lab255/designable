@@ -310,7 +310,10 @@ export const Offscreen: StoryObj = {
   </AgentScope></Example>,
   play: async ({ canvasElement, globals }) => {
     if (globals.kits === 'all') return;
-    await press(/below/, canvasElement);
+    // The hint requires both the scripted proposals and the first intersection sample.
+    const hint = await within(canvasElement).findByRole('button', { name: /below/ }, { timeout: 10000 });
+    hint.focus();
+    await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(document.activeElement).toHaveRole('textbox'));
   },
 };

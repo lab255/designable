@@ -13,7 +13,7 @@ export interface Texture {
   kind: TextureKind | 'auto';
   /** Pattern pitch. Grain always uses one fixed tile. */
   scale?: TextureScale;
-  /** Peak ink, defaulting to strong for dots and regular otherwise. */
+  /** Peak ink, defaulting to subtle for every pattern. */
   intensity?: 'subtle' | 'regular' | 'strong';
   /** Set false to reserve texture for sections that explicitly request it. */
   page?: boolean;
@@ -94,8 +94,8 @@ export interface WebKit extends ControlOptions {
    * - `flat`: no depth. Fill, edge and colour carry every state.
    * - `pop`: raised. A highlight above, a shade below and a contact shadow;
    *   a pressed control sinks.
-   * - `inset`: recessed. Controls are wells cut into the surface; a pressed
-   *   control goes deeper.
+   * - `inset`: controls sit in wells and sink deeper when pressed. Use
+   *   sparingly for recessed panels. Prefer `pop` when adding depth.
    */
   relief: Relief;
   /**
@@ -451,7 +451,7 @@ export function createKit(options: KitOptions = {}): AbleKit {
     const choice = typeof pattern === 'string' ? { kind: pattern } : pattern;
     const auto = purpose !== 'marketing' ? 'dots' : language === 'technical' ? 'grid' : 'grain';
     const kind = choice.kind === 'auto' ? auto : choice.kind;
-    const { scale = 'regular', intensity = kind === 'dots' ? 'strong' : 'regular', page = true } = choice;
+    const { scale = 'regular', intensity = 'subtle', page = true } = choice;
     web.texture = { kind, scale, intensity, page };
     validateTexture(web.texture);
   }

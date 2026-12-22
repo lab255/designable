@@ -80,7 +80,7 @@ export const Keyboard: StoryObj = {
     await expect(geometry()).toEqual(before);
   },
 };
-/** "Copy" morphs into "Copied" inside the button: the shared "Cop" stays still and nothing beside it moves. */
+/** "Copy" morphs into "Copied" inside the button: the shared "Cop" slides to its new position and nothing beside it moves. */
 export const CopyFeedback: StoryObj = {
   ...Default,
   play: async ({ canvasElement, globals }) => {
@@ -92,6 +92,11 @@ export const CopyFeedback: StoryObj = {
     });
     const copy = c.getByRole('button', { name: 'Copy Order' });
     const before = copy.getBoundingClientRect();
+    const centred = () => {
+      const line = copy.querySelector('.able-TextMorph-line')!.getBoundingClientRect();
+      return Math.abs((line.left + line.right - before.left - before.right) / 2) < 0.5;
+    };
+    await expect(centred()).toBe(true);
     const value = c.getByText('#4218').getBoundingClientRect();
     await userEvent.click(copy);
     await waitFor(() => expect(copy).toHaveTextContent('Copied'));
@@ -100,5 +105,9 @@ export const CopyFeedback: StoryObj = {
     await expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(0.5);
     await expect(Math.abs(after.left - before.left)).toBeLessThanOrEqual(0.5);
     await expect(c.getByText('#4218').getBoundingClientRect().top).toBe(value.top);
+    await waitFor(() => expect(centred()).toBe(true));
+    await waitFor(() => expect(copy).toHaveAccessibleName('Copy Order'), { timeout: 3000 });
+    await waitFor(() => expect(centred()).toBe(true));
+    await expect(copy.getBoundingClientRect().width).toBe(before.width);
   },
 };

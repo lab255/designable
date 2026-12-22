@@ -31,7 +31,11 @@
   }
 
   /* Joined: one piece. Neighbours meet edge to edge and only the outer corners are rounded. */
-  .able-ButtonGroup[data-joined] { flex-wrap: nowrap; gap: 0; }
+  .able-ButtonGroup[data-joined] {
+    --able-_joined-spacing: 0px;
+    flex-wrap: nowrap;
+    gap: 0 var(--able-_joined-spacing);
+  }
   /* One piece of hardware gives as one: its keys do not shrink away from each other. */
   .able-ButtonGroup[data-joined] > .able-ButtonGroup-item > .able-Button { --able-_press: 0px; }
   .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-position='first'], [data-position='only'], [data-parked]) > .able-Button {
@@ -42,6 +46,21 @@
     border-start-end-radius: 0;
     border-end-end-radius: 0;
   }
+  /* Let the actual surface show through between filled keys, including
+     inside cards and overlays. The overflow calculation reads column-gap. */
+  :where([data-able-kit], [data-able-tokens]) {
+    --able-_joined-gap: var(--able-stroke-hairline);
+    --able-_joined-divider: initial;
+    --able-_joined-inset: var(--able-space-sm);
+  }
+  [data-able-language='technical'][data-able-purpose='machine'] {
+    --able-_joined-gap: 0px;
+    --able-_joined-divider: var(--able-color-control-border);
+    --able-_joined-inset: 0;
+  }
+  .able-ButtonGroup[data-joined]:not([data-split]):has(> .able-ButtonGroup-item > .able-Button:is([data-variant='solid'], [data-variant='soft'])) {
+    --able-_joined-spacing: var(--able-_joined-gap);
+  }
   /* Only neighbours in this group share an edge. A split action has
      its own chevron, and a pair of outlines already shares one border. */
   .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-parked]) + .able-ButtonGroup-item:not([data-parked]) {
@@ -49,7 +68,7 @@
   }
   .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-parked]):has(> .able-Button[data-variant='outline'])
     + .able-ButtonGroup-item:not([data-parked]):has(> .able-Button[data-variant='outline']) {
-    margin-inline-start: calc(var(--able-stroke-regular) * -1);
+    margin-inline-start: calc(-1 * var(--able-stroke-regular) - var(--able-_joined-spacing));
   }
   .able-ButtonGroup[data-joined]:not([data-split]) > .able-ButtonGroup-item:not([data-parked]):has(> .able-Button)
     + .able-ButtonGroup-item:not([data-parked]):has(> .able-Button)::before {
@@ -59,8 +78,14 @@
     inset-block: 0;
     inset-inline-start: 0;
     inline-size: var(--able-stroke-hairline);
-    background-color: var(--able-color-control-border);
+    background-color: var(--able-_joined-divider, transparent);
     pointer-events: none;
+  }
+  /* Plain buttons have no fill of their own to define the keys. */
+  .able-ButtonGroup[data-joined]:not([data-split]) > .able-ButtonGroup-item:has(> .able-Button[data-variant='ghost'])
+    + .able-ButtonGroup-item:has(> .able-Button[data-variant='ghost'])::before {
+    inset-block: var(--able-_joined-inset);
+    background-color: var(--able-_joined-divider, var(--able-color-separator));
   }
   .able-ButtonGroup[data-joined]:not([data-split]) > .able-ButtonGroup-item:has(> .able-Button[data-variant='outline'])
     + .able-ButtonGroup-item:has(> .able-Button[data-variant='outline'])::before {
@@ -80,7 +105,17 @@
   .able-ButtonGroup[data-joined] > .able-ButtonGroup-item > .able-Button:is([data-hovered], [data-pressed]) { z-index: 1; }
   .able-ButtonGroup[data-joined] > .able-ButtonGroup-item > .able-Button[data-focus-visible] { z-index: 3; }
   @media (forced-colors: active) {
-    .able-ButtonGroup[data-joined] > .able-ButtonGroup-item::before { background-color: ButtonText; forced-color-adjust: none; }
+    .able-ButtonGroup[data-joined] { --able-_joined-gap: 0px; --able-_joined-divider: ButtonText; --able-_joined-inset: 0; }
+    .able-ButtonGroup[data-joined] > .able-ButtonGroup-item::before { forced-color-adjust: none; }
+    .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:has(> .able-Button[data-variant='solid']) {
+      --able-_joined-divider: ButtonFace;
+    }
+    /* Forced colours also paint the transparent borders of the button boxes.
+       Overlap those borders so only one stroke separates neighbouring keys. */
+    .able-ButtonGroup[data-joined] > .able-ButtonGroup-item:not([data-parked]):has(> .able-Button)
+      + .able-ButtonGroup-item:not([data-parked]):has(> .able-Button:is([data-variant='soft'], [data-variant='ghost'])) {
+      margin-inline-start: calc(-1 * var(--able-stroke-regular));
+    }
   }
 
   /* A split button's chevron is a narrower key than its action, never narrower than a target. */

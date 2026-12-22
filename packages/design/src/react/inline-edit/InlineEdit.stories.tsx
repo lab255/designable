@@ -37,6 +37,27 @@ export const InAHeader: Story = {
       <InlineEdit {...args} showLabel label="Serial number" value="AX-20418" isDisabled />
     </Stack>
   ),
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    for (const trigger of canvas.getAllByRole('button').filter(button => !button.hasAttribute('disabled'))) {
+      const measure = () => Array.from(canvasElement.querySelectorAll('.able-InlineEdit, p'), node => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return [x, y, width, height];
+      });
+      const reading = measure();
+      const value = trigger.getBoundingClientRect();
+      await userEvent.click(trigger);
+      const input = await canvas.findByRole('textbox');
+      await waitFor(() => expect(input).toHaveFocus());
+      await expect(measure()).toEqual(reading);
+      const field = input.closest('.able-InlineEdit-field')!.getBoundingClientRect();
+      await expect([field.x, field.y, field.width, field.height]).toEqual([value.x, value.y, value.width, value.height]);
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(trigger).toHaveFocus());
+      await expect(measure()).toEqual(reading);
+    }
+  },
 };
 
 /**

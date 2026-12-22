@@ -5,6 +5,7 @@ import { useLocale } from 'react-aria-components';
 import { Button, cx, Inline, ListBoxItem, Segment, SegmentedControl, Select, Stack, Text, useKit, useMessages, type Strings } from '../../react';
 import { ParametersForm } from '../call/ParametersForm';
 import { useDecision } from '../call/useDecision';
+import { RequestHeading } from '../dock/RequestHeading';
 import { useAgent } from '../core/AgentProvider';
 import type { AgentCallRecord, PresentOptionsInput } from '../core/types';
 import { formatAgentValue } from '../diff/AgentDiff';
@@ -59,6 +60,14 @@ export function AgentPreview({ call, defaultOption, strings, className, ...rest 
   const request = option?.calls.length === 1 ? option.calls[0] : undefined;
   const tool = request && store.tool(request.tool);
   const choices = [{ id: '', label: m.current }, ...input.options];
+  const comparing = purpose !== 'marketing' && (rows.size > 0 || removed > 0);
+  const useSelect = input.options.length > 4;
+  function note(o: typeof choices[number]) {
+    if (!comparing) return;
+    const suggested = input.recommended === o.id;
+    const summary = 'summary' in o && o.summary;
+    if (suggested || summary) return <>{suggested && m.suggested}{suggested && summary && <br />}{summary}</>;
+  }
   const select = (v: string) => { setError(undefined); selectOption(call.id, v || undefined); };
   const action = purpose === 'machine' ? m.review : m.apply;
   const hasAction = (o: typeof option) => o && (purpose === 'machine'
@@ -100,16 +109,20 @@ export function AgentPreview({ call, defaultOption, strings, className, ...rest 
   const chosen = (key: string) => key === (call.optionId ?? '') || undefined;
   const control = { 'aria-labelledby': id, value: call.optionId ?? '', isDisabled: edit };
   return <div {...rest} className={cx('able-AgentPreview', className)} data-agent-call={call.id}>
-    <Stack>
-      <h3 className="able-AgentDock-heading" tabIndex={-1} id={id}>{call.caller && call.caller.name + ' · '}{input.title}</h3>
-      {input.options.length > 4 ? <Select {...control} value={call.optionId ?? 0} onChange={key => select(key ? String(key) : '')}>
-        {choices.map(o => <ListBoxItem key={o.id} id={o.id || 0}>{o.label}</ListBoxItem>)}
+    <Stack gap="sm">
+      <RequestHeading id={id}>{call.caller && call.caller.name + ' · '}{input.title}</RequestHeading>
+      {useSelect ? <Select {...control} value={call.optionId ?? 0} onChange={key => select(key ? String(key) : '')}>
+        {choices.map(o => <ListBoxItem key={o.id} id={o.id || 0} description={note(o)}>{o.label}</ListBoxItem>)}
       </Select> : <SegmentedControl {...control} fullWidth size="small" onChange={select}>
-        {choices.map(o => <Segment key={o.id} value={o.id} aria-description={input.recommended === o.id ? m.suggested : undefined}>
-          {o.label}</Segment>)}
+        {choices.map(o => {
+          const detail = note(o);
+          return <Segment key={o.id} value={o.id} aria-description={input.recommended === o.id ? m.suggested : undefined}>
+            {o.label}{detail && <span className="able-AgentPreview-note" aria-hidden>{detail}</span>}
+          </Segment>;
+        })}
       </SegmentedControl>}
       {(purpose !== 'marketing' || removed > 0) && <Evidence changed={removed > 0}>
-        {purpose !== 'marketing' && rows.size > 0 && <>
+        {comparing && rows.size > 0 && <>
           <table aria-labelledby={id} data-columns={rows.size <= 2 ? choices.length : undefined}>
             <thead><tr><th scope="col">{m.value}</th>{choices.map(o =>
               <th scope="col" key={o.id} data-current={chosen(o.id)}>{o.label}</th>)}</tr></thead>
@@ -129,7 +142,7 @@ export function AgentPreview({ call, defaultOption, strings, className, ...rest 
         </>}
         {removed > 0 && <Text role="callout">{m.changed(removed.toLocaleString(locale))} {reason}</Text>}
       </Evidence>}
-      {input.options.map(o => (o.summary || o.id === input.recommended) && <Text key={o.id} role="footnote" tone="secondary">
+      {input.options.map(o => (o.summary || o.id === input.recommended) && <Text key={o.id} aria-hidden={comparing && useSelect || undefined} className={comparing ? 'able-visually-hidden' : undefined} role="footnote" tone="secondary">
         {o.label}{o.id === input.recommended && ' · ' + m.suggested}{o.summary && ' · ' + o.summary}
       </Text>)}
       {!removed && reasons.size > 0 && <Text role="callout" className="able-AgentPreview-label">
@@ -138,7 +151,7 @@ export function AgentPreview({ call, defaultOption, strings, className, ...rest 
       {edit && option && request && tool ? <ParametersForm input={request.input} schema={tool.input}
         label={action(option.label)} disabled={disabled} save={apply} preview={v => store.previewOption(call.id, option.id, v)}
         cancel={async () => { await store.previewOption(call.id, option.id, request.input); setEdit(false); }} /> :
-        <Inline>
+        <Inline className="able-AgentDock-actions">
           {input.options.some(hasAction) && <Button size="small" variant="solid" tone="accent" isDisabled={disabled} onPress={() => apply()}>
             <span className="able-AgentPreview-label">
               <span aria-hidden={!!option}>{purpose === 'machine' ? m.review(m.current) : m.apply('').trim()}</span>

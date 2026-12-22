@@ -51,6 +51,13 @@ describe('edges in high contrast', () => {
 });
 
 describe('shading', () => {
+  it('starts flat and keeps an inset control recessed at rest and deeper when pressed', () => {
+    expect(createKit().web.relief).toBe('flat');
+    const inset = buildTokens(createKit({ relief: 'inset' })).vars;
+    expect(inset['--able-shadow-control']).toMatch(/^inset 0 1px 2.5px /);
+    expect(inset['--able-shadow-control-pressed']).toMatch(/^inset 0 2px 4px /);
+  });
+
   const SHEENS = ['control-sheen', 'control-sheen-pressed', 'piece-sheen'];
   for (const relief of ['pop', 'inset'] as const) {
     it(`${relief}: stays off the label, and goes in high contrast`, () => {

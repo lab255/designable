@@ -61,9 +61,10 @@ export function AgentSources({ sources, strings, className, ...rest }: AgentSour
   const { locale } = useLocale();
   return <ul role="list" aria-label={m.label} {...rest} className={cx('able-AgentSources', className)}>
     {sources.map((source, index) => <li key={source.id}>
-      <span>{(index + 1).toLocaleString(locale)}</span><Icon name={glyph[source.kind]} size="small" />
+      <span>{(index + 1).toLocaleString(locale)}</span>
       <div>
         {source.target ? source.title : <SourceAction source={source} number={index + 1} strings={strings} />}
+        <Icon name={glyph[source.kind]} size="small" />
         {source.detail && <div className="able-AgentSources-detail">{source.detail}</div>}
       </div>
       {source.target && <SourceAction source={source} number={index + 1} strings={strings} />}

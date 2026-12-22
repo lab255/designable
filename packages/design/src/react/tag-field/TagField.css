@@ -82,7 +82,7 @@
   /* Nothing can be added, so no empty line is kept for it. */
   .able-TagField-tags + .able-Field-input:is(:disabled, :read-only) { display: none; }
   /* A tag or its remove button shows its own ring. */
-  .able-TagField-control:has(.able-Tag [data-focus-visible], .able-Tag[data-focus-visible]) { outline-color: transparent; }
+  .able-TagField-control[data-focus-visible]:has(.able-Tag:focus-within) { outline-color: transparent; }
 
   @media (forced-colors: active) {
     .able-TagField-control .able-Tag { border-color: FieldText; }

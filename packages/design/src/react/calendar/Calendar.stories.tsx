@@ -73,7 +73,23 @@ export const Availability: Story = {
 
 /** `availability="text"` marks only the figures of the free days, underlined as taken ones are struck through: quieter, for a calendar beside other accented things. */
 export const AvailabilityText: Story = {
-  render: () => <Calendar aria-label="Appointment" availability="text" {...bookable} />,
+  render: () => (
+    <Stack gap="sm">
+      <Calendar aria-label="Appointment" availability="text" {...bookable} />
+      <Text role="footnote" tone="secondary">Underlined days are available.</Text>
+    </Stack>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const calendar of canvasElement.querySelectorAll('.able-Calendar')) {
+      const day = (date: string) => calendar.querySelector(`[data-date="2026-03-${date}"] .able-Calendar-day`)!;
+      const free = day('18');
+      const taken = day('17');
+      await expect(getComputedStyle(free).textDecorationLine).toBe('underline');
+      await expect(getComputedStyle(taken).textDecorationLine).toBe('line-through');
+      const size = (node: Element) => [node.clientWidth, node.clientHeight];
+      await expect(size(free)).toEqual(size(taken));
+    }
+  },
 };
 
 /** `availability="plain"` leaves the free days as they are, for when nearly every day is free. */

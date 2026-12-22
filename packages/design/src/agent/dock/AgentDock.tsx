@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { Button, cx, Icon, Spinner, TextMorph, useMessages, type Strings } from '../../react';
 import { useMergedRef } from '../../react/useMergedRef';
 import { AgentCallGroup, RequestedCall } from '../call/AgentCallGroup';
@@ -9,6 +9,7 @@ import { useAgent } from '../core/AgentProvider';
 import { MachineHandoff } from '../machine/MachineHandoff';
 import { AgentPreview } from '../preview/AgentPreview';
 import { AgentQuestion } from '../question/AgentQuestion';
+import { NextRequest } from './RequestHeading';
 import { useAnnouncements } from './useAnnouncements';
 
 export interface AgentDockProps extends ComponentPropsWithRef<'div'> {
@@ -77,21 +78,31 @@ export function AgentDock({ status, strings, sessionId, ref, className, ...rest 
     if (!request || !host || !key) return;
     request.scrollTop = 0;
     const thread = host.querySelector<HTMLElement>('.able-AgentThread');
+    // Reserve the taller limit only for a machine review with a reason field.
+    // Other requests leave a larger strip of the thread and its focus ring in view.
+    const hasReason = store.options.purpose === 'machine' && request.querySelector('.able-AgentCallGroup-reason');
+    const fraction = hasReason ? 0.92 : 0.8;
     let width: number | undefined;
     const resize = () => {
       if (thread) {
-        // Leave a strip of the thread (and its focus ring) reachable in a short pane.
-        dock.style.setProperty('--able-_limit', Math.min(thread.clientHeight * 0.8, host.clientHeight / 2) + 'px');
+        dock.style.setProperty('--able-_limit', Math.min(thread.clientHeight * fraction, host.clientHeight / 2) + 'px');
       }
       // A review may gain an error, editor or progress row. Keep its top
       // edge fixed and let the panel scroll until a new request or reflow.
       if (width != null && width !== request.clientWidth) lock();
+      const height = request.getBoundingClientRect().height;
+      dock.style.setProperty('--able-_request-height', height + 'px');
       if (thread) {
         const size = parseFloat(getComputedStyle(thread).fontSize);
-        thread.style.setProperty('--able-_request', request.getBoundingClientRect().height / size + 'em');
+        thread.style.setProperty('--able-_request', height / size + 'em');
       }
-      const heading = request.querySelector('h3');
-      dock.style.setProperty('--able-_heading', (heading?.offsetHeight ?? 0) / parseFloat(getComputedStyle(request).fontSize) + 'em');
+      const heading = request.querySelector<HTMLElement>('.able-AgentDock-heading');
+      const actions = request.querySelector<HTMLElement>('.able-AgentDock-actions');
+      request.style.setProperty('--able-_heading', (heading?.offsetHeight ?? 0) + 'px');
+      request.style.setProperty('--able-_actions', (actions?.offsetHeight ?? 0) + 'px');
+      // In a short pane leave room to scroll a field between the two sticky edges.
+      request.toggleAttribute('data-short', request.clientHeight < (heading?.offsetHeight ?? 0) +
+        (actions?.offsetHeight ?? 0) + parseFloat(getComputedStyle(request).fontSize) * 3);
     };
     const lock = () => {
       request.style.removeProperty('block-size');
@@ -105,6 +116,7 @@ export function AgentDock({ status, strings, sessionId, ref, className, ...rest 
     const frame = requestAnimationFrame(lock);
     const observer = new ResizeObserver(resize);
     observer.observe(request);
+    if (request.firstElementChild) observer.observe(request.firstElementChild);
     observer.observe(host);
     if (thread) observer.observe(thread);
     return () => {
@@ -113,7 +125,7 @@ export function AgentDock({ status, strings, sessionId, ref, className, ...rest 
       thread?.style.removeProperty('--able-_request');
       request.style.removeProperty('block-size');
     };
-  }, [key, sessionId]);
+  }, [key, sessionId, store]);
   useLayoutEffect(() => {
     const dock = root.current!;
     const previous = last.current;
@@ -143,12 +155,11 @@ export function AgentDock({ status, strings, sessionId, ref, className, ...rest 
     <Request ref={panel} aria-label={m.needs(first?.caller?.name ?? name)}
       onFocusCapture={() => { focus.current = true; }}
       onBlurCapture={e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) focus.current = false; }}>
-      {first && <Fragment key={key}>
+      {first && <NextRequest key={key} value={groups.length > 1 ? m.next((groups.length - 1).toLocaleString(store.locale)) : undefined}>
         {first.executes === 'app' && first.tool === 'ask_user' ? <AgentQuestion call={first} /> :
           first.executes === 'app' && first.tool === 'present_options' ? <AgentPreview call={first} /> :
           first.executes === 'app' && first.risk === 'physical' ? <MachineHandoff call={first} /> : <AgentCallGroup calls={rows!} />}
-        {groups.length > 1 && <div className="able-AgentDock-next">{m.next((groups.length - 1).toLocaleString(store.locale))}</div>}
-      </Fragment>}
+      </NextRequest>}
     </Request>
     {status ?? <StatusLine strings={strings} />}
     {live}

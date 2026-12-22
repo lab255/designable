@@ -1,67 +1,157 @@
 @layer able.components {
-  .able-AgentCall, .able-AgentCallGroup {
+  :is(.able-AgentCall, .able-AgentCall-line, .able-AgentThread-family, .able-AgentSessionBar, .able-AgentDock-line, .able-AgentSources) {
+    --able-_glyph: 1.25em;
+    --able-_hang: calc(var(--able-_glyph) + var(--able-space-xs));
+  }
+  .able-AgentCall, .able-AgentCallGroup, .able-AgentCall-line {
     min-inline-size: 0;
     overflow-wrap: anywhere;
     font: var(--able-text-callout);
     color: var(--able-color-label);
   }
-  .able-AgentCall-line {
+  .able-AgentCall, .able-AgentCall-line, .able-AgentCall-title {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: var(--able-_glyph) minmax(0, 1fr) auto;
     align-items: start;
+    gap: var(--able-space-xxs) var(--able-space-xs);
   }
+  .able-AgentCall, .able-AgentCall-line[data-agent-outcome] { padding-block: var(--able-space-xxs); }
+  .able-AgentCall > *, .able-AgentCall-line > * { grid-column: 2 / -1; }
+  .able-AgentCall > .able-AgentCall-title { grid-column: 1 / 3; }
+  .able-AgentCall > .able-AgentCall-line { display: contents; }
+  .able-AgentCall-line > .able-Disclosure { grid-column: 1 / 3; min-inline-size: 0; container-type: inline-size; }
+  .able-AgentCall[data-full] .able-AgentCall-line > .able-Disclosure { grid-column-start: 2; }
   .able-AgentCall-line > .able-AgentCall-undo {
-    margin-inline-start: var(--able-space-xs);
+    grid-area: 1 / 3;
+    align-self: start;
     min-block-size: max(var(--able-hit-target), var(--able-control-height-regular));
   }
   .able-AgentCall-undo[data-reserved] { visibility: hidden; }
-  .able-AgentCall-reason { grid-column: 1 / -1; }
-  .able-AgentCall-title {
-    display: flex;
-    align-items: center;
-    gap: var(--able-space-xs);
-  }
-  .able-AgentCall-line > .able-Disclosure { min-inline-size: 0; container-type: inline-size; }
-  .able-AgentCall-line .able-Disclosure-title, .able-AgentCall-title > span:not(.able-AgentCall-symbol, .able-visually-hidden) {
-    flex: 1;
-    min-inline-size: 0;
-  }
-  /* Leave room for the outcome before a short running label wraps to two lines. */
+  .able-AgentCall-title { grid-template-columns: var(--able-_glyph) minmax(0, 1fr); }
+  .able-AgentCall-line .able-Disclosure-title { flex: 1; min-inline-size: 0; }
+  /* Reserve two lines without making the individual parts of a caption grid items. */
   @container (inline-size < 17rem) {
-    .able-AgentCall-caption { display: grid; align-content: center; min-block-size: 2lh; }
+    .able-AgentCall-caption { align-content: center; min-block-size: 2lh; }
   }
   .able-AgentCall-symbol {
-    display: inline-grid;
-    flex: none;
-    inline-size: 1.25em;
-    block-size: 1.25em;
+    display: grid;
+    inline-size: var(--able-_glyph);
+    block-size: 1lh;
     place-items: center;
-    vertical-align: middle;
+    color: var(--able-color-secondary-label);
   }
+  .able-AgentCall-symbol > span { grid-area: 1 / 1; display: grid; place-items: center; }
+  .able-AgentCall-symbol > [data-leaving] { animation: able-call-fade var(--able-duration-short) var(--able-ease) forwards; }
+  .able-AgentCall-symbol > [data-arriving] { animation: able-call-fade var(--able-duration-short) var(--able-ease) reverse; }
+  @keyframes able-call-fade { from { opacity: 1; } to { opacity: 0; } }
   .able-AgentCall-line .able-Disclosure { background: transparent; border: none; box-shadow: none; }
   .able-AgentCall-line .able-Disclosure-trigger {
+    box-sizing: border-box;
     font: var(--able-text-callout);
     color: inherit;
-    padding: var(--able-space-xxs);
+    padding: var(--able-space-xxs) 0;
+    border-radius: var(--able-radius-small);
+    outline-offset: var(--able-space-xxs);
     text-align: start;
   }
-  .able-AgentCall-source { font: var(--able-text-footnote); color: var(--able-color-agent-text); }
-  .able-AgentCall[data-state='failed'] { color: var(--able-color-danger-text); }
-  .able-AgentCall[data-state='conflict'] { color: var(--able-color-warning-text); }
+  .able-AgentCall-line .able-Disclosure-indicator {
+    color: var(--able-color-tertiary-label);
+    inline-size: 1em;
+    block-size: 1em;
+  }
+  .able-AgentCall-line .able-Disclosure-body {
+    padding: var(--able-space-xs) 0 var(--able-space-sm);
+    font: var(--able-text-footnote);
+  }
+  .able-AgentCall:not([data-full]) > .able-AgentCall-line > .able-Disclosure .able-Disclosure-body {
+    padding-inline-start: calc(1.25 * var(--able-text-callout-size) + var(--able-space-xs));
+  }
+  .able-AgentCall-source { font: var(--able-text-footnote); }
+  .able-AgentCall-source, .able-AgentCall-label, .able-AgentCall [data-result] { color: var(--able-color-secondary-label); }
+  .able-AgentCall-separator, .able-AgentCall .able-AgentCall-tool { color: var(--able-color-tertiary-label); }
+  .able-AgentCall:is([data-state='forming'], [data-state='awaiting'], [data-state='handoff'], [data-state='running']) .able-AgentCall-symbol { color: var(--able-color-agent-text); }
+  .able-AgentCall[data-state='failed'] :is(.able-AgentCall-symbol, [data-result]) { color: var(--able-color-danger-text); }
+  .able-AgentCall[data-state='conflict'] :is(.able-AgentCall-symbol, [data-result]) { color: var(--able-color-warning-text); }
   .able-AgentCall pre, .able-AgentCall-parameters {
     margin: 0;
     white-space: pre-wrap;
     font: var(--able-text-footnote);
-    font-family: var(--able-label-font);
+    font-family: var(--able-font-mono);
   }
-  .able-AgentCall-parameters > div { display: flex; gap: var(--able-space-xs); }
+  .able-AgentCall pre {
+    padding: var(--able-space-xs) var(--able-space-sm);
+    border-radius: var(--able-radius-small);
+    max-block-size: 12lh;
+    overflow: auto;
+    background: color-mix(in srgb, var(--able-color-group-background) calc(100% - 100% * var(--able-structure)), transparent);
+    border: calc(var(--able-structure) * var(--able-stroke-hairline)) solid var(--able-color-separator);
+  }
+  .able-AgentCall-parameters {
+    display: grid;
+    grid-template-columns: fit-content(50%) minmax(0, 1fr);
+    gap: var(--able-space-xxs) var(--able-space-md);
+  }
+  .able-AgentCall-parameters > div { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
   .able-AgentCall-parameters dt { color: var(--able-color-secondary-label); }
   .able-AgentCall-parameters dd { margin: 0; }
+
   .able-AgentCallGroup .able-TextMorph { font-variant-numeric: tabular-nums; }
-  .able-AgentCallGroup-rows.able-List { background: transparent; border: none; border-radius: var(--able-radius-none); }
-  .able-AgentCallGroup-rows[data-virtual] { block-size: min(15rem, 24dvb); scrollbar-gutter: stable; }
-  .able-AgentCallGroup-row.able-ListItem { box-sizing: border-box; padding: var(--able-space-xs); }
+  /* Extend the scrollport too, so neither the focus ring nor a virtual row is clipped. */
+  .able-AgentCallGroup-rows.able-List {
+    inline-size: calc(100% + 2 * var(--able-space-sm));
+    margin-inline: calc(-1 * var(--able-space-sm));
+    background: transparent;
+    border: none;
+    border-radius: var(--able-radius-small);
+  }
+  .able-AgentCallGroup-rows[data-virtual] {
+    --able-_batch-height: min(15rem, 24dvb);
+    block-size: var(--able-_batch-height);
+    scrollbar-gutter: stable;
+  }
+  /* Fit whole two-line rows when jumping to the last change. Without this,
+     the scrollport cuts through a Skip label. Longer rows can still wrap. */
+  .able-AgentCallGroup-rows[data-virtual] .able-AgentCallGroup-row {
+    --able-_visible-rows: 4;
+    min-block-size: max(var(--able-hit-target), var(--able-row-height), var(--able-_batch-height) / var(--able-_visible-rows));
+    @supports (opacity: calc(1px / 1px)) {
+      --able-_row-min: max(var(--able-hit-target), var(--able-row-height), 2lh + 2 * var(--able-space-sm));
+      --able-_visible-rows: clamp(1, round(down, var(--able-_batch-height) / var(--able-_row-min), 1), 4);
+    }
+  }
+  .able-AgentCallGroup-row.able-ListItem {
+    position: relative;
+    padding: var(--able-space-sm);
+    border: none;
+    border-radius: var(--able-radius-small);
+  }
+  .able-AgentCallGroup-row + .able-AgentCallGroup-row::before,
+  .able-AgentCallGroup-rows[data-virtual] .able-AgentCallGroup-row:not([aria-rowindex='1'])::before {
+    content: '';
+    position: absolute;
+    inset-inline: var(--able-space-sm);
+    inset-block-start: 0;
+    border-block-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+  .able-AgentCallGroup-row[data-located] { background: var(--able-color-fill-hover); }
+  /* The wash behind a pointed row needs stronger ink in dark schemes. */
+  .able-AgentCallGroup-row:is([data-located], [data-hovered], [data-pressed]) .able-AgentDiff :is(del, .able-AgentDiff-arrow) {
+    color: var(--able-color-secondary-label);
+  }
+  .able-AgentCallGroup-row[data-focus-visible] {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: calc(-1 * var(--able-focus-width));
+  }
+  .able-AgentCallGroup[data-single] .able-AgentCallGroup-row { padding-block: 0; min-block-size: var(--able-hit-target); }
   .able-AgentCallGroup-item { min-inline-size: 0; flex: 1; }
+  .able-AgentCallGroup-item strong { font-weight: var(--able-text-headline-weight); }
+  .able-AgentCallGroup-item:has(.able-AgentDiff) strong { font-weight: inherit; }
+  .able-AgentCall .able-AgentDiff, .able-AgentCallGroup:not([data-single]) .able-AgentDiff { font: var(--able-text-callout); }
+  .able-AgentCallGroup-row > .able-Button { align-self: center; padding-inline: var(--able-space-xs); margin-inline-end: calc(-1 * var(--able-space-xs)); }
+  .able-AgentCallGroup-row .able-TextMorph-text { text-align: end; }
+  .able-AgentCallGroup-rows + .able-Button { align-self: start; }
+  .able-AgentCallGroup-reason { margin-block-start: var(--able-space-xs); }
+  .able-AgentCallGroup-reason .able-Field-label { font: var(--able-text-footnote); color: var(--able-color-secondary-label); }
   .able-AgentCallGroup-row[data-skipped] .able-AgentCallGroup-item {
     color: var(--able-color-secondary-label);
     text-decoration: line-through;

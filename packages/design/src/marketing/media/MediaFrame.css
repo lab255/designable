@@ -113,7 +113,8 @@
     inset-inline: -6%;
     inset-block-start: calc(100% - var(--able-space-xs));
     block-size: calc(var(--able-space-sm) + var(--able-space-xs));
-    background-color: var(--able-color-secondary-label);
+    background-color: light-dark(var(--able-color-secondary-label),
+      color-mix(in srgb, var(--able-_body) 80%, var(--able-color-secondary-label)));
     border-end-start-radius: var(--able-radius-full);
     border-end-end-radius: var(--able-radius-full);
     corner-shape: round;

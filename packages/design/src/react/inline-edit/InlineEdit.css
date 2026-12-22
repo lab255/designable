@@ -75,7 +75,13 @@
     background-origin: border-box;
     box-shadow: var(--able-shadow-inset);
   }
-  .able-InlineEdit-control .able-Field-input { font: inherit; letter-spacing: inherit; min-block-size: var(--able-_height); }
+  /* Native input metrics must not add a line to the reading box. */
+  .able-InlineEdit-control .able-Field-input {
+    font: inherit;
+    letter-spacing: inherit;
+    min-block-size: 0;
+    block-size: var(--able-_height);
+  }
   .able-InlineEdit-control[data-focus-within] {
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
     outline-offset: calc(var(--able-focus-width) * -1);

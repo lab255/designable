@@ -1,5 +1,9 @@
 @layer able.components {
+  :where(.able-AgentPane, .able-AgentDock, .able-AgentThread, .able-AgentComposer, .able-AgentSessionBar, .able-AgentTether) {
+    --able-_agent-inset: var(--able-space-lg);
+  }
   .able-AgentPane {
+    overflow: clip;
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
@@ -10,9 +14,17 @@
     background-color: var(--able-surface-raised);
     color: var(--able-color-label);
     font: var(--able-text-body);
-    border-inline-start: var(--able-stroke-hairline) solid var(--able-color-separator);
-    border-radius: var(--able-radius-large);
+    border: var(--able-stroke-hairline) solid var(--able-color-raised-border);
+    border-radius: var(--able-radius-dialog);
     overflow-wrap: anywhere;
+  }
+  .able-AgentPane[data-placement='dock'] {
+    border: none;
+    border-inline-start: var(--able-stroke-hairline) solid var(--able-color-separator);
+    border-radius: var(--able-radius-none);
+  }
+  .able-AgentPane :is(.able-AgentDock, .able-AgentThread, .able-AgentComposer, .able-AgentSessionBar) {
+    --able-_agent-inset: inherit;
   }
   .able-AgentPane-head, .able-AgentPane-banner, .able-AgentPane-name {
     display: flex;
@@ -21,17 +33,29 @@
   }
   .able-AgentPane-head {
     flex: none;
-    padding: var(--able-space-sm) var(--able-space-md);
+    box-sizing: border-box;
+    min-block-size: calc(max(var(--able-hit-target), var(--able-control-height-regular)) + 2 * var(--able-space-sm));
+    gap: var(--able-space-xxs);
+    padding: var(--able-space-sm) var(--able-_agent-inset);
     border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+  .able-AgentPane-head > .able-Button[data-icon-only] {
+    min-block-size: var(--able-hit-target);
+    min-inline-size: var(--able-hit-target);
+  }
+  .able-AgentPane-head > .able-Button:last-child, .able-AgentPane-line > .able-Button:last-child,
+  .able-AgentMessage-actions > .able-Button[data-icon-only]:last-child {
+    margin-inline-end: calc(-1 * var(--able-control-padding-x) / 2);
   }
   .able-AgentPane-info { flex: 1; min-inline-size: 0; }
   .able-AgentPane-name { font: var(--able-text-headline); }
   .able-AgentPane-name > .able-Icon { color: var(--able-color-agent-text); }
-  .able-AgentPane-welcome { display: grid; gap: var(--able-space-xs); padding-block-start: var(--able-space-md); }
-  .able-AgentPane-banner { padding: var(--able-space-md); font: var(--able-text-callout); background: var(--able-color-group-background); }
+  .able-AgentPane-welcome { display: grid; gap: var(--able-space-sm); padding-block-start: var(--able-space-lg); }
+  .able-AgentPane-banner { padding: var(--able-space-xl) var(--able-_agent-inset); font: var(--able-text-callout); }
+  .able-AgentPane-banner .able-Icon { color: var(--able-color-secondary-label); }
   .able-AgentPane .able-AgentThread { flex: 1 1 0; min-block-size: calc(var(--able-hit-target) + var(--able-control-height-regular)); }
   .able-AgentPane-foot {
-    padding: var(--able-space-xs) var(--able-space-md) var(--able-space-md);
+    padding: 0 var(--able-_agent-inset) var(--able-_agent-inset);
     overflow: auto;
     scrollbar-gutter: stable;
     scroll-padding-block: var(--able-space-sm);
@@ -48,6 +72,8 @@
 
   .able-AgentPane[data-placement='concierge'],
   .able-AgentPane[data-peek] {
+    --able-_agent-inset: var(--able-space-xl);
+    border-radius: var(--able-radius-dialog);
     position: fixed;
     z-index: var(--able-layer-overlay);
     inset-block-end: var(--able-space-md);
@@ -61,7 +87,7 @@
     animation: able-AgentPane-arrive var(--able-duration-medium) var(--able-ease-emphasis);
   }
   @keyframes able-AgentPane-arrive {
-    from { translate: 0 calc(var(--able-motion-distance) * var(--able-expression)); }
+    from { scale: calc(1 - 0.02 * var(--able-expression)); translate: 0 calc(var(--able-motion-distance) * var(--able-expression)); }
   }
   .able-AgentPane-sheet.able-Dialog {
     padding-block: var(--able-space-sm) env(safe-area-inset-bottom);
@@ -82,6 +108,8 @@
   }
   .able-Modal[data-edge='bottom']:has(> .able-AgentPane-sheet) { block-size: 90dvb; }
   .able-AgentPane[data-peek] {
+    border-end-start-radius: var(--able-radius-none);
+    border-end-end-radius: var(--able-radius-none);
     inset-inline: 0;
     inset-block-end: 0;
     block-size: auto;
@@ -90,7 +118,7 @@
     border: var(--able-stroke-hairline) solid var(--able-color-overlay-border);
   }
   .able-AgentPane-line {
-    padding: var(--able-space-xs) var(--able-space-md);
+    padding: var(--able-space-xs) var(--able-_agent-inset);
     display: flex;
     flex-wrap: wrap;
     align-items: center;

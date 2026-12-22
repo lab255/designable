@@ -180,5 +180,8 @@ export const Keyboard: Story = {
     // Bringing the banner back lands on its action, never on its close button.
     await userEvent.keyboard('{Enter}');
     await expect(await canvas.findByRole('button', { name: 'Disconnect' })).toHaveFocus();
+    // Leave the original recovery action highlighted for keyboard review.
+    await userEvent.keyboard(' ');
+    await expect(canvas.getByRole('button', { name: 'Reconnect' })).toHaveFocus();
   },
 };

@@ -27,6 +27,13 @@
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
+  .able-AgentLauncher-state[data-idle] { color: var(--able-color-secondary-label); }
+  .able-AgentLauncher-state .able-Badge {
+    border-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    background: var(--able-color-fill-track);
+    color: var(--able-color-label);
+  }
   .able-AgentLauncher-summary {
     min-inline-size: 0;
     overflow: hidden;

@@ -83,7 +83,7 @@ export const TextAnswer: StoryObj = {
     await expect(c.getByRole('button', { name: 'Stop' })).toBeEnabled();
     await userEvent.keyboard('Ari');
     await userEvent.click(c.getByRole('button', { name: 'Send' }));
-    await c.findByText(/· Ari/);
+    await c.findByText('Ari', { selector: '[data-result]' });
   },
 };
 export const Redirect: StoryObj = {

@@ -8,8 +8,8 @@ test('the address sets the dials before any bundle runs, and they persist', asyn
   await expect(page.locator(root)).toHaveAttribute('data-able-language', 'technical');
   await expect(page.locator(root)).toHaveAttribute('data-able-scheme', 'dark');
   await expect(page.locator(root)).not.toHaveAttribute('data-able-texture');
-  await expect(page.locator(root)).toHaveCSS('background-color', 'rgb(11, 13, 16)');
-  await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: dark)"]')).toHaveAttribute('content', '#0B0D10');
+  await expect(page.locator(root)).toHaveCSS('background-color', 'rgb(18, 20, 24)');
+  await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: dark)"]')).toHaveAttribute('content', '#121418');
   await page.goto('/docs');
   await expect(page.locator(root)).toHaveAttribute('data-able-language', 'technical');
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark');
@@ -47,7 +47,7 @@ test('the switcher works by keyboard, names its state and reaches what is portal
   await expect(page.locator(root)).toHaveAttribute('data-able-language', 'technical');
   await expect(page.getByRole('contentinfo').getByRole('radio', { name: 'Dark' })).toBeChecked();
   await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
-  await expect(page.locator('meta[data-theme="light"]')).toHaveAttribute('content', '#FFFFFF');
+  await expect(page.locator('meta[data-theme="light"]')).toHaveAttribute('content', '#F5F6F8');
 });
 
 test('the mobile menu holds the same controls', async ({ page }) => {
@@ -74,21 +74,21 @@ test('the page, local bands and browser colours follow a live change of look', a
     }
   };
   await expect(html).toHaveAttribute('data-able-texture', 'grain');
-  await expect(html).toHaveCSS('background-color', 'rgb(251, 248, 243)');
+  await expect(html).toHaveCSS('background-color', 'rgb(245, 246, 248)');
   await expect(page.locator('.able-Texture')).toHaveCount(0);
-  await colors('#FBF8F3', '#15130F');
+  await colors('#F5F6F8', '#121418');
 
   await footer.getByText('Technical', { exact: true }).click();
   await expect(html).not.toHaveAttribute('data-able-texture');
-  await expect(html).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(html).toHaveCSS('background-color', 'rgb(245, 246, 248)');
   await expect(page.locator('.able-Texture')).toHaveCount(2);
   for (const band of ['.able-Pricing', '.able-CTA']) {
     await expect(page.locator(band + ' > .able-Texture')).toHaveAttribute('data-kind', 'dots');
   }
-  await colors('#FFFFFF', '#0B0D10');
+  await colors('#F5F6F8', '#121418');
 
   await footer.getByText('Friendly', { exact: true }).click();
   await expect(html).toHaveAttribute('data-able-texture', 'grain');
   await expect(page.locator('.able-Texture')).toHaveCount(0);
-  await colors('#FBF8F3', '#15130F');
+  await colors('#F5F6F8', '#121418');
 });

@@ -8,6 +8,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 
 ## [Unreleased]
 
+### Agent family, polished
+
+- **Breaking:** agent panes, messages, requests and tool-call reviews share one inset, one gap scale and four type roles. Status glyphs and spinners sit in one column. Docked panes have a start hairline and no radius; other placements get a full hairline and the dialog radius. Requests keep their decisions in view when content scrolls, and "1 more after this" sits in the request heading. The caller bar fits on one row. Bylines lose their sparkle. Preview notes move into the option picker beside a comparison table. No API or behaviour changes. See `docs/AGENT_POLISH.md`.
+- Fixed: call spinners overlapping the title in full density, clipped batch labels, machine request actions scrolling out of view, target outlines that weren't concentric with their field, and an Approve button styled differently in the tether and the dock.
+- Changed: in a multiple-choice question with Other, Next joins the pinned action row, so it comes after the Other field in focus order.
+
+### Canvas, texture and kit
+
+- **Breaking:** dots, grid and grain textures default to subtle ink. Set `intensity` to `strong` for the previous dots, or `regular` for the previous grid and grain. A textured technical `Hero` draws its grid in the texture ink. The untextured technical machine Zoom hero has a quieter guide, so its overline meets contrast.
+- Changed: examples, docs and the sample site use a cool neutral grey canvas (`#F5F6F8` / `#121418`). The built-in kits are unchanged.
+- Changed: the relief guidance puts flat first and prefers outset for depth; inset is for wells and pressed states. Token output is unchanged.
+- **Breaking:** button slash spinners fill their icon slot with brighter resting bars.
+- **Breaking:** the laptop frame in `MediaFrame` has a darker base in dark mode.
+- **Breaking:** `NumericKeypad` shows range, error and code status at the end of the label row, and reserves space for wrapping errors.
+- Fixed: `ProgressCircle` hides its completion tick until the value is complete.
+
+### Components
+
+- **Breaking:** friendly `Breadcrumbs` default to outlined pills (`variant="pill"`). Set `variant="button"` for the previous look. Technical kits keep chevrons.
+- **Breaking:** outside technical machine kits, joined solid and soft buttons in `ButtonGroup` meet at a 1px gap that shows the surface beneath. Plain keys use a short hairline. Forced colours keep one contrasting seam. Technical machine kits keep their grey dividers.
+- **Breaking:** compact `DataGrid` views keep the toolbar and reorder hint at regular density, so restoring a view doesn't move them. Column headings follow row density.
+- Fixed: `DataGrid` value filters open from column headings without crashing, and Clear filters clears every column in one update. Reordering under a filter moves rows within the full custom order.
+- Changed: buttons with `longPress` handle Shift+F10 on keydown and the context-menu key on keyup, and suppress the browser's own menu afterwards. A consumer's `onKeyDown` can veto either shortcut with `preventDefault()`.
+- **Breaking:** the `DatePicker` time-zone list opens with eight zones, starting with the selection. Scroll or page for the full list, or type to search every zone. Search by city, region or offset is immediate, Clear keeps the current zone until you pick another, and leaving the field commits the best match.
+- Added: `ComboBox` takes `popoverClassName` and `renderInput`, and holds its empty-state message while loading.
+- Fixed: moving focus inside `DateField`, `DatePicker`, `ChoiceGroup`, `HoldToConfirm`, `TagField` and `PasswordField` no longer restyles the whole document (about 690 elements per change, now 2).
+- Fixed: an overflowing `TabList` fades only its hidden edges, keyboard activation works when the list itself has focus, and Shift+Tab leaves the tab bar.
+- Fixed: `Tree` announces when a lazy branch starts and finishes loading, with the number of children.
+- Fixed: `InlineEdit` keeps the reading row's height while editing.
+
 ## [0.4.0] - 2026-12-22
 
 ### House accent, small corners and prices

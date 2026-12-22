@@ -17,7 +17,7 @@
     font: var(--able-text-callout);
     color: var(--able-color-secondary-label);
   }
-  .able-Breadcrumbs[data-variant='button'] {
+  .able-Breadcrumbs:is([data-variant='button'], [data-variant='pill']) {
     --able-_gap: var(--able-space-xxs);
     --able-_pad: var(--able-space-sm);
   }
@@ -31,10 +31,12 @@
     min-inline-size: 0;
     min-block-size: max(1lh, var(--able-hit-target));
     /* Ghost buttons in a row: the first label, not the first fill, sits on the content edge. */
-    margin-block: 0;
-    margin-inline: calc(-1 * var(--able-_pad)) 0;
+    margin: 0;
     padding: 0;
     list-style: none;
+  }
+  .able-Breadcrumbs[data-variant='button'] > .able-Breadcrumbs-list {
+    margin-inline-start: calc(-1 * var(--able-_pad));
   }
   /* Once measured, the trail is one line; only an overlong current page wraps, inside itself. */
   .able-Breadcrumbs[data-folded] > .able-Breadcrumbs-list { flex-wrap: nowrap; }
@@ -58,7 +60,7 @@
   .able-Breadcrumb[data-current] { flex: 0 1 auto; }
 
   .able-Breadcrumb-separator { flex: none; }
-  .able-Breadcrumbs[data-variant='button'] .able-Breadcrumb-separator { color: var(--able-color-tertiary-label); }
+  .able-Breadcrumbs:is([data-variant='button'], [data-variant='pill']) .able-Breadcrumb-separator { color: var(--able-color-tertiary-label); }
 
   /* A level: a link, the current page or the "more" button. */
   .able-Breadcrumb .able-Breadcrumb-target {
@@ -120,26 +122,33 @@
   }
   .able-Breadcrumbs[data-variant='chevron'] .able-Breadcrumbs-more[data-hovered]:not([data-disabled]) { background-color: var(--able-color-fill-hover); }
   .able-Breadcrumbs[data-variant='chevron'] .able-Breadcrumbs-more:is([data-pressed], [aria-expanded='true']) { background-color: var(--able-color-fill-pressed); }
-  .able-Breadcrumbs[data-variant='button'] .able-Breadcrumbs-more[aria-expanded='true'] { background-color: var(--able-color-fill-pressed); }
+  .able-Breadcrumbs:is([data-variant='button'], [data-variant='pill']) .able-Breadcrumbs-more[aria-expanded='true'] { background-color: var(--able-color-fill-pressed); }
 
   /* Button: each level is a quiet control, rounded or square with the kit. */
-  .able-Breadcrumbs[data-variant='button'] .able-Breadcrumb-target {
+  .able-Breadcrumbs:is([data-variant='button'], [data-variant='pill']) .able-Breadcrumb-target {
     min-block-size: max(var(--able-control-height-small), var(--able-hit-target));
     border-radius: var(--able-radius-control);
     corner-shape: var(--able-control-corner-shape);
   }
-  .able-Breadcrumbs[data-variant='button'] .able-Breadcrumbs-more { padding-inline: 0; aspect-ratio: 1; }
-  .able-Breadcrumbs[data-variant='button'] .able-Breadcrumb-target[data-hovered]:not([data-disabled]) { background-color: var(--able-color-fill-hover); }
-  .able-Breadcrumbs[data-variant='button'] .able-Breadcrumb-target[data-pressed]:not([data-disabled]) { background-color: var(--able-color-fill-pressed); }
+  .able-Breadcrumbs:is([data-variant='button'], [data-variant='pill']) .able-Breadcrumbs-more { padding-inline: 0; aspect-ratio: 1; }
+  .able-Breadcrumbs:is([data-variant='button'], [data-variant='pill']) .able-Breadcrumb-target[data-hovered]:not([data-disabled]) { background-color: var(--able-color-fill-hover); }
+  .able-Breadcrumbs:is([data-variant='button'], [data-variant='pill']) .able-Breadcrumb-target[data-pressed]:not([data-disabled]) { background-color: var(--able-color-fill-pressed); }
   /* Current navigation is a neutral fill and weight, as in the sidebar; never the accent. */
-  .able-Breadcrumbs[data-variant='button'] .able-Breadcrumb-target[data-current] {
+  .able-Breadcrumbs:is([data-variant='button'], [data-variant='pill']) .able-Breadcrumb-target[data-current] {
     background-color: var(--able-color-fill-pressed);
     padding-block: var(--able-space-xxs);
   }
 
+  .able-Breadcrumbs[data-variant='pill'] .able-Breadcrumb-target {
+    border: var(--able-stroke-hairline) solid var(--able-color-outline-border);
+    border-radius: var(--able-radius-full);
+    corner-shape: round;
+    background-color: var(--able-color-control-background);
+  }
+
   @media (forced-colors: active) {
     .able-Breadcrumb .able-Breadcrumb-target[data-current] { color: CanvasText; text-decoration: underline var(--able-stroke-strong) Highlight; text-underline-offset: .25em; }
-    .able-Breadcrumbs[data-variant='button'] .able-Breadcrumb-target[data-current] {
+    .able-Breadcrumbs:is([data-variant='button'], [data-variant='pill']) .able-Breadcrumb-target[data-current] {
       text-decoration: none;
       outline: var(--able-stroke-regular) solid Highlight;
       outline-offset: calc(-1 * var(--able-stroke-regular));

@@ -22,13 +22,13 @@ import { ToggleButton, ToggleButtonGroup } from '../react/toggle-button/ToggleBu
 type Radius = number | 'pill';
 
 const SCHEMES = ['light', 'dark'] as const;
-const RELIEFS: Relief[] = ['inset', 'flat', 'pop'];
+const RELIEFS: Relief[] = ['flat', 'pop', 'inset'];
 const CORNERS: Corners[] = ['round', 'squircle'];
 
 const says: Record<Relief, string> = {
-  inset: 'Inset: wells cut into the surface',
-  flat: 'Flat: fill and edge carry everything',
-  pop: 'Pop: raised, and sinks when held',
+  flat: 'Flat · Start here for most interfaces.',
+  pop: 'Pop · For depth, prefer raised controls that sink when pressed.',
+  inset: 'Inset · Use sparingly for wells. Controls sit low even at rest.',
 };
 
 /** Shows a button as it looks under a finger. */
@@ -258,7 +258,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Every relief with both corner geometries, in light and dark. "Held" shows a button under a finger. */
+/** Flat is the default. Prefer pop for depth. Inset recesses even resting controls, so reserve it for wells. Compare Start with Held to see how each responds to a press. */
 export const ReliefAndCorners: Story = {
   render: (_, { globals }) => <Matrix {...dials(globals)} />,
 };

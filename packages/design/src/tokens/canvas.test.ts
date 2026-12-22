@@ -110,7 +110,7 @@ it('rebuilds elevation as well as the window when more contrast is requested', (
 it.each(Object.values(kits))('resolves auto by language and purpose for $name', ({ language, purpose }) => {
   const kit = createKit({ language, purpose, texture: 'auto' });
   const kind = purpose !== 'marketing' ? 'dots' : language === 'technical' ? 'grid' : 'grain';
-  expect(kit.web.texture).toEqual({ kind, scale: 'regular', page: true, intensity: kind === 'dots' ? 'strong' : 'regular' });
+  expect(kit.web.texture).toEqual({ kind, scale: 'regular', page: true, intensity: 'subtle' });
   const active = purpose !== 'machine';
   const set = buildTokens(kit);
   expect(set.warnings).toEqual(active ? [] : [{ kind: 'texture', reason: 'machine' }]);
@@ -132,19 +132,27 @@ it('allows a local texture on a flat page and suppresses it for high contrast', 
   expect(kitRootProps(pinned, { paint: true })['data-able-texture']).toBeUndefined();
 });
 
+it.each(['dots', 'grid', 'grain'] as const)('defaults %s to subtle for shorthand and object options', kind => {
+  const explicit = createKit({ texture: { kind, intensity: 'subtle' } });
+  expect(createKit({ texture: kind })).toEqual(explicit);
+  expect(createKit({ texture: { kind } })).toEqual(explicit);
+});
+
+const strongDots = { kind: 'dots', intensity: 'strong' } as const;
+
 it('moves a borderline canvas by one contrast step only when the peak wash needs it', () => {
   const options = { canvas: { dark: '#252C17' }, neutral: { contrast: 1 } };
   // With alpha 25/255, this nearby green now fits without a contrast step.
-  expect(buildTokens(createKit({ ...options, canvas: { dark: '#212C17' }, texture: 'dots' })).warnings).toEqual([]);
+  expect(buildTokens(createKit({ ...options, canvas: { dark: '#212C17' }, texture: strongDots })).warnings).toEqual([]);
   expect(buildTokens(createKit({ ...options, texture: 'grain' })).warnings).toEqual([]);
-  const kit = createKit({ ...options, texture: 'dots' });
+  const kit = createKit({ ...options, texture: strongDots });
   const warning = { kind: 'canvas', scheme: 'dark', value: '#252C17', used: '#232A15', reason: 'contrast' };
   expect(buildTokens(kit).warnings).toEqual([warning]);
   expect(validateKit(kit)).toContainEqual(warning);
 });
 
 it('retains selection on a strongly textured canvas even for a white accent', () => {
-  const options = { canvas: { dark: '#212C17' }, texture: 'dots' } as const;
+  const options = { canvas: { dark: '#212C17' }, texture: strongDots } as const;
   expect(buildTokens(createKit(options)).warnings).toEqual([]);
   const white = createKit({ ...options, accent: '#FFFFFF' });
   expect(buildTokens(white).warnings).toContainEqual({

@@ -1,11 +1,14 @@
+'use client';
+
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { Input, TextField } from 'react-aria-components';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { toAluminiumToml } from '../engine/aluminium';
-import { validateKit } from '../engine/build';
+import { validateKit, type KitWarning } from '../engine/build';
 import { createKit, type Expression, type Language, type Press, type Purpose, type Scheme } from '../kit/kit';
 import { Button } from '../react/button/Button';
-import { TextField } from '../react/field/TextField';
+import { FieldControl, FieldDescription, FieldError, FieldLabel } from '../react/field/Field';
 import { Form, FormActions } from '../react/form/Form';
 import { Icon } from '../react/icon/Icon';
 import { Divider, Grid, Inline, Stack } from '../react/layout/Layout';
@@ -30,61 +33,121 @@ interface PlaygroundArgs {
   elevation: 'flat' | 'shadow' | 'tinted';
   corners: 'round' | 'squircle';
   relief: 'inset' | 'flat' | 'pop';
-  press: Press;
+  press: Press | 'kit';
   strokeContrast: number;
   motionSpeed: number;
   expression: Expression;
 }
 
-const setpointProblem = (value: string) => {
-  const degrees = Number(value);
-  if (value.trim() === '' || Number.isNaN(degrees)) return 'Enter the setpoint as a number, like 215.';
-  if (degrees < 180 || degrees > 240) return 'Enter a setpoint between 180 and 240 °C.';
-  return null;
-};
+function warningMessage(w: KitWarning): string {
+  switch (w.kind) {
+    case 'parameter':
+      return `${w.name} is outside its range. Using ${w.used} in place of ${w.value}.`;
+    case 'contrast':
+      return `${w.foreground} on ${w.background} in ${w.appearance} measures ${w.ratio.toFixed(2)}:1. Increase contrast to reach ${w.minimum}:1.`;
+    case 'hitTarget':
+      return `Increase the control height to at least ${w.minimum} px for ${w.platform}.`;
+    case 'canvas':
+      return `The ${w.scheme} canvas exceeds the safe range for ${w.reason}. Using ${w.used} in place of ${w.value}.`;
+    case 'canvas-native':
+      return 'Custom canvas colours apply only on the web. Aluminium uses its native surfaces.';
+    case 'texture':
+      return 'Machine kits suppress texture to keep readings clear.';
+  }
+}
 
-/**
- * The form in the card. Each field checks itself when it is left; Apply
- * checks them all, and a refusal shows a message on each field and a summary
- * above them that takes focus and links to each one. That is `Form`'s own
- * behaviour: nothing here builds it.
- */
+const operatorError = 'Enter a name or badge number.';
+const setpointError = 'Enter a number from 180 to 240.';
+
+function invalidSetpoint(value: string) {
+  return !/^\d+(?:\.\d+)?$/.test(value) || Number(value) < 180 || Number(value) > 240;
+}
+
+// Measure the error at the current width and type scale, including wrapped lines.
+function ErrorSlot({ message }: { message: string }) {
+  return (
+    <div style={{ display: 'grid' }}>
+      <span className="able-Field-error" aria-hidden="true" style={{ gridArea: '1 / 1', visibility: 'hidden' }}>
+        <Icon name="danger" />
+        <span className="able-Field-errorText">{message}</span>
+      </span>
+      <FieldError style={{ gridArea: '1 / 1' }}>{message}</FieldError>
+    </div>
+  );
+}
+
 function ExtruderForm() {
-  const [applied, setApplied] = useState(false);
+  const [result, setResult] = useState<'saved' | 'applied'>();
+  const [operatorInvalid, setOperatorInvalid] = useState(false);
+  const [setpointInvalid, setSetpointInvalid] = useState(false);
+  const clearResult = () => setResult(undefined);
   return (
     <Form
       aria-label="Line 4 extruder"
+      validationBehavior="aria"
       onSubmit={(event) => {
         event.preventDefault();
-        setApplied(true);
+        const draft = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('name') === 'draft';
+        const fields = new FormData(event.currentTarget);
+        const operator = String(fields.get('operator')).trim();
+        const setpoint = String(fields.get('setpoint')).trim();
+        const missingOperator = !draft && !operator;
+        const badSetpoint = (!draft || !!setpoint) && invalidSetpoint(setpoint);
+        setOperatorInvalid(missingOperator);
+        setSetpointInvalid(badSetpoint);
+        if (missingOperator || badSetpoint) {
+          clearResult();
+          const name = missingOperator ? 'operator' : 'setpoint';
+          event.currentTarget.querySelector<HTMLInputElement>(`input[name="${name}"]`)?.focus();
+          return;
+        }
+        setResult(draft ? 'saved' : 'applied');
       }}
-      onReset={() => setApplied(false)}
+      errorSummary={false}
+      onReset={() => {
+        clearResult();
+        setOperatorInvalid(false);
+        setSetpointInvalid(false);
+      }}
     >
       <TextField
-        name="operator"
-        label="Operator"
-        placeholder="Name or badge number"
-        prefix={<Icon name="search" />}
-        isRequired
-        errorMessage={({ validationDetails }) => (validationDetails.valueMissing ? 'Enter the operator’s name or badge number.' : undefined)}
-        onChange={() => setApplied(false)}
-      />
+        className="able-Field" data-size="regular" name="operator" isRequired
+        isInvalid={operatorInvalid}
+        onChange={() => { clearResult(); setOperatorInvalid(false); }}
+      >
+        <FieldLabel necessity="required">Operator</FieldLabel>
+        <FieldControl>
+          <span className="able-Field-adornment" data-slot="prefix"><Icon name="search" /></span>
+          <Input className="able-Field-input" />
+        </FieldControl>
+        <FieldDescription>Name or badge number.</FieldDescription>
+        <ErrorSlot message={operatorError} />
+      </TextField>
       <TextField
-        name="setpoint"
-        label="Melt setpoint"
+        className="able-Field" data-size="regular" name="setpoint" isRequired
         defaultValue="215"
         inputMode="decimal"
-        suffix="°C"
-        description="Between 180 and 240."
-        validate={setpointProblem}
-        onChange={() => setApplied(false)}
-      />
+        isInvalid={setpointInvalid}
+        onChange={() => { clearResult(); setSetpointInvalid(false); }}
+        onBlur={(event) => {
+          const value = event.target.value.trim();
+          if (value) setSetpointInvalid(invalidSetpoint(value));
+        }}
+      >
+        <FieldLabel necessity="required">Melt setpoint</FieldLabel>
+        <FieldControl>
+          <Input className="able-Field-input" />
+          <span className="able-Field-adornment" data-slot="suffix">°C</span>
+        </FieldControl>
+        <FieldDescription>Between 180 and 240.</FieldDescription>
+        <ErrorSlot message={setpointError} />
+      </TextField>
       <Divider />
-      <Switch name="interlock" labelPosition="start" defaultSelected description="Hold the line if a zone drifts.">Interlock</Switch>
+      <Switch name="interlock" onChange={clearResult} labelPosition="start" defaultSelected description="Hold the line if a zone drifts.">Interlock</Switch>
       <FormActions align="end">
         <Button type="reset" variant="ghost">Cancel</Button>
-        <Button>Save draft</Button>
-        <Button type="submit" variant="solid" iconEnd={<Icon name="arrow-right" />} state={applied ? 'success' : 'idle'} successLabel="Applied">
+        <Button type="submit" name="draft" state={result === 'saved' ? 'success' : 'idle'} successLabel="Saved">Save draft</Button>
+        <Button type="submit" variant="solid" iconEnd={<Icon name="arrow-right" />} state={result === 'applied' ? 'success' : 'idle'} successLabel="Applied">
           Apply
         </Button>
       </FormActions>
@@ -107,7 +170,7 @@ function Playground({ scheme = 'light', ...args }: PlaygroundArgs & { scheme?: S
     elevation: args.elevation,
     corners: args.corners,
     relief: args.relief,
-    press: args.press,
+    press: args.press === 'kit' ? undefined : args.press,
     stroke: { contrast: args.strokeContrast },
     motion: { speed: args.motionSpeed },
     web: { expression: args.expression },
@@ -156,12 +219,12 @@ function Playground({ scheme = 'light', ...args }: PlaygroundArgs & { scheme?: S
           </Surface>
           <Surface padding="lg">
             <Stack gap="xs">
-              <Heading level={3} role="headline">Validation</Heading>
+              <Heading level={3} role="headline">Kit validation</Heading>
               {warnings.length === 0 ? (
                 <Text tone="success"><Icon name="success" /> Passes every contrast pair in light, dark and high contrast.</Text>
               ) : (
                 warnings.map((w, i) => (
-                  <Text key={i} tone="warning" role="callout"><Icon name="warning" /> {w.kind}: {JSON.stringify(w)}</Text>
+                  <Text key={i} tone="warning" role="callout"><Icon name="warning" /> {warningMessage(w)}</Text>
                 ))
               )}
             </Stack>
@@ -196,7 +259,7 @@ const meta = {
     elevation: 'shadow',
     corners: 'round',
     relief: 'flat',
-    press: 'subtle',
+    press: 'kit',
     strokeContrast: 0.4,
     motionSpeed: 1,
     expression: 'functional',
@@ -216,8 +279,8 @@ const meta = {
     controlHeight: { control: { type: 'range', min: 20, max: 64, step: 2 } },
     elevation: { control: 'inline-radio', options: ['flat', 'shadow', 'tinted'] },
     corners: { control: 'inline-radio', options: ['round', 'squircle'] },
-    relief: { control: 'inline-radio', options: ['inset', 'flat', 'pop'] },
-    press: { control: 'inline-radio', options: ['none', 'subtle', 'firm', 'exaggerated'] },
+    relief: { control: 'inline-radio', options: ['flat', 'pop', 'inset'] },
+    press: { control: 'inline-radio', options: ['kit', 'none', 'subtle', 'firm', 'exaggerated'] },
     strokeContrast: { control: { type: 'range', min: 0, max: 1, step: 0.05 } },
     motionSpeed: { control: { type: 'range', min: 0.5, max: 3, step: 0.25 } },
     expression: { control: 'inline-radio', options: ['still', 'functional', 'expressive'] },
@@ -230,54 +293,59 @@ type Story = StoryObj<typeof meta>;
 /** Start from the house kit and change anything. */
 export const Friendly: Story = {};
 
-/**
- * Journey: the form refuses a setpoint outside its range. Leaving the field
- * shows its message; Apply with problems moves focus to a summary that names
- * how many there are and links to each; fixing them lets Apply through.
- */
-export const Validation: Story = {
-  args: { language: 'technical', purpose: 'machine' },
-  parameters: { kitScheme: 'dark' },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const setpoint = canvas.getByRole('textbox', { name: 'Melt setpoint' });
-    const operator = canvas.getByRole('textbox', { name: /Operator/ });
-    const apply = canvas.getByRole('button', { name: 'Apply' });
-
-    // On blur: the field says what is wrong, in its own description.
-    await userEvent.clear(setpoint);
-    await userEvent.type(setpoint, '300');
-    await userEvent.tab();
-    await waitFor(() => expect(setpoint).toHaveAccessibleDescription(/between 180 and 240/));
-    await expect(setpoint).toBeInvalid();
-
-    // On submit: both fields carry a message and the summary takes focus.
-    await userEvent.click(apply);
-    const summary = await canvas.findByRole('group', { name: 'Fix 2 problems to continue' });
-    await waitFor(() => expect(summary).toHaveFocus());
-    await expect(operator).toHaveAccessibleDescription(/Enter the operator/);
-    // The summary uses the fields' own words, not the browser's.
-    await expect(within(summary).getByRole('link', { name: /Enter the operator/ })).toBeVisible();
-
-    // Each line of the summary puts focus in its field.
-    await userEvent.click(within(summary).getByRole('link', { name: /setpoint between 180 and 240/ }));
-    await expect(setpoint).toHaveFocus();
-    await userEvent.clear(setpoint);
-    await userEvent.type(setpoint, '220');
-    await userEvent.click(operator);
-    await userEvent.type(operator, 'M. Okafor, 4417');
-    await userEvent.click(apply);
-    await waitFor(() => expect(canvas.getByRole('button', { name: 'Applied' })).toBeVisible());
-    await expect(canvas.queryByRole('group', { name: /problems? to continue/ })).toBeNull();
-  },
-};
-
-/** The other end of both dials: a square, dark, high-contrast panel. */
+/** The other end of both dials, a square, dark, high-contrast panel. */
 export const TechnicalMachine: Story = {
   args: {
     language: 'technical', purpose: 'machine', neutralHue: 255, neutralChroma: 0.006, neutralContrast: 0.8,
-    radiusBase: 2, radiusStyle: 'sharp', typeBase: 15, controlHeight: 48, elevation: 'flat', relief: 'flat', strokeContrast: 0.85,
-    motionSpeed: 2, expression: 'still',
+    radiusBase: 2, radiusStyle: 'sharp', typeBase: 15, controlHeight: 48, elevation: 'flat', relief: 'flat',
+    strokeContrast: 0.85, motionSpeed: 2, expression: 'still',
   },
   parameters: { kitScheme: 'dark' },
+};
+
+/** Drafts may be incomplete. Errors sit beneath the hints and the first invalid field gets focus. */
+export const Validation: Story = {
+  ...TechnicalMachine,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const canvas = within(canvasElement);
+    const setpoint = canvas.getByRole('textbox', { name: 'Melt setpoint' });
+    const operator = canvas.getByRole('textbox', { name: /Operator/ });
+    const draft = canvas.getByRole('button', { name: 'Save draft' });
+    const apply = canvas.getByRole('button', { name: 'Apply' });
+    const positions = () => [operator, setpoint, draft, apply].map(el => el.getBoundingClientRect().top);
+    const initial = positions();
+
+    await userEvent.clear(setpoint);
+    await userEvent.click(draft);
+    await expect(await canvas.findByRole('button', { name: 'Saved' })).toBeVisible();
+    await userEvent.click(apply);
+    await waitFor(() => expect(operator).toHaveFocus());
+    await expect(operator).toHaveAccessibleDescription(/Name or badge number\. Enter a name or badge number\./);
+    await expect(setpoint).toHaveAccessibleDescription(/Between 180 and 240\. Enter a number from 180 to 240\./);
+    await expect(canvas.getByText('Name or badge number.')).toBeVisible();
+    await expect(canvas.getByText('Between 180 and 240.')).toBeVisible();
+    await expect(positions()).toEqual(initial);
+
+    await userEvent.type(setpoint, '300');
+    await userEvent.tab();
+    await waitFor(() => expect(setpoint).toBeInvalid());
+    await userEvent.click(draft);
+    await waitFor(() => expect(setpoint).toHaveFocus());
+    await expect(operator).toBeValid();
+    await expect(positions()).toEqual(initial);
+
+    await userEvent.clear(setpoint);
+    await userEvent.keyboard('215x');
+    await userEvent.click(draft);
+    await waitFor(() => expect(setpoint).toHaveFocus());
+    await userEvent.clear(setpoint);
+    await userEvent.keyboard('220');
+    await userEvent.click(draft);
+    await expect(await canvas.findByRole('button', { name: 'Saved' })).toBeVisible();
+    await userEvent.type(operator, '4417');
+    await userEvent.click(apply);
+    await expect(await canvas.findByRole('button', { name: 'Applied' })).toBeVisible();
+    await expect(positions()).toEqual(initial);
+  },
 };
