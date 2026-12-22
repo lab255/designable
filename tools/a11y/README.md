@@ -4,11 +4,11 @@ Run from the repository root with the workspace installed. The scripts use Playw
 
 ```sh
 . ./env.sh
-(cd packages/design && node_modules/.bin/storybook build -o ../../.cache/a11y-book)
+(cd packages/design && node scripts/build.mjs && node_modules/.bin/storybook build -o ../../.cache/a11y-book)
 node tools/a11y/run.mjs --static .cache/a11y-book --workers 6 --out .cache/a11y
 node tools/a11y/keyboard.mjs .cache/a11y-book .cache/a11y/keys
 node tools/a11y/alternatives.mjs .cache/a11y-book .cache/a11y/alternatives
-node --test tools/a11y/gate.test.mjs tools/a11y/paint.test.mjs
+node --test tools/a11y/*.test.mjs
 node tools/a11y/button-pixels.mjs .cache/a11y-book .cache/control-pixels
 ```
 
@@ -24,11 +24,21 @@ The alternatives command asserts click-only slider and switch operation, expiry 
 
 For local triage, repeat `--replay path/to/report.jsonl` to compare saved measurements without launching a browser. Later reports replace the matching keys, the static index specifies expected coverage and missing cases fail. Choose a new output directory. Replaying mixed snapshots is useful for checking fixes during parallel development. It cannot replace a complete CI run on a single revision.
 
+## Texture
+
+Use a current package build and Storybook from the same revision. Use Node with TypeScript stripping enabled to load the shared accent fixture. The browser tests include a deliberately stacked grid and a label that fails only over a grid line. The paint test checks all three textures and intensities on the page and group grounds in light and dark. Every channel of every pixel must stay within one 8-bit step of the maximum change allowed by the ink token. A missing or uniform pattern fails too.
+
+For tracks, wells and glyph controls without text strokes, the test compares interior pixels with the mask hidden, as drawn and fully open in each scheme. Opening the mask ensures there is ink under even a thin rail between grid lines. A deliberately transparent progress bar verifies the detector.
+
+The audit checks generated page layers and local `.able-Texture` elements. It resolves full-strength texture ink before compositing descendant washes. Opaque surfaces cut off the walk. The layers must be still, pointer-transparent and absent in forced colours, increased contrast, reduced transparency and print. Element layers must carry `aria-hidden="true"`. Texture issues always block the gate.
+
 ## Control pixel gate
+
+When a page texture is active the gate takes a second screenshot pair with the mask fully open. A dot may miss every letter of a short link in the first pair. The open mask puts the strongest ink behind every stroke while preserving any intervening fills. Each label records `drawnRatio`, `openRatio` and the `pass` that gave the lower ratio. Either pass can fail if no strokes are measurable.
 
 Run `button-pixels.mjs` after the static build, alongside the story audit. It exits nonzero below **4.5∶1** for an enabled, supported label, on an incomplete matrix or if a supported label cannot be sampled. No baseline applies. The summary also reports counts below 7∶1 as a separate review signal. Review `measurements.json` sorted by minimum contrast, `failures.json` and the sample screenshot pairs. Disabled labels are reported separately. Selected disabled Calendar days also fail the pixel gate below the system floor of 3∶1, including the availability variant.
 
-Each kit runs in light and dark, in standard, increased contrast (`prefers-contrast: more`) and Chromium forced colours, under flat, pop and inset relief. The columns show rest, hover, press, hover with press and disabled, then those five states selected. Button clones use all five variants and three tones. Selection belongs to ToggleButton, whose API supports neutral outline and ghost. The remaining selected permutations are CSS diagnostics marked `supported: false`. The other rows model Menu, ListBox, Tabs, SegmentedControl, Sidebar, Calendar, DataGrid, Table and Tag. They exercise the static stylesheet with representative markup in `control-fixtures.mjs` and React Aria state attributes. Update fixtures with the components. These samples do not establish reachability of every state, cover all nesting or replace real pointer and keyboard tests.
+The eleven grounds are the default page, warm paper, and dots, grid and grain at each of three intensities. All nine textures must become flat in machine kits, forced colours and increased contrast. The `ground` field records the requested ground. Each kit runs in light and dark, in standard, increased contrast (`prefers-contrast: more`) and Chromium forced colours, under flat, pop and inset relief. The columns show rest, hover, press, hover with press and disabled, then those five states selected. Button clones use all five variants and three tones. Selection belongs to ToggleButton, whose API supports neutral outline and ghost. The remaining selected permutations are CSS diagnostics marked `supported: false`. The other rows model Badge, Link, List, Tree, Disclosure, InlineEdit, Breadcrumbs, Stepper, Pagination, FileUpload, RangeCalendar, Menu, ListBox, Tabs, SegmentedControl, Sidebar, Calendar, DataGrid, Table and Tag. Selected stands for the current page in Pagination and Sidebar and the drop target in FileUpload. They exercise the static stylesheet with representative markup in `control-fixtures.mjs` and React Aria state attributes. Update fixtures with the components. These samples do not establish reachability of every state, cover all nesting or replace real pointer and keyboard tests.
 
 For each label the checker compares two screenshots with text painted and text fill cleared at identical coordinates. Changed pixels locate the strokes. It compares the resolved foreground against the underlying screenshot at each stroke, including shading and gradients, and records the worst ratio without rounding. Anti-aliased edges are not the foreground colour. `closestInkDelta` is the smallest maximum channel difference between a rendered stroke and the expected ink. Inspect large differences, forced-colour backplates, outlines touching glyphs and clipping visually.
 

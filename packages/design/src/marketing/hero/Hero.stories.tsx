@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { TexturePage } from '../../foundations/__fixtures__/TexturePage';
 import { ButtonLink } from '../../react/button/Button';
 import { Icon } from '../../react/icon/Icon';
 import { Artwork } from '../media/Artwork';
 import { DeviceFrame, MediaFrame } from '../media/MediaFrame';
-import { Spacer, Stage } from '../__fixtures__/brands';
+import { meridian, MeridianMark, Spacer, Stage } from '../__fixtures__/brands';
 import { Tilt } from '../tilt/Tilt';
+import { SiteHeader } from '../site-header/SiteHeader';
 import { Hero } from './Hero';
 
 const meta = {
@@ -78,4 +80,15 @@ export const Zoom: Story = {
   parameters: { layout: 'fullscreen' },
   args: { layout: 'zoom', media: shot, mediaRatio: 1.62, note: undefined },
   decorators: [(Story) => <><Story /><Spacer size="100vh">The page carries on from here.</Spacer></>],
+};
+
+/** The texture reaches behind the sticky header. In technical kits the twelve columns take the grid's place. */
+export const Texture: Story = {
+  args: { texture: 'grid', media: shot },
+  render: args => (
+    <TexturePage texture={{ kind: 'dots', page: false }}>
+      <SiteHeader brand={<MeridianMark />} brandHref="#top" items={meridian.nav} />
+      <Hero {...args} />
+    </TexturePage>
+  ),
 };

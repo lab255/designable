@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { TexturePage } from '../../foundations/__fixtures__/TexturePage';
 import { ButtonLink } from '../../react/button/Button';
 import { Icon } from '../../react/icon/Icon';
 import { Stage } from '../__fixtures__/brands';
@@ -52,4 +53,14 @@ export const Panel: Story = {
     actions: <ButtonLink href="#get" variant="solid" size="large">Get Tandem free</ButtonLink>,
     note: 'Free for one household, for good.',
   },
+};
+
+/** Only the closing band asks for the pattern. Its light ink comes from the inverse scheme. */
+export const Texture: Story = {
+  args: { tone: 'inverse', texture: true },
+  render: args => (
+    <TexturePage texture={{ kind: 'dots', page: false }}>
+      <CTA {...args} />
+    </TexturePage>
+  ),
 };

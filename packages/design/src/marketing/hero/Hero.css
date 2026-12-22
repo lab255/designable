@@ -7,6 +7,9 @@
     border-block-start: 0;
     clip-path: inset(calc(var(--able-_under) * -1) 0 0);
   }
+  .able-Hero:not([data-texture]) {
+    background-color: var(--able-_hero-ground, var(--able-_page-ground, var(--able-_surface)));
+  }
   .able-SiteHeader + .able-Hero,
   .able-SiteHeader + * > .able-Hero:first-child { --able-_under: var(--able-space-3xl); }
   .able-Hero::after { display: none; }
@@ -19,6 +22,16 @@
     overflow: clip;
     pointer-events: none;
   }
+  /* The backdrop reaches behind a clear header. A local pattern needs a
+     solid backing there too, so it never stacks with the page pattern. */
+  .able-Hero[data-texture] .able-Hero-backdrop {
+    isolation: isolate;
+    background-color: var(--able-_surface);
+  }
+  @container style(--able-structure: 1) {
+    .able-Hero-backdrop > .able-Texture[data-kind='grid'] { display: none; }
+  }
+
   /* Friendly: a wash of the accent, falling off down the page. */
   .able-Hero-wash {
     position: absolute;
@@ -73,6 +86,15 @@
     letter-spacing: var(--able-text-overline-tracking);
     text-transform: var(--able-label-case);
     color: var(--able-color-accent-text);
+  }
+  /* The overline sits where the accent wash is strongest. Give its ink
+     extra contrast when a pattern also runs beneath it. */
+  @scope ([data-able-paint][data-able-texture], .able-Hero:has(> .able-Hero-backdrop > .able-Texture)) to (
+    [data-able-kit][data-able-paint], [data-able-tokens][data-able-paint], .able-Hero[data-texture='false']
+  ) {
+    .able-Hero-overline {
+      color: color-mix(in srgb, var(--able-color-accent-text) 70%, var(--able-color-label));
+    }
   }
   .able-Hero-title { max-inline-size: 18ch; }
   .able-Hero-lead { max-inline-size: 40rem; }

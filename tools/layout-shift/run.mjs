@@ -279,15 +279,7 @@ async function run({ stories = [], context, open }) {
             const url = page.url();
             const languageBefore =
               !language && (await page.evaluate(() => document.documentElement.dataset.ableLanguage));
-            await page.evaluate(() =>
-              document.addEventListener(
-                'click',
-                (e) => {
-                  if (e.target.closest('a[href]')) e.preventDefault();
-                },
-                { once: true },
-              ),
-            );
+            await page.evaluate(() => shift.preventNavigation());
             await page.mouse.up();
             if (url !== page.url() && !(await handle.evaluate((el) => el.isConnected).catch(() => false))) {
               result.skips.push('Navigation');

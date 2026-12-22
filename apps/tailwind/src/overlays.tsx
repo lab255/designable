@@ -10,7 +10,9 @@ import { Button, ComboBox, DesignProvider, Dialog, DialogTrigger, ListBoxItem, M
 // overlay is put inside the outer dialog, which is what docs/ADOPTION.md asks
 // for. `?plain` leaves every overlay at the end of the body, to show why.
 const plain = new URLSearchParams(location.search).has('plain');
-const kit = createKit();
+// A host that must keep its own portal at the end of the body.
+const topLayer = new URLSearchParams(location.search).has('top-layer');
+const kit = createKit(topLayer ? { layers: { overlay: 30, toast: 60 } } : {});
 
 const panel = 'rounded-card border border-line bg-surface p-4 text-sm text-ink shadow-lg';
 const radixButton = 'rounded-control border border-line px-3 py-1.5 text-sm';
@@ -35,8 +37,10 @@ function AbleOutside() {
           </RadixPopover.Root>
           <RadixMenu.Root>
             <RadixMenu.Trigger className={radixButton}>Radix menu</RadixMenu.Trigger>
-            <RadixMenu.Portal container={container}>
-              <RadixMenu.Content className={`app-overlay ${panel}`} sideOffset={6}>
+            <RadixMenu.Portal container={topLayer ? undefined : container}>
+              <RadixMenu.Content className={`app-overlay ${panel}`} sideOffset={6}
+                data-react-aria-top-layer={topLayer ? 'true' : undefined}
+                onKeyDown={event => { if (topLayer && event.key === 'Escape') event.stopPropagation(); }}>
                 <RadixMenu.Item className="rounded px-2 py-1 data-highlighted:bg-page" onSelect={() => { document.title = 'Can view'; }}>Can view</RadixMenu.Item>
                 <RadixMenu.Item className="rounded px-2 py-1 data-highlighted:bg-page">Can edit</RadixMenu.Item>
               </RadixMenu.Content>
@@ -54,7 +58,7 @@ function RadixOutside() {
   const [inside, setInside] = useState<HTMLElement | null>(null);
   // Radix hears Escape and outside presses before anything inside it does.
   // While an Able overlay is open in here, they are meant for that one.
-  const innerFirst = (event: Event) => { if (!plain && inside?.querySelector('.able-Popover')) event.preventDefault(); };
+  const innerFirst = (event: Event) => { if (!plain && inside?.querySelector('.able-Popover:not([data-exiting])')) event.preventDefault(); };
   return (
     <RadixDialog.Root>
       <RadixDialog.Trigger asChild><button className={radixButton}>Radix dialog</button></RadixDialog.Trigger>

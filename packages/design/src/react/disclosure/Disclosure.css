@@ -7,6 +7,10 @@
     contain-intrinsic-inline-size: 26rem;
     overflow-wrap: anywhere;
   }
+  /* A closed panel is hidden=until-found, which skips rendering. A transition
+     that starts in it never settles, and tools that wait for animations stall.
+     Nothing in a closed panel is seen, so nothing in it transitions. */
+  .able-Disclosure-panel[hidden] * { transition: none !important; }
   summary.able-Disclosure-trigger { list-style: none; cursor: pointer; }
   summary.able-Disclosure-trigger::-webkit-details-marker { display: none; }
   details[open] > .able-Disclosure-trigger .able-Disclosure-indicator { rotate: .5turn; }

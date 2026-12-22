@@ -256,5 +256,12 @@
     }
     return list.sort((a, b) => b.score - a.score);
   }
-  window.shift = { keys, snapshot, middle, load, settle, targets, nodes };
+  // A React Aria link can stop bubbling at its root. Cancel the native
+  // navigation during capture so the release stays in this document.
+  function preventNavigation() {
+    document.addEventListener('click', event => {
+      if (event.target.closest('a[href]')) event.preventDefault();
+    }, { capture: true, once: true });
+  }
+  window.shift = { preventNavigation, keys, snapshot, middle, load, settle, targets, nodes };
 })();

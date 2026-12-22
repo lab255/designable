@@ -17,15 +17,17 @@ const probes = fileURLToPath(new URL('probes.js',import.meta.url));
 const baseline = new URL('baseline.json',import.meta.url);
 const known = JSON.parse(readFileSync(baseline));
 const current={}, totals={}, regressions=[];
-const blockingIssue=issue=>issue==='runtime'||issue==='story'||issue.endsWith('/aria-hidden-focus')||
-  issue.startsWith('high/edge ')||issue.startsWith('essential/edge ')||issue.startsWith('tip/');
+// Keep the canvas and texture stories at zero even during a baseline refresh.
+const blockingIssue=(id,issue)=>/^(foundations-(canvas(-and-accent)?|texture)--|marketing-sections-(cta|hero|section)--texture$)/.test(id)||
+  issue==='runtime'||issue==='story'||issue.endsWith('/aria-hidden-focus')||
+  issue.startsWith('high/edge ')||issue.startsWith('essential/edge ')||issue.startsWith('tip/')||issue.startsWith('texture/');
 // Store one vector per story and rule. Each slot corresponds to a single kit/scheme.
 function record(job,issues) {
   const [id,...variant]=job;
   const index=variants.findIndex(v=>v.join('/')===variant.join('/'));
   for(const [issue,n] of Object.entries(issues)) {
     const key=id+' '+issue;
-    const blocking = blockingIssue(issue);
+    const blocking = blockingIssue(id,issue);
     if (!blocking) (current[key] ??= Array(variants.length).fill(0))[index] = n;
     const previous = known[key]?.[index] ?? 0;
     if (blocking || n > previous) regressions.push({ key: job.join('/'), issue, n, previous });
@@ -85,7 +87,7 @@ async function scan(page,open,[id,...variant]) {
         target,failureSummary,reasons:[...any,...all,...none].map(check=>check.message)
       }))
     }));
-    return {violations,contrastReview,opening:window.probes.openingFocus(),portal:!!document.querySelector('.able-Popover,.able-Modal,.able-Toast,.able-Sheet'),incomplete:result.incomplete.map(v=>v.id),...window.probes.inspect(),normal:window.probes.layout()};
+    return {violations,contrastReview,textures:window.probes.textures(),opening:window.probes.openingFocus(),portal:!!document.querySelector('.able-Popover,.able-Modal,.able-Toast,.able-Sheet'),incomplete:result.incomplete.map(v=>v.id),...window.probes.inspect(),normal:window.probes.layout()};
   });
   await page.emulateMedia({contrast:'more'});
   data.highEdges=await page.evaluate(async()=>{
@@ -95,13 +97,33 @@ async function scan(page,open,[id,...variant]) {
       a.effect.getComputedTiming().endTime<=500) a.finish();
     return window.probes.inspect(true).boundaries;
   });
+  const checkOff=async mode=>{
+    const result=await page.evaluate(mode=>window.probes.textures(mode),mode);
+    data.textures.issues.push(...result.issues);
+  };
+  if(data.textures.count) await checkOff('contrast');
   await page.emulateMedia({contrast:'no-preference',forcedColors:'active'});
   data.forced=await page.evaluate(async()=>{
     await new Promise(requestAnimationFrame);
     await new Promise(requestAnimationFrame);
     return window.probes.inspect(true);
   });
-  await page.emulateMedia({forcedColors:'none'});
+  if(data.textures.count) {
+    await checkOff('forced');
+    await page.emulateMedia({forcedColors:'none',media:'print'});
+    await checkOff('print');
+    // Playwright has no reduced-transparency option.
+    const cdp=await page.context().newCDPSession(page);
+    try {
+      await cdp.send('Emulation.setEmulatedMedia',{media:'screen',features:[
+        {name:'prefers-reduced-transparency',value:'reduce'}
+      ]});
+      if(!await page.evaluate(()=>matchMedia('(prefers-reduced-transparency: reduce)').matches))
+        throw Error('Reduced transparency emulation unavailable');
+      await checkOff('transparency');
+    } finally { await cdp.detach(); }
+  }
+  await page.emulateMedia({forcedColors:'none',media:'screen'});
   await page.setViewportSize({width:320,height:900});
   data.narrow=await layout(page);
   await page.setViewportSize(viewport);
@@ -183,6 +205,7 @@ function findings(r) {
     }
     for(const kind of ['focusCover','hashCover']) if(r.double[kind]) flag('double/'+kind,r.double[kind]);
     for(const cover of r.double.tabCovers??[]) flag('double/tabCover',cover);
+    for(const issue of r.textures?.issues??[]) flag('texture/'+issue);
     for(const m of r.motion) flag('motion',m.id);
     for(const key of ['normal','narrow','spacing','double']) {
       if(r[key].overflow) flag(key+'/overflow');
@@ -260,7 +283,7 @@ if (opt.update && !totals.runtime) {
   const entries = Object.keys(current).sort().map(key =>
     '  ' + JSON.stringify(key) + ': ' + JSON.stringify(current[key]));
   writeFileSync(baseline, '{\n' + entries.join(',\n') + '\n}\n');
-  const failures = regressions.filter(r => blockingIssue(r.issue));
+  const failures = regressions.filter(r => blockingIssue(r.key.split('/')[0],r.issue));
   regressions.length = 0;
   regressions.push(...failures);
 }

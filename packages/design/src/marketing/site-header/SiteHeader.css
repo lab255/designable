@@ -187,7 +187,7 @@
     .able-SiteHeader[data-sticky] { position: relative; }
   }
 
-  @media (prefers-contrast: more) {
+  @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
     .able-SiteHeader[data-sticky]::before { background-color: var(--able-color-window-background); }
   }
   @media (forced-colors: active) {

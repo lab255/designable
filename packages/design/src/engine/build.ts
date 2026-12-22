@@ -46,7 +46,10 @@ import type {
   HexColor,
   RadiusStyle,
 } from './kit';
-import { isSystemAccent } from './kit';
+import { isSystemAccent, normalizeCanvas } from './kit';
+import type { AbleKit } from '../kit/kit';
+import { validateTexture } from '../kit/texture';
+import { canvasGround, TEXTURE_INK, type CanvasGround, type CanvasWarning } from './canvas';
 
 // ---------------------------------------------------------------------------
 // The shape of a built theme
@@ -264,6 +267,9 @@ const f = Math.fround;
 
 /** Something `validateKit` found. */
 export type KitWarning =
+  | CanvasWarning
+  | { kind: 'canvas-native' }
+  | { kind: 'texture'; reason: 'machine' }
   | {
       kind: 'parameter';
       /** The parameter's path as in Aluminium's TOML (`radius.base`). */
@@ -517,13 +523,20 @@ function raisedSurfaces(kit: CoreKit, p: Params, c: Record<ColorTokenName, Rgba>
 }
 
 /** Solve the text colours again for the states a person can put them in (Rust: `solve_states`). */
-function solveStates(c: Record<ColorTokenName, Rgba>, raised: readonly Rgba[], dark: boolean, high: boolean): void {
-  const aim = (high ? 7.0 : 4.5) + 0.1;
+function solveStates(c: Record<ColorTokenName, Rgba>, raised: readonly Rgba[], dark: boolean, high: boolean, anchored: boolean): void {
+  const minimum = high ? 7.0 : 4.5;
+  const aim = minimum + 0.1;
   const states = (bgs: readonly Rgba[]): Rgba[] =>
     bgs.flatMap((bg) => [bg, composite(c.fillHover, bg), composite(c.fillPressed, bg)]);
   const window = c.windowBackground;
   const surfaces = [window, c.controlBackground, c.elevatedBackground, c.groupBackground, c.sidebarBackground, ...raised];
   const everywhere = states(surfaces);
+  if (anchored) {
+    c.label = readable(c.label, everywhere, high ? 12 : 7.1);
+    c.tertiaryLabel = c.placeholder = readable(c.tertiaryLabel, surfaces, 4.6);
+    c.strongBorder = readable(c.strongBorder, surfaces, high ? 4.6 : 3.1);
+    c.focusRing = readable(c.focusRing, surfaces, high ? 4.6 : 3.1);
+  }
 
   if (high) {
     // The fill gives way and the label stays, unless the fill would then
@@ -540,6 +553,13 @@ function solveStates(c: Record<ColorTokenName, Rgba>, raised: readonly Rgba[], d
     c.selectedLabel = label;
   }
 
+  // A bright canvas can leave too little room between the accent and its
+  // dark label. Use the opposite label and move the fill away from the page.
+  if (anchored && (contrastRatio(c.accent, window) < 3 || contrastRatio(c.accent, c.onAccent) < minimum)) {
+    c.onAccent = c.selectedLabel = dark ? rgb(0, 0, 0) : WHITE;
+    c.accent = c.selectedBackground = readable(readable(c.accent, [window], 3.1), [c.onAccent], aim);
+  }
+
   const troughs = high && !dark ? surfaces.map((bg) => composite(withAlpha(c.label, HIGH_TROUGH), bg)) : [];
   const secondary = readable(c.secondaryLabel, [...everywhere, ...troughs], aim);
   const onTint = (hundredths: number): Rgba =>
@@ -554,8 +574,12 @@ function solveStates(c: Record<ColorTokenName, Rgba>, raised: readonly Rgba[], d
   }
 }
 
-function side(kit: CoreKit, p: Params, dark: boolean): Side {
-  const n: Ramp = { dark, hue: p.neutralHue, chroma: p.neutralChroma };
+function accentColor(kit: CoreKit) {
+  return toOklch(parseHex(isSystemAccent(kit.accent) ? SYSTEM_ACCENT_FALLBACK : kit.accent));
+}
+
+function side(kit: CoreKit, p: Params, dark: boolean, ground?: CanvasGround): Side {
+  const n: Ramp = { dark, hue: ground?.hue ?? p.neutralHue, chroma: p.neutralChroma };
   const k = p.neutralContrast;
   const s = p.strokeContrast;
   const c = {} as Record<ColorTokenName, Rgba>;
@@ -569,7 +593,9 @@ function side(kit: CoreKit, p: Params, dark: boolean): Side {
   let elevated: Rgba;
   let group: Rgba;
   let sidebar: Rgba;
-  if (dark) {
+  if (ground) {
+    ({ window, control, elevated, group, sidebar } = ground);
+  } else if (dark) {
     window = rampAt(n, 0.03 - 0.02 * k);
     control = rampAt(n, 0.07);
     elevated = rampAt(n, 0.12);
@@ -584,8 +610,8 @@ function side(kit: CoreKit, p: Params, dark: boolean): Side {
   }
   const statusBg = (seed: Oklch): Rgba =>
     dark
-      ? toRgba(oklch(0.3, Math.min(seed.c, 0.06), seed.h))
-      : toRgba(oklch(0.95, Math.min(seed.c, 0.04), seed.h));
+      ? toRgba(oklch(ground?.statusLightness ?? 0.3, Math.min(seed.c, 0.06), seed.h))
+      : toRgba(oklch(ground?.statusLightness ?? 0.95, Math.min(seed.c, 0.04), seed.h));
   const dangerSeed = statusSeed(kit.status.danger, DANGER);
   const warningSeed = statusSeed(kit.status.warning, WARNING);
   const successSeed = statusSeed(kit.status.success, SUCCESS);
@@ -629,9 +655,7 @@ function side(kit: CoreKit, p: Params, dark: boolean): Side {
   set('scrim', withAlpha(rgb(0, 0, 0), dark ? 0.55 : 0.35));
 
   // Accent.
-  const accentSeed = isSystemAccent(kit.accent)
-    ? toOklch(parseHex(SYSTEM_ACCENT_FALLBACK))
-    : toOklch(parseHex(kit.accent));
+  const accentSeed = accentColor(kit);
   const [accent, onAccent] = accentPair(accentSeed, window, ink, dark);
   set('accent', accent);
   set('onAccent', onAccent);
@@ -678,10 +702,10 @@ function side(kit: CoreKit, p: Params, dark: boolean): Side {
   ];
   const high = { ...c };
   for (const [token, color] of strong) high[token] = color;
-  const raised = raisedSurfaces(kit, p, c, dark);
+  const raised = ground ? Object.values(ground.levels) : raisedSurfaces(kit, p, c, dark);
   const fills = { danger: c.danger, warning: c.warning, success: c.success, info: c.info };
-  solveStates(c, raised, dark, false);
-  solveStates(high, raised, dark, true);
+  solveStates(c, raised, dark, false, !!ground);
+  solveStates(high, raised, dark, true, !!ground);
   return { std: c, high, fills };
 }
 
@@ -690,24 +714,40 @@ function side(kit: CoreKit, p: Params, dark: boolean): Side {
  * solves it as text; the web has `danger` and `danger-text`. Not part of the
  * port: nothing in `buildTheme` reads it.
  */
-export function statusFills(kit: CoreKit): Record<StatusName, ColorPair> {
-  const [p] = params(kit);
-  const light = side(kit, p, false).fills;
-  const dark = side(kit, p, true).fills;
-  const pair = (name: StatusName): ColorPair => ({ light: formatHex(light[name]), dark: formatHex(dark[name]) });
-  return { danger: pair('danger'), warning: pair('warning'), success: pair('success'), info: pair('info') };
+export function statusFills(kit: CoreKit, high = false): Record<StatusName, ColorPair> {
+  const result = palette(kit, params(kit)[0]);
+  return high ? result.highFills : result.fills;
 }
 
 function sameRgba(a: Rgba, b: Rgba): boolean {
   return a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
 }
 
-function palette(
-  kit: CoreKit,
-  p: Params,
-): [Record<ColorTokenName, ColorPair>, Partial<Record<ColorTokenName, ColorPair>>] {
-  const light = side(kit, p, false);
-  const dark = side(kit, p, true);
+function palette(kit: CoreKit, p: Params) {
+  const canvas = normalizeCanvas(kit.canvas);
+  const warnings: CanvasWarning[] = [];
+  const webKit: Partial<AbleKit> = kit;
+  validateTexture(webKit.web?.texture);
+  const texture = webKit.purpose !== 'machine' && kit.contrast !== 'high' && webKit.web?.texture;
+  function appearance(dark: boolean) {
+    const peak = texture ? TEXTURE_INK[texture.intensity][dark ? 'dark' : 'light'] : 0;
+    const accentAt = (window: Rgba) => {
+      const ink = toRgba(oklch(dark ? 0.16 : 0.22, 0, 0));
+      return accentPair(accentColor(kit), window, ink, dark)[0];
+    };
+    const ground = canvas && canvasGround(canvas, dark, false, p.neutralContrast, peak, accentAt, warnings);
+    const more = canvas && canvasGround(canvas, dark, true, p.neutralContrast, 0, accentAt, warnings);
+    const normal = side(kit, p, dark, ground);
+    const changed = more && (!ground || !sameRgba(ground.window, more.window));
+    const strong = changed ? side(kit, p, dark, more) : normal;
+    return { ...normal, high: strong.high, highFills: strong.fills, ground, more };
+  }
+  const light = appearance(false);
+  const dark = appearance(true);
+  function status(key: 'fills' | 'highFills') {
+    const pair = (name: StatusName): ColorPair => ({ light: formatHex(light[key][name]), dark: formatHex(dark[key][name]) });
+    return { danger: pair('danger'), warning: pair('warning'), success: pair('success'), info: pair('info') };
+  }
   const colors = {} as Record<ColorTokenName, ColorPair>;
   for (const token of COLOR_TOKENS) {
     colors[token] = { light: formatHex(light.std[token]), dark: formatHex(dark.std[token]) };
@@ -721,7 +761,23 @@ function palette(
       high[token] = { light: formatHex(l), dark: formatHex(d) };
     }
   }
-  return [colors, high];
+  const levels = (key: 'ground' | 'more') => {
+    const result = elevation(kit, p, key === 'ground' ? colors : { ...colors, ...high });
+    for (const level of ELEVATION_LEVELS) {
+      const entry = result[level];
+      if (light[key]) entry.background!.light = formatHex(light[key].levels[level]);
+      if (dark[key]) {
+        entry.background!.dark = formatHex(dark[key].levels[level]);
+        entry.backgroundToken = null;
+      }
+    }
+    return result;
+  };
+  const standardLevels = levels('ground');
+  return {
+    colors, highContrast: high, warnings, fills: status('fills'), highFills: status('highFills'),
+    elevation: standardLevels, highElevation: canvas ? levels('more') : standardLevels,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -963,13 +1019,24 @@ function elevation(
  * colours instead.
  */
 export function buildTheme(kit: CoreKit, platform: Platform = 'macos'): ResolvedTheme {
+  return buildThemeData(kit, platform).theme;
+}
+
+/** Regional density changes only layout and metrics. Avoid solving the same palette again. */
+export function buildMetrics(kit: CoreKit, platform: Platform = 'macos') {
   const [p] = params(kit);
   const minHitTarget = MIN_HIT_TARGET[platform];
   if (kit.fitHitTarget && f(p.controlHeight * p.density) < minHitTarget) {
     p.controlHeight = f(minHitTarget / p.density);
   }
-  const [colors, highContrast] = palette(kit, p);
-  return {
+  return { metrics: metrics(kit, p), layout: layout(p, minHitTarget) };
+}
+
+/** Keep the web's status fills, elevated surfaces and diagnostics from the same solve. */
+export function buildThemeData(kit: CoreKit, platform: Platform = 'macos') {
+  const [p] = params(kit);
+  const { colors, highContrast, elevation, ...details } = palette(kit, p);
+  const theme: ResolvedTheme = {
     name: kit.name,
     platform,
     contrast: kit.contrast,
@@ -978,11 +1045,11 @@ export function buildTheme(kit: CoreKit, platform: Platform = 'macos'): Resolved
     highContrast,
     typeScale: typeScale(kit, p),
     typeRelativeToPlatformBody: kit.typeScale.relativeToPlatformBody,
-    metrics: metrics(kit, p),
-    layout: layout(p, minHitTarget),
-    elevation: elevation(kit, p, colors),
+    ...buildMetrics(kit, platform),
+    elevation,
     motion: motion(p),
   };
+  return { theme, ...details };
 }
 
 /** Whether a theme with `contrast` shows its high-contrast palette, given the user's setting. */
@@ -1019,7 +1086,9 @@ export function resolveColors(
  */
 export function validateKit(kit: CoreKit, platform: Platform = 'macos'): KitWarning[] {
   const warnings: KitWarning[] = [...params(kit)[1]];
-  const theme = buildTheme(kit, platform);
+  const { theme, warnings: canvasWarnings } = buildThemeData(kit, platform);
+  warnings.push(...canvasWarnings);
+  if (normalizeCanvas(kit.canvas)) warnings.push({ kind: 'canvas-native' });
   const minimum = MIN_HIT_TARGET[platform];
   const controlHeight = theme.metrics.controlHeight.regular;
   if (controlHeight < minimum) {

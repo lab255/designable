@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ButtonLink, Heading, Icon, Text } from '@able.online/design/react';
-import { CTA, Feature, FeatureGrid, FeatureStory, Hero, MediaFrame, ScrollZoom, Section, SectionHeader, StoryChapter, Tilt } from '@able.online/design/marketing';
+import { Feature, FeatureGrid, FeatureStory, Hero, MediaFrame, ScrollZoom, Section, SectionHeader, StoryChapter, Tilt } from '@able.online/design/marketing';
+import { ClosingCTA } from '@/components/ClosingCTA';
 import { Exploded } from '@/components/art/Exploded';
 import { Ladder, Route } from '@/components/art/Scenes';
 import { Tag } from '@/components/art/Tag';
@@ -92,7 +93,7 @@ export default function Product() {
         <Text as="p" role="footnote" tone="secondary" className="tw-Spec-note">Battery life measured at 4 °C with one reading every five minutes.</Text>
       </Section>
 
-      <CTA
+      <ClosingCTA
         tone="inverse"
         title="Hold one in your hand"
         lead="We will bring three tags, put them in your worst fridge and leave them there for a week."

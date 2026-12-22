@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { TexturePage } from '../../foundations/__fixtures__/TexturePage';
 import { ButtonLink } from '../../react/button/Button';
 import { Icon } from '../../react/icon/Icon';
 import { Stage } from '../__fixtures__/brands';
@@ -72,5 +73,28 @@ export const InANarrowColumn: Story = {
       <Section tone="muted" aria-label="Two">{header}</Section>
       <Section tone="inverse" aria-label="Three">{header}</Section>
     </div>
+  ),
+};
+
+/** The first two bands share a pitch and origin. The third shuts out the page. The last paints its own dark grid. */
+export const Texture: Story = {
+  render: () => (
+    <TexturePage texture="dots">
+      <Section padding="compact">{header}</Section>
+      <Section padding="compact">
+        <SectionHeader index="03" overline="Drives" title="A drive for each axis" lead="Mix rotary and linear motors on the same bus." />
+      </Section>
+      <Section padding="compact" texture={false}>
+        <SectionHeader index="04" overline="Service" title="Read the last move" lead="Inspect the trace down to the encoder tick." />
+      </Section>
+      <Section padding="compact" tone="muted" texture="dots">
+        <Section padding="none">
+          <ButtonLink href="#examples" tone="neutral" variant="ghost">Browse sample traces</ButtonLink>
+        </Section>
+      </Section>
+      <Section padding="compact" tone="inverse" texture="grid">
+        <SectionHeader index="05" overline="Support" title="Bring a trace to the lab" lead="Book a session with a motion engineer." />
+      </Section>
+    </TexturePage>
   ),
 };

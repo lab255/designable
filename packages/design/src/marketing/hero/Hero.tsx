@@ -1,6 +1,8 @@
 'use client';
 
 import { useId, type ComponentPropsWithRef, type ReactNode } from 'react';
+import type { TextureKind } from '../../kit/kit';
+import { Texture } from '../../react/texture/Texture';
 import { Container } from '../../react/layout/Layout';
 import { cx } from '../../react/shared';
 import { Heading, Text } from '../../react/text/Text';
@@ -18,6 +20,9 @@ export interface HeroProps extends Omit<ComponentPropsWithRef<'section'>, 'title
    *   into place as you scroll.
    */
   layout?: 'centered' | 'split' | 'zoom';
+  /** Fade a local texture from the top, or use false to cover the page texture.
+   * Technical heroes use their twelve-column backdrop for grid. */
+  texture?: boolean | TextureKind;
   /** A short label above the title. */
   overline?: ReactNode;
   /**
@@ -47,7 +52,7 @@ export interface HeroProps extends Omit<ComponentPropsWithRef<'section'>, 'title
  * Behind it, a technical kit draws its grid and a friendly kit a wash of
  * the accent. Both are quiet, and both are absent from forced-colours mode.
  */
-export function Hero({ layout = 'centered', overline, title, lead, actions, note, media, mediaRatio = 1.6, level = 1, className, style, ...rest }: HeroProps) {
+export function Hero({ layout = 'centered', texture, overline, title, lead, actions, note, media, mediaRatio = 1.6, level = 1, className, style, ...rest }: HeroProps) {
   const titleId = useId();
   const copy = (
     <div className="able-Hero-copy">
@@ -68,6 +73,7 @@ export function Hero({ layout = 'centered', overline, title, lead, actions, note
   );
   const backdrop = (
     <div className="able-Hero-backdrop" aria-hidden="true">
+      {texture && <Texture kind={texture === true ? undefined : texture} fade="top" />}
       <i className="able-Hero-wash" />
       <span className="able-Hero-grid"><i /></span>
     </div>
@@ -77,6 +83,7 @@ export function Hero({ layout = 'centered', overline, title, lead, actions, note
     'aria-labelledby': titleId,
     className: cx('able-Section', 'able-Hero', className),
     'data-layout': layout,
+    'data-texture': texture,
     'data-padding': 'regular',
     'data-width': layout === 'split' ? 'regular' : 'wide',
   };

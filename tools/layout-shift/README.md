@@ -10,6 +10,8 @@ node tools/layout-shift/run.mjs --self-test
 node tools/layout-shift/run.mjs --static .cache/stability-book
 ```
 
+The self-test switches page and band texture on at both viewport widths using the package stylesheets. It compares every existing element and text rectangle exactly and verifies that a deliberately misplaced in-flow layer changes the result.
+
 In CI, keep the exit status and archive `.cache/layout-shift/`. Each run replaces the report in its output directory. The gate fails on measurement or play errors and unapproved movement over 0.5 CSS px. Keep `baseline.json` empty. The separate accessibility gate evaluates axe results.
 
 - `summary.md` groups findings by component and shows the largest delta. A single shift can affect many element boxes.

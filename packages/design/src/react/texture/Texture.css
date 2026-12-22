@@ -1,0 +1,9 @@
+@layer able.components {
+  /* The fade intersects the union of the pattern masks. In particular both
+     directions of the grid fade together, including at crossings. */
+  .able-Texture[data-fade='top'] {
+    mask-image: radial-gradient(80% 70% at 50% 0%, black 20%, transparent 78%), var(--able-texture-mask);
+    mask-size: 100% 100%, var(--able-_tile), var(--able-_tile);
+    mask-composite: intersect, add, add;
+  }
+}

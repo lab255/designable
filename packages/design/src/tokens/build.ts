@@ -1,5 +1,6 @@
 import {
-  buildTheme,
+  buildMetrics,
+  buildThemeData,
   densityFactor,
   COLOR_TOKENS,
   resolveColors,
@@ -7,7 +8,7 @@ import {
   type ColorTokenName,
   type KitWarning,
   type ResolvedTheme,
-  statusFills,
+  SYSTEM_ACCENT_FALLBACK,
 } from '../engine/build';
 import {
   composite,
@@ -23,8 +24,10 @@ import {
   withL,
   type Rgba,
 } from '../engine/color';
+import { TEXTURE_INK, TINT_STEP } from '../engine/canvas';
 import type { Easing } from '../engine/kit';
 import { DEFAULT_LAYERS, type AbleKit, type ControlHeights, type Press, type Scheme } from '../kit/kit';
+import { textureMask, texturePitch } from '../styles/texture';
 import { pickScheme, resolveColorValue } from './resolve';
 
 /** A kit resolved into everything the web needs. */
@@ -154,15 +157,19 @@ function fillState(fill: Rgba, label: Rgba, state: keyof typeof FILL_STEP, min: 
  * away from the label would lose it in the page, it moves towards the label,
  * as far as the label allows, and stays put if that is nowhere.
  */
-function indicatorState(fill: Rgba, label: Rgba, state: keyof typeof FILL_STEP, min: number, backgrounds: Rgba[]): string {
+function indicatorState(fill: Rgba, label: Rgba, state: keyof typeof FILL_STEP, min: number, backgrounds: Rgba[], edge = 3): string {
   const away = fillState(fill, label, state, min);
   const towards = luminance(label) > luminance(fill) ? 1 : -1;
-  const holds = (hex: string) => contrastRatio(label, parseHex(hex)) >= min && backgrounds.every((bg) => contrastRatio(parseHex(hex), bg) >= 3);
+  const holds = (hex: string) => contrastRatio(label, parseHex(hex)) >= min && backgrounds.every((bg) => contrastRatio(parseHex(hex), bg) >= edge);
   const steps = [0.09, 0.07, 0.045, 0.03, 0.02, 0.01].filter((step) => step <= FILL_STEP[state]);
   return [away, ...steps.map((step) => shift(fill, towards * step))].find(holds) ?? formatHex(fill);
 }
 
-type StatusFills = ReturnType<typeof statusFills>;
+type StatusFills = ReturnType<typeof buildThemeData>['fills'];
+
+function activeTexture(kit: AbleKit) {
+  return kit.purpose === 'machine' || kit.contrast === 'high' ? undefined : kit.web.texture;
+}
 
 /** The trough of a track, as a percentage of the label colour. */
 const TRACK = { standard: { light: 14, dark: 20 }, high: { light: 20, dark: 26 } } as const;
@@ -175,6 +182,9 @@ const TRACK = { standard: { light: 14, dark: 20 }, high: { light: 20, dark: 26 }
 function derive(p: Palette, appearance: Appearance, high: boolean, theme: ResolvedTheme, fills: StatusFills, kit: AbleKit): Record<string, string> {
   const c = (token: ColorTokenName) => parseHex(p[token]);
   const window = c('windowBackground');
+  const texture = high ? undefined : activeTexture(kit);
+  const anchored = !!(kit.canvas?.[appearance] || (high && kit.canvas?.highContrast?.[appearance]));
+  const customGround = anchored || !!texture;
   const over = (token: ColorTokenName) => composite(c(token), window);
   // What the kit's overlays are filled with: a tinted kit's are lighter than any named surface.
   const raised = (['raised', 'overlay', 'dialog'] as const).flatMap((level) => {
@@ -190,6 +200,22 @@ function derive(p: Palette, appearance: Appearance, high: boolean, theme: Resolv
   /** Each background at rest, pointed at and held. */
   const states = (bgs: Rgba[]) => bgs.flatMap((bg) => [bg, composite(hover, bg), composite(pressed, bg)]);
 
+  // Solve the label against a conservative bound first. The resulting label
+  // supplies the actual ink for the two possible textured grounds.
+  let inverse = c('label');
+  let textureInk = 'transparent';
+  if (texture) {
+    const alpha = TEXTURE_INK[texture.intensity][appearance];
+    const grounds = [window, over('groupBackground')];
+    const bound = withAlpha(parseHex(appearance === 'light' ? '#000000' : '#FFFFFF'), alpha);
+    const peaks = grounds.map(bg => composite(bound, bg));
+    const selected = peaks.map(bg => composite(withAlpha(c('accent'), TINT_STEP), bg));
+    inverse = readable(inverse, states([...peaks, ...selected]), 7.1);
+    const ink = withAlpha(inverse, alpha);
+    textureInk = formatHex(ink);
+    surfaces.push(...grounds.map(bg => composite(ink, bg)));
+  }
+
   // Solid fills. Aluminium solves them to 4.5:1 under their label; high
   // contrast asks for 7:1, so there the fill gives way and the label stays.
   const solid = (fill: Rgba, label: Rgba) => (high ? readable(fill, [label], aim) : fill);
@@ -200,7 +226,9 @@ function derive(p: Palette, appearance: Appearance, high: boolean, theme: Resolv
   // Surfaces nest (a group inside a sidebar inside a sheet), and several are
   // translucent, so solve against every surface laid over every other too.
   const layers = ['controlBackground', 'elevatedBackground', 'groupBackground', 'sidebarBackground'] as const;
-  const nested = [...surfaces, ...surfaces.flatMap((bg) => layers.map((token) => composite(c(token), bg)))];
+  // Opaque layers already occur in surfaces. Only translucent ones add colours.
+  const translucent = layers.map(c).filter(layer => layer.a < 255);
+  const nested = [...surfaces, ...surfaces.flatMap(bg => translucent.map(layer => composite(layer, bg)))];
   const everywhere = states(nested);
 
   // The tint behind soft buttons, selected rows and chips. Secondary text
@@ -211,22 +239,30 @@ function derive(p: Palette, appearance: Appearance, high: boolean, theme: Resolv
   // The engine solves that text for the strongest tint it stays close on, so
   // the tint is the strongest one it reads on. Solving it again here would
   // start from the solved colour and drift from Aluminium's.
-  const secondaryLabel = c('secondaryLabel');
   const onTint = (alpha: number) => states(nested.map((bg) => composite(withAlpha(accent, alpha), bg)));
+  const secondaryLabel = texture ? readable(c('secondaryLabel'), [...everywhere, ...onTint(TINT_STEP)], aim) : c('secondaryLabel');
   let subtleAlpha = appearance === 'light' ? 0.12 : 0.16;
-  while (subtleAlpha > 0.06 && onTint(subtleAlpha).some((bg) => contrastRatio(secondaryLabel, bg) < aim)) subtleAlpha = round(subtleAlpha - 0.01, 2);
+  while (subtleAlpha > (customGround ? 0 : 0.06) &&
+    onTint(subtleAlpha).some(bg => contrastRatio(secondaryLabel, bg) < aim || (customGround && contrastRatio(inverse, bg) < 7))) {
+    subtleAlpha = round(subtleAlpha - TINT_STEP, 2);
+  }
   const tints = nested.map((bg) => composite(withAlpha(accent, subtleAlpha), bg));
   // The focus ring is opaque: a translucent ring loses its contrast on a tint.
-  const focusRing = readable(accent, [...nested, ...tints], (high ? 4.5 : 3) + 0.15);
+  const found = customGround ? [...everywhere, ...states(tints)] : [...nested, ...tints];
+  const focusRing = readable(customGround ? c('focusRing') : accent, found, (high ? 4.5 : 3) + 0.15);
   // The accent where it alone shows a state: a ticked box, a switch, how far a
   // slider or a bar has come. A solid button is found by its label, and keeps
   // the accent as given; these have to be found by the fill, so it is 3:1 on
   // every surface and on a selected row. An accent that already is stays as it is.
-  const found = [...nested, ...tints];
-  const indicator = found.every((bg) => contrastRatio(accent, bg) >= 3) ? accent : readable(accent, found, 3.05);
-  const onIndicator = contrastRatio(onAccent, indicator) >= textMin ? onAccent : parseHex(onFill(indicator));
+  const edge = customGround && high ? 4.5 : 3;
+  let indicator = found.every(bg => contrastRatio(accent, bg) >= edge) ? accent : readable(accent, found, edge + 0.05);
+  let onIndicator = contrastRatio(onAccent, indicator) >= textMin ? onAccent : parseHex(onFill(indicator));
+  if (customGround && contrastRatio(onIndicator, indicator) < textMin) {
+    onIndicator = parseHex(appearance === 'light' ? '#FFFFFF' : '#0B0D12');
+    indicator = readable(indicator, [onIndicator], aim);
+  }
   // Choose once from the brand colour, so the hue is stable across schemes.
-  const brand = toOklch(parseHex(kit.accent));
+  const brand = toOklch(parseHex(theme.accentIsSystem ? SYSTEM_ACCENT_FALLBACK : kit.accent));
   const near = (a: number, b: number) => Math.abs((a - b + 540) % 360 - 180) < 32;
   const automatic = brand.c > 0.01 && near(brand.h, 295) ? 195 : 295;
   const custom = kit.web.agent;
@@ -242,12 +278,15 @@ function derive(p: Palette, appearance: Appearance, high: boolean, theme: Resolv
   const tinted = () => nested.map(bg => composite(withAlpha(seed, alpha), bg));
   while (alpha > 0 && states(tinted()).some(bg => contrastRatio(secondaryLabel, bg) < textMin))
     alpha = round(alpha - 0.01, 2);
-  const agentSurfaces = states([...found, ...tinted()]);
+  const agentSurfaces = states([...nested, ...tints, ...tinted()]);
   const ink = parseHex(appearance === 'light' ? '#FFFFFF' : '#0B0D12');
   const agent = readable(seed, [...agentSurfaces, ink], 3.15);
-  const inverse = c('label');
 
   const out: Record<string, string> = {
+    'texture-ink': textureInk,
+    label: formatHex(inverse),
+    'tertiary-label': formatHex(texture ? readable(c('tertiaryLabel'), everywhere, 4.6) : c('tertiaryLabel')),
+    placeholder: formatHex(texture ? readable(c('placeholder'), everywhere, 4.6) : c('placeholder')),
     agent: formatHex(readable(agent, [ink], aim)),
     'on-agent': formatHex(ink),
     'agent-edge': formatHex(agent),
@@ -264,8 +303,8 @@ function derive(p: Palette, appearance: Appearance, high: boolean, theme: Resolv
     'accent-pressed': fillState(accent, onAccent, 'pressed', textMin),
     'accent-indicator': formatHex(indicator),
     'on-accent-indicator': formatHex(onIndicator),
-    'accent-indicator-hover': indicatorState(indicator, onIndicator, 'hover', textMin, found),
-    'accent-indicator-pressed': indicatorState(indicator, onIndicator, 'pressed', textMin, found),
+    'accent-indicator-hover': indicatorState(indicator, onIndicator, 'hover', textMin, found, edge),
+    'accent-indicator-pressed': indicatorState(indicator, onIndicator, 'pressed', textMin, found, edge),
     'accent-subtle': formatHex(withAlpha(accent, subtleAlpha)),
     'on-accent-subtle': formatHex(readable(accentText, states(tints), aim)),
     'focus-ring': formatHex(focusRing),
@@ -276,7 +315,7 @@ function derive(p: Palette, appearance: Appearance, high: boolean, theme: Resolv
     'inverse-hover': fillState(inverse, window, 'hover', textMin),
     'inverse-pressed': fillState(inverse, window, 'pressed', textMin),
     'inverse-label': formatHex(window),
-    thumb: appearance === 'light' ? '#FFFFFF' : formatHex(c('label')),
+    thumb: appearance === 'light' ? p.controlBackground : formatHex(inverse),
   };
 
   for (const status of ['danger', 'warning', 'success', 'info'] as const) {
@@ -291,6 +330,7 @@ function derive(p: Palette, appearance: Appearance, high: boolean, theme: Resolv
       label = parseHex(appearance === 'light' ? '#FFFFFF' : '#0B0D12');
       fill = solid(seed, label);
     }
+    if (customGround && contrastRatio(label, fill) < textMin) fill = readable(fill, [label], aim);
     const tint = composite(c(`${status}Background`), window);
     out[status] = formatHex(fill);
     out[`on-${status}`] = formatHex(label);
@@ -306,11 +346,11 @@ function derive(p: Palette, appearance: Appearance, high: boolean, theme: Resolv
 
   // The boundary that identifies an input (field, checkbox, switch track):
   // solved to 3:1 against every surface it can sit on (WCAG 1.4.11).
-  out['control-border'] = formatHex(readable(composite(c('strongBorder'), window), nested, (high ? 4.5 : 3) + 0.1));
+  out['control-border'] = formatHex(readable(composite(c('strongBorder'), window), customGround ? found : nested, (high ? 4.5 : 3) + 0.1));
 
   // A control that sits above its track (the selected segment, a raised chip):
   // white in light, a step lighter than the elevated surface in dark.
-  out['control-raised'] = appearance === 'light' ? '#FFFFFF' : shift(over('elevatedBackground'), 0.07);
+  out['control-raised'] = appearance === 'light' ? p.controlBackground : shift(over('elevatedBackground'), 0.07);
 
   // Categorical series for charts. The accent leads; the rest are fixed hues
   // far from it, each solved to 3:1 against every surface (WCAG 1.4.11).
@@ -322,7 +362,7 @@ function derive(p: Palette, appearance: Appearance, high: boolean, theme: Resolv
   };
   const series = [accent, ...CHART_SEEDS.filter(apart).map(parseHex)].slice(0, 6);
   series.forEach((color, i) => {
-    out[`chart-${i + 1}`] = formatHex(readable(color, surfaces, high ? 4.5 : 3));
+    out[`chart-${i + 1}`] = formatHex(readable(color, customGround ? everywhere : surfaces, high ? 4.5 : 3));
   });
   return out;
 }
@@ -376,8 +416,7 @@ function tracking(size: number): string {
  * The theme with the web's hand-set metrics in place of the derived ones, so
  * code that reads `theme` sees what the stylesheet says.
  */
-function resolveTheme(kit: AbleKit): ResolvedTheme {
-  const theme = buildTheme(kit, 'macos');
+function resolveTheme(kit: AbleKit, theme: ResolvedTheme): ResolvedTheme {
   const { controlHeights, durations, rowHeight } = kit.web;
   return {
     ...theme,
@@ -458,7 +497,7 @@ function density(kit: AbleKit, theme: ResolvedTheme, v: Record<string, string>):
   const coarse = kit.web.pointer === 'coarse';
   const at = (step: keyof typeof DENSITY_STEP) => {
     const factor = DENSITY_STEP[step];
-    const { metrics, layout } = buildTheme({ ...kit, density: own * factor }, 'macos');
+    const { metrics, layout } = buildMetrics({ ...kit, density: own * factor }, 'macos');
     const height = (value: number) => {
       const next = Math.round((value * factor) / 2) * 2;
       return factor > 1 ? Math.max(value, next) : coarse ? value : Math.min(value, Math.max(next, 24));
@@ -497,7 +536,9 @@ function density(kit: AbleKit, theme: ResolvedTheme, v: Record<string, string>):
 }
 
 function build(kit: AbleKit): TokenSet {
-  const theme = resolveTheme(kit);
+  const data = buildThemeData(kit);
+  const theme = resolveTheme(kit, data.theme);
+  const highTheme = { ...theme, elevation: data.highElevation };
   const { metrics, layout, typeScale, motion } = theme;
   const { web } = kit;
   const technical = web.labelStyle === 'technical';
@@ -507,8 +548,10 @@ function build(kit: AbleKit): TokenSet {
   const v: Record<string, string> = {};
 
   // Colour ------------------------------------------------------------
-  const fills = statusFills(kit);
-  Object.assign(v, colorVars(theme, always, fills, kit));
+  Object.assign(v, colorVars(always ? highTheme : theme, always, always ? data.highFills : data.fills, kit));
+  const texture = activeTexture(kit);
+  v['--able-texture-mask'] = texture ? textureMask(texture.kind) : 'none';
+  v['--able-texture-pitch'] = texture ? texturePitch(texture.kind, texture.scale) : '0px';
   // Deprecated: a wash of the label's own colour moves the fill towards the
   // label. Use `accent-hover`, `danger-hover` or `inverse-hover` and their `-pressed`.
   v['--able-color-on-fill-hover'] = 'color-mix(in srgb, currentColor 14%, transparent)';
@@ -661,7 +704,8 @@ function build(kit: AbleKit): TokenSet {
   v['--able-control-padding-x'] = rem(paddingX(kit, h.regular));
   v['--able-control-weight'] = String(Math.min(typeScale.headline.weight, kit.purpose === 'marketing' ? 600 : 500));
   v['--able-hit-target'] = px(hitTarget(kit));
-  const warnings: KitWarning[] = [];
+  const warnings: KitWarning[] = [...data.warnings];
+  if (web.texture && kit.purpose === 'machine') warnings.push({ kind: 'texture', reason: 'machine' });
   Object.assign(v, controlVars(kit, theme, v, h.small, false, warnings));
   v['--able-focus-width'] = px(metrics.focusRing.width);
   v['--able-focus-offset'] = px(metrics.focusRing.style === 'inset' ? -metrics.focusRing.width : metrics.focusRing.offset);
@@ -677,8 +721,11 @@ function build(kit: AbleKit): TokenSet {
   v['--able-icon-join'] = kit.language === 'technical' ? 'miter' : 'round';
 
   // Elevation ---------------------------------------------------------
+  const surface = (e: ResolvedTheme['elevation']['raised']) => e.backgroundToken
+    ? `var(--able-color-${kebab(e.backgroundToken)})`
+    : e.background ? pair(e.background.light, e.background.dark) : 'var(--able-color-elevated-background)';
   for (const level of ['raised', 'overlay', 'dialog', 'drag'] as const) {
-    const e = theme.elevation[level];
+    const e = (always ? highTheme : theme).elevation[level];
     if (e.shadow) {
       const { color, offsetY, blur } = e.shadow;
       const ambient = pair(color.light, color.dark);
@@ -688,13 +735,7 @@ function build(kit: AbleKit): TokenSet {
     } else {
       v[`--able-shadow-${level}`] = NO_SHADOW;
     }
-    if (level !== 'drag') {
-      v[`--able-surface-${level}`] = e.backgroundToken
-        ? `var(--able-color-${kebab(e.backgroundToken)})`
-        : e.background
-          ? pair(e.background.light, e.background.dark)
-          : 'var(--able-color-elevated-background)';
-    }
+    if (level !== 'drag') v[`--able-surface-${level}`] = surface(e);
   }
   // Relief: how controls sit on the surface. Light comes from above, so a
   // raised control has a highlight on its top edge and shade under it, and a
@@ -778,9 +819,14 @@ function build(kit: AbleKit): TokenSet {
   const highContrastVars: Record<string, string> = {};
   if (kit.contrast === 'standard' && web.iconInk === 'quiet') highContrastVars['--able-color-icon-label'] = 'var(--able-color-label)';
   if (kit.contrast === 'system') {
-    const high = colorVars(theme, true, fills, kit);
+    const high = colorVars(highTheme, true, data.highFills, kit);
+    for (const level of ['raised', 'overlay', 'dialog'] as const) {
+      high[`--able-surface-${level}`] = surface(highTheme.elevation[level]);
+    }
     for (const [name, value] of Object.entries(high)) if (v[name] !== value) highContrastVars[name] = value;
   }
+
+  if (texture) highContrastVars['--able-color-texture-ink'] = 'transparent';
 
   // Squircles: only where the browser can draw them.
   const squircleVars: Record<string, string> = {};
@@ -874,7 +920,7 @@ function render(set: TokenSet, options: KitCssOptions = {}, selectorKey?: string
   const selector = options.selector ?? scopeOf(set.id) + marker;
   const dark = `:is(${options.darkSelector ?? '.dark'})`;
   // A pane may switch inside a scope, but a nested provider owns its own scheme.
-  const pane = `${dark}:where(:not([data-able-kit], [data-able-tokens]))`;
+  const pane = `:is(${dark}, [data-able-inverse]):where(:not([data-able-kit], [data-able-tokens]))`;
   const darkPane = `:where(${selector}) ${pane}`;
   const parts: string[] = [];
   const wrap = (media: string, body: string[]) => parts.push(`${media} {\n${body.join('\n')}\n}`);
@@ -886,7 +932,10 @@ function render(set: TokenSet, options: KitCssOptions = {}, selectorKey?: string
     const light = side('light');
     // A token that points at a colour is worked out where it is declared, so a
     // dark pane inside the scope has to declare it again to see its own colours.
-    const onDark = Object.fromEntries(Object.entries(side('dark')).filter(([name, value]) => light[name] !== value || value.includes('var(--able-color-')));
+    // An override shared by both schemes (transparent ink, for example)
+    // must also replace the dark pane's own standard declaration.
+    const onDark = Object.fromEntries(Object.entries(side('dark')).filter(([name, value]) =>
+      light[name] !== value || value.includes('var(--able-color-') || (vars !== set.vars && set.vars[name]?.includes('light-dark('))));
     const out = [block(selector, { ...extra.light, ...light }, indent)];
     if (Object.keys(onDark).length > 0) {
       // The scope is the dark element, or is inside one; or a dark pane is inside the scope.
@@ -914,6 +963,7 @@ function render(set: TokenSet, options: KitCssOptions = {}, selectorKey?: string
   // back. It drops box-shadow but keeps gradients, so relief would half
   // survive. Remove all of it: every kit is flat there.
   const off: Record<string, string> = { '--able-control-rim': 'transparent', '--able-color-hover-edge': 'transparent' };
+  if (activeTexture(set.kit)) off['--able-color-texture-ink'] = 'transparent';
   if (set.kit.web.relief !== 'flat') {
     for (const name of SHEENS) off[`--able-${name}`] = 'none';
     for (const name of ['control', 'control-pressed', 'inset', 'piece', 'thumb']) off[`--able-shadow-${name}`] = NO_SHADOW;
@@ -1034,6 +1084,7 @@ export interface KitRootOptions {
  */
 export function kitRootProps(kit: AbleKit, options: KitRootOptions = {}): Record<`data-able-${string}`, string | undefined> {
   const scheme = options.scheme ?? kit.web.scheme;
+  const texture = options.paint && activeTexture(kit);
   return {
     [options.scope === 'tokens' ? 'data-able-tokens' : 'data-able-kit']: buildTokens(kit).id,
     'data-able-scheme': scheme === 'inherit' || scheme === 'class' ? undefined : scheme,
@@ -1049,5 +1100,6 @@ export function kitRootProps(kit: AbleKit, options: KitRootOptions = {}): Record
     'data-able-spinner': kit.web.spinner,
     'data-able-corners': kit.web.corners === 'round' ? undefined : 'squircle',
     'data-able-paint': options.paint ? '' : undefined,
+    ...(texture && texture.page && { 'data-able-texture': texture.kind }),
   };
 }

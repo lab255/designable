@@ -1,4 +1,6 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
+import type { TextureKind } from '../../kit/kit';
+import { Texture } from '../../react/texture/Texture';
 import { Container, type ContainerProps } from '../../react/layout/Layout';
 import { cx } from '../../react/shared';
 import { Heading, Text, type TextRole } from '../../react/text/Text';
@@ -11,6 +13,9 @@ export interface SectionProps extends ComponentPropsWithRef<'section'> {
    * - `inverse`: a dark band, with everything on it re-solved for dark.
    */
   tone?: 'plain' | 'muted' | 'inverse';
+  /** Use the kit pattern or a replacement here. False gives a flat band.
+   * By default only a plain band lets the page texture through. */
+  texture?: boolean | TextureKind;
   /** The widest its content may grow. */
   width?: ContainerProps['width'];
   /** Vertical rhythm. `regular` is the fluid `--able-space-section`. */
@@ -29,9 +34,18 @@ export interface SectionProps extends ComponentPropsWithRef<'section'> {
  * size container, so sections respond to the room they are given rather
  * than to the window.
  */
-export function Section({ tone = 'plain', width = 'regular', padding = 'regular', bleed, className, children, ...rest }: SectionProps) {
+export function Section({ tone = 'plain', texture, width = 'regular', padding = 'regular', bleed, className, children, ...rest }: SectionProps) {
   return (
-    <section {...rest} className={cx('able-Section', className)} data-tone={tone} data-width={width} data-padding={padding}>
+    <section
+      {...rest}
+      className={cx('able-Section', className)}
+      data-tone={tone}
+      data-able-inverse={tone === 'inverse' ? '' : undefined}
+      data-width={width}
+      data-padding={padding}
+      data-texture={texture}
+    >
+      {texture && <Texture kind={texture === true ? undefined : texture} />}
       {bleed ? <div className="able-Section-inner">{children}</div> : <Container width={width} className="able-Section-inner">{children}</Container>}
     </section>
   );

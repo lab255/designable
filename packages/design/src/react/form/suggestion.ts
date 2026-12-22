@@ -24,7 +24,7 @@ export interface SuggestionContextValue {
   use(name: string, input: HTMLInputElement | HTMLTextAreaElement): void;
 }
 
-export const SuggestionContext = createContext<SuggestionContextValue | null>(null);
+export const SuggestionContext = /* @__PURE__ */ createContext<SuggestionContextValue | null>(null);
 
 export function useSuggestions() {
   return useContext(SuggestionContext);

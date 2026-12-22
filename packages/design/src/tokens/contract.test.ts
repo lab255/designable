@@ -48,7 +48,7 @@ describe('token contract', () => {
     expect(set.id).toBe(id);
     expect(set.css).toBe(renderTokens(kit, { layer: true }));
     const css = renderTokens(kit, { layer: false }).replace(
-      /^ +--able-(?:_(?:regular|compact|comfortable)-)?(?:color-(?:skeleton|icon-label)|toggle-track-(?:width|height)|text-control-small(?:-(?:size|line|weight|tracking))?):.*\n/gm, '',
+      /^ +--able-(?:_(?:regular|compact|comfortable)-)?(?:color-(?:skeleton|icon-label|texture-ink)|texture-(?:pitch|mask)|toggle-track-(?:width|height)|text-control-small(?:-(?:size|line|weight|tracking))?):.*\n/gm, '',
     );
     expect(createHash('sha256').update(css).digest('hex')).toBe(digest);
     expect(set.vars['--able-color-skeleton']).toMatch(/label\) 10%.*label\) 13%/);
@@ -74,6 +74,8 @@ describe('token contract', () => {
       for (const match of css.matchAll(/var\(\s*(--able-[a-z0-9-]+)/g)) {
         const name = match[1]!;
         if (name.startsWith('--able-_')) continue; // private to a component
+        // Set on the local Texture parent only. Falls back to the window.
+        if (name === '--able-texture-ground') continue;
         for (const kit of Object.values(kits)) {
           if (!(name in buildTokens(kit).vars)) missing.add(`${name} (${relative(src, file)})`);
         }

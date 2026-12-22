@@ -11,7 +11,7 @@ import {
 import { ChoiceHead, FieldError, FieldHelp, FieldLabelRow, necessityOf, type FieldProps } from '../field/Field';
 import { rx } from '../shared';
 
-const Ghost = createContext<string | undefined>(undefined);
+const Ghost = /* @__PURE__ */ createContext<string | undefined>(undefined);
 
 export interface RadioGroupProps extends Omit<AriaRadioGroupProps, 'children'>, FieldProps {
   /** Draw the proposed position without changing the selection. */

@@ -52,7 +52,7 @@ export interface DesignProviderProps {
   scope?: Scope;
   /** The density of this subtree, relative to the kit. */
   density?: Density;
-  /** Paint the kit's window background behind the content. */
+  /** Paint the kit's window background and page texture behind the content. */
   paint?: boolean;
   /** The element to render. Defaults to `div`. */
   as?: ElementType;

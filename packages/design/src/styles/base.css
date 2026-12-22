@@ -26,6 +26,23 @@
     background-color: var(--able-color-window-background);
   }
 
+  /* Reset at painted scopes. Only an uninterrupted page ground can show
+     through a plain band. A technical hero already draws its own grid. */
+  :where([data-able-paint]) {
+    --able-_page-ground: initial;
+    --able-_hero-ground: initial;
+    --able-_surface: initial;
+    --able-texture-ground: initial;
+  }
+  [data-able-paint][data-able-texture] {
+    position: relative;
+    isolation: isolate;
+    --able-_page-ground: transparent;
+  }
+  [data-able-paint][data-able-texture='grid'][data-able-language='technical'] {
+    --able-_hero-ground: var(--able-color-window-background);
+  }
+
   /* Corner geometry is a kit parameter. `corner-shape` is not inherited, so
      it is set on everything; an element that must stay a true circle or pill
      declares `corner-shape: round` beside its radius. */

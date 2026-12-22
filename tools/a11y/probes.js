@@ -110,6 +110,34 @@
     const match=style.backgroundImage.match(/^linear-gradient\((rgba?\([^)]+\)), \1\)/);
     return match ? over(rgb(match[1]),base) : base;
   }
+  // Masks can only remove ink. Use the full resolved colour even between
+  // dots, under a fade and at grid intersections. An opaque descendant
+  // stops bg() before this ground. A translucent one composites above it.
+  const pageGround='[data-able-paint][data-able-texture]';
+  function textureStyle(el) {
+    const layer=el.matches('.able-Texture');
+    const s=css(el,layer?null:'::before');
+    if(!layer && ['none','normal'].includes(s.content)) return null;
+    return s.display!=='none' && s.visibility==='visible' && +s.opacity>0 ? s : null;
+  }
+  function textures(mode) {
+    const issues=[];
+    const nodes=document.querySelectorAll(pageGround+',.able-Texture');
+    for(const el of nodes) {
+      const s=textureStyle(el);
+      const part=el.matches('.able-Texture')?'element':'page';
+      if(mode) {
+        if(s) issues.push(mode+' '+part);
+        continue;
+      }
+      if(part==='element' && el.getAttribute('aria-hidden')!=='true') issues.push('aria-hidden');
+      if(!s) continue;
+      if(s.pointerEvents!=='none') issues.push('pointer '+part);
+      if(s.animationName!=='none'||s.transitionDuration.split(',').some(d=>parseFloat(d)>0))
+        issues.push('motion '+part);
+    }
+    return {count:nodes.length,issues};
+  }
   function bg(el) {
     if (!el) return matchMedia('(forced-colors: active) and (prefers-color-scheme: dark)').matches ? [0,0,0] : [1,1,1];
     const s=css(el), color=rgb(s.backgroundColor);
@@ -118,6 +146,12 @@
       const surface=wash(p,over(rgb(p.backgroundColor),back));
       back=over([...surface,Number(p.opacity)],back);
     }
+    // The hero paints into a separate backdrop behind its copy.
+    const ground=el.matches(pageGround)?el:el.querySelector(
+      ':scope > .able-Texture, :scope > .able-Hero-backdrop > .able-Texture'
+    );
+    const layer=ground && textureStyle(ground);
+    if(layer) back=over(rgb(layer.backgroundColor),back);
     return back;
   }
   function luminance(color) {
@@ -570,5 +604,5 @@
     await new Promise(requestAnimationFrame);
     return focus(reset);
   }
-  window.probes={inspect,layout,focus,tabFocus,openingFocus,stickyCover,hashCover};
+  window.probes={textures,inspect,layout,focus,tabFocus,openingFocus,stickyCover,hashCover};
 })();

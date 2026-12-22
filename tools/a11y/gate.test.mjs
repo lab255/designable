@@ -121,3 +121,8 @@ test('a recorded HelpTip shortfall never allows a smaller or overlapping target'
   for(const bad of [{h:23,aa:false},{h:28},{w:47},{overlap:'button'}])
     assert.ok(run({...base,...bad})[1].some(r=>r.issue.startsWith('tip/')));
 });
+
+test('a visible texture in print fails the audit',()=>{
+  const bad={...rows[0],textures:{count:1,issues:['print page']}};
+  assert.deepEqual(gate([...rows,bad]),[1,[{key:bad.key,issue:'texture/print page',n:1,previous:0}]]);
+});

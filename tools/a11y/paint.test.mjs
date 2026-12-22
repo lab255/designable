@@ -606,3 +606,92 @@ test('a tip may own a subgrid column but cannot obscure the title or lose its hi
     assert.equal(await clash(), 'button');
   });
 });
+
+test('a masked texture can fail both text and control edges through a wash, never through a card', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(`<style>
+      main, article { background: white; position: relative; isolation: isolate }
+      main::before, .able-Texture { content: ""; position: absolute; inset: 0; z-index: -1;
+        background: var(--able-color-texture-ink); mask-image: radial-gradient(black,transparent);
+        pointer-events: none }
+      main { --able-color-texture-ink: light-dark(rgb(0 0 0 / 8%),white); color-scheme: light }
+      section { background: rgb(0 0 0 / 1%) }
+      button { background: transparent; color: #747474; border: 2px solid #919191 }
+    </style>
+    <main data-able-kit data-able-paint data-able-texture="dots">
+      <section><button>Page</button></section>
+      <article><button>Card</button></article>
+      <article><i class="able-Texture" aria-hidden="true"></i><button>Band</button></article>
+      <article><div class="able-Hero-backdrop"><i class="able-Texture" aria-hidden="true"></i></div><button>Hero</button></article>
+    </main>`);
+    await page.addScriptTag({ path: fileURLToPath(new URL('probes.js', import.meta.url)) });
+    const result = await page.evaluate(() => probes.inspect());
+    assert.deepEqual(result.text.map(t => t.ratio >= 4.5), [false, true, false, false]);
+    assert.deepEqual(result.boundaries.map(b => b.border >= 3), [false, true, false, false]);
+    assert.ok(result.text[0].ratio < result.text[2].ratio);
+    assert.deepEqual(await page.evaluate(() => probes.textures()), { count: 3, issues: [] });
+    await page.locator('i').first().evaluate(el => el.removeAttribute('aria-hidden'));
+    await page.addStyleTag({ content: 'main::before { transition: opacity 1s } article > i.able-Texture {pointer-events:auto}' });
+    assert.deepEqual((await page.evaluate(() => probes.textures())).issues,
+      ['motion page', 'aria-hidden', 'pointer element']);
+    for (const mode of ['contrast', 'forced', 'print', 'transparency']) {
+      assert.deepEqual((await page.evaluate(mode => probes.textures(mode), mode)).issues,
+        [mode + ' page', mode + ' element', mode + ' element']);
+    }
+  } finally { await page.close(); }
+});
+
+test('one 1px line through a label fails even when the remaining strokes pass', async () => {
+  const { measureLabels, failsLabel } = await import('./label-pixels.mjs');
+  const page = await browser.newPage({ viewport: { width: 180, height: 90 } });
+  try {
+    await page.setContent(`<style>
+      body { margin:0; background:white; color:#747474; font:bold 36px/48px sans-serif }
+      .grid { background-image: repeating-linear-gradient(transparent 0 24px, #0002 24px 25px, transparent 25px 48px) }
+    </style><div data-test="rest"><span data-ink>Save</span></div>`);
+    const [flat] = await measureLabels(page, false);
+    assert.equal(failsLabel(flat), false);
+    await page.evaluate(() => document.body.classList.add('grid'));
+    const [line] = await measureLabels(page, false);
+    assert.ok(line.samples > 0);
+    assert.deepEqual(line.background, [221, 221, 221]);
+    assert.equal(failsLabel(line), true);
+  } finally { await page.close(); }
+});
+
+test('a sparse pattern can miss every stroke, so the gate keeps the worse pass per label', async () => {
+  const { measureLabels, failsLabel } = await import('./label-pixels.mjs');
+  const page = await browser.newPage({ viewport: { width: 180, height: 96 } });
+  try {
+    await page.setContent(`<style>
+      body { margin:0; font:bold 24px/48px sans-serif }
+      div { position:relative; isolation:isolate; background:white; color:#747474 }
+      div + div { background:#797979; color:white }
+      div::before { content:""; position:absolute; inset:0; z-index:-1; background:rgb(0 0 0 / 8%);
+        mask-image:radial-gradient(circle at 160px 24px, black 2px, transparent 2px) }
+    </style>
+    <div data-able-paint data-able-texture="dots" data-test="rest"><span data-ink>Save</span></div>
+    <div data-able-paint data-able-texture="dots" data-test="rest"><span data-ink>Save</span></div>`);
+    const [dark, light] = await measureLabels(page, true);
+    assert.ok(dark.drawnRatio > 4.5 && dark.openRatio < 4.5);
+    assert.ok(light.drawnRatio < 4.5 && light.openRatio > 4.5);
+    assert.equal(dark.pass, 'open');
+    assert.equal(light.pass, 'drawn');
+    assert.ok(failsLabel(dark) && failsLabel(light));
+    const [restored] = await measureLabels(page, false);
+    assert.equal(restored.ratio, dark.drawnRatio);
+  } finally { await page.close(); }
+});
+
+test('ink identical to its backing is unmeasurable and fails closed', async () => {
+  const { measureLabels, failsLabel } = await import('./label-pixels.mjs');
+  const page = await browser.newPage({ viewport: { width: 180, height: 90 } });
+  try {
+    await page.setContent('<div data-test="rest" style="color:white;background:white"><span data-ink>Save</span></div>');
+    const [row] = await measureLabels(page, false);
+    assert.equal(row.samples, 0);
+    assert.equal(row.ratio, 1);
+    assert.equal(failsLabel(row), true);
+  } finally { await page.close(); }
+});

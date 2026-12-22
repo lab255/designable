@@ -1,6 +1,23 @@
+import { validateTexture } from './texture';
 import { densityFactor } from '../engine/build';
 import { formatHex, normalizeHex, tryParseHex } from '../engine/color';
-import { defineKit, type CoreKit, type HexColor, type KitInput, type Neutral, type StatusColors } from '../engine/kit';
+import { defineKit, normalizeCanvas, type Canvas, type CoreKit, type HexColor, type KitInput, type Neutral, type StatusColors } from '../engine/kit';
+
+export type { Canvas } from '../engine/kit';
+export type TextureKind = 'dots' | 'grid' | 'grain';
+export type TextureScale = 'fine' | 'regular' | 'coarse';
+
+/** Static pattern for the page and section grounds. Machine kits ignore it. */
+export interface Texture {
+  /** Auto follows the language and purpose of the kit. */
+  kind: TextureKind | 'auto';
+  /** Pattern pitch. Grain always uses one fixed tile. */
+  scale?: TextureScale;
+  /** Peak ink, defaulting to strong for dots and regular otherwise. */
+  intensity?: 'subtle' | 'regular' | 'strong';
+  /** Set false to reserve texture for sections that explicitly request it. */
+  page?: boolean;
+}
 
 /** Square and technical, or rounded and user-friendly. */
 export type Language = 'technical' | 'friendly';
@@ -35,6 +52,7 @@ interface ControlOptions {
 
 /** Parameters that only the web uses. Aluminium ignores them. */
 export interface WebKit extends ControlOptions {
+  texture?: Required<Texture> & { kind: TextureKind };
   /** Original delay when clamped. Preserved through JSON so token diagnostics can report it. */
   requestedTooltipDelay?: number;
   /** CSS font stacks. */
@@ -209,6 +227,8 @@ export interface KitOptions extends Omit<KitInput, 'radius' | 'controlHeight' | 
    * inside an app's own ladder: `{ overlay: 50, toast: 60 }`.
    */
   layers?: Partial<Layers>;
+  /** A static page pattern. Omit for a flat ground. */
+  texture?: Texture['kind'] | Texture;
   /** Shorthand for `web.corners`. */
   corners?: Corners;
   /** Shorthand for `web.relief`. */
@@ -425,11 +445,24 @@ export function createKit(options: KitOptions = {}): AbleKit {
   if (durations) web.durations = durations;
   if (levels) web.layers = levels;
 
-  return { ...core, language, purpose, web };
+  const pattern = options.texture === undefined ? webOverride?.texture : options.texture;
+  if (pattern !== undefined) {
+    if (pattern === null) throw new RangeError('Expected a texture kind or options');
+    const choice = typeof pattern === 'string' ? { kind: pattern } : pattern;
+    const auto = purpose !== 'marketing' ? 'dots' : language === 'technical' ? 'grid' : 'grain';
+    const kind = choice.kind === 'auto' ? auto : choice.kind;
+    const { scale = 'regular', intensity = kind === 'dots' ? 'strong' : 'regular', page = true } = choice;
+    web.texture = { kind, scale, intensity, page };
+    validateTexture(web.texture);
+  }
+  const canvas = normalizeCanvas(options.canvas);
+  return { ...core, language, purpose, web, ...(canvas && { canvas }) };
 }
 
 /** Colour seeds for a host theme. Use null to restore a status or focus colour. */
 export interface KitColors {
+  /** Replaces the entire canvas. Omitted schemes return to the kit ramp. Pass null to clear both. */
+  canvas?: Canvas | null;
   accent?: HexColor;
   status?: Partial<StatusColors>;
   neutral?: Partial<Neutral>;
@@ -456,10 +489,18 @@ function seedHex(name: string, value: HexColor, current: HexColor | null | undef
  * Accepts a kit loaded from JSON. Returns the original kit if nothing changed.
  */
 export function recolorKit(kit: AbleKit, colors: KitColors): AbleKit {
+  validateTexture(kit.web.texture);
   const { status, neutral } = colors;
   const focusRing = colors.focusRing == null ? colors.focusRing : seedHex('focusRing', colors.focusRing, kit.focusRing.color);
   const agent = colors.agent === undefined || colors.agent === 'accent' ? colors.agent : seedHex('agent', colors.agent, kit.web.agent);
   const next = { ...kit };
+  if (colors.canvas !== undefined) {
+    const canvas = normalizeCanvas(colors.canvas);
+    if (JSON.stringify(canvas) !== JSON.stringify(kit.canvas)) {
+      delete next.canvas;
+      if (canvas) next.canvas = canvas;
+    }
+  }
   if (colors.accent !== undefined) next.accent = seedHex('accent', colors.accent, kit.accent);
   if (focusRing !== undefined && focusRing !== kit.focusRing.color) next.focusRing = { ...kit.focusRing, color: focusRing };
   if (agent !== undefined && agent !== kit.web.agent) next.web = { ...kit.web, agent };
@@ -472,7 +513,7 @@ export function recolorKit(kit: AbleKit, colors: KitColors): AbleKit {
     const value = neutral?.[name];
     if (value !== undefined && value !== kit.neutral[name]) next.neutral = { ...next.neutral, [name]: value };
   }
-  return next.accent === kit.accent && next.status === kit.status && next.neutral === kit.neutral &&
+  return next.canvas === kit.canvas && next.accent === kit.accent && next.status === kit.status && next.neutral === kit.neutral &&
     next.focusRing === kit.focusRing && next.web === kit.web ? kit : next;
 }
 
@@ -481,7 +522,8 @@ export function fromCoreKit(core: CoreKit, options: Pick<KitOptions, 'language' 
   const language = options.language ?? (core.radius.style === 'sharp' || core.radius.base <= 3 ? 'technical' : 'friendly');
   const purpose = options.purpose ?? 'product';
   const base = createKit({ language, purpose, web: options.web });
-  return { ...core, language, purpose, web: base.web };
+  const { canvas, ...rest } = core;
+  return { ...rest, language, purpose, web: base.web, ...(canvas && { canvas }) };
 }
 
 export const LANGUAGES = ['technical', 'friendly'] as const satisfies readonly Language[];

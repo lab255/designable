@@ -73,8 +73,8 @@
     display: inline-flex;
     justify-content: center;
     align-items: center;
-    gap: var(--able-space-sm);
-    padding: var(--able-space-sm) var(--able-space-md);
+    gap: var(--able-_compact-key-space, var(--able-space-sm));
+    padding: var(--able-space-sm) var(--able-_compact-key-space, var(--able-space-md));
     min-block-size: max(48px, var(--able-hit-target), var(--able-control-height-regular));
     min-inline-size: max(48px, var(--able-hit-target));
     border-radius: var(--able-radius-control);

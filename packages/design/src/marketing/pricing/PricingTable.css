@@ -108,6 +108,9 @@
     color: var(--able-color-label);
     animation: able-pricing-amount var(--able-duration-medium) var(--able-ease-out) backwards;
   }
+  .able-Pricing-figure { display: inline-grid; align-items: baseline; }
+  .able-Pricing-figure > * { grid-area: 1 / 1; }
+  .able-Pricing-amount[data-ghost] { visibility: hidden; animation: none; }
   .able-Pricing-unit {
     font: var(--able-text-footnote);
     letter-spacing: var(--able-text-footnote-tracking);

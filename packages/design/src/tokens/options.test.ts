@@ -243,6 +243,18 @@ describe('scopes and schemes', () => {
     }
   });
 
+  it('uses the dark canvas and ink on inverse panes in class mode', () => {
+    const kit = createKit({ canvas: { light: '#FBF8F3', dark: '#15130F' }, texture: 'dots' });
+    const css = renderTokens(kit, { scheme: 'class', darkSelector: '.night' });
+    expect(css).not.toContain('light-dark(');
+    expect(css).toContain('--able-color-window-background: #FBF8F3');
+    const pane = css.split('}').find(rule => rule.includes('[data-able-inverse]'))!;
+    expect(pane).toContain('.night');
+    expect(pane).toContain('--able-color-window-background: #15130F');
+    expect(pane).toMatch(/--able-color-texture-ink: #[A-F0-9]{6}19;/);
+    expect(renderTokens(kit)).not.toContain('[data-able-inverse]');
+  });
+
   it('a class can decide, with no light-dark() left', () => {
     const css = renderTokens(createKit(), { selector: ':root', scheme: 'class', darkSelector: '.night' });
     expect(css).not.toContain('light-dark(');
@@ -257,7 +269,7 @@ describe('stylesheets', () => {
 
   it('the whole is the sum of the families', () => {
     expect(imports('index').sort()).toEqual(['./core.css', ...['react', 'marketing', 'machine', 'agent'].flatMap(imports)].sort());
-    expect(imports('core')).toEqual(['./reset.css', './base.css']);
+    expect(imports('core')).toEqual(['./reset.css', './base.css', './texture.css']);
   });
 
   it('puts Able above a page reset and below utilities', () => {
@@ -379,4 +391,19 @@ describe('recolorKit', () => {
     expect(buildTokens({ ...entries[1]! })).not.toBe(sets[1]);
     expect(buildTokens(entries[1]!)).toBe(sets[1]);
   });
+});
+
+it('uses the web fallback for a system accent, including agent and chart colours', () => {
+  const system = createKit({ accent: 'system', agent: 'accent' });
+  const fallback = createKit({ accent: '#007AFF', agent: 'accent' });
+  expect(buildTokens(system).theme.accentIsSystem).toBe(true);
+  expect(kitColors(system)).toEqual(kitColors(fallback));
+});
+
+it('resets the dark pane thumb when system contrast increases in class mode', () => {
+  const css = renderTokens(createKit({ contrast: 'system' }), { scheme: 'class' });
+  const [standard, more] = css.split('@media (prefers-contrast: more)');
+  const pane = (sheet: string) => sheet.split('}').find(rule => rule.includes('.dark'));
+  expect(pane(standard!)).toContain('--able-color-thumb: #F8F8F8;');
+  expect(pane(more!)).toContain('--able-color-thumb: #FFFFFF;');
 });

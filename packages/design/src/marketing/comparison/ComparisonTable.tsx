@@ -147,7 +147,17 @@ export function ComparisonTable({
                   </span>
                   {plan.price != null && (
                     <span className="able-Comparison-price">
-                      <span className="able-Comparison-amount">{price(plan.price, period)}</span>
+                      {/* The figure holds the width of the widest period's price, so
+                          nothing moves when the period changes. */}
+                      <span className="able-Comparison-figure">
+                        <span className="able-Comparison-amount">{price(plan.price, period)}</span>
+                        {(['monthly', 'yearly'] as const).map((other) => {
+                          const ghost = price(plan.price, other);
+                          return ghost === price(plan.price, period) ? null : (
+                            <span key={other} className="able-Comparison-amount" data-ghost aria-hidden="true">{ghost}</span>
+                          );
+                        })}
+                      </span>
                       {plan.unit != null && <Text role="footnote" tone="secondary">{plan.unit}</Text>}
                     </span>
                   )}

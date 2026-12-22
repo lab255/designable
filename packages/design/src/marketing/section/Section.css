@@ -19,6 +19,10 @@
     background-color: var(--able-_surface);
     color: var(--able-color-label);
   }
+  .able-Section[data-tone='plain']:not([data-texture]) {
+    background-color: var(--able-_page-ground, var(--able-_surface));
+  }
+  .able-Section[data-texture] { isolation: isolate; }
   .able-Section[data-width='full'] { --able-_frame: calc(100% - var(--able-space-gutter)); }
   .able-Section[data-padding='compact'] { --able-_pad: calc(var(--able-space-section) / 2); }
   .able-Section[data-padding='none'] { --able-_pad: 0px; }
@@ -141,6 +145,14 @@
     border-radius: var(--able-radius-group);
     background-color: color-mix(in srgb, var(--able-surface-raised) calc(var(--able-depth) * 100%), transparent);
     box-shadow: var(--able-shadow-raised);
+  }
+  /* A ruled card can normally borrow the ground. Lay down that same
+     colour beneath its lift so no page pattern shows through a plan. */
+  :is([data-able-texture], .able-Section:has(> .able-Texture)) .able-Cell {
+    background-color: color-mix(in srgb, var(--able-surface-raised) calc(var(--able-depth) * 100%), var(--able-_surface));
+  }
+  :is([data-able-texture], .able-Section:has(> .able-Texture)) .able-Comparison-table {
+    background-color: var(--able-_surface);
   }
   /* Ruled cells take the guide colour, so the grid reads as one drawing. */
   @container style(--able-structure: 1) {

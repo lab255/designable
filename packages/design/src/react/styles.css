@@ -8,6 +8,7 @@
 @import './field/Field.css';
 @import './switch/Switch.css';
 @import './surface/Surface.css';
+@import './texture/Texture.css';
 @import './forms.css';
 @import './overlays.css';
 @import './inputs.css';

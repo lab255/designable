@@ -56,7 +56,7 @@ interface Crumb {
   onAction?: (key: Key) => void;
 }
 
-const CrumbContext = createContext<Crumb | null>(null);
+const CrumbContext = /* @__PURE__ */ createContext<Crumb | null>(null);
 
 /** What the menu and the measuring copy need from a crumb: its words and where it goes. */
 interface CrumbInfo {

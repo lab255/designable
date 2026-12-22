@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MessagesProvider, useMessages } from './Messages';
+import * as catalogue from './catalogue';
+import { MessagesProvider, useMessages, useNamespace } from './Messages';
 import { defineMessages, enMessages, type Messages, type Strings } from './catalogue';
 
 test('English catalogues expose nonempty text or a formatter for every key', () => {
@@ -17,8 +18,19 @@ test('English catalogues expose nonempty text or a formatter for every key', () 
   }
 });
 
+test('every static namespace is a separate binding with the public defaults', () => {
+  const { defineMessages, enMessages, ...bindings } = catalogue;
+  expect(Object.keys(bindings).sort()).toEqual(Object.keys(enMessages).sort());
+  for (const [name, binding] of Object.entries(bindings)) {
+    expect(Object.keys(binding)).toEqual([name]);
+    expect(Object.values(binding)[0]).toBe(enMessages[name as keyof Messages]);
+  }
+});
+
 function Readout({ strings }: { strings?: Strings<'pagination'> }) {
   const m = useMessages('pagination', strings);
+  const local = useNamespace('pagination', catalogue.pagination, strings);
+  expect(local).toEqual(m);
   return <span>{[m.label, m.previous, m.next, m.summary(1, 4, 'fr-FR')].join('/')}</span>;
 }
 test('nested providers merge individual keys and component overrides stay local', () => {

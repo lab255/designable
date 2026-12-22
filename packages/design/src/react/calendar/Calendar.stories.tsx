@@ -83,6 +83,19 @@ export const AvailabilityPlain: Story = {
 
 export const Range: Story = {
   render: () => <RangeCalendar aria-label="Stay" defaultValue={{ start: parseDate('2026-03-11'), end: parseDate('2026-03-24') }} />,
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const middle = canvasElement.querySelector<HTMLElement>('[data-date="2026-03-18"]')!;
+    await userEvent.hover(middle);
+    await expect(middle).toHaveAttribute('data-hovered');
+    await expect(middle).toHaveAttribute('data-selected');
+    // Hover must keep the same system colour pair as the rest of the band.
+    if (matchMedia('(forced-colors: active)').matches) {
+      const adjacent = getComputedStyle(canvasElement.querySelector('[data-date="2026-03-19"] .able-Calendar-day')!);
+      const day = middle.querySelector('.able-Calendar-day')!;
+      await waitFor(() => expect(day).toHaveStyle({ backgroundColor: adjacent.backgroundColor, color: adjacent.color }));
+    }
+  },
 };
 
 /**

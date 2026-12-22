@@ -12,7 +12,7 @@ import {
 } from 'react-aria-components';
 import { rx, type Size } from '../shared';
 
-const Ghost = createContext<string | undefined>(undefined);
+const Ghost = /* @__PURE__ */ createContext<string | undefined>(undefined);
 
 export interface SegmentedControlProps extends Omit<AriaRadioGroupProps, 'children' | 'orientation'> {
   /** Draw the proposed position without changing the selection. */

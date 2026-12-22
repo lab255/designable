@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { ButtonLink, Icon } from '@able.online/design/react';
 import {
-  Bento, BentoCell, CTA, DeviceFrame, FeatureStory, Hero, LogoCloud, MediaFrame, PinnedScene, Quote, SceneLayer, ScrollProgress,
+  Bento, BentoCell, DeviceFrame, FeatureStory, Hero, LogoCloud, MediaFrame, PinnedScene, Quote, SceneLayer, ScrollProgress,
   ScrollZoom, SectionHeader, Stat, StatBand, StoryChapter, Testimonials, Wordmark,
 } from '@able.online/design/marketing';
+import { ClosingCTA } from '@/components/ClosingCTA';
 import { Alert, Backfill, Json, Ladder, Record, Route, Shelf } from '@/components/art/Scenes';
 import { Wall } from '@/components/art/Wall';
 import { Watch } from '@/components/art/Watch';
@@ -109,7 +110,7 @@ export default function Home() {
         <Quote author="Ines Carrow" role="Quality lead, Bellweather Labs">Our last audit asked for eighteen months of one freezer. I had it open before they had finished the sentence.</Quote>
       </Testimonials>
 
-      <CTA
+      <ClosingCTA
         tone="muted"
         title="Try it in your worst fridge"
         lead="We will send three tags and walk you through the first week. If nothing surprises you, send them back."

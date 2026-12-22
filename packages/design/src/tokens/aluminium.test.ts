@@ -94,3 +94,21 @@ describe('status fills', () => {
     `);
   });
 });
+
+it('allows the four web labels to move for texture while native colours stay flat', () => {
+  const kit = createKit({ texture: 'dots' });
+  const web = kitColors(kit);
+  const theme = buildTheme(kit);
+  expect(theme).toEqual(buildTheme(createKit()));
+  for (const scheme of ['light', 'dark'] as const) {
+    const native = resolveColors(theme, scheme);
+    const ink = parseHex(web['texture-ink']![scheme].hex);
+    for (const ground of [native.windowBackground, native.groupBackground]) {
+      const peak = composite(ink, parseHex(ground));
+      for (const token of ['label', 'secondary-label', 'tertiary-label', 'placeholder']) {
+        expect(contrastRatio(parseHex(web[token]![scheme].hex), peak)).toBeGreaterThanOrEqual(token === 'label' ? 7 : 4.5);
+      }
+    }
+  }
+  expect(web.placeholder!.dark.hex).not.toBe(theme.colors.placeholder.dark);
+});

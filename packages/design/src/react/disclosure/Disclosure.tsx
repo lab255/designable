@@ -20,7 +20,7 @@ export interface DisclosureProps extends Omit<ComponentPropsWithRef<typeof Root>
 }
 
 // The native fallback groups its summaries just like DisclosureGroup.
-export const SummaryGroup = createContext<string | undefined>(undefined);
+export const SummaryGroup = /* @__PURE__ */ createContext<string | undefined>(undefined);
 const subscribe = () => () => {};
 const client = () => true;
 const server = () => false;

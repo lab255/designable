@@ -154,10 +154,10 @@ function takeTime(text: string, { at, am, pm }: Vocabulary): { rest: string; tim
  */
 export function parseDateText(text: string, options: ParseDateOptions): ParsedDate {
   const result = options.words ? read(text, options, vocabularyOf({ ...enMessages.typedDate, ...options.words })) : UNREADABLE;
-  return result.kind === 'unreadable' ? read(text, options, ENGLISH) : result;
+  return result.kind === 'unreadable' ? read(text, options, english ??= vocabularyOf(enMessages.typedDate)) : result;
 }
 
-const ENGLISH = vocabularyOf(enMessages.typedDate);
+let english: Vocabulary | undefined;
 
 function read(text: string, options: ParseDateOptions, vocabulary: Vocabulary): ParsedDate {
   const { locale, minValue, maxValue, withTime } = options;

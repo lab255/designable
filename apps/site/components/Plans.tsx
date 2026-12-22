@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useKit } from '@able.online/design/react';
 import { ComparisonTable, PricingTable, type BillingPeriod, type ComparisonGroup } from '@able.online/design/marketing';
 
 /** Feature, then what Shelf, Store and Estate offer. */
@@ -17,10 +18,12 @@ const compare: ComparisonGroup[] = lines.map(({ title, rows }) => ({ title, rows
 
 /** The plans and the table under them, which always quote the same billing period. */
 export function Plans() {
+  const kit = useKit();
   const [period, setPeriod] = useState<BillingPeriod>('yearly');
   return (
     <>
       <PricingTable
+        texture={kit.web.texture?.page === false || undefined}
         aria-labelledby="plans"
         padding="none"
         className="tw-Plans"

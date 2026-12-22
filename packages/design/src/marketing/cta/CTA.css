@@ -56,6 +56,12 @@
   .able-CTA[data-layout='panel'] .able-CTA-body[data-tone='inverse'] { color-scheme: dark; }
   .able-CTA[data-layout='panel'] .able-CTA-body[data-tone='muted'] { background-color: var(--able-color-fill-hover); box-shadow: none; }
 
+  /* A panel stays flat when its surrounding band is patterned. */
+  :is([data-able-texture] .able-CTA, .able-CTA:has(> .able-Texture))[data-layout='panel'] .able-CTA-body[data-tone='muted'] {
+    background-color: var(--able-_surface);
+    background-image: linear-gradient(var(--able-color-fill-hover), var(--able-color-fill-hover));
+  }
+
   @media (forced-colors: active) {
     .able-CTA[data-layout='panel'] .able-CTA-body { border-color: CanvasText; }
   }

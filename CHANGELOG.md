@@ -13,6 +13,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 - **Breaking:** the house accent is brand teal T1 `#0E7EA6` (exported as `ABLE_TEAL`), replacing the blue `#2456E6`. Every built-in kit, the native kit TOML files and the chart and focus colours derived from the accent follow. Pass `accent: ABLE_BLUE` to keep the old blue. The core engine's `DEFAULT_ACCENT`, which mirrors Aluminium's `DesignKit::new`, is unchanged.
 - **Breaking:** a kit whose control radius is between 0 and 4px now draws its corners as squircles unless it sets `corners`. Larger corners stay circular arcs. No built-in kit is affected.
 - Changed: prices in `PricingTable` and `ComparisonTable` use proportional figures, which removes the gap after the currency sign and inside 11. Values in table cells stay tabular.
+- Fixed: with proportional figures, a price in `PricingTable` and `ComparisonTable` keeps the width of its widest period, so the unit and the cell don't move when the billing period changes.
+
+### Canvas and texture
+
+- Added: `canvas` on `createKit` and `recolorKit`: a host's page colour for light and dark, with an optional high-contrast pair. Surfaces re-anchor around it and every text and edge colour is solved again. Kits without a canvas are unchanged. See `docs/CANVAS.md`.
+- Added: `texture` on `createKit` (`dots`, `grid`, `grain` or `auto`), the `Texture` component, and a `texture` prop on `Section`, `Hero` and `CTA`. Off in high contrast, forced colours, reduced transparency, print and machine kits.
+- Added: tokens `--able-color-texture-ink`, `--able-texture-pitch` and `--able-texture-mask`.
+- **Breaking:** `KitWarning` gains the kinds `canvas`, `canvas-native` and `texture`. Code that switches over every kind needs three more cases.
+- **Breaking:** `AbleKit` and `CoreKit` gain an optional `canvas`, `WebKit` an optional `texture`, and `kitRootProps` can return `data-able-texture`. Code that builds these types by hand still compiles; code that enumerates their keys sees new ones.
+- Changed: under a kit that declares a texture, a `plain` `Section` on a painted page is transparent, so the pattern runs through it. Pass `texture={false}` for an opaque band.
+- Note: `toAluminiumToml` leaves the canvas out until Aluminium supports it; `validateKit` says so.
+- Added: `ground="window" | "group"` on `Texture`, which sets the scope-only `--able-texture-ground` so controls on a local texture are backed by the colour actually beneath them.
+- Changed: in a textured scope, controls and badges with a translucent fill at rest (and a pressed link) sit on an opaque backing of the ground, so the pattern never shows through a control. Untextured pages are unchanged.
+- Fixed: in class mode with `contrast: 'system'`, dark panes use the high-contrast thumb colour (`#FFFFFF`) when increased contrast is requested.
+- Fixed: `buildTokens` accepts `accent: 'system'` and uses the documented web fallback for derived colours, including agent and chart colours.
+- Fixed: hovering inside a selected `RangeCalendar` range keeps readable text in forced colours.
+- Fixed: nothing transitions inside a closed `Disclosure` panel. Chromium skips rendering there, so a transition that started inside never settled, and tools that wait for animations (Storybook's play, Playwright) stalled for seconds.
+
+
+### Packaging and adoption
+
+- **Breaking** — Install `react-aria-components` as a peer at `^1.23.0`. Able and host controls need the same copy for focus, overlays and context.
+- Added per-component stylesheets for React, marketing and machine components. Load `styles/core.css` first, then entries such as `styles/react/Select.css`. The family stylesheets and `styles.css` remain available.
+- Added `createKit`, `recolorKit` and the `KitColors` type to `@able.online/design/react`. The root and React entries share one engine and token cache. In React Server Components the functions from `/react` are client references. Import them from `@able.online/design` to call them on the server.
+- Added source maps for all JavaScript entries and shared chunks.
+- Fixed unused controls and English messages in small bundles. Date parsing now prepares its English vocabulary on first use. Each React entry carries one client directive.
+- **Breaking** — The fallback kit in `styles/core.css` and `styles.css` now sits directly in `able.tokens`. Check overrides that relied on its lower priority in a nested layer.
 
 ## [0.3.0] - 2026-12-22
 

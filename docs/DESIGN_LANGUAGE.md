@@ -29,8 +29,23 @@ to hold together under all six, in light and dark.
 | **technical** | Engineering brand site: sharp grid, mono overlines, precise motion. | Pro tool: dense, flat, hairlines. | Equipment HMI: dark-first, high contrast, touch-safe, still. |
 | **friendly** | Consumer site: soft corners, depth, spring, parallax. | Everyday app: roomy, rounded, gentle. | Appliance / kiosk panel: big rounded targets, calm status. |
 
-Dials are shorthand for parameters. Any parameter can be set directly, and a
-kit can be handed to Aluminium unchanged (`toAluminiumToml(kit)`).
+Dials are shorthand for parameters. Set any parameter directly and use
+`toAluminiumToml(kit)` to export the settings Aluminium supports.
+
+### Canvas and texture
+
+| Parameter | Values | Effect |
+| --- | --- | --- |
+| `canvas` | `{ light?, dark?, highContrast?: { light?, dark? } }` with opaque hex colours | Sets the window colour for each supplied scheme. The surface ladder and neutral hue follow it. Omitted schemes keep their ramp. Use `recolorKit(kit, { canvas: null })` to restore both ramps. |
+| `texture` | `'dots'`, `'grid'`, `'grain'`, `'auto'` or `{ kind, scale?, intensity?, page? }` | Adds static ink to painted page grounds. Set `page: false` to reserve it for explicit bands. Off by default and in machine kits. Web only. |
+
+```ts
+createKit({
+  language: 'technical', purpose: 'marketing', accent: '#0A6C94',
+  canvas: { light: '#FFFFFF', dark: '#0B0D10' },
+  texture: { kind: 'dots', page: false },
+});
+```
 
 ### Shape and relief parameters
 
@@ -133,6 +148,7 @@ and semicolons in `darkSelector` raise `RangeError`.
 | Accent | `accent` `on-accent` `accent-text` `focus-ring`, and on the web `accent-indicator` `on-accent-indicator` `accent-indicator-hover` `accent-indicator-pressed` |
 | Selection | `selected-background` `selected-label` |
 | Surfaces | `window-background` `control-background` `elevated-background` `group-background` `sidebar-background` `scrim` |
+| Ground | `texture-ink` is label ink at the kit’s peak intensity. It is transparent without a texture and in high contrast. |
 | Lines | `separator` `border` `strong-border` `group-border` |
 | Fills | `fill-hover` `fill-pressed` `fill-disabled` |
 | Status | `danger` `warning` `success` `info` and `*-background` for each |
@@ -168,7 +184,9 @@ Every colour is emitted as `light-dark(<light>, <dark>)`; the scheme is chosen
 with `color-scheme` on the scope. High-contrast overrides are emitted under
 `@media (prefers-contrast: more)`.
 
-Class mode instead emits plain values under the selected dark ancestor.
+Class mode emits plain values under the selected dark ancestor. An inverse
+`Section` or `CTA` marks its dark region with `[data-able-inverse]`. Class
+mode treats that region as a dark pane even on a light page.
 
 To change a host theme, pass the kit and new seeds to
 `recolorKit(kit, { accent: '#0E9384', status: { danger: '#C0392B' } })`.
@@ -178,8 +196,43 @@ It accepts partial status and neutral values, a focus ring colour (or
 Unchanged seeds return the original kit. Changing a seed solves both
 schemes and all related states together, including the ink on a fill.
 
+A canvas uses opaque `#RRGGBB` colours. Both `createKit` and `recolorKit`
+rebuild text, fills and boundaries against the resulting surfaces.
+`buildTokens(kit).warnings` reports clamped colours. Malformed or translucent
+colours throw `RangeError`. Until Aluminium supports canvases, native exports
+omit them and `validateKit` reports a `canvas-native` warning.
+
 `skeleton` uses label ink at 10% in light and 13% in dark. It stays quieter
 than the empty progress track on the same surface.
+
+### Texture — `--able-texture-*`
+
+| Token | Meaning |
+| --- | --- |
+| `--able-texture-mask` | Repeating mask for the kit's pattern, or `none` without one |
+| `--able-texture-pitch` | Tile size in CSS pixels. Dots use 12, 16 or 24 px and grids use 24, 32 or 48 px for `fine`, `regular` or `coarse`. Grain always uses 192 px. |
+
+`createKit` solves contrast at the strongest pixel allowed by
+`--able-color-texture-ink`. Intensity is `subtle`, `regular` or `strong`.
+The default is strong for dots and regular for grid and grain.
+`Section`, `Hero` and `CTA` can request a layer with `texture`, select a
+different kind, or force an opaque band with `texture={false}`. A plain band
+otherwise lets the page pattern continue. Keep cards, controls and overlays
+flat. Use one `Texture` on a host ground with its own opaque window or group
+background, relative positioning and `isolation: isolate`.
+
+Match `<Texture ground="group" />` or `<Texture ground="window" />` to the
+parent's background. The selector `:has(> .able-Texture[data-ground])` sets
+`--able-texture-ground` on that parent so controls have a solid backing in
+the same colour. The backing defaults to the window background. This
+scope-only property stays out of the generated token set. A nested kit
+that leaves the ground unpainted keeps the existing backing. A painted
+scope resets it.
+
+High contrast, forced colours, reduced transparency, print and machine kits
+suppress texture. See [Canvas and texture](CANVAS.md) for the ranges and
+[the accessibility guide](ACCESSIBILITY.md#contrast-on-texture) for the
+measurement method.
 
 ### Space — `--able-space-*`
 

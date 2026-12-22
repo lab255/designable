@@ -41,6 +41,9 @@
   .able-Comparison-name .able-Badge { margin-block: calc(var(--able-space-xs) * -1); }
   .able-Comparison-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--able-space-sm); margin-block-start: var(--able-space-xxs); }
   .able-Comparison-amount { font: var(--able-text-title2); letter-spacing: var(--able-text-title2-tracking); font-variant-numeric: proportional-nums; }
+  .able-Comparison-figure { display: inline-grid; align-items: baseline; }
+  .able-Comparison-figure > * { grid-area: 1 / 1; }
+  .able-Comparison-amount[data-ghost] { visibility: hidden; }
   /* The actions share a line, however the prices above them wrap. */
   .able-Comparison-price:not(:last-child) { margin-block-end: var(--able-space-md); }
   .able-Comparison-action { margin-block-start: auto; }

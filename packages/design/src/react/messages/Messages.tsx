@@ -20,7 +20,7 @@ function overlay<T extends object>(base: T, patch?: Partial<T>): T {
   return result;
 }
 
-const Context = createContext<Messages>({});
+const Context = /* @__PURE__ */ createContext<Messages>({});
 export interface MessagesProviderProps {
   messages?: Messages;
   children?: ReactNode;
@@ -46,9 +46,18 @@ export function useMessages<N extends MessageNamespace>(
   namespace: N,
   overrides?: Strings<N>,
 ): MessageCatalogue[N] {
+  return useNamespace(namespace, enMessages, overrides);
+}
+
+/** @internal Static calls in the package pass only their own namespace. */
+export function useNamespace<N extends MessageNamespace>(
+  namespace: N,
+  defaults: Pick<MessageCatalogue, N>,
+  overrides?: Strings<N>,
+): MessageCatalogue[N] {
   const inherited = useContext(Context)[namespace];
   return useMemo(
-    () => overlay(overlay(enMessages[namespace], inherited), overrides),
-    [namespace, inherited, overrides],
+    () => overlay(overlay(defaults[namespace], inherited), overrides),
+    [namespace, defaults, inherited, overrides],
   );
 }

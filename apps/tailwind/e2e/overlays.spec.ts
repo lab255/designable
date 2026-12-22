@@ -107,3 +107,53 @@ for (const [where, path, dialog, trigger] of [
     await expect(tip).toHaveCount(0);
   });
 }
+
+test('Select in Radix restores the trigger and releases the next scrim press', async ({ page }) => {
+  await page.goto('/overlays.html');
+  const opener = page.getByRole('button', { name: 'Radix dialog' });
+  await opener.click();
+  const select = page.locator('.able-Select-trigger');
+  await select.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(select).toHaveText('Top shelf');
+  await expect(select).toBeFocused();
+  await select.click();
+  await page.getByRole('option', { name: 'Field notes' }).click();
+  await expect(select).toHaveText('Field notes');
+  await expect(select).toBeFocused();
+  await select.click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  const panel = await page.locator('.app-panel').boundingBox();
+  await page.mouse.click(panel!.x + 10, panel!.y + 10);
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await expect(select).toBeFocused();
+  await page.mouse.click(10, 10);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
+test('a body-portalled Radix menu paints above Able and owns the first Escape', async ({ page }) => {
+  await page.goto('/overlays.html?top-layer');
+  const opener = page.getByRole('button', { name: 'Able dialog' });
+  await opener.focus();
+  await page.keyboard.press('Enter');
+  const trigger = page.getByRole('button', { name: 'Radix menu' });
+  await trigger.click();
+  const menu = page.getByRole('menu');
+  const level = await page.locator('.able-ModalOverlay').evaluate(node => Number(getComputedStyle(node).zIndex));
+  expect(await menu.evaluate(node => Number(getComputedStyle(node).zIndex))).toBeGreaterThan(level);
+  await page.getByRole('menuitem', { name: 'Can view' }).click();
+  await expect(page).toHaveTitle('Can view');
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Can edit' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});

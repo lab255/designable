@@ -7,6 +7,8 @@ import { Reveal } from '../reveal/Reveal';
 import { Section, type SectionProps } from '../section/Section';
 
 export interface CTAProps extends Omit<SectionProps, 'title' | 'children'> {
+  /** Pattern the band behind the call to action. A contained panel stays flat. */
+  texture?: SectionProps['texture'];
   overline?: ReactNode;
   /** What to do next, as a headline. */
   title: ReactNode;
@@ -34,7 +36,7 @@ export function CTA({ overline, title, lead, actions, note, layout = 'band', ali
   const panel = layout === 'panel';
   return (
     <Section {...rest} tone={panel ? 'plain' : tone} aria-labelledby={titleId} className={cx('able-CTA', className)} data-layout={layout} data-align={align}>
-      <Reveal className="able-CTA-body" data-tone={panel ? tone : undefined}>
+      <Reveal className="able-CTA-body" data-tone={panel ? tone : undefined} data-able-inverse={panel && tone === 'inverse' ? '' : undefined}>
         <div className="able-CTA-copy">
           {overline != null && <p className="able-CTA-overline">{overline}</p>}
           <Heading id={titleId} level={2} role="display2" className="able-CTA-title">{title}</Heading>

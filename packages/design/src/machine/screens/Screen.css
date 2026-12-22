@@ -70,7 +70,10 @@
     gap: var(--able-space-xl);
   }
   .able-MachineScreen-kiosk .able-HoldToConfirm { inline-size: min(100%, 23rem); }
-  .able-MachineScreen-kiosk .able-MachineKey { font: var(--able-text-headline); padding: var(--able-space-lg); }
+  .able-MachineScreen-kiosk .able-MachineKey {
+    font: var(--able-text-headline);
+    padding: var(--able-space-lg) var(--able-_compact-key-space, var(--able-space-lg));
+  }
   .able-MachineScreen-dial {
     position: relative;
     display: grid;
@@ -138,6 +141,10 @@
     }
   }
   @container machine-screen (width < 15rem) {
+    /* Resolve key spacing before entering nested chart containers. Chromium
+       can otherwise apply the compact rule to the Samples key after paint
+       when the page also uses a :has() scope. */
+    .able-MachineScreen > * { --able-_compact-key-space: var(--able-space-xs); }
     .able-MachineScreen .able-StatusBar {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
@@ -162,10 +169,6 @@
       overflow-wrap: anywhere;
     }
     .able-MachineScreen .able-MachinePanel { padding-inline: var(--able-space-xxs); }
-    .able-MachineScreen .able-MachineKey {
-      gap: var(--able-space-xs);
-      padding-inline: var(--able-space-xs);
-    }
     .able-MachineScreen .able-AlarmBanner-text strong { text-wrap: balance; }
     .able-MachineScreen .able-AlarmBanner > .able-MachineRow { inline-size: 100%; }
     .able-MachineScreen .able-AlarmBanner .able-MachineKey {

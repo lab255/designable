@@ -95,9 +95,13 @@ function fromLinear(c: number): number {
   return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1.0 / 2.4) - 0.055;
 }
 
+// The canvas sweep checks the same 256 channels millions of times. Keep
+// the exact f64 conversion, including the fallback for non-byte inputs.
+const LINEAR = /* @__PURE__ */ Array.from({ length: 256 }, (_, v) => toLinear(v / 255.0));
+
 /** Linear-light sRGB of an 8-bit channel. */
 function channel(v: number): number {
-  return toLinear(v / 255.0);
+  return LINEAR[v] ?? toLinear(v / 255.0);
 }
 
 const DEG_PER_RAD = 180.0 / Math.PI;

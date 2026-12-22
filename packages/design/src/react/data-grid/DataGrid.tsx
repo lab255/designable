@@ -110,7 +110,7 @@ type RowAttributes = HTMLAttributes<HTMLElement> & { ref?: Ref<HTMLElement> };
 
 // Collection items are cached. Resolve attributes only for mounted DOM rows
 // so an inline callback can change without invalidating every cell.
-const RowAttributesContext = createContext<((id: string) => RowAttributes) | undefined>(undefined);
+const RowAttributesContext = /* @__PURE__ */ createContext<((id: string) => RowAttributes) | undefined>(undefined);
 
 function GridRow({ as, id, dom }: {
   as: 'tr' | 'div';

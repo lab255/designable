@@ -1,12 +1,23 @@
 // Sample the rendered backing at the actual strokes of each label. CSS
 // foreground colour avoids treating anti-aliased letter edges as low contrast.
+import { createKit, kitRootProps, renderTokens } from '../../packages/design/dist/index.js';
+import { measureLabels, failsLabel } from './label-pixels.mjs';
 import { fixtures } from './control-fixtures.mjs';
 import { withBook } from './browser.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const [, , book, out = '.cache/button-pixels'] = process.argv;
 if (!book) throw Error('Supply a static Storybook directory');
 mkdirSync(out, { recursive: true });
+const grounds = {
+  default: {},
+  warm: { canvas: { light: '#FBF8F3', dark: '#15130F' } },
+  ...Object.fromEntries(['dots', 'grid', 'grain'].flatMap(kind =>
+    ['subtle', 'regular', 'strong'].map(intensity => [kind + '-' + intensity, { texture: { kind, intensity } }]),
+  )),
+};
+const combinations = 36 * Object.keys(grounds).length;
 const rows = [];
+let openPasses = 0;
 const modes = ['standard', 'more', 'forced'];
 const states = [
   'rest',
@@ -24,18 +35,22 @@ await withBook(book, async ({ context, open }) => {
   const queue = ['technical', 'friendly'].flatMap((language) =>
     ['marketing', 'product', 'machine'].flatMap((purpose) =>
       ['light', 'dark'].flatMap((scheme) =>
-        ['flat', 'pop', 'inset'].map((relief) => ({ language, purpose, scheme, relief })),
+        ['flat', 'pop', 'inset'].flatMap(relief =>
+          Object.keys(grounds).map(ground => ({ language, purpose, scheme, relief, ground })),
+        ),
       ),
     ),
   );
   await Promise.all(
-    Array.from({ length: 4 }, async () => {
+    Array.from({ length: 2 }, async () => {
       const page = await context.newPage();
       page.setDefaultTimeout(45000);
       await page.setViewportSize({ width: 1780, height: (15 + fixtures.length) * 76 + 120 });
       while (queue.length) {
         const kit = queue.shift();
-        const { language, purpose, scheme, relief } = kit;
+        const { language, purpose, scheme, relief, ground } = kit;
+        const design = createKit({ language, purpose, relief, ...grounds[ground] });
+        const attrs = kitRootProps(design, { scheme, paint: true });
         await page.emulateMedia({ forcedColors: 'none', colorScheme: scheme, reducedMotion: 'reduce' });
         if (page.url() === 'about:blank')
           await open(page, 'components-button--primary', language, purpose, scheme, false);
@@ -46,12 +61,17 @@ await withBook(book, async ({ context, open }) => {
         );
         await page.goto(url.href);
         await page.waitForFunction(() => window.auditStatus);
+        await page.addStyleTag({ content: renderTokens(design) });
         await page.evaluate(
-          async ({ kit, fixtures, states }) => {
+          async ({ attrs, fixtures, states }) => {
             const template = document.querySelector('#storybook-root button.able-Button');
             const host = template.closest('[data-able-kit]');
-            for (const [key, val] of Object.entries(kit))
-              if (host.getAttribute('data-able-' + key) !== val) throw Error('Unexpected ' + key);
+            for (const key of ['language', 'purpose', 'scheme', 'relief']) {
+              const name = 'data-able-' + key;
+              if (host.getAttribute(name) !== attrs[name]) throw Error('Unexpected ' + key);
+            }
+            for (const [key, val] of Object.entries(attrs))
+              if (val != null) host.setAttribute(key, val);
             const grid = document.createElement('div');
             host.replaceChildren(grid);
             host.style.cssText = 'display:block;width:100%;max-width:none;padding:0';
@@ -79,12 +99,13 @@ await withBook(book, async ({ context, open }) => {
                 Object.assign(b.dataset, { component, variant, tone, test: state });
                 for (const flag of state.split('-')) if (flag !== 'rest') b.setAttribute('data-' + flag, '');
                 if (!state.includes('selected')) b.querySelector('.able-Segment-indicator')?.remove();
-                else if (component === 'Sidebar') b.setAttribute('aria-current', 'page');
+                else if (component === 'Sidebar' || component === 'Pagination') b.setAttribute('aria-current', 'page');
+                else if (component === 'FileUpload') b.setAttribute('data-drop-target', '');
                 grid.append(block);
               }
             await document.fonts.ready;
           },
-          { kit, fixtures, states },
+          { attrs, fixtures, states },
         );
         for (const mode of modes) {
           const forced = mode === 'forced';
@@ -101,122 +122,44 @@ await withBook(book, async ({ context, open }) => {
             ))
           )
             throw Error('Wrong contrast emulation');
-          await page.evaluate(async () => {
+          const textured = await page.evaluate(async ({ ground, purpose, scheme, mode, options }) => {
+            const host = document.querySelector('[data-test]').closest('[data-able-kit]');
+            const layer = getComputedStyle(host, '::before');
+            const active = layer.content !== 'none' && layer.display !== 'none' && layer.maskImage !== 'none';
+            const expected = !!options.texture && purpose !== 'machine' && mode === 'standard';
+            if (active !== expected || (active && host.dataset.ableTexture !== options.texture.kind))
+              throw Error('Wrong texture on ' + ground + '/' + mode + '/' + purpose);
+            if (options.canvas && mode === 'standard') {
+              const rgb = options.canvas[scheme].slice(1).match(/../g).map(n => parseInt(n, 16));
+              if (getComputedStyle(host).backgroundColor !== 'rgb(' + rgb.join(', ') + ')')
+                throw Error('Wrong warm canvas');
+            }
             await document.fonts.ready;
             await new Promise(requestAnimationFrame);
+            return active;
+          }, { ground, purpose, scheme, mode, options: grounds[ground] });
+          if (textured) openPasses++;
+          const data = await measureLabels(page, textured, (pass, images) => {
+            if (language !== 'technical' || purpose !== 'product' || scheme !== 'light' || relief !== 'flat') return;
+            const suffix = (ground === 'default' ? '' : '-' + ground) + '-' + mode +
+              (pass === 'open' ? '-open' : '') + '.png';
+            for (const [name, image] of Object.entries(images))
+              writeFileSync(out + '/' + name + suffix, Buffer.from(image, 'base64'));
           });
-          const capture = async () => (await page.screenshot({ animations: 'disabled' })).toString('base64');
-          const ink = await capture();
-          const hidden = await page.addStyleTag({
-            content:
-              '[data-ink]{forced-color-adjust:none!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important}',
-          });
-          const backing = await capture();
-          if (
-            kit.language === 'technical' &&
-            kit.purpose === 'product' &&
-            kit.scheme === 'light' &&
-            kit.relief === 'flat'
-          ) {
-            for (const [name, image] of Object.entries({ ink, backing }))
-              writeFileSync(out + '/' + name + '-' + mode + '.png', Buffer.from(image, 'base64'));
-          }
-          await hidden.evaluate((el) => el.remove());
-          const data = await page.evaluate(
-            async ([ink, backing]) => {
-              const canvas = document.createElement('canvas');
-              canvas.width = innerWidth;
-              canvas.height = innerHeight;
-              const ctx = canvas.getContext('2d', { willReadFrequently: true });
-              async function decode(png) {
-                const img = new Image();
-                img.src = 'data:image/png;base64,' + png;
-                await img.decode();
-                ctx.drawImage(img, 0, 0);
-                return ctx.getImageData(0, 0, innerWidth, innerHeight).data;
-              }
-              const actual = await decode(ink),
-                plain = await decode(backing);
-              const lum = (rgb) =>
-                rgb.reduce((sum, v, i) => {
-                  const n = v / 255;
-                  return (
-                    sum +
-                    [0.2126, 0.7152, 0.0722][i] * (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4)
-                  );
-                }, 0);
-              return [...document.querySelectorAll('[data-test]')].map((b) => {
-                const label = b.querySelector('[data-ink]');
-                const r = label.getBoundingClientRect();
-                if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight)
-                  throw Error('Clipped fixture');
-                ctx.clearRect(0, 0, 1, 1);
-                ctx.fillStyle = getComputedStyle(label).color;
-                ctx.fillRect(0, 0, 1, 1);
-                const rgba = [...ctx.getImageData(0, 0, 1, 1).data];
-                const alpha = rgba.pop() / 255;
-                let min = Infinity,
-                  background,
-                  foreground,
-                  samples = 0,
-                  closestInkDelta = Infinity;
-                for (let y = Math.floor(r.top); y < Math.ceil(r.bottom); y++)
-                  for (let x = Math.floor(r.left); x < Math.ceil(r.right); x++) {
-                    const i = (y * innerWidth + x) * 4;
-                    const bg = [...plain.slice(i, i + 3)];
-                    const diff = Math.max(...bg.map((v, j) => Math.abs(v - actual[i + j])));
-                    if (diff < 3) continue;
-                    samples++;
-                    const fg = rgba.map((n, j) => Math.round(n * alpha + bg[j] * (1 - alpha)));
-                    // Verify a solid stroke actually reached the specified ink colour.
-                    closestInkDelta = Math.min(
-                      closestInkDelta,
-                      Math.max(...fg.map((v, j) => Math.abs(v - actual[i + j]))),
-                    );
-                    const a = lum(fg),
-                      c = lum(bg);
-                    const ratio = (Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05);
-                    if (ratio < min) {
-                      min = ratio;
-                      background = bg;
-                      foreground = fg;
-                    }
-                  }
-                const { variant, tone, test: state } = b.dataset;
-                const component =
-                  b.dataset.component || (state.includes('selected') ? 'ToggleButton' : 'Button');
-                const supported =
-                  component !== 'ToggleButton' ||
-                  (tone === 'neutral' && ['outline', 'ghost'].includes(variant));
-                return {
-                  component,
-                  variant,
-                  tone,
-                  state,
-                  supported,
-                  samples,
-                  closestInkDelta,
-                  background,
-                  foreground,
-                  ratio: samples ? min : 1,
-                };
-              });
-            },
-            [ink, backing],
-          );
           rows.push(...data.map((r) => ({ ...kit, mode, forced, ...r })));
           const completed = rows.length / data.length;
-          if (completed % 12 === 0) console.log(completed, '/', 36 * modes.length, 'matrices');
+          if (completed % 12 === 0) console.log(completed, '/', combinations * modes.length, 'matrices');
         }
       }
       await page.close();
     }),
   );
 });
+console.log(openPasses, 'matrices repeated with the mask open');
 rows.sort((a, b) => a.ratio - b.ratio);
 writeFileSync(out + '/measurements.json', JSON.stringify(rows));
 const selectedDisabled = rows.filter((r) => r.component === 'Calendar' && r.state === 'selected-disabled');
-const failures = rows.filter((r) => r.supported && !r.state.includes('disabled') && r.ratio < 4.5);
+const failures = rows.filter(failsLabel);
 const dateFailures = selectedDisabled.filter((r) => r.ratio < 3);
 console.log(
   selectedDisabled.length,
@@ -252,8 +195,8 @@ console.log(
   'unmeasurable',
 );
 if (
-  rows.length !== (15 + fixtures.length) * states.length * 36 * modes.length ||
-  selectedDisabled.length !== 2 * 36 * modes.length ||
+  rows.length !== (15 + fixtures.length) * states.length * combinations * modes.length ||
+  selectedDisabled.length !== 2 * combinations * modes.length ||
   dateFailures.length ||
   failures.length ||
   missing.length

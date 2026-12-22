@@ -392,6 +392,7 @@
   @media (forced-colors: active) {
     .able-RangeCalendar .able-Calendar-cell[data-selected]::before { content: none; }
     .able-Calendar-cell[data-selected] .able-Calendar-day,
+    .able-RangeCalendar .able-Calendar-cell[data-selected][data-hovered]:not([data-selection-start], [data-selection-end]) .able-Calendar-day,
     .able-RangeCalendar .able-Calendar-cell[data-selected]:not([data-selection-start], [data-selection-end]) .able-Calendar-day {
       forced-color-adjust: none;
       background-color: Highlight;

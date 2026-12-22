@@ -2,7 +2,8 @@
 // Screenshots Storybook stories (or any URL) with headless Chromium.
 //
 //   node tools/shoot.mjs --static <storybook-static dir> --out <dir> \
-//        [--globals "kits:all;scheme:dark"] [--size 1440x900] [--full] [--wait 1500] <story-id | url>...
+//        [--globals "kits:all;scheme:dark"] [--size 1440x900] [--full] [--wait 1500] \
+//        [--scale number] [--contrast more] [--forced] [--reduced-motion] <story-id | url>...
 //
 // --wait gives a story's play function time to finish, so open overlays and
 // focus rings are in the picture. Use it with one kit, not kits:all: six
@@ -17,13 +18,19 @@ import { extname, join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 
 const args = process.argv.slice(2);
-const opt = { static: null, out: 'shots', globals: '', size: '1440x900', full: false, wait: 350, targets: [] };
+const opt = { static: null, out: 'shots', globals: '', size: '1440x900', full: false, wait: 350, scale: 2, targets: [] };
 for (let i = 0; i < args.length; i += 1) {
   const a = args[i];
   if (a === '--static') opt.static = args[++i];
   else if (a === '--out') opt.out = args[++i];
   else if (a === '--globals') opt.globals = args[++i];
   else if (a === '--size') opt.size = args[++i];
+  else if (a === '--scale') {
+    opt.scale = Number(args[++i]);
+    if (!Number.isFinite(opt.scale) || opt.scale <= 0) throw Error('--scale must be a positive finite number');
+  } else if (a === '--contrast') opt.contrast = args[++i];
+  else if (a === '--forced') opt.forcedColors = 'active';
+  else if (a === '--reduced-motion') opt.reducedMotion = 'reduce';
   else if (a === '--full') opt.full = true;
   else if (a === '--wait') opt.wait = Number(args[++i]);
   else opt.targets.push(a);
@@ -51,7 +58,10 @@ if (opt.static) {
 const [width, height] = opt.size.split('x').map(Number);
 mkdirSync(opt.out, { recursive: true });
 const browser = await chromium.launch(process.env.ABLE_CHROMIUM ? { executablePath: process.env.ABLE_CHROMIUM } : {});
-const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
+const page = await browser.newPage({
+  viewport: { width, height }, deviceScaleFactor: opt.scale,
+  contrast: opt.contrast, forcedColors: opt.forcedColors, reducedMotion: opt.reducedMotion,
+});
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });

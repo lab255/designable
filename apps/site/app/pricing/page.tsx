@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ButtonLink, Link } from '@able.online/design/react';
-import { CTA, FAQ, FAQItem } from '@able.online/design/marketing';
+import { FAQ, FAQItem } from '@able.online/design/marketing';
+import { ClosingCTA } from '@/components/ClosingCTA';
 import { PageHeader } from '@/components/PageHeader';
 import { Plans } from '@/components/Plans';
 
@@ -23,7 +24,7 @@ export default function Pricing() {
         <FAQItem id="inspector" question="Will an inspector accept the record?">The record lists every reading, the sensor’s certificate and who answered each alert, which is what most food and medicines inspections ask to see. Show yours a sample before you switch; we will send you one.</FAQItem>
         <FAQItem id="change" question="Can I change plan halfway through a year?">Yes. Moving up takes effect at once and you pay the difference. Moving down takes effect at your next renewal.</FAQItem>
       </FAQ>
-      <CTA
+      <ClosingCTA
         title="Start with three"
         lead="Put them in the units you worry about. You will know in a week."
         actions={<ButtonLink href="/contact" variant="solid" size="large">Request a demo</ButtonLink>}

@@ -1,0 +1,110 @@
+@layer able.base {
+  /* --able-texture-ground is the flat colour behind control washes.
+     Set it on the local parent so siblings of the layer inherit it too. */
+  :has(> .able-Texture[data-ground='group']) {
+    --able-texture-ground: var(--able-color-group-background);
+  }
+  :has(> .able-Texture[data-ground='window']) {
+    --able-texture-ground: var(--able-color-window-background);
+  }
+  /* The page and a local ground use the same single coat of ink. Combining
+     masks instead of paints bounds even the darkest grid intersection. */
+  [data-able-paint][data-able-texture]::before,
+  .able-Texture {
+    --able-_tile: var(--able-texture-pitch) var(--able-texture-pitch);
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    contain: strict;
+    pointer-events: none;
+    background-color: var(--able-color-texture-ink);
+    mask-image: var(--able-texture-mask);
+    mask-size: var(--able-_tile);
+  }
+
+  /* Without a mask the ink would be a solid wash. */
+  @supports (mask-image: linear-gradient(black, transparent)) {
+    [data-able-paint][data-able-texture]::before { content: ''; }
+  }
+  @supports not (mask-image: linear-gradient(black, transparent)) {
+    .able-Texture { display: none; }
+  }
+
+  @media (forced-colors: active), (prefers-contrast: more), (prefers-reduced-transparency: reduce), print {
+    [data-able-paint][data-able-texture]::before { content: none; }
+    .able-Texture { display: none; }
+  }
+}
+
+@layer able.components {
+  /* A sunken well normally borrows the ground under its wash. On a pattern
+     give it a flat base just like the other Surface variants. */
+  :is([data-able-paint][data-able-texture], :has(> .able-Texture)) .able-Surface[data-variant='sunken'] {
+    background-color: var(--able-_surface, var(--able-texture-ground, var(--able-color-window-background)));
+    background-image: linear-gradient(var(--able-color-fill-hover), var(--able-color-fill-hover));
+  }
+}
+
+/* Keep the pattern out of controls. Stop at a painted kit or a solid
+   surface, where the existing washes already have a flat backing. A local
+   Texture starts a new scope even when its page is flat. */
+@media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
+  @scope ([data-able-paint][data-able-texture], :has(> .able-Texture), :has(> .able-Hero-backdrop > .able-Texture)) to (
+    [data-able-kit][data-able-paint], [data-able-tokens][data-able-paint],
+    .able-Surface, .able-Cell, .able-Toolbar,
+    .able-Table-scroll, .able-DataGrid, .able-List, .able-Sidebar, .able-Popover,
+    .able-SettingList, .able-ChoiceGroup[data-variant='card'], .able-AppShell, .able-PaneLayout,
+    .able-Modal, .able-Toast, .able-CTA[data-layout='panel'] .able-CTA-body,
+    .able-Field-control, .able-FileUpload-zone, .able-Comparison-table, .able-StatCard
+  ) {
+    @layer able.base {
+      /* A local host starts a fresh ground. Section tones take precedence
+         in the patterns layer. Unpainted providers keep this colour. */
+      :scope { --able-_surface: var(--able-texture-ground, var(--able-color-window-background)); }
+
+      /* Buttons paint their fill, relief and interaction states on a
+         separate body. Back the outer box, leaving that body intact. */
+      :is(.able-Button, .able-TabList, .able-Calendar, .able-Tree,
+          .able-ListBox, .able-Stepper, .able-Breadcrumbs, .able-Disclosure,
+          .able-InlineEdit, .able-TagGroup-list, .able-ProgressCircle,
+          .able-Checkbox-button, .able-Radio-button, .able-Switch-button,
+          .able-Field, .able-ProgressBar) {
+        background-color: var(--able-_surface, var(--able-texture-ground, var(--able-color-window-background)));
+      }
+    }
+    @layer able.patterns {
+      /* A transparent plain section shares its enclosing band's ground. */
+      .able-Section[data-tone='plain']:not([data-texture]) {
+        --able-_surface: inherit;
+        background-color: transparent;
+      }
+      .able-HelpTip:not([data-pinned], [data-pressed]),
+      .able-SegmentedControl,
+      .able-Link[data-pressed],
+      .able-Badge:is([data-tone='neutral'], [data-tone='accent']) {
+        background-color: var(--able-_surface, var(--able-texture-ground, var(--able-color-window-background)));
+      }
+      /* Keep resting links transparent. Apply the backing immediately
+         with the wash so the pattern cannot show during a press. */
+      .able-Link { transition: none; }
+      .able-Link[data-pressed] {
+        background-image: linear-gradient(var(--able-color-fill-pressed), var(--able-color-fill-pressed));
+      }
+      .able-Badge[data-tone='neutral'] {
+        background-image: linear-gradient(var(--able-color-fill-hover), var(--able-color-fill-hover));
+      }
+      .able-Badge[data-tone='accent'] {
+        background-image: linear-gradient(var(--able-color-accent-subtle), var(--able-color-accent-subtle));
+      }
+      /* The trough has no wrapper. Preserve the original sheen and wash
+         above an opaque base, including where no segment is selected. */
+      .able-SegmentedControl {
+        --able-_trough: light-dark(var(--able-color-fill-track), var(--able-color-fill-disabled));
+        background-image: var(--able-well-sheen), linear-gradient(var(--able-_trough), var(--able-_trough));
+      }
+      .able-SegmentedControl[data-disabled] {
+        background-image: linear-gradient(var(--able-color-fill-disabled), var(--able-color-fill-disabled));
+      }
+    }
+  }
+}

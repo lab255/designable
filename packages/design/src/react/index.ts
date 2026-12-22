@@ -1,7 +1,9 @@
 'use client';
 
-export * from './messages/catalogue';
-export * from './messages/Messages';
+export { createKit, recolorKit, type KitColors } from '../kit/kit';
+export { defineMessages, enMessages } from './messages/catalogue';
+export type { MessageCatalogue, MessageNamespace, MessageKey, Strings, Messages } from './messages/catalogue';
+export { MessagesProvider, useMessages, type MessagesProviderProps } from './messages/Messages';
 export { DensityRegion, DesignContext, DesignProvider, KitStyle, useKit, useKitScope, useScheme, useTokens } from './provider/DesignProvider';
 export { OverlayContainer, type OverlayContainerProps } from './provider/OverlayContainer';
 export type { DensityRegionProps, DesignContextProps, DesignProviderProps, KitStyleProps } from './provider/DesignProvider';
@@ -44,6 +46,7 @@ export type { SwitchProps } from './switch/Switch';
 
 export { Surface } from './surface/Surface';
 export type { SurfaceProps } from './surface/Surface';
+export * from './texture/Texture';
 
 export * from './forms';
 export * from './overlays';

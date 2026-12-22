@@ -39,6 +39,16 @@ Verify selected and focused states independently, including the focus gap over a
 
 Run the [pixel gate and accessibility audit](../tools/a11y/README.md) together. Inspect unresolved axe contrast checks in `contrast-review.json`. The pixel gate checks rendered state backgrounds, including relief and interactive washes. Its samples cannot cover arbitrary product surfaces.
 
+## Contrast on texture
+
+The background behind a letter can differ from the background one pixel away. The [accessibility audit](../tools/a11y/README.md#texture) measures the strongest possible ink, even between dots and under a fade. It composites the resolved `--able-color-texture-ink` once over the painted page or band, then applies intervening translucent fills and interaction washes in order. An opaque card stops the walk. Text, control edges and focus outlines use the same background calculation.
+
+A separate paint test captures empty page and group grounds in each scheme at each intensity. It compares every channel with the full-ink bound, allowing one 8-bit step for raster rounding. That catches patterns whose lines stack at intersections.
+
+The control pixel gate samples the pixels behind real text strokes on the default page, a warm flat canvas and every intensity of dots, grid and grain. On textured pages it measures twice, first with the pattern as drawn and then with the mask fully open. The second pass puts maximum ink beneath even a short link between dots. The lowest ratio across all strokes and both passes must reach 4.5∶1 for each enabled label. A label with no measurable strokes fails the gate.
+
+Verify the pattern disappears in forced colours, increased contrast, reduced transparency and print. Check motion and pointer behaviour and keep decorative elements hidden from assistive technology. Custom images, stacked layers and arbitrary host fills need their own contrast checks.
+
 ## Criterion ledger
 
 Each row identifies support and an acceptance check. Product checks remain open until performed in the deployed flow. **Scan** means a partial signal from the [Chromium harness](../tools/a11y/README.md), **keys** a story or browser walk, **review** a human acceptance task. Neither review instructions nor available primitives imply a pass. [Understanding WCAG](https://www.w3.org/WAI/WCAG22/Understanding/) describes exceptions. The obsolete parsing criterion 4.1.1 is absent in 2.2.

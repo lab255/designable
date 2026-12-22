@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import type { Language, Scheme } from '@able.online/design';
-import { defaultAppearance, rootAttributes, STORAGE_KEY, type Appearance } from './kits';
+import { defaultAppearance, rootAttributes, STORAGE_KEY, themeColors, type Appearance } from './kits';
 
 /** `<html>` is the store: the head script has already written it by the time React starts. */
 const CHANGE = 'tarnwell:appearance';
@@ -16,7 +16,8 @@ function read(): Appearance {
 
 function write(next: Appearance): void {
   for (const [name, value] of Object.entries(rootAttributes(next))) {
-    if (value !== undefined) document.documentElement.setAttribute(name, value);
+    if (value === undefined) document.documentElement.removeAttribute(name);
+    else document.documentElement.setAttribute(name, value);
   }
   window.dispatchEvent(new Event(CHANGE));
 }
@@ -41,6 +42,14 @@ function subscribe(notify: () => void): () => void {
 
 export function useAppearance(): Appearance {
   return useSyncExternalStore(subscribe, read, () => defaultAppearance);
+}
+
+/** The head script has already changed these tags. Hydrate the same pair. */
+export function useThemeColors() {
+  const { language } = useSyncExternalStore(subscribe, read, () =>
+    typeof document === 'undefined' ? defaultAppearance : read(),
+  );
+  return themeColors[language];
 }
 
 /** Applies and remembers a change. */

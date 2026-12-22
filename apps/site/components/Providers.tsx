@@ -3,8 +3,15 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { DesignContext, I18nProvider, RouterProvider } from '@able.online/design/react';
-import { useAppearance } from '@/lib/appearance';
+import { useAppearance, useThemeColors } from '@/lib/appearance';
 import { kits } from '@/lib/kits';
+
+export function ThemeColors() {
+  const colors = useThemeColors();
+  return (['light', 'dark'] as const).map((scheme) => (
+    <meta key={scheme} name="theme-color" media={`(prefers-color-scheme: ${scheme})`} data-theme={scheme} content={colors[scheme]} />
+  ));
+}
 
 /**
  * A page change in a single-page app is silent and leaves focus on a link

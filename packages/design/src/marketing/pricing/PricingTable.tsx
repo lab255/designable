@@ -122,8 +122,16 @@ export function PricingTable({
                 {plan.description != null && <Text as="p" role="callout" tone="secondary">{plan.description}</Text>}
               </div>
               <p className="able-Pricing-price">
-                {/* Keyed, so a new figure is a new element and plays its entrance. */}
-                <span key={amount} className="able-Pricing-amount">{amount}</span>
+                {/* The figure holds the width of the widest period's price, so the
+                    unit stays put when the period changes. */}
+                <span className="able-Pricing-figure">
+                  {/* Keyed, so a new figure is a new element and plays its entrance. */}
+                  <span key={amount} className="able-Pricing-amount">{amount}</span>
+                  {hasPeriods && typeof plan.price !== 'string' && (['monthly', 'yearly'] as const).map((other) => {
+                    const ghost = price(plan.price, other);
+                    return ghost === amount ? null : <span key={other} className="able-Pricing-amount" data-ghost aria-hidden="true">{ghost}</span>;
+                  })}
+                </span>
                 {plan.unit != null && <span className="able-Pricing-unit">{plan.unit}</span>}
               </p>
               <ButtonLink href={plan.action.href} variant={plan.featured ? 'solid' : 'outline'} fullWidth aria-describedby={headingId}>

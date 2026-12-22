@@ -10,6 +10,8 @@
  * what was clamped.
  */
 
+import { formatHex, tryParseHex } from './color';
+
 /** A colour as `"#RRGGBB"` (or `"#RRGGBBAA"`; alpha on a seed is ignored). */
 export type HexColor = string;
 
@@ -21,6 +23,37 @@ export type HexColor = string;
  * `SYSTEM_ACCENT_FALLBACK` instead (see ./build).
  */
 export type Accent = HexColor | 'system';
+
+/** A host's opaque page colours. Omitted schemes keep the kit's own window. */
+export interface Canvas {
+  light?: HexColor;
+  dark?: HexColor;
+  /** Omitted values follow the regular canvas within the higher contrast limits. */
+  highContrast?: { light?: HexColor; dark?: HexColor };
+}
+
+/** Stable key order keeps a kit's identity independent of how the host supplied its colours. */
+export function normalizeCanvas(input?: Canvas | null): Canvas | undefined {
+  if (input == null) return;
+  function pair(value: Canvas): Canvas {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new RangeError('Expected canvas colours by scheme');
+    const result: Canvas = {};
+    for (const scheme of ['light', 'dark'] as const) {
+      const hex = value[scheme];
+      if (hex === undefined) continue;
+      const color = typeof hex === 'string' && tryParseHex(hex);
+      if (!color || color.a !== 255) throw new RangeError(`Expected opaque #RRGGBB for canvas ${scheme}`);
+      result[scheme] = formatHex(color);
+    }
+    return result;
+  }
+  const canvas = pair(input);
+  if (input.highContrast !== undefined) {
+    const high = pair(input.highContrast);
+    if (high.light || high.dark) canvas.highContrast = high;
+  }
+  return canvas.light || canvas.dark || canvas.highContrast ? canvas : undefined;
+}
 
 /** The neutral ramp: greys, optionally tinted towards a hue. */
 export interface Neutral {
@@ -133,6 +166,7 @@ export interface CoreKit {
   focusRing: FocusRing;
   /** The built theme's contrast mode: `system` follows the platform / `prefers-contrast`. */
   contrast: Contrast;
+  canvas?: Canvas;
 }
 
 /** The accent `DesignKit::new` uses: rgb(0, 112, 230). */
@@ -216,6 +250,7 @@ export interface KitInput {
   motion?: Partial<MotionStyle>;
   focusRing?: Partial<FocusRing>;
   contrast?: Contrast;
+  canvas?: Canvas | null;
 }
 
 /**
@@ -225,6 +260,7 @@ export interface KitInput {
  */
 export function defineKit(input: KitInput = {}): CoreKit {
   const base = defaultKit();
+  const canvas = normalizeCanvas(input.canvas);
   return {
     name: input.name ?? base.name,
     accent: input.accent ?? base.accent,
@@ -240,6 +276,7 @@ export function defineKit(input: KitInput = {}): CoreKit {
     motion: { ...base.motion, ...input.motion },
     focusRing: { ...base.focusRing, ...input.focusRing },
     contrast: input.contrast ?? base.contrast,
+    ...(canvas && { canvas }),
   };
 }
 

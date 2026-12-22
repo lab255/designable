@@ -25,6 +25,9 @@
     "./layers.css": "./dist/layers.css",
     "./styles.css": "./dist/styles.css",
     "./styles/core.css": "./dist/styles/core.css",
+    "./styles/marketing/*.css": "./dist/styles/marketing/*.css",
+    "./styles/machine/*.css": "./dist/styles/machine/*.css",
+    "./styles/react/*.css": "./dist/styles/react/*.css",
     "./styles/react.css": "./dist/styles/react.css",
     "./styles/marketing.css": "./dist/styles/marketing.css",
     "./styles/machine.css": "./dist/styles/machine.css",
@@ -41,12 +44,12 @@
   },
   "peerDependencies": {
     "react": ">=19",
-    "react-dom": ">=19"
+    "react-dom": ">=19",
+    "react-aria-components": "^1.23.0"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",
-    "react-aria": "^3.54.0",
-    "react-aria-components": "^1.23.0"
+    "react-aria": "^3.54.0"
   },
   "devDependencies": {
     "@able.online/type": "^0.3.1",
@@ -64,6 +67,7 @@
     "lightningcss": "^1.30.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-aria-components": "^1.23.0",
     "storybook": "11.0.5",
     "vite": "^8.4.0"
   }

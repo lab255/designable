@@ -103,7 +103,7 @@ interface Link {
   /** Keeps every panel's plot scrolled to the same position. */
   scroller: (node: HTMLElement | null) => void;
 }
-const LinkContext = createContext<Link | null>(null);
+const LinkContext = /* @__PURE__ */ createContext<Link | null>(null);
 
 export interface ChartGridProps
   extends
