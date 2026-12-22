@@ -87,13 +87,14 @@
     },
     "packages/design": {
       "name": "@able.online/design",
-      "version": "0.1.0",
+      "version": "0.3.0",
       "dependencies": {
         "@internationalized/date": "^3.12.4",
         "react-aria": "^3.54.0",
         "react-aria-components": "^1.23.0",
       },
       "devDependencies": {
+        "@able.online/type": "^0.3.1",
         "@storybook/addon-a11y": "11.0.5",
         "@storybook/addon-docs": "11.0.5",
         "@storybook/addon-vitest": "11.0.5",
@@ -125,6 +126,8 @@
     "@able.online/site": ["@able.online/site@workspace:apps/site"],
 
     "@able.online/tailwind": ["@able.online/tailwind@workspace:apps/tailwind"],
+
+    "@able.online/type": ["@able.online/type@0.3.1", "", {}, "sha512-dKkMI7ANjta/GbD919xWsIpKrGTVsOQY+AL714RZJ6DKTLCfsfsk1jYSEDHjkjJm0FVgRBBb33caV1zX9ejJAA=="],
 
     "@able.online/workspace": ["@able.online/workspace@workspace:apps/workspace"],
 

@@ -3,7 +3,7 @@ import { createKit, LANGUAGES, PURPOSES, type Language, type Purpose, type Schem
 import { DesignProvider } from '../src/react/index';
 import '../src/styles/index.css';
 import './preview.css';
-import { typableAvailable, typableCss, type Fonts } from './typable';
+import { typableCss, type Fonts } from './typable';
 
 // Storybook's preview page sets <base target="_parent">, so a link inside a
 // story, even one to a heading on the same page, would replace the page
@@ -234,24 +234,20 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
-    ...(typableAvailable
-      ? {
-          fonts: {
-            description: 'Typeface',
-            toolbar: {
-              title: 'Fonts',
-              icon: 'paragraph' as const,
-              items: [
-                { value: 'system', title: 'System fonts' },
-                { value: 'typable', title: 'Typable' },
-                { value: 'typable-luxe', title: 'Typable Luxe' },
-                { value: 'typable-technical', title: 'Typable Technical' },
-              ],
-              dynamicTitle: true,
-            },
-          },
-        }
-      : {}),
+    fonts: {
+      description: 'Typeface',
+      toolbar: {
+        title: 'Fonts',
+        icon: 'paragraph' as const,
+        items: [
+          { value: 'system', title: 'System fonts' },
+          { value: 'typable', title: 'Typable' },
+          { value: 'typable-luxe', title: 'Typable Luxe' },
+          { value: 'typable-technical', title: 'Typable Technical' },
+        ],
+        dynamicTitle: true,
+      },
+    },
     kits: {
       description: 'Show one kit or all six',
       toolbar: {

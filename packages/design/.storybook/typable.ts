@@ -1,13 +1,9 @@
 import { buildTokens, type AbleKit } from '../src/index';
 
 /**
- * The Typable alpha fonts. They are not in this repository: Storybook serves
- * them from the folder named by `TYPABLE_FONTS` (see main.ts), and the Fonts
- * switch is in the toolbar only when that is set.
+ * The Typable alpha fonts, from the @able.online/type package: Storybook
+ * serves its woff2 folder at /typable (see main.ts).
  */
-declare const __TYPABLE_FONTS__: boolean;
-export const typableAvailable = typeof __TYPABLE_FONTS__ !== 'undefined' && __TYPABLE_FONTS__;
-
 const FAMILIES = {
   typable: ['Typable Sans', 'TypableSans'],
   'typable-luxe': ['Typable Luxe Sans', 'TypableLuxeSans'],
@@ -25,7 +21,6 @@ export type Fonts = 'system' | keyof typeof FAMILIES;
  */
 export function typableCss(fonts: Fonts, kit: AbleKit): string {
   if (fonts === 'system') return '';
-  if (!typableAvailable) throw new Error('The Typable fonts are not served. Start Storybook with TYPABLE_FONTS=<folder of the woff2 files>.');
   const [family, file] = FAMILIES[fonts];
   const { vars } = buildTokens(kit);
   const monoLabels = vars['--able-label-font']?.includes('mono');
@@ -35,6 +30,6 @@ export function typableCss(fonts: Fonts, kit: AbleKit): string {
     `--able-font-display: '${family}', ${kit.web.fonts.display} !important`,
     ...tracking.map((name) => `${name}: 0em !important`),
   ];
-  return `@font-face { font-family: '${family}'; src: url('./typable/${file}-latin.woff2') format('woff2'); font-weight: 100 900; font-display: block; }
+  return `@font-face { font-family: '${family}'; src: url('./typable/${file}%5Bwght,opsz,GRAD%5D.woff2') format('woff2'); font-weight: 100 900; font-display: block; }
 [data-able-kit], [data-able-tokens], [data-able-density] { ${rules.join('; ')}; }`;
 }
