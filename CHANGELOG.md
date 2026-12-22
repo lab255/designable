@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 
 ## [Unreleased]
 
+### House accent, small corners and prices
+
+- **Breaking:** the house accent is brand teal T1 `#0E7EA6` (exported as `ABLE_TEAL`), replacing the blue `#2456E6`. Every built-in kit, the native kit TOML files and the chart and focus colours derived from the accent follow. Pass `accent: ABLE_BLUE` to keep the old blue. The core engine's `DEFAULT_ACCENT`, which mirrors Aluminium's `DesignKit::new`, is unchanged.
+- **Breaking:** a kit whose control radius is between 0 and 4px now draws its corners as squircles unless it sets `corners`. Larger corners stay circular arcs. No built-in kit is affected.
+- Changed: prices in `PricingTable` and `ComparisonTable` use proportional figures, which removes the gap after the currency sign and inside 11. Values in table cells stay tabular.
+
 ## [0.3.0] - 2026-12-22
 
 ### Agent family, redesigned

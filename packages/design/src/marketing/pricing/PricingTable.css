@@ -102,7 +102,9 @@
     display: inline-block;
     font: var(--able-text-display3);
     letter-spacing: var(--able-text-display3-tracking);
-    font-variant-numeric: tabular-nums;
+    /* Proportional: at display size equal-width figures leave a gap after the
+       currency sign and inside 11. Prices sit side by side, not in a column. */
+    font-variant-numeric: proportional-nums;
     color: var(--able-color-label);
     animation: able-pricing-amount var(--able-duration-medium) var(--able-ease-out) backwards;
   }

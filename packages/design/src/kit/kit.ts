@@ -66,6 +66,9 @@ export interface WebKit extends ControlOptions {
    *
    * Squircles use CSS `corner-shape`. Browsers without it draw the same
    * radius as a circular arc. True circles and pills stay circular.
+   *
+   * By default a kit whose control radius is under 4px uses `squircle`,
+   * and every other kit uses `round`.
    */
   corners: Corners;
   /**
@@ -226,7 +229,10 @@ export interface KitOptions extends Omit<KitInput, 'radius' | 'controlHeight' | 
   };
 }
 
-/** The house accent: a blue that is never mistaken for a status colour. */
+/** The house accent, brand teal T1: a blue-green that is never mistaken for a status colour. */
+export const ABLE_TEAL = '#0E7EA6';
+
+/** The house accent before 0.4. Pass it as `accent` to keep the old blue. */
 export const ABLE_BLUE = '#2456E6';
 
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -350,7 +356,7 @@ export function createKit(options: KitOptions = {}): AbleKit {
 
   const core = defineKit({
     name: overrides.name ?? `${title(language)} ${title(purpose)}`,
-    accent: overrides.accent ?? ABLE_BLUE,
+    accent: overrides.accent ?? ABLE_TEAL,
     neutral: { ...lang.neutral, ...purp.neutral, ...overrides.neutral },
     status: { ...overrides.status },
     radius: { ...lang.radius, ...purp.radius, ...radiusOverride },
@@ -377,7 +383,10 @@ export function createKit(options: KitOptions = {}): AbleKit {
     pointer: webOverride?.pointer ?? purp.web.pointer ?? 'fine',
     emphasis: webOverride?.emphasis ?? lang.web.emphasis ?? 'spring',
     scheme: webOverride?.scheme ?? purp.web.scheme ?? 'auto',
-    corners: corners ?? webOverride?.corners ?? 'round',
+    // Corners under 4px are squircles unless a kit says otherwise: at that
+    // size an arc's abrupt start shows as a notch, and a squircle does not.
+    // Larger corners stay arcs.
+    corners: corners ?? webOverride?.corners ?? (core.radius.style === 'rounded' && core.radius.base > 0 && core.radius.base < 4 ? 'squircle' : 'round'),
     // Flat is the default everywhere. Depth is a choice: prefer `pop`, and
     // keep `inset` for the few places that should read as cut into a panel.
     relief: relief ?? webOverride?.relief ?? 'flat',

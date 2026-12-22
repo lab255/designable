@@ -183,7 +183,7 @@ const meta = {
   args: {
     language: 'friendly',
     purpose: 'product',
-    accent: '#2456E6',
+    accent: '#0E7EA6',
     neutralHue: 260,
     neutralChroma: 0.01,
     neutralContrast: 0.5,

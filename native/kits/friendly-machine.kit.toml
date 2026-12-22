@@ -1,5 +1,5 @@
 name = "Friendly Machine"
-accent = "#2456E6"
+accent = "#0E7EA6"
 density = "comfortable"
 control_height = 48.0
 fit_hit_target = false

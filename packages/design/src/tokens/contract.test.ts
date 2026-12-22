@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { contrastRatio, composite, parseHex } from '../engine/color';
 import { kitColors } from './colors';
 import { toOklch } from '../engine/color';
-import { createKit, kits } from '../kit/kit';
+import { ABLE_BLUE, ABLE_TEAL, createKit, kits } from '../kit/kit';
 import { buildTokens, LAYER_ORDER, renderTokens } from './build';
 
 const src = fileURLToPath(new URL('..', import.meta.url));
@@ -31,7 +31,8 @@ describe('token contract', () => {
     }
   });
 
-  // SHA-256 of the 0.2.0 sheets (bbc37b6), excluding the changed skeleton
+  // SHA-256 of the 0.2.0 sheets (bbc37b6), with the house accent of the time
+  // (0.4 moved it to teal; see the next test), excluding the changed skeleton
   // and the agent family's retired wash, hatch and shadow. Strip additions
   // from today's sheet, preserving every other byte, including rule order.
   it.each([
@@ -42,7 +43,7 @@ describe('token contract', () => {
     ['technical-marketing', '1nbh8h', 'f80d2b1f9eedcd0fb97674a3d24fef97d3445a13982e4621eece02935e44cde6'],
     ['technical-product', '160c4z5', '576c6dcf79380a63f86ad65caefbe5cdf006c4e06d9f883d7aa7a0695720d639'],
   ] as const)('%s keeps its id and existing declarations', (name, id, digest) => {
-    const kit = kits[name];
+    const kit = { ...kits[name], accent: ABLE_BLUE };
     const set = buildTokens(kit);
     expect(set.id).toBe(id);
     expect(set.css).toBe(renderTokens(kit, { layer: true }));
@@ -51,6 +52,19 @@ describe('token contract', () => {
     );
     expect(createHash('sha256').update(css).digest('hex')).toBe(digest);
     expect(set.vars['--able-color-skeleton']).toMatch(/label\) 10%.*label\) 13%/);
+  });
+
+  it('the house accent is brand teal T1', () => {
+    for (const kit of Object.values(kits)) expect(kit.accent).toBe(ABLE_TEAL);
+    expect(createKit().accent).toBe(ABLE_TEAL);
+  });
+
+  it('corners under 4px are squircles unless the kit says otherwise', () => {
+    expect(createKit({ radius: { control: 3 } }).web.corners).toBe('squircle');
+    expect(createKit({ radius: { control: 3 }, corners: 'round' }).web.corners).toBe('round');
+    expect(createKit({ radius: { control: 4 } }).web.corners).toBe('round');
+    expect(createKit({ radius: 0 }).web.corners).toBe('round');
+    for (const kit of Object.values(kits)) expect(kit.web.corners).toBe('round');
   });
 
   it('every token a stylesheet reads is defined by every kit', () => {

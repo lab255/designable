@@ -1,5 +1,5 @@
 name = "Technical Product"
-accent = "#2456E6"
+accent = "#0E7EA6"
 density = "compact"
 control_height = 30.0
 fit_hit_target = false
