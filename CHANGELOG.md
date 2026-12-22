@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
 ### House accent, small corners and prices
 
 - **Breaking:** the house accent is brand teal T1 `#0E7EA6` (exported as `ABLE_TEAL`), replacing the blue `#2456E6`. Every built-in kit, the native kit TOML files and the chart and focus colours derived from the accent follow. Pass `accent: ABLE_BLUE` to keep the old blue. The core engine's `DEFAULT_ACCENT`, which mirrors Aluminium's `DesignKit::new`, is unchanged.
