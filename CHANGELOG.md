@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
 ### Agent family, redesigned
 
 The agent family shipped in 0.2.0 is rebuilt around tool calls, modes and human-in-the-loop decisions. See `docs/AGENTIC.md`, which also lists every rename in §9.4.
