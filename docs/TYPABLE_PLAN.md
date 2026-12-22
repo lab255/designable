@@ -255,9 +255,13 @@ from Source Han Sans and Source Han Serif** (Adobe, OFL 1.1):
 - **Brand and distribution** (owner, 2026-12-17): the family is published as
   **type.able.online** (site, specimens, downloads) and on npm as
   **`@able.online/type`**, alongside design.able.online and
-  `@able.online/design`. The font family names stay **Typable**: the brand
-  is where you get them, the family name is what appears in font menus and
-  CSS.
+  `@able.online/design`.
+- **Rename** (owner, 2026-12-22): from the next release the family names
+  change from **Typable** to **Able Type** (Able Type Sans, Able Type Mono,
+  Able Type Luxe Sans and so on), in font menus and CSS. Releases 0.3.0 and
+  0.3.1 went out as Typable. The owner checks the EU, UK and WIPO registers
+  for "Able Type" first. The names below are the old ones until the rename
+  lands.
 - Member names: **Typable Sans**, **Typable Serif**, **Typable Mono**. CSS uses
   the same names.
 - House variants: **Typable Luxe Sans**, **Typable Luxe Serif**, **Typable
@@ -471,7 +475,7 @@ Coverage the corpus must reach:
 
 | Measure | How | Pass |
 |---|---|---|
-| **Metrics compatibility** | Advance width of every corpus UI string in Typable Sans compared with the platform UI font (SF Pro, Segoe UI Variable, Cantarell/Adwaita Sans), at the same size | Median within ±3%, p95 within ±8% *(proposed; tuned at M3)*, so existing layouts and truncation behave much as they do now |
+| **Metrics compatibility** | Advance width of every corpus UI string in Typable Sans compared with the platform UI font (SF Pro, Segoe UI Variable, Cantarell/Adwaita Sans), at the same size | Median within ±5%, p95 within ±10% (owner, 2026-12-22, after the M3 measurements: the three system fonts differ by about 8%, so ±3% cannot be met on all three; Windows is the widest at +4.8% / 9.2%) |
 | **Variant width difference** | The same strings in Luxe and Technical compared with the default | Reported in the specimen (not a gate) |
 | **Truncation and wrapping** | Count of Aluminium widgets and Storybook components whose labels truncate or wrap, compared with the system font | No new truncations in the golden set |
 | **Line box** | Line height and baseline position on each platform and engine; clipping of the Vietnamese, capital-diacritic, Arabic and Devanagari test strings | Identical on all platforms to ±1 device px; no clipping (the usual Windows `usWin` metrics bug) |
