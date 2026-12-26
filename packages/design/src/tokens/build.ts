@@ -27,6 +27,7 @@ import {
 import { TEXTURE_INK, TINT_STEP } from '../engine/canvas';
 import type { Easing } from '../engine/kit';
 import { DEFAULT_LAYERS, type AbleKit, type ControlHeights, type Press, type Scheme } from '../kit/kit';
+import { prefix } from '../kit/typeface';
 import { textureMask, texturePitch } from '../styles/texture';
 import { pickScheme, resolveColorValue } from './resolve';
 
@@ -639,6 +640,12 @@ function build(kit: AbleKit): TokenSet {
   v['--able-stroke-strong'] = px(metrics.stroke.strong);
 
   // Type --------------------------------------------------------------
+  // Only the selected stacks space themselves by optical size. Compare the
+  // resolved strings so a kit from JSON has the same behaviour.
+  const face = prefix(web.typeface);
+  const ableSans = face && web.fonts.sans.startsWith(face);
+  const ableDisplay = face && web.fonts.display.startsWith(face);
+  const sansTracking = (size: number) => ableSans ? '0em' : tracking(size);
   v['--able-font-sans'] = web.fonts.sans;
   v['--able-font-mono'] = web.fonts.mono;
   v['--able-font-display'] = web.fonts.display;
@@ -649,7 +656,7 @@ function build(kit: AbleKit): TokenSet {
     v[`${name}-size`] = rem(t.size);
     v[`${name}-line`] = rem(t.lineHeight);
     v[`${name}-weight`] = String(t.weight);
-    v[`${name}-tracking`] = t.family === 'system' ? tracking(t.size) : '0em';
+    v[`${name}-tracking`] = t.family === 'system' ? sansTracking(t.size) : '0em';
     v[name] = `${t.weight} ${rem(t.size)}/${rem(t.lineHeight)} ${family(t.family)}`;
   }
   const display = (name: string, min: number, vw: number, max: number, line: number) => {
@@ -671,25 +678,25 @@ function build(kit: AbleKit): TokenSet {
   v['--able-text-readout-size'] = `${readout}rem`;
   v['--able-text-readout-line'] = '1.05';
   v['--able-text-readout-weight'] = String(web.display.weight);
-  v['--able-text-readout-tracking'] = '-0.02em';
+  v['--able-text-readout-tracking'] = ableDisplay ? '0em' : '-0.02em';
   v['--able-text-readout'] = `${web.display.weight} ${readout}rem/1.05 var(--able-font-display)`;
 
   const lead = round(base * 1.25, 2);
   v['--able-text-lead-size'] = rem(lead);
   v['--able-text-lead-line'] = rem(Math.round(lead * 1.5));
   v['--able-text-lead-weight'] = String(typeScale.body.weight);
-  v['--able-text-lead-tracking'] = tracking(lead);
+  v['--able-text-lead-tracking'] = sansTracking(lead);
   v['--able-text-lead'] = `${typeScale.body.weight} ${rem(lead)}/${rem(Math.round(lead * 1.5))} var(--able-font-sans)`;
 
   const small = typeScale.footnote;
   const overlineSize = technical ? Math.max(11, small.size - 1) : small.size;
   v['--able-label-font'] = technical ? 'var(--able-font-mono)' : 'var(--able-font-sans)';
   v['--able-label-case'] = technical ? 'uppercase' : 'none';
-  v['--able-label-tracking'] = technical ? '0.06em' : tracking(typeScale.callout.size);
+  v['--able-label-tracking'] = technical ? '0.06em' : sansTracking(typeScale.callout.size);
   v['--able-text-overline-size'] = rem(overlineSize);
   v['--able-text-overline-line'] = rem(small.lineHeight);
   v['--able-text-overline-weight'] = String(typeScale.headline.weight);
-  v['--able-text-overline-tracking'] = technical ? '0.1em' : '0.01em';
+  v['--able-text-overline-tracking'] = technical ? '0.1em' : ableSans ? '0em' : '0.01em';
   v['--able-text-overline'] = `${typeScale.headline.weight} ${rem(overlineSize)}/${rem(small.lineHeight)} var(--able-label-font)`;
   // Field and group labels: a tracked mono cap in technical kits, a quiet medium in friendly ones.
   const label = technical ? { size: Math.max(11, small.size - 1), line: small.lineHeight } : { size: typeScale.callout.size, line: typeScale.callout.lineHeight };
@@ -1097,6 +1104,7 @@ export function kitRootProps(kit: AbleKit, options: KitRootOptions = {}): Record
     'data-able-press': kit.web.press,
     'data-able-highlight': kit.web.highlight,
     'data-able-icon-ink': kit.contrast !== 'high' ? kit.web.iconInk : undefined,
+    'data-able-typeface': kit.web.typeface,
     'data-able-spinner': kit.web.spinner,
     'data-able-corners': kit.web.corners === 'round' ? undefined : 'squircle',
     'data-able-paint': options.paint ? '' : undefined,

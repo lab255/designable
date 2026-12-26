@@ -60,7 +60,7 @@
     transition:
       background-color var(--able-duration-short) var(--able-ease),
       border-color var(--able-duration-short) var(--able-ease),
-      scale var(--able-duration-short) var(--able-ease-emphasis);
+      scale var(--able-duration-short) var(--able-ease);
   }
   /* Without a label the box is the whole target, so it carries the minimum hit area itself. */
   :is(.able-Checkbox-box, .able-Radio-box)::before {
@@ -304,20 +304,24 @@
     z-index: -1;
     inset: calc(var(--able-stroke-regular) * -1);
     box-sizing: border-box;
-    border: var(--able-stroke-regular) solid var(--able-_edge);
+    /* The edge keeps its weight as the clip draws in (see Button.css). */
+    border: calc(var(--able-stroke-regular) + var(--able-_give)) solid var(--able-_edge);
     border-radius: inherit;
     background-color: var(--able-_fill);
     box-shadow: var(--able-_ring), var(--able-_cast);
     pointer-events: none;
     /* The press is painted with a clip, never laid out, so a fraction of a pixel lands evenly on all four edges. At rest the clip stands clear of the shadow. */
-    --able-_on: min(1, tan(atan2(var(--able-press-inset), 0.001px)));
+    --able-_give: 0px;
+    --able-_on: min(1, tan(atan2(var(--able-_give), 0.001px)));
     --able-_clip-round: 1;
-    clip-path: inset(-8px round calc(var(--able-_radius) + 8px));
+    clip-path: inset(
+      calc(var(--able-_give) - 8px * (1 - var(--able-_on)))
+      round max(0px, calc(var(--able-_radius) * var(--able-_clip-round) + 8px * (1 - var(--able-_on)) - var(--able-_give)))
+    );
     transition:
       border-color var(--able-duration-short) var(--able-ease),
       box-shadow var(--able-duration-short) var(--able-ease),
-      background-color var(--able-duration-short) var(--able-ease),
-      clip-path var(--able-duration-short) var(--able-ease-emphasis);
+      background-color var(--able-duration-short) var(--able-ease);
   }
   /* Under a squircle the clip's arc is 0.54 of the radius, so it follows the squircle drawn in by the press (see Button.css). */
   @supports (corner-shape: round) {
@@ -327,10 +331,7 @@
   }
 
   .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox, .able-Radio):has([data-pressed]):not([data-disabled], :has([data-readonly]))::before {
-    clip-path: inset(
-      calc(var(--able-press-inset) - 8px * (1 - var(--able-_on)))
-      round max(0px, calc(var(--able-_radius) * var(--able-_clip-round) + 8px * (1 - var(--able-_on)) - var(--able-press-inset)))
-    );
+    --able-_give: var(--able-press-inset);
   }
   .able-ChoiceGroup[data-variant='card'] :is(.able-Checkbox-button, .able-Radio-button) {
     position: static;

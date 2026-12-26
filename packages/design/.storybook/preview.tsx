@@ -1,9 +1,10 @@
 import type { Decorator, Preview } from '@storybook/react-vite';
-import { createKit, LANGUAGES, PURPOSES, type Language, type Purpose, type Scheme } from '../src/index';
+import { createKit, LANGUAGES, PURPOSES, type AbleKit, type Typeface, type Language, type Purpose, type Scheme } from '../src/index';
 import { DesignProvider } from '../src/react/index';
 import '../src/styles/index.css';
 import './preview.css';
-import { typableCss, type Fonts } from './typable';
+import { KitPreviewContext } from '../src/react/provider/DesignProvider';
+import { alphaFamilies, typableCss } from './typable';
 
 // Storybook's preview page sets <base target="_parent">, so a link inside a
 // story, even one to a heading on the same page, would replace the page
@@ -50,7 +51,7 @@ if (typeof window !== 'undefined' && window.parent !== window && new URLSearchPa
  */
 const withKit: Decorator = (Story, context) => {
   const { language, purpose, scheme, accent, kits, corners, relief, radius, press, spinner, fonts } = context.globals as {
-    fonts: Fonts;
+    fonts: Typeface;
     press: 'kit' | 'none' | 'subtle' | 'firm' | 'exaggerated';
     spinner: 'kit' | 'ring' | 'dots' | 'slashes';
     corners: 'round' | 'squircle';
@@ -70,10 +71,22 @@ const withKit: Decorator = (Story, context) => {
     ...(spinner && spinner !== 'kit' ? { spinner } : {}),
     ...(String(radius ?? 'kit') !== 'kit' && String(radius) !== '' ? { radius: String(radius) === 'pill' ? ('pill' as const) : Number(radius) } : {}),
   };
-  const pick = (l: Language, p: Purpose) => createKit({ language: l, purpose: p, ...(accent ? { accent } : {}), ...shape });
+  const pick = (l: Language, p: Purpose) => createKit({ language: l, purpose: p, typeface: fonts, ...(accent ? { accent } : {}), ...shape });
   const resolve = (kit: ReturnType<typeof createKit>): Scheme => (scheme === 'kit' ? kit.web.scheme : scheme);
 
-  const fontStyle = (kit: ReturnType<typeof createKit>) => (fonts && fonts !== 'system' ? <style>{typableCss(fonts, kit)}</style> : null);
+  // Some stories bring a whole kit of their own. Keep its other settings,
+  // and let specimens that explicitly select a face keep that choice.
+  const preview = (kit: AbleKit) => {
+    if (kit.web.typeface) return kit;
+    const { web } = createKit({ language: kit.language, purpose: kit.purpose, typeface: fonts });
+    return { ...kit, web: {
+      ...kit.web, typeface: fonts, fonts: { ...web.fonts, mono: kit.web.fonts.mono },
+      display: { ...kit.web.display, tracking: web.display.tracking },
+    } };
+  };
+  const story = fonts && fonts !== 'system'
+    ? <KitPreviewContext.Provider value={preview}><Story /></KitPreviewContext.Provider>
+    : <Story />;
 
   if (kits === 'all' && !fullscreen) {
     return (
@@ -84,8 +97,7 @@ const withKit: Decorator = (Story, context) => {
             return (
               <DesignProvider key={`${l}-${p}`} kit={kit} scheme={resolve(kit)} paint className="sb-cell">
                 <div className="sb-cell-name">{l} · {p}</div>
-                {fontStyle(kit)}
-                <Story />
+                {story}
               </DesignProvider>
             );
           }),
@@ -97,13 +109,28 @@ const withKit: Decorator = (Story, context) => {
   const kit = pick(language, purpose);
   return (
     <DesignProvider kit={kit} scheme={resolve(kit)} paint className={fullscreen ? 'sb-full' : 'sb-single'}>
-      {fontStyle(kit)}
-      <Story />
+      {story}
     </DesignProvider>
   );
 };
 
+// A late swap changes control widths even with font-display: block. Let the
+// preview own loading and wait for just the faces this story will use.
+if (typeof document !== 'undefined') {
+  const style = document.createElement('style');
+  style.textContent = typableCss;
+  document.head.append(style);
+}
+
 const preview: Preview = {
+  loaders: [async ({ globals, parameters }) => {
+    const font = globals.fonts as Typeface;
+    const faces = parameters.specimen === 'all' ? Object.values(alphaFamilies)
+      : font && font !== 'system' && alphaFamilies[font] ? [alphaFamilies[font]]
+      : parameters.specimen ? [alphaFamilies.able] : [];
+    await Promise.all(faces.map(family => document.fonts.load(`16px "${family}"`)));
+    return {};
+  }],
   decorators: [withKit],
   globalTypes: {
     language: {
@@ -237,13 +264,13 @@ const preview: Preview = {
     fonts: {
       description: 'Typeface',
       toolbar: {
-        title: 'Fonts',
+        title: 'Typeface',
         icon: 'paragraph' as const,
         items: [
           { value: 'system', title: 'System fonts' },
-          { value: 'typable', title: 'Typable' },
-          { value: 'typable-luxe', title: 'Typable Luxe' },
-          { value: 'typable-technical', title: 'Typable Technical' },
+          { value: 'able', title: 'Able' },
+          { value: 'able-luxe', title: 'Able Luxe' },
+          { value: 'able-technical', title: 'Able Technical' },
         ],
         dynamicTitle: true,
       },
@@ -267,7 +294,7 @@ const preview: Preview = {
     controls: { expanded: true, sort: 'requiredFirst' },
     options: {
       storySort: {
-        order: ['Welcome', 'Foundations', 'Components', 'Patterns', 'Marketing', 'Machine', 'Agent', 'Journeys', '*'],
+        order: ['Welcome', 'Foundations', 'Typography', 'Components', 'Patterns', 'Marketing', 'Machine', 'Agent', 'Journeys', '*'],
       },
     },
     // React Aria's live region keeps a spoken message for seconds, after the control that named it may be gone.

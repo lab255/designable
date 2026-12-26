@@ -97,6 +97,7 @@
   <div class="ctl" role="group" aria-label="Colour scheme"><span>Scheme</span><div class="seg" data-key="scheme"></div></div>
   <div class="ctl" role="group" aria-label="Kits shown"><span>Kits</span><div class="seg" data-key="kits"></div></div>
   <div class="ctl" role="group" aria-label="Corner radius"><span>Radius</span><div class="seg" data-key="radius"></div></div>
+  <div class="ctl" role="group" aria-label="Typeface"><span>Typeface</span><div class="seg" data-key="fonts"></div></div>
   <div class="ctl" role="group" aria-label="Corner geometry"><span>Corners</span><div class="seg" data-key="corners"></div></div>
   <div class="ctl" role="group" aria-label="Control relief"><span>Relief</span><div class="seg" data-key="relief"></div></div>
   <div class="ctl" role="group" aria-label="Press feedback"><span>Press</span><div class="seg" data-key="press"></div></div>
@@ -139,24 +140,25 @@ const OPTIONS = {
   scheme: [['light', 'Light'], ['dark', 'Dark'], ['kit', 'Kit default']],
   kits: [['one', 'One'], ['all', 'All six']],
   radius: [['kit', 'Kit'], ['0', '0'], ['4', '4'], ['8', '8'], ['12', '12'], ['16', '16'], ['24', '24'], ['pill', 'Pill']],
+  fonts: [['system', 'System'], ['able', 'Able'], ['able-luxe', 'Luxe'], ['able-technical', 'Technical']],
   corners: [['round', 'Round'], ['squircle', 'Squircle']],
   relief: [['kit', 'Kit'], ['inset', 'Inset'], ['flat', 'Flat'], ['pop', 'Pop']],
   press: [['kit', 'Kit'], ['none', 'None'], ['subtle', 'Subtle'], ['firm', 'Firm']],
   width: [['fit', 'Fit'], ['320', '320'], ['768', '768'], ['1280', '1280']],
   height: [['320', 'S'], ['520', 'M'], ['860', 'L']],
 };
-const ORDER = ['Foundations', 'Components', 'Patterns', 'Marketing', 'Machine', 'Journeys'];
+const ORDER = ['Foundations', 'Typography', 'Components', 'Patterns', 'Marketing', 'Machine', 'Journeys'];
 const KEY = 'able-review-v1';
 const store = JSON.parse(localStorage.getItem(KEY) || '{}');
-const state = Object.assign({ language: 'friendly', purpose: 'product', scheme: 'light', kits: 'one', width: 'fit', height: '520', accent: '', radius: 'kit', corners: 'round', relief: 'kit', press: 'kit', current: '' }, store.view);
+const state = Object.assign({ language: 'friendly', purpose: 'product', scheme: 'light', kits: 'one', width: 'fit', height: '520', accent: '', radius: 'kit', fonts: 'system', corners: 'round', relief: 'kit', press: 'kit', current: '' }, store.view);
 const marks = store.marks || {}; // id -> { s: 'ok' | 'flag', note, kit }
 const save = () => localStorage.setItem(KEY, JSON.stringify({ view: state, marks }));
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 let groups = new Map(); // title -> stories[]
 
-const kitLabel = () => (state.kits === 'all' ? 'all six kits' : `${state.language} · ${state.purpose}`) + ` · ${state.scheme}` + (state.radius !== 'kit' ? ` · radius ${state.radius}` : '') + (state.corners !== 'round' ? ' · squircle' : '') + (state.relief !== 'kit' ? ` · ${state.relief}` : '') + (state.press !== 'kit' ? ` · press ${state.press}` : '') + (state.accent ? ` · #${state.accent}` : '');
-const globals = () => [`language:${state.language}`, `purpose:${state.purpose}`, `scheme:${state.scheme}`, `kits:${state.kits}`, `radius:${state.radius}`, `corners:${state.corners}`, `relief:${state.relief}`, `press:${state.press}`, state.accent ? `accent:!hex(${state.accent})` : ''].filter(Boolean).join(';');
+const kitLabel = () => (state.kits === 'all' ? 'all six kits' : `${state.language} · ${state.purpose}`) + ` · ${state.scheme}` + (state.fonts !== 'system' ? ` · ${state.fonts}` : '') + (state.radius !== 'kit' ? ` · radius ${state.radius}` : '') + (state.corners !== 'round' ? ' · squircle' : '') + (state.relief !== 'kit' ? ` · ${state.relief}` : '') + (state.press !== 'kit' ? ` · press ${state.press}` : '') + (state.accent ? ` · #${state.accent}` : '');
+const globals = () => [`language:${state.language}`, `purpose:${state.purpose}`, `scheme:${state.scheme}`, `kits:${state.kits}`, `radius:${state.radius}`, `fonts:${state.fonts}`, `corners:${state.corners}`, `relief:${state.relief}`, `press:${state.press}`, state.accent ? `accent:!hex(${state.accent})` : ''].filter(Boolean).join(';');
 const frameUrl = (id) => `iframe.html?id=${id}&viewMode=story&board=1&globals=${encodeURIComponent(globals())}`;
 const sbUrl = (id) => `./?path=/story/${id}&globals=${encodeURIComponent(globals())}`;
 

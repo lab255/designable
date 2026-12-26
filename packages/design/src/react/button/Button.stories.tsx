@@ -152,8 +152,8 @@ function PressKit({ press, children }: { press: PressLevel; children: ReactNode 
 }
 
 const presses: Array<{ press: PressLevel; note: string }> = [
-  { press: 'none', note: 'Colour alone answers. The default in technical kits and in machine kits.' },
-  { press: 'subtle', note: 'Each edge comes in 0.25 px. The default in friendly product and marketing kits.' },
+  { press: 'none', note: 'Colour alone answers. The default.' },
+  { press: 'subtle', note: 'Each edge comes in 0.25 px.' },
   { press: 'firm', note: 'Each edge comes in 1 px.' },
   { press: 'exaggerated', note: 'Each edge comes in 2.5 px.' },
 ];
@@ -162,7 +162,7 @@ const presses: Array<{ press: PressLevel; note: string }> = [
  * The kit's `press` parameter: `none`, `subtle`, `firm` or `exaggerated`. Each pair shows a
  * button at rest and held down. The body draws in by the same few pixels on a
  * wide button as on a small one; the label, the box and the focus ring do not
- * move. Machine kits default to `none`, but any level set on purpose applies there too.
+ * move. Every kit defaults to `none`, and a level set on purpose applies in any of them.
  */
 export const Press: Story = {
   render: () => (

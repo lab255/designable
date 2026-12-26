@@ -492,19 +492,8 @@ Coverage the corpus must reach:
 
 ### 8.1 Design.able.online
 
-- Add a `fonts` option to the kit (`'system' | 'typable' | 'typable-luxe' |
-  'typable-technical'`, default `'system'`). It sets `--able-font-sans`,
-  `-mono` and `-display` and the `GRAD` value per scheme. It is added in
-  `src/tokens/build.ts` for every kit and documented in `DESIGN_LANGUAGE.md`.
-- `@able.online/design` does not bundle the fonts. It documents installing
-  `@able.online/type` and importing its CSS, and `docs/ADOPTION.md` and
-  `apps/tailwind` test that path.
-- New stories: `Typography/Typable` (specimen, every role in every kit,
-  confusables, readouts, mixed-member lines, and each house variant), plus a
-  Storybook toolbar switch for `fonts`, so every existing story can be shot
-  each way.
-- A `CHANGELOG.md` entry for the new option. It is not breaking, since the
-  default does not change.
+Done for the sans roman alpha with `typeface` (`web.fonts` holds stack overrides).
+System remains the default. Scheme-dependent grade is deferred.
 
 ### 8.2 Aluminium (cross-repo change; scheduled for Aluminium wave 6, 2026-12-17)
 

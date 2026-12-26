@@ -20,13 +20,23 @@ it.each([
   ['friendly-product', '1g8ql9u', '7cbe134991e7a2f25fd073d75735718e9844ebb4c17e54cc4c707cb5c63dfec0'],
   ['friendly-machine', 'vo2hqd', 'be467dfc61783f61a699ff263a629926e9a8c7d000fa93d2ee2311afe39f4b2c'],
 ] as const)('%s keeps the original kit, TOML and every existing token', (name, expectedId, digest) => {
-  const kit = kits[name];
+  // Friendly kits that move gave `subtle` when this was captured.
+  const [language, purpose] = name.split('-') as ['friendly', 'product'];
+  const kit = language === 'friendly' && (purpose as string) !== 'machine' ? createKit({ language, purpose, press: 'subtle' }) : kits[name];
   const { id, vars, highContrastVars, squircleVars, densityVars } = buildTokens(kit);
   const { '--able-color-texture-ink': ink, '--able-texture-pitch': pitch, '--able-texture-mask': mask, ...existing } = vars;
   expect({ ink, pitch, mask }).toEqual({ ink: 'transparent', pitch: '0px', mask: 'none' });
   expect(id).toBe(expectedId);
   const snapshot = [kit, id, toAluminiumToml(kit), existing, highContrastVars, squircleVars, densityVars];
   expect(createHash('sha256').update(JSON.stringify(snapshot)).digest('hex')).toBe(digest);
+});
+
+it('friendly kits differ from that capture only in how a press gives', () => {
+  expect(buildTokens(kits['friendly-marketing']).id).toBe('1lzqbf8');
+  expect(buildTokens(kits['friendly-product']).id).toBe('1xkp3b3');
+  const was = buildTokens(createKit({ press: 'subtle' })).vars;
+  const now = buildTokens(kits['friendly-product']).vars;
+  expect(Object.keys(now).filter(key => now[key] !== was[key])).toEqual(['--able-press-scale', '--able-press-inset']);
 });
 
 const canvas = { highContrast: { dark: '#000000', light: '#ffffff' }, dark: '#15130fff', light: '#fbf8f3' };

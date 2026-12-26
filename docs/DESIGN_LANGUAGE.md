@@ -56,7 +56,7 @@ Five parameters sit beside the dials and work with any of the six kits:
 | `radius` | a number of px, `'pill'`, `{ base, style }`, or named steps such as `{ control: 6, xl: 12 }` | The corner radius of a control; the whole radius scale follows it, except steps set by name. Maps to Aluminium's `radius`; named steps are web only. |
 | `corners` | `'round'` · `'squircle'` · a superellipse exponent | Corner geometry. A squircle is a true superellipse drawn with CSS `corner-shape`; radii grow by about 1.6× so it keeps the optical roundness of the arc it replaces. Browsers without `corner-shape` draw the arc at the original radius. Web only. |
 | `relief` | `'flat'` · `'pop'` · `'inset'` | Start with `flat`, the default in every kit. For depth, prefer `pop` to raise controls and let them sink when pressed. Use `inset` sparingly for controls that sit in wells at rest and sink deeper when pressed. Web only. |
-| `press` | `'none'` · `'subtle'` · `'firm'` · `'exaggerated'` | How much a control gives when pressed: how far each edge moves in, whatever the control's size. `none` 0 px (colour alone answers), `subtle` 0.25 px, `firm` 1 px, `exaggerated` 2.5 px (a visible squeeze, for playful or touch-first products). Defaults to `subtle` in friendly product and marketing kits, and `none` in technical and machine kits; a level set explicitly applies in every kit, machine included. Web only. |
+| `press` | `'none'` · `'subtle'` · `'firm'` · `'exaggerated'` | How much a control gives when pressed: how far each edge moves in, whatever the control's size. `none` 0 px (colour alone answers), `subtle` 0.25 px, `firm` 1 px, `exaggerated` 2.5 px (a visible squeeze, for playful or touch-first products). Defaults to `none` in every kit; a level set explicitly applies in every kit, machine included. Web only. |
 | `spinner` | `'ring'` · `'dots'` · `'slashes'` | How every busy indicator under the kit is drawn (Spinner, an indeterminate ProgressCircle, a waiting Button, a loading ComboBox) unless the component says otherwise (`variant` / `spinnerVariant`). `ring` is the default. Carried as `data-able-spinner` on the scope. Web only. |
 
 ```ts
@@ -69,6 +69,7 @@ The following optional inputs live in `kit.web`. Aluminium ignores them.
 
 | Input | Default | Behaviour |
 | --- | --- | --- |
+| `typeface` | `system` | Select `able`, `able-luxe` or `able-technical` for sans and display text. The host supplies the font. |
 | `controlText.small` | `footnote` | Choose `body`, `callout` or `footnote`. The line steps down the ramp until it fits between two regular strokes, stopping at caption. In a compact region it follows the regional body step. |
 | `rowHeight` | 36 px × kit density | Set a final row height in px independently of control heights. Values below 24 resolve to 24 and appear in `buildTokens(kit).warnings`. Regions still step rows and the hit target still applies. |
 | `iconInk` | `full` | `quiet` uses secondary ink at rest on neutral ghost icon buttons. Hover, press, keyboard focus, expanded, selected and high contrast use full ink. |
@@ -87,7 +88,7 @@ Rules for components:
 - Relief is never the only carrier of state. Pressed, selected and disabled must still read in a flat kit and in forced colours.
 - Light comes from above, in both schemes.
 - Flat first. Flat is the default and the right answer for most products. When a product wants depth, prefer `pop`; use `inset` sparingly, for a panel that should read as cut in (a machine faceplate, a well of settings), not as a whole product's look.
-- Press feedback is sized in pixels, not as a proportion: a wide button must not travel further than a small one. Use `--able-press-inset` (the distance each edge moves) where the control can size it, and `--able-press-scale` only as the fallback. Both are `0`/`1` under reduced motion. Chromium snaps a box positioned with `inset` to whole CSS pixels at every device pixel ratio, so a 0.25 px `subtle` press drawn that way paints nothing; a paint-only inset (`scale` or `clip-path`) draws it as a softened edge.
+- Press feedback is sized in pixels, not as a proportion: a wide button must not travel further than a small one. Use `--able-press-inset` (the distance each edge moves) where the control can size it, and `--able-press-scale` only as the fallback. Both are `0`/`1` under reduced motion. Chromium snaps a box positioned with `inset` to whole CSS pixels at every device pixel ratio, so a 0.25 px `subtle` press drawn that way paints nothing; a paint-only inset (`scale` or `clip-path`) draws it as a softened edge. A clip takes the outside of an outline, so grow the outline inward by the same amount: a stroke that thins or vanishes reads as a much larger squeeze. Switch both at once, without easing: borders land on whole pixels and clips between them, so an eased press thins and thickens the outline. A scaled press may ease, but never overshoot.
 
 ## 2. Principles
 
@@ -262,6 +263,25 @@ shared by dialogs, sheets and the command palette. Setting `radius.large` or
 Strokes: `hairline` `regular` `strong`.
 
 ### Type
+
+#### Able Type
+
+`createKit({ typeface: 'able' })` selects Able Type Sans. Use `able-luxe` for
+Luxe Sans or `able-technical` for Technical Sans. The exported `Typeface`
+also accepts `system`, the default. This web-only option takes precedence
+over `web.typeface`. [Install the alpha separately](ADOPTION.md#able-type).
+
+The sans and display stacks try the Able Type name, the alpha Typable name
+and then the usual system stack. Automatic optical sizing handles spacing,
+so tracking is zero on those faces. Each explicit `web.fonts.sans` or
+`web.fonts.display` replaces just that stack and keeps its usual tracking.
+`web.display.tracking` wins for the display ramp. Mono and the tracking on
+technical labels and overlines stay as they are.
+
+Technical and machine kits use tabular figures. Readouts also request a
+slashed zero with Able Type. Display prices keep proportional figures.
+
+#### Text roles
 
 Families: `--able-font-sans` `--able-font-mono` `--able-font-display`.
 Roles, each with `-size` `-line` `-weight` `-tracking` and a `font` shorthand
@@ -446,8 +466,8 @@ indeterminate indicator draws nothing but itself: no tick, centre glyph or
 zero-length stroke until the value is complete.
 
 The `slashes` drawing is three parallelograms leaning forward like `///`,
-20° from vertical (`SLASH_LEAN_DEG`, provisional until the brand angle is
-confirmed), with emphasis passing from the first bar to the last.
+15.8° from vertical (`SLASH_LEAN_DEG`, the lean of the `/` in Able's own
+typeface), with emphasis passing from the first bar to the last.
 
 Scroll-linked effects use CSS scroll timelines where available and fall back
 to a rAF hook; they never run layout. Nothing moves more than the user did.

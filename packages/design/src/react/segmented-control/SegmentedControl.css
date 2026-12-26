@@ -125,7 +125,7 @@
     position: absolute;
     inset: 0;
     box-sizing: border-box;
-    border: var(--able-stroke-hairline) solid var(--able-_edge);
+    border: calc(var(--able-stroke-hairline) + var(--able-_give)) solid var(--able-_edge);
     border-radius: inherit;
     corner-shape: var(--able-control-corner-shape);
     background-color: var(--able-_fill);
@@ -133,12 +133,14 @@
     background-origin: border-box;
     box-shadow: var(--able-_cast);
     /* The press is painted with a clip, never laid out, so a fraction of a pixel lands evenly on all four edges. At rest the clip stands clear of the shadow. */
-    --able-_on: min(1, tan(atan2(var(--able-press-inset), 0.001px)));
+    --able-_give: 0px;
+    --able-_on: min(1, tan(atan2(var(--able-_give), 0.001px)));
     --able-_clip-round: 1;
-    clip-path: inset(-8px round calc(var(--able-_radius) + 8px));
-    transition:
-      clip-path var(--able-duration-short) var(--able-ease-emphasis),
-      background-color var(--able-duration-short) var(--able-ease);
+    clip-path: inset(
+      calc(var(--able-_give) - 8px * (1 - var(--able-_on)))
+      round max(0px, calc(var(--able-_radius) * var(--able-_clip-round) + 8px * (1 - var(--able-_on)) - var(--able-_give)))
+    );
+    transition: background-color var(--able-duration-short) var(--able-ease);
   }
   /* Under a squircle the clip's arc is 0.54 of the radius, so it follows the squircle drawn in by the press (see Button.css). */
   @supports (corner-shape: round) {
@@ -155,10 +157,8 @@
   .able-Segment-button[data-pressed]:not([data-selected]) { background-color: var(--able-color-fill-pressed); transition-duration: 0s; }
   .able-Segment-button[data-selected] { color: var(--able-color-label); }
   .able-Segment-button[data-pressed] .able-Segment-indicator::before {
-    clip-path: inset(
-      calc(var(--able-press-inset) - 8px * (1 - var(--able-_on)))
-      round max(0px, calc(var(--able-_radius) * var(--able-_clip-round) + 8px * (1 - var(--able-_on)) - var(--able-press-inset)))
-    );
+    /* The edge keeps its weight as the clip draws in (see Button.css). */
+    --able-_give: var(--able-press-inset);
   }
 
   .able-Segment-button[data-focus-visible] {

@@ -1,3 +1,4 @@
+import { prefix, type Typeface } from './typeface';
 import { validateTexture } from './texture';
 import { densityFactor } from '../engine/build';
 import { formatHex, normalizeHex, tryParseHex } from '../engine/color';
@@ -55,6 +56,8 @@ export interface WebKit extends ControlOptions {
   texture?: Required<Texture> & { kind: TextureKind };
   /** Original delay when clamped. Preserved through JSON so token diagnostics can report it. */
   requestedTooltipDelay?: number;
+  /** Opt into Able Type. Omitted for system fonts. */
+  typeface?: Typeface;
   /** CSS font stacks. */
   fonts: { sans: string; mono: string; display: string };
   /** The display ramp used for heroes and section titles. */
@@ -100,10 +103,9 @@ export interface WebKit extends ControlOptions {
   relief: Relief;
   /**
    * How much a control gives under the pointer.
-   * - `none`: colour alone answers a press. The default for technical kits
-   *   and for still (machine) kits.
-   * - `subtle`: each edge draws in a quarter of a pixel. The default for
-   *   friendly kits that move.
+   * - `none`: colour alone answers a press. The default in every kit.
+   * - `subtle`: each edge draws in a quarter of a pixel. Safari can only
+   *   draw it unevenly, to the nearest device pixel.
    * - `firm`: each edge draws in a pixel.
    * - `exaggerated`: each edge draws in 2.5 px, a clearly visible squeeze for
    *   playful or touch-first products.
@@ -233,6 +235,8 @@ export interface KitOptions extends Omit<KitInput, 'radius' | 'controlHeight' | 
   corners?: Corners;
   /** Shorthand for `web.relief`. */
   relief?: Relief;
+  /** Shorthand for `web.typeface`. Defaults to system fonts. */
+  typeface?: Typeface;
   /** Shorthand for `web.press`. */
   press?: Press;
   /** Shorthand for `web.spinner`. */
@@ -259,10 +263,10 @@ const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI Variable Text",
 const DISPLAY = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 const MONO = 'ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", "Roboto Mono", Menlo, Consolas, monospace';
 
-type Preset = KitInput & { web: Partial<WebKit> & { display: WebKit['display'] } };
+type Preset<K extends keyof WebKit> = KitInput & { web: Pick<WebKit, K> };
 
 /** What the language dial sets: shape, line, depth and the feel of motion. */
-const LANGUAGE: Record<Language, Preset> = {
+const LANGUAGE: Record<Language, Preset<'labelStyle' | 'emphasis'>> = {
   technical: {
     neutral: { hue: 255, chroma: 0.006, contrast: 0.8 },
     radius: { base: 2, style: 'sharp' },
@@ -274,7 +278,6 @@ const LANGUAGE: Record<Language, Preset> = {
     web: {
       labelStyle: 'technical',
       emphasis: 'crisp',
-      display: { scale: 1, weight: 600, tracking: -0.035 },
     },
   },
   friendly: {
@@ -288,13 +291,12 @@ const LANGUAGE: Record<Language, Preset> = {
     web: {
       labelStyle: 'plain',
       emphasis: 'spring',
-      display: { scale: 1, weight: 700, tracking: -0.03 },
     },
   },
 };
 
 /** What the purpose dial sets: scale, density, targets and how much moves. */
-const PURPOSE: Record<Purpose, Record<Language, Preset>> = {
+const PURPOSE: Record<Purpose, Record<Language, Preset<'expression' | 'pointer' | 'scheme' | 'display'>>> = {
   marketing: {
     technical: {
       density: 'comfortable',
@@ -395,14 +397,16 @@ export function createKit(options: KitOptions = {}): AbleKit {
   // so a native app built from this kit has controls of the same height.
   if (heights?.regular) core.controlHeight = heights.regular / densityFactor(core);
 
+  const typeface = options.typeface ?? webOverride?.typeface;
+  const face = prefix(typeface);
   const web: WebKit = {
-    fonts: { sans: SANS, mono: MONO, display: DISPLAY, ...webOverride?.fonts },
+    fonts: { sans: face + SANS, mono: MONO, display: face + DISPLAY, ...webOverride?.fonts },
     display: { ...purp.web.display, ...webOverride?.display },
-    labelStyle: webOverride?.labelStyle ?? lang.web.labelStyle ?? 'plain',
-    expression: webOverride?.expression ?? purp.web.expression ?? 'functional',
-    pointer: webOverride?.pointer ?? purp.web.pointer ?? 'fine',
-    emphasis: webOverride?.emphasis ?? lang.web.emphasis ?? 'spring',
-    scheme: webOverride?.scheme ?? purp.web.scheme ?? 'auto',
+    labelStyle: webOverride?.labelStyle ?? lang.web.labelStyle,
+    expression: webOverride?.expression ?? purp.web.expression,
+    pointer: webOverride?.pointer ?? purp.web.pointer,
+    emphasis: webOverride?.emphasis ?? lang.web.emphasis,
+    scheme: webOverride?.scheme ?? purp.web.scheme,
     // Corners under 4px are squircles unless a kit says otherwise: at that
     // size an arc's abrupt start shows as a notch, and a squircle does not.
     // Larger corners stay arcs.
@@ -410,11 +414,14 @@ export function createKit(options: KitOptions = {}): AbleKit {
     // Flat is the default everywhere. Depth is a choice: prefer `pop`, and
     // keep `inset` for the few places that should read as cut into a panel.
     relief: relief ?? webOverride?.relief ?? 'flat',
-    // A still kit answers a press with colour unless asked for more; any
-    // level set explicitly applies in every kit.
-    press: 'none',
+    // Colour answers a press unless a kit asks for more; any level set
+    // explicitly applies in every kit.
+    press: press ?? webOverride?.press ?? 'none',
   };
-  web.press = press ?? webOverride?.press ?? (language === 'friendly' && web.expression !== 'still' ? 'subtle' : 'none');
+  if (face) {
+    web.typeface = typeface;
+    if (!webOverride?.fonts?.display) web.display.tracking = webOverride?.display?.tracking ?? 0;
+  }
   const agentHue = agent ?? webOverride?.agent;
   if (agentHue !== undefined) web.agent = agentHue;
   const spinnerStyle = spinner ?? webOverride?.spinner;

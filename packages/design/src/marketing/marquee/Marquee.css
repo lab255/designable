@@ -65,7 +65,7 @@
     touch-action: manipulation;
     transition:
       color var(--able-duration-short) var(--able-ease),
-      scale var(--able-duration-short) var(--able-ease-emphasis);
+      scale var(--able-duration-short) var(--able-ease);
   }
   .able-Marquee-toggle::before {
     content: '';

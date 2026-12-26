@@ -61,7 +61,8 @@
     z-index: -1;
     inset: calc(var(--able-stroke-regular) * -1);
     box-sizing: border-box;
-    border: var(--able-stroke-regular) solid var(--able-_border);
+    /* The clip below takes the outside of the edge, so the edge grows inward by as much and keeps its weight. */
+    border: calc(var(--able-stroke-regular) + var(--able-_give)) solid var(--able-_border);
     border-radius: inherit;
     corner-shape: var(--able-control-corner-shape);
     background-color: var(--able-_bg);
@@ -72,19 +73,22 @@
     pointer-events: none;
     /*
      * At rest the clip stands well clear (8 px out, its corners following the
-     * layer's), so the shadow is whole; it is a clip only so the press can
-     * ease in and out. `--able-_on` is 1 when the press moves at all and 0
-     * when it does not (`tan(atan2(a, b))` is a ÷ b): with no press, nothing
-     * is clipped, held or not.
+     * layer's), so the shadow is whole. `--able-_give` is the press
+     * distance while held and 0 at rest, and `--able-_on` is 1 while it is
+     * above 0 (`tan(atan2(a, b))` is a ÷ b): with no press, nothing is
+     * clipped, held or not.
      */
-    --able-_on: min(1, tan(atan2(var(--able-_press), 0.001px)));
+    --able-_give: 0px;
+    --able-_on: min(1, tan(atan2(var(--able-_give), 0.001px)));
     --able-_clip-round: 1;
-    clip-path: inset(-8px round calc(var(--able-_radius) + 8px));
+    clip-path: inset(
+      calc(var(--able-_give) - 8px * (1 - var(--able-_on)))
+      round max(0px, calc(var(--able-_radius) * var(--able-_clip-round) + 8px * (1 - var(--able-_on)) - var(--able-_give)))
+    );
     transition:
       background-color var(--able-duration-short) var(--able-ease),
       border-color var(--able-duration-short) var(--able-ease),
-      box-shadow var(--able-duration-short) var(--able-ease),
-      clip-path var(--able-duration-short) var(--able-ease-emphasis);
+      box-shadow var(--able-duration-short) var(--able-ease);
   }
 
   /* The hit area never drops below the kit's minimum, whatever the visual size. */
@@ -229,13 +233,14 @@
   .able-Button:is([data-variant='outline'], [data-variant='ghost']):is([data-tone='accent'], [data-tone='danger'])[data-hovered]:not([data-pressed]) {
     --able-_overlay: transparent;
   }
-  /* Colour answers at once; the body follows it in. */
+  /*
+   * Colour and body answer at once. The body does not ease: a border lands on
+   * whole pixels and a clip between them, so on the way the edge would thin
+   * and thicken, which reads as a far larger squeeze than it is.
+   */
   .able-Button[data-pressed]::after {
-    clip-path: inset(
-      calc(var(--able-_press) - 8px * (1 - var(--able-_on)))
-      round max(0px, calc(var(--able-_radius) * var(--able-_clip-round) + 8px * (1 - var(--able-_on)) - var(--able-_press)))
-    );
-    transition-duration: 0s, 0s, 0s, var(--able-duration-short);
+    --able-_give: var(--able-_press);
+    transition-duration: 0s;
   }
   /*
    * A clip's corners are circular arcs. A squircle's corner reaches further

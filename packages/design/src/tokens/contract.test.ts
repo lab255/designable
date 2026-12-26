@@ -44,6 +44,8 @@ describe('token contract', () => {
     ['technical-product', '160c4z5', '576c6dcf79380a63f86ad65caefbe5cdf006c4e06d9f883d7aa7a0695720d639'],
   ] as const)('%s keeps its id and existing declarations', (name, id, digest) => {
     const kit = { ...kits[name], accent: ABLE_BLUE };
+    // Friendly kits that move gave `subtle` then; every kit now defaults to `none`.
+    if (name === 'friendly-marketing' || name === 'friendly-product') kit.web = { ...kit.web, press: 'subtle' };
     const set = buildTokens(kit);
     expect(set.id).toBe(id);
     expect(set.css).toBe(renderTokens(kit, { layer: true }));

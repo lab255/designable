@@ -52,3 +52,4 @@ export * from './forms';
 export * from './overlays';
 export * from './inputs';
 export * from './data';
+export type { Typeface } from '../kit/typeface';

@@ -41,6 +41,10 @@
   .able-Text[data-align='center'] { text-align: center; }
   .able-Text[data-align='end'] { text-align: end; }
 
+  /* The font shorthand resets the scope's numeric features. */
+  @scope ([data-able-typeface]) to ([data-able-kit], [data-able-tokens]) {
+    .able-Text:not([data-numeric]) { font-variant-numeric: var(--able-numeric); }
+  }
   .able-Text[data-numeric] { font-variant-numeric: tabular-nums; }
   .able-Text[data-mono] { font-family: var(--able-font-mono); }
 

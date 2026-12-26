@@ -103,6 +103,52 @@ In the tokens scope, anything that holds your content takes your type: `Stack`, 
 
 When the server renders the root, spread `kitRootProps(kit, { scope: 'tokens', scheme: 'inherit' })` on it and wrap the app in `DesignContext` with the same options, so menus and dialogs match the page.
 
+## Able Type
+
+Able Type is an optional alpha with Latin sans roman faces only. Italics
+and mono are still to come. The design package neither bundles nor loads
+font files. Install the web fonts in the app.
+
+```sh
+npm install @able.online/type
+```
+
+Import the package stylesheet once in the Vite entry point or Next.js
+root layout, then pass the kit to the page provider.
+
+```tsx
+import '@able.online/type/typable.css';
+import { createKit } from '@able.online/design';
+
+const kit = createKit({ typeface: 'able' });
+```
+
+Choose `'able-luxe'` or `'able-technical'` for the other cuts. The stacks
+accept both the upcoming Able Type family names and the Typable names in
+0.3.1. Missing faces and glyphs fall through to the system stacks. Mono
+keeps its own stack. The kit still uses zero tracking for the selected
+sans and display text. Use `'system'` to restore system tracking too.
+Explicit `web.fonts` win over `typeface`, so don't spread another kit's
+whole `web` into this one: it carries that kit's stacks.
+
+The package CSS uses `font-display: swap`. Text appears immediately, but
+a late swap can change line breaks and control widths. Preload only the
+cut used above the fold. In Vite, add a font preload to `index.html`.
+In Next.js, put it in the root layout. Use the same URL as the final
+CSS request, including any asset hash, with `as="font"`,
+`type="font/woff2"` and anonymous CORS (`crossOrigin="anonymous"` in JSX).
+
+For a stable URL, serve the selected variable WOFF2 from
+`@able.online/type/fonts/woff2` in your public assets and write your own
+`@font-face` in place of the package import. Use the matching family name,
+`font-weight: 100 900` and `font-display: optional` when keeping the
+fallback for a slow first visit is preferable to a late shift.
+`font-display: block` alone still measures the fallback while it waits.
+
+Tailwind v4's `@theme inline { --font-sans: var(--able-font-sans); }`
+makes `font-sans` follow the nearest kit. See
+[the sample page](../apps/tailwind/src/typeface.tsx) for a nested system scope.
+
 ## Match the kit to your app
 
 ```ts

@@ -18,6 +18,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 
 - **Breaking:** dots, grid and grain textures default to subtle ink. Set `intensity` to `strong` for the previous dots, or `regular` for the previous grid and grain. A textured technical `Hero` draws its grid in the texture ink. The untextured technical machine Zoom hero has a quieter guide, so its overline meets contrast.
 - Changed: examples, docs and the sample site use a cool neutral grey canvas (`#F5F6F8` / `#121418`). The built-in kits are unchanged.
+- Added: `typeface` on `createKit` (`able`, `able-luxe`, `able-technical`, or the default `system`) sets the sans and display stacks to Able's own typeface, spaced by optical size, with tabular figures and a slashed zero in readouts. Install `@able.online/type` and import its CSS yourself; without it, text falls back to the system fonts. The face is an alpha: Latin and roman only, with no mono. See `docs/ADOPTION.md`.
+- **Breaking:** `press` defaults to `none` in every kit: colour answers, and nothing shrinks. Friendly marketing and product kits used to default to `subtle`; pass `press: 'subtle'` to keep it. Their kit ids change.
+- Fixed: an outlined `Button`, `ToggleButton`, `SegmentedControl` segment or `ChoiceGroup` card keeps its outline at full weight while held. The press used to cut into it: at `subtle` it thinned, most visibly in Safari, and at `firm` and `exaggerated` it vanished. The press now lands at once instead of easing, so the outline stays even on the way.
+- **Breaking:** the `///` spinner leans 15.8° (`SLASH_LEAN_DEG`, from 20°), the angle of the slash in Able's own typeface.
 - Changed: the relief guidance puts flat first and prefers outset for depth; inset is for wells and pressed states. Token output is unchanged.
 - **Breaking:** button slash spinners fill their icon slot with brighter resting bars.
 - **Breaking:** the laptop frame in `MediaFrame` has a darker base in dark mode.

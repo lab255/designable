@@ -15,6 +15,11 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: var(--able-text-readout-tracking);
   }
+  @scope ([data-able-typeface]) to ([data-able-kit], [data-able-tokens]) {
+    .able-Readout-line, .able-Readout-line .able-MachineValue {
+      font-variant-numeric: tabular-nums slashed-zero;
+    }
+  }
   .able-Readout-line span {
     font: var(--able-text-title3);
     letter-spacing: var(--able-text-body-tracking);

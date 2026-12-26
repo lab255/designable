@@ -63,11 +63,11 @@ describe('press', () => {
     expect([v['--able-press-inset'], v['--able-press-scale']]).toEqual([inset, scale]);
   });
 
-  it('friendly kits give subtly, technical and still kits not at all by default', () => {
-    expect(vars({ language: 'friendly' })['--able-press-inset']).toBe('0.25px');
-    expect(vars({ language: 'technical' })['--able-press-inset']).toBe('0px');
-    expect(vars({ language: 'friendly', purpose: 'machine' })['--able-press-inset']).toBe('0px');
-    expect(vars({ language: 'technical', purpose: 'machine' })['--able-press-inset']).toBe('0px');
+  it('no kit draws its controls in by default: colour answers', () => {
+    for (const language of ['technical', 'friendly'] as const) for (const purpose of ['marketing', 'product', 'machine'] as const) {
+      expect(createKit({ language, purpose }).web.press).toBe('none');
+      expect(vars({ language, purpose })['--able-press-inset']).toBe('0px');
+    }
   });
 
   it('a level set on purpose applies in every kit, machine kits included', () => {

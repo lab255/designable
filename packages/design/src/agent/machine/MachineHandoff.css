@@ -11,6 +11,9 @@
     font: var(--able-text-readout);
     font-variant-numeric: tabular-nums;
   }
+  @scope ([data-able-typeface]) to ([data-able-kit], [data-able-tokens]) {
+    .able-AgentMachineHandoff .able-AgentDiff-values { font-variant-numeric: tabular-nums slashed-zero; }
+  }
   .able-AgentMachineHandoff :is(ins, del) { white-space: nowrap; }
   .able-AgentMachineHandoff .able-AgentDiff del { text-decoration-skip-ink: none; }
   .able-AgentMachineHandoff .able-AgentDiff del small { vertical-align: middle; }

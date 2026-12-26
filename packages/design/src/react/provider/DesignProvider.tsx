@@ -7,6 +7,9 @@ import { buildTokens, classKey, kitRootProps, renderTokens, type Density, type K
 import { MessagesProvider } from '../messages/Messages';
 import type { Messages } from '../messages/catalogue';
 
+/** @internal A preview can apply a dial to story-owned kits as well as its own. */
+export const KitPreviewContext = /* @__PURE__ */ createContext<((kit: AbleKit) => AbleKit) | null>(null);
+
 const TokenContext = /* @__PURE__ */ createContext<TokenSet | null>(null);
 /** How the kit was applied, so a portalled overlay can be put under it the same way. */
 const RootContext = /* @__PURE__ */ createContext<Pick<KitRootOptions, 'scheme' | 'darkSelector' | 'scope'>>({});
@@ -68,7 +71,7 @@ export interface DesignProviderProps {
  * re-themes just that part of the page, the way Aluminium's `ThemeScope` does.
  */
 export function DesignProvider({
-  kit = getDefaultKit(),
+  kit: suppliedKit = getDefaultKit(),
   scheme: schemeProp,
   darkSelector: selectorProp,
   scope: scopeProp,
@@ -80,6 +83,8 @@ export function DesignProvider({
   messages,
   children,
 }: DesignProviderProps) {
+  const preview = useContext(KitPreviewContext);
+  const kit = useMemo(() => preview ? preview(suppliedKit) : suppliedKit, [preview, suppliedKit]);
   const tokens = useMemo(() => buildTokens(kit), [kit]);
   // Changing colour seeds or density within a class-based host keeps its mode.
   const parent = useContext(RootContext);

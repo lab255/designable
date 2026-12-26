@@ -4,9 +4,11 @@ export type { SpinnerStyle };
 
 /**
  * How far the bars of the `slashes` spinner lean forward from vertical, in
- * degrees. One place, so the brand angle can be set once it is decided.
+ * degrees: the lean of the `/` in Able's own typeface, measured from its
+ * regular text cut. The typeface leans within half a degree of it at every
+ * weight and optical size.
  */
-export const SLASH_LEAN_DEG = 20;
+export const SLASH_LEAN_DEG = 15.8;
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
