@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
 ### Agent family, polished
 
 - **Breaking:** agent panes, messages, requests and tool-call reviews share one inset, one gap scale and four type roles. Status glyphs and spinners sit in one column. Docked panes have a start hairline and no radius; other placements get a full hairline and the dialog radius. Requests keep their decisions in view when content scrolls, and "1 more after this" sits in the request heading. The caller bar fits on one row. Bylines lose their sparkle. Preview notes move into the option picker beside a comparison table. No API or behaviour changes. See `docs/AGENT_POLISH.md`.
