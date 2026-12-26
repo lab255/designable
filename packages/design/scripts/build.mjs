@@ -193,8 +193,9 @@ for (const file of probes.outputFiles) {
   if (name === 'DesignProvider' || name === 'Button') {
     const bytes = gzipSync(code).length;
     // Initial measurements were 18,010 and 8,392 bytes. Allow for kit
-    // features, but catch a retained catalogue or control family.
-    const budget = name === 'DesignProvider' ? 21000 : 9000;
+    // features, but catch a retained catalogue or control family. Leave some
+    // slack: Node versions bundle different zlibs, about 150 bytes apart here.
+    const budget = name === 'DesignProvider' ? 21500 : 9000;
     if (bytes > budget || /dateRangeFilter|Suggested dates|agentCore|able-Select/.test(code)) {
       throw new Error(`${name} bundle: ${bytes} gzip bytes (limit ${budget}). Check unused dependencies and messages.`);
     }
