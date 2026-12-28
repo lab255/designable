@@ -42,11 +42,16 @@ const specialise = {
       // An assignment to an exported function keeps that control alive in
       // unrelated bundles. Attach the same metadata to the same function in
       // a removable initialiser. The declaration still comes from the source.
+      // The object stays inside withGhostValue: webpack doesn't treat a call
+      // as pure when an argument is an object literal.
       const mark = /^(\w+)\.ghostValue = ('text'|'position') as const;$/m.exec(source);
       if (mark) {
         const [assignment, name, kind] = mark;
+        const from = relative(dirname(path), resolve(root, 'src/react')).split(sep).join('/');
         source = source.replace(`export function ${name}`, `function ${name}`).replace(assignment,
-          `const marked${name} = /* @__PURE__ */ Object.assign(${name}, { ghostValue: ${kind} }); export { marked${name} as ${name} };`);
+          `const marked${name} = /* @__PURE__ */ withGhostValue(${name}, ${kind}); export { marked${name} as ${name} };`);
+        source += `
+import { withGhostValue } from './${from}/withGhostValue';`;
       }
       if (dirname(path) === messages || !/useMessages|enMessages/.test(source)) return { contents: source, loader };
       const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest);

@@ -68,6 +68,8 @@ jobs:
       - name: Pack
         working-directory: packages/design
         run: npm pack --dry-run
+      - name: Unused controls stay out of a page
+        run: node --test tools/bundle/*.test.mjs
 
       - name: Publish
         if: github.ref_type == 'tag'
