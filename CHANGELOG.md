@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 
 ## [Unreleased]
 
+- Changed: the docs and examples use Able Type 0.4.0, which adds italics and shorter descenders. Upgrade with `npm install @able.online/type@0.4.0`; text can reflow slightly. The kit works with 0.3.1 as before.
+
 ## [0.5.0] - 2026-12-26
 
 ### Agent family, polished

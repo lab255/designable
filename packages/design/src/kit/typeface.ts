@@ -1,7 +1,7 @@
 /** The web sans and display families. Loading the face is up to the host. */
 export type Typeface = 'system' | 'able' | 'able-luxe' | 'able-technical';
 
-// Keep the alpha names as fallbacks while hosts migrate to Able Type.
+// @able.online/type called the family Typable up to 0.3; keep those names for hosts still on it.
 export const families = {
   able: 'Sans',
   'able-luxe': 'Luxe Sans',

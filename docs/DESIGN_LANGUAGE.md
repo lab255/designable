@@ -271,7 +271,7 @@ Luxe Sans or `able-technical` for Technical Sans. The exported `Typeface`
 also accepts `system`, the default. This web-only option takes precedence
 over `web.typeface`. [Install the alpha separately](ADOPTION.md#able-type).
 
-The sans and display stacks try the Able Type name, the alpha Typable name
+The sans and display stacks try the Able Type name, the older Typable name
 and then the usual system stack. Automatic optical sizing handles spacing,
 so tracking is zero on those faces. Each explicit `web.fonts.sans` or
 `web.fonts.display` replaces just that stack and keeps its usual tracking.

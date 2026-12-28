@@ -105,8 +105,8 @@ When the server renders the root, spread `kitRootProps(kit, { scope: 'tokens', s
 
 ## Able Type
 
-Able Type is an optional alpha with Latin sans roman faces only. Italics
-and mono are still to come. The design package neither bundles nor loads
+Able Type is an optional alpha with Latin sans faces, upright and italic.
+Mono is still to come. The design package neither bundles nor loads
 font files. Install the web fonts in the app.
 
 ```sh
@@ -117,16 +117,16 @@ Import the package stylesheet once in the Vite entry point or Next.js
 root layout, then pass the kit to the page provider.
 
 ```tsx
-import '@able.online/type/typable.css';
+import '@able.online/type';
 import { createKit } from '@able.online/design';
 
 const kit = createKit({ typeface: 'able' });
 ```
 
 Choose `'able-luxe'` or `'able-technical'` for the other cuts. The stacks
-accept both the upcoming Able Type family names and the Typable names in
-0.3.1. Missing faces and glyphs fall through to the system stacks. Mono
-keeps its own stack. The kit still uses zero tracking for the selected
+accept both the Able Type family names and the Typable names used up to
+0.3.1; the package answers to both from 0.4.0. Missing faces and glyphs
+fall through to the system stacks. Mono keeps its own stack. The kit still uses zero tracking for the selected
 sans and display text. Use `'system'` to restore system tracking too.
 Explicit `web.fonts` win over `typeface`, so don't spread another kit's
 whole `web` into this one: it carries that kit's stacks.

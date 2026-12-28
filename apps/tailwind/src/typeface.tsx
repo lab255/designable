@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import '@able.online/type/typable.css';
+import '@able.online/type';
 import '@able.online/design/styles/machine.css';
 import { createKit, DensityRegion, DesignProvider, Heading, Text } from '@able.online/design/react';
 import { Readout } from '@able.online/design/machine';

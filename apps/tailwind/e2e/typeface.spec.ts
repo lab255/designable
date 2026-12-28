@@ -21,7 +21,7 @@ test('the npm face paints Able and Tailwind text, including a compact region', a
       return w;
     };
     return {
-      loaded: document.fonts.check('32px "Typable Sans"'),
+      loaded: document.fonts.check('32px "Able Type Sans"'),
       sans: styles('[data-role="body"]').fontFamily,
       display: styles('h1').fontFamily,
       tracking: bridge.letterSpacing,
@@ -29,18 +29,18 @@ test('the npm face paints Able and Tailwind text, including a compact region', a
       system: fallback.fontFamily,
       fallbackTracking: fallback.letterSpacing,
       width: width(bridge.fontFamily),
-      alphaWidth: width('"Typable Sans"'),
+      faceWidth: width('"Able Type Sans"'),
       fallbackWidth: width(fallback.fontFamily),
     };
   });
   expect(result.loaded).toBe(true);
   expect(result.bridge).toEqual(result.sans);
-  expect(result.bridge).toContain('Typable Sans');
-  expect(result.display).toContain('Typable Sans');
+  expect(result.bridge).toContain('Able Type Sans');
+  expect(result.display).toContain('Able Type Sans');
   expect(result.tracking).toBe('normal');
-  expect(result.system).not.toContain('Typable Sans');
+  expect(result.system).not.toContain('Able Type Sans');
   expect(result.fallbackTracking).not.toBe('normal');
-  expect(result.width).toEqual(result.alphaWidth);
+  expect(result.width).toEqual(result.faceWidth);
   expect(Math.abs(result.width - result.fallbackWidth)).toBeGreaterThan(1);
 });
 

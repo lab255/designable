@@ -76,6 +76,22 @@ export const Variants: StoryObj = {
   ),
 };
 
+/** Emphasis uses the drawn italic, not a slanted roman. */
+export const Italics: StoryObj = {
+  parameters: { specimen: 'all' },
+  render: () => (
+    <Grid columns={3} gap="xxl" style={{ inlineSize: 'min(100%, 78rem)' }}>
+      {(Object.keys(names) as Face[]).map(face => (
+        <Sheet key={face} face={face}>
+          <Heading level={2} role="display3">High water, <em>just before dawn</em></Heading>
+          <Text role="lead">The pilot reads the log aloud: <em>quay clear, fog lifting by eight.</em></Text>
+          <Text>Ferries to Oban <em>may</em> run late. <strong>Check the <em>Morning Journal</em> before you travel.</strong></Text>
+        </Sheet>
+      ))}
+    </Grid>
+  ),
+};
+
 const copy: Record<TextRole, string> = {
   display1: 'Soundings',
   display2: 'High water',

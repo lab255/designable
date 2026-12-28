@@ -259,9 +259,10 @@ from Source Han Sans and Source Han Serif** (Adobe, OFL 1.1):
 - **Rename** (owner, 2026-12-22): from the next release the family names
   change from **Typable** to **Able Type** (Able Type Sans, Able Type Mono,
   Able Type Luxe Sans and so on), in font menus and CSS. Releases 0.3.0 and
-  0.3.1 went out as Typable. The owner checks the EU, UK and WIPO registers
-  for "Able Type" first. The names below are the old ones until the rename
-  lands.
+  0.3.1 went out as Typable; 0.4.0 (2026-12-28) is the first as Able Type,
+  with the Sans italics. The owner checks the EU, UK and WIPO registers
+  for "Able Type" first (found clear in the WIPO brand database). The names below are the old ones, as
+  decided at the time.
 - Member names: **Typable Sans**, **Typable Serif**, **Typable Mono**. CSS uses
   the same names.
 - House variants: **Typable Luxe Sans**, **Typable Luxe Serif**, **Typable

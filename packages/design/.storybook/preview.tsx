@@ -4,7 +4,7 @@ import { DesignProvider } from '../src/react/index';
 import '../src/styles/index.css';
 import './preview.css';
 import { KitPreviewContext } from '../src/react/provider/DesignProvider';
-import { alphaFamilies, typableCss } from './typable';
+import { typeCss, typeFamilies } from './able-type';
 
 // Storybook's preview page sets <base target="_parent">, so a link inside a
 // story, even one to a heading on the same page, would replace the page
@@ -118,17 +118,17 @@ const withKit: Decorator = (Story, context) => {
 // preview own loading and wait for just the faces this story will use.
 if (typeof document !== 'undefined') {
   const style = document.createElement('style');
-  style.textContent = typableCss;
+  style.textContent = typeCss;
   document.head.append(style);
 }
 
 const preview: Preview = {
   loaders: [async ({ globals, parameters }) => {
     const font = globals.fonts as Typeface;
-    const faces = parameters.specimen === 'all' ? Object.values(alphaFamilies)
-      : font && font !== 'system' && alphaFamilies[font] ? [alphaFamilies[font]]
-      : parameters.specimen ? [alphaFamilies.able] : [];
-    await Promise.all(faces.map(family => document.fonts.load(`16px "${family}"`)));
+    const faces = parameters.specimen === 'all' ? Object.values(typeFamilies)
+      : font && font !== 'system' && typeFamilies[font] ? [typeFamilies[font]]
+      : parameters.specimen ? [typeFamilies.able] : [];
+    await Promise.all(faces.flatMap(family => [`16px "${family}"`, `italic 16px "${family}"`]).map(face => document.fonts.load(face)));
     return {};
   }],
   decorators: [withKit],
