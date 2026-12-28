@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 ## [Unreleased]
 
 - Changed: the docs and examples use Able Type 0.4.0, which adds italics and shorter descenders. Upgrade with `npm install @able.online/type@0.4.0`; text can reflow slightly. The kit works with 0.3.1 as before.
+- Fixed: apps bundled with webpack, including Next.js, shipped form controls that no page used, with the React Aria code behind them. A page with `Badge` and `Button` drops from 67 to 20 KB gzipped, and one that also has `Link` from 136 to 27 KB. Nothing changes in the API.
 
 ## [0.5.0] - 2026-12-26
 

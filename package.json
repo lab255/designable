@@ -9,7 +9,8 @@
     "storybook": "bun run --filter @able.online/design storybook",
     "typecheck": "bun run --filter '*' typecheck",
     "test": "vitest run",
-    "check": "bun run typecheck && bun run test && bun run build"
+    "test:bundle": "node --test tools/bundle/*.test.mjs",
+    "check": "bun run typecheck && bun run test && bun run build && bun run test:bundle"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

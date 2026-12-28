@@ -21,6 +21,7 @@ apps/                       sample sites; apps/tailwind is the adoption test bed
 native/                     Rust: kit goldens, Aluminium samples
 tools/shoot.mjs             screenshot stories with headless Chromium
 tools/scope-audit/          find components that depend on the page's reset or on Able's
+tools/bundle/               check that webpack leaves unused controls out of a page
 tools/release.mjs           put the built package on the `release` branch, for git installs
 ```
 
@@ -35,6 +36,7 @@ cd packages/design
   ../../node_modules/.bin/tsc -p tsconfig.json   # typecheck
   node scripts/build.mjs                          # build dist/
   node_modules/.bin/storybook build -o <dir>      # static Storybook
+bun run test:bundle                           # after a build: webpack drops unused controls
 node tools/shoot.mjs --static <dir> --out .cache/shots --globals "kits:all;scheme:dark" <story-id>...
 ```
 
