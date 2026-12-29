@@ -49,7 +49,7 @@
       "name": "@able.online/tailwind",
       "dependencies": {
         "@able.online/design": "workspace:*",
-        "@able.online/type": "^0.4.0",
+        "@able.online/type": "^0.4.1",
         "@radix-ui/react-dialog": "^1.1.0",
         "@radix-ui/react-dropdown-menu": "^2.1.0",
         "@radix-ui/react-popover": "^1.1.0",
@@ -94,7 +94,7 @@
         "react-aria": "^3.54.0",
       },
       "devDependencies": {
-        "@able.online/type": "^0.4.0",
+        "@able.online/type": "^0.4.1",
         "@storybook/addon-a11y": "11.0.5",
         "@storybook/addon-docs": "11.0.5",
         "@storybook/addon-vitest": "11.0.5",
@@ -129,7 +129,7 @@
 
     "@able.online/tailwind": ["@able.online/tailwind@workspace:apps/tailwind"],
 
-    "@able.online/type": ["@able.online/type@0.4.0", "", {}, "sha512-gvNrDTU62zk81ougj185p8e3LgKcpAaPVstID9CzHV1zSGays4Vt034tp+81EIGT9rCw2TaVc8VBr6mztadi8Q=="],
+    "@able.online/type": ["@able.online/type@0.4.1", "", {}, "sha512-LAQxXAq9O19OG6Sz+k48zyKyNpDgDyV2ReqBqq3JhRlRMWibk0oN/G05QVx40Zu8BihP7zRIegABwsIf5ksxdg=="],
 
     "@able.online/workspace": ["@able.online/workspace@workspace:apps/workspace"],
 

@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 
 ## [Unreleased]
 
+- Changed: the docs and examples use Able Type 0.4.1, which fixes small figures, the italic j and accents. Letter widths and line heights are the same as in 0.4.0.
+
 ## [0.5.1] - 2026-12-28
 
 - Changed: the docs and examples use Able Type 0.4.0, which adds italics and shorter descenders. Upgrade with `npm install @able.online/type@0.4.0`; text can reflow slightly. The kit works with 0.3.1 as before.
