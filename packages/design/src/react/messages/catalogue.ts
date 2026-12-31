@@ -254,6 +254,7 @@ export const charts = /* @__PURE__ */ defineMessages('charts', {
   hideTable: 'Hide table',
   data: (title: string) => title + ' data',
   category: 'Category',
+  missing: 'No reading',
 });
 export const tree = /* @__PURE__ */ defineMessages('tree', {
   collapse: 'Collapse',

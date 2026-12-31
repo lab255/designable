@@ -50,6 +50,21 @@ export const IndeterminateStyles: Story = {
   ),
 };
 
+/** A second amount on the same scale, outlined, with its own words. */
+export const Secondary: Story = {
+  render: () => (
+    <Stack gap="lg" style={{ inlineSize: 'min(21rem, 100%)' }}>
+      <ProgressBar label="Storage" value={48} secondary={{ value: 72, label: '72% with reserved space' }} />
+      <ProgressBar label="Seats" value={0} secondary={{ value: 30, label: '30% on hold' }} />
+      <ProgressBar label="Budget" value={100} secondary={{ value: 100, label: 'All of it approved' }} />
+    </Stack>
+  ),
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    await expect(within(canvasElement).getByRole('progressbar', { name: 'Storage' })).toHaveAttribute('aria-valuetext', '48%, 72% with reserved space');
+  },
+};
+
 export const Workflow: Story = { render: () => <WorkflowExample /> };
 
 export const Keyboard: Story = {

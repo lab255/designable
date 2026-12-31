@@ -34,6 +34,16 @@ export const Sizes: Story = {
     </Inline>
   ),
 };
+/** A hue for each person helps in a short list. The name is always there too. */
+export const Hues: Story = {
+  render: () => (
+    <Inline>
+      {(['Luz Santana', 'June Park', 'Kai Chen', 'Morgan Lee', 'Ada Obi', 'Tom Reyes'] as const).map((name, i) => (
+        <Avatar key={name} name={name} hue={(i + 1) as 1 | 2 | 3 | 4 | 5 | 6} />
+      ))}
+    </Inline>
+  ),
+};
 export const Image: Story = { args: { name: 'North Pier', src: mark } };
 export const FailedImage: Story = { args: { name: 'June Park', src: 'data:image/png;base64,AA==' } };
 

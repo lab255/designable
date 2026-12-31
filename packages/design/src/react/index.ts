@@ -12,7 +12,7 @@ export type { DensityRegionProps, DesignContextProps, DesignProviderProps, KitSt
 export { RouterProvider } from 'react-aria-components';
 
 export { cx, space } from './shared';
-export type { Size, Space, Status, Tone, Variant } from './shared';
+export type { Hue, Size, Space, Status, Tone, Variant } from './shared';
 
 export { Text, Heading } from './text/Text';
 export type { HeadingProps, TextProps, TextRole, TextTone } from './text/Text';

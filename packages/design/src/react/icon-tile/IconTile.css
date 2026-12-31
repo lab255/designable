@@ -1,0 +1,25 @@
+@layer able.components {
+  .able-IconTile {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    vertical-align: middle;
+    inline-size: var(--able-control-height-regular);
+    aspect-ratio: 1;
+    border-radius: var(--able-radius-control);
+    corner-shape: var(--able-control-corner-shape);
+    color: var(--able-color-label);
+    background: color-mix(in oklab, var(--able-color-label) 7%, var(--able-color-group-background));
+  }
+  /* The picture is the hue pulled towards the label colour, so it stays 3:1 on its own tint. */
+  .able-IconTile[data-hue] {
+    color: color-mix(in oklab, var(--able-_hue) 78%, var(--able-color-label));
+    background: color-mix(in oklab, var(--able-_hue) 14%, var(--able-color-group-background));
+  }
+  .able-IconTile[data-size='small'] { inline-size: var(--able-control-height-small); }
+  .able-IconTile[data-size='large'] { inline-size: calc(var(--able-control-height-large) * 1.25); }
+  .able-IconTile > svg { inline-size: 56%; block-size: 56%; }
+  @media (forced-colors: active) {
+    .able-IconTile { border: var(--able-stroke-regular) solid CanvasText; }
+  }
+}

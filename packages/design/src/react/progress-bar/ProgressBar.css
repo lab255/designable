@@ -18,6 +18,21 @@
     border-radius: inherit;
     transition: inline-size var(--able-duration-medium) var(--able-ease-out);
   }
+  /* With a second amount the track is tall enough to show an outline inside it. */
+  .able-ProgressBar[data-secondary] > .able-ProgressBar-track { display: flex; block-size: var(--able-space-md); }
+  .able-ProgressBar[data-secondary] > .able-ProgressBar-track > .able-ProgressBar-fill { flex: none; }
+  .able-ProgressBar-secondary {
+    flex: none;
+    box-sizing: border-box;
+    block-size: 100%;
+    border: var(--able-stroke-regular) solid var(--able-color-accent-indicator);
+    background-color: var(--able-color-group-background);
+    border-start-end-radius: var(--able-radius-toggle);
+    border-end-end-radius: var(--able-radius-toggle);
+    corner-shape: round;
+    border-inline-start: none;
+  }
+  .able-ProgressBar-note { font: var(--able-text-footnote); font-variant-numeric: tabular-nums; color: var(--able-color-secondary-label); }
   /* A still kit shows a new value at once. */
   :is([data-able-expression='still'], [data-able-expression='still'] *) > .able-ProgressBar-track > .able-ProgressBar-fill { transition: none; }
 
@@ -75,6 +90,7 @@
   @media (forced-colors: active) {
     .able-ProgressBar-track { outline: var(--able-stroke-regular) solid CanvasText; }
     .able-ProgressBar-fill { background-color: Highlight; forced-color-adjust: none; }
+    .able-ProgressBar-secondary { border-color: Highlight; forced-color-adjust: none; }
   }
 }
 

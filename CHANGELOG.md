@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 
 ## [Unreleased]
 
+- Added: `Hue`, a choice of one of the kit's six categorical colours (`chart-1` to `chart-6`) for parts that tell kinds of things apart. `Avatar` takes `hue`.
+- Added: `IconTile`, a picture on a tint of its own colour.
+- Added: `LinkCard`, a whole card that is one link, named by its title alone.
+- Added: `secondary` on `ProgressBar`: a second amount on the same scale, drawn as an outline and read after the value. The track is taller when it is set.
+- Added: `RadarChart`, a shape across several measures with its readings in a list. A missing reading leaves a gap, never a low value. Catalogues can translate `charts.missing`.
+
 ## [0.5.0] - 2026-12-26
 
 ### Agent family, polished

@@ -1,6 +1,7 @@
 'use client';
 
 import { chartOverlay, type ChartOverlay } from './overlay';
+import { ink, symbols } from './marks';
 
 import { useMessages } from '../messages/Messages';
 import type { Strings } from '../messages/catalogue';
@@ -45,10 +46,8 @@ export interface DonutChartProps extends Omit<ChartProps, 'series' | 'overlay'> 
 }
 type Kind = 'bar' | 'line' | 'area' | 'donut';
 type Domain = { low: number; high: number };
-const symbols = ['●', '■', '▲', '◆', '✚', '✳'];
 // Bar patterns share their angle with the key and stay inside the SVG rectangle.
 const hatchAngles = [0, 45, -45, 90, 0, 25];
-const ink = (i: number) => 'var(--able-color-chart-' + (i + 1) + ')';
 /** Compare categories across up to six series. Provide one finite value per label. */
 export function BarChart(props: ChartProps) {
   return <Chart {...props} kind="bar" />;

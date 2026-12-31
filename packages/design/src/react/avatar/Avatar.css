@@ -16,6 +16,10 @@
     /* Composite once, even when the surrounding row is selected. */
     background: linear-gradient(var(--able-color-accent-subtle), var(--able-color-accent-subtle)), var(--able-color-group-background);
   }
+  .able-Avatar[data-hue] {
+    color: var(--able-color-label);
+    background: color-mix(in oklab, var(--able-_hue) 18%, var(--able-color-group-background));
+  }
   /* A selected surface can have exactly the same tint as the monogram. */
   :where([data-selected], [aria-current='page'], [aria-selected='true']) .able-Avatar {
     box-shadow: inset 0 0 0 var(--able-stroke-regular) var(--able-color-accent-indicator);

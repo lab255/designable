@@ -14,6 +14,8 @@ export * from './accordion/Accordion';
 export * from './link/Link';
 export * from './badge/Badge';
 export * from './tag/Tag';
+export * from './link-card/LinkCard';
+export * from './icon-tile/IconTile';
 export * from './avatar/Avatar';
 export * from './banner/Banner';
 export * from './progress-bar/ProgressBar';

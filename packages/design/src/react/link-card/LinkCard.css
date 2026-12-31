@@ -1,0 +1,46 @@
+@layer able.components {
+  .able-LinkCard { display: flex; flex-direction: column; }
+  .able-LinkCard[data-layout='row'] { flex-direction: row; align-items: center; }
+  .able-LinkCard-media {
+    display: grid;
+    overflow: hidden;
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+  }
+  .able-LinkCard-media > :is(img, svg) { display: block; inline-size: 100%; block-size: auto; }
+  .able-LinkCard[data-layout='row'] > .able-LinkCard-media {
+    flex: none;
+    border-radius: 0;
+    padding-block: var(--able-space-md);
+    padding-inline-start: var(--able-space-lg);
+  }
+  .able-LinkCard-words {
+    display: grid;
+    gap: var(--able-space-xs);
+    min-inline-size: 0;
+    padding: var(--able-space-lg);
+    overflow-wrap: anywhere;
+  }
+  .able-LinkCard-link {
+    color: inherit;
+    text-decoration: none;
+    outline: none;
+    cursor: pointer;
+  }
+  /* The link reaches over the whole card; its cover shows the focus and the press. */
+  .able-LinkCard-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--able-radius-group); }
+  .able-LinkCard-cover {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    border-radius: var(--able-radius-group);
+  }
+  .able-LinkCard-link[data-focus-visible] > .able-LinkCard-cover {
+    outline: var(--able-focus-width) solid var(--able-color-focus-ring);
+    outline-offset: var(--able-focus-offset);
+  }
+  .able-LinkCard-link[data-pressed] > .able-LinkCard-cover { background: var(--able-color-fill-pressed); }
+  @media (forced-colors: active) {
+    .able-LinkCard-link { color: LinkText; }
+  }
+}

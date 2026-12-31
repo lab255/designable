@@ -5,6 +5,18 @@ export type Variant = 'solid' | 'soft' | 'outline' | 'ghost' | 'link';
 export type Tone = 'accent' | 'neutral' | 'danger';
 export type Status = 'info' | 'success' | 'warning' | 'danger';
 
+/**
+ * One of the kit's six categorical colours, the same set as the chart series.
+ * A hue tells kinds of things apart; it says nothing about their state, and it
+ * always goes with a word, a picture or a shape. Which thing gets which hue is
+ * the app's to decide, once, and to keep.
+ */
+export type Hue = 1 | 2 | 3 | 4 | 5 | 6;
+
+export function hueColor(hue: Hue | undefined): string | undefined {
+  return hue && `var(--able-color-chart-${hue})`;
+}
+
 /** Steps of the spacing scale, plus the semantic spaces. */
 export type Space =
   | 'none'

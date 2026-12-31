@@ -12,6 +12,8 @@
 @import './link/Link.css';
 @import './badge/Badge.css';
 @import './tag/Tag.css';
+@import './link-card/LinkCard.css';
+@import './icon-tile/IconTile.css';
 @import './avatar/Avatar.css';
 @import './banner/Banner.css';
 @import './progress-bar/ProgressBar.css';

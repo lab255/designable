@@ -1,0 +1,53 @@
+@layer able.components {
+  .able-RadarChart {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--able-space-xl);
+  }
+  .able-RadarChart-plot {
+    flex: 1 1 14rem;
+    min-inline-size: 0;
+    max-inline-size: 22rem;
+    aspect-ratio: 1;
+  }
+  .able-RadarChart-grid {
+    fill: none;
+    stroke: var(--able-color-border);
+    vector-effect: non-scaling-stroke;
+  }
+  .able-RadarChart-area { fill: currentColor; opacity: 0.12; }
+  .able-RadarChart-line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .able-RadarChart-number { text-anchor: middle; dominant-baseline: central; }
+  .able-RadarChart-mark { fill: currentColor; }
+  .able-RadarChart-number { fill: var(--able-color-secondary-label); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
+  .able-RadarChart-list {
+    flex: 1 1 15rem;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .able-RadarChart-list > li {
+    display: grid;
+    grid-template-columns: 1.5em minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--able-space-sm);
+    padding-block: var(--able-space-sm);
+    border-block-end: var(--able-stroke-hairline) solid var(--able-color-separator);
+  }
+  .able-RadarChart-list > li:last-child { border-block-end: none; }
+  .able-RadarChart-index { color: var(--able-color-secondary-label); }
+  .able-RadarChart-values { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--able-space-xs) var(--able-space-md); }
+  .able-RadarChart-values [data-missing] { color: var(--able-color-secondary-label); }
+  @media (forced-colors: active) {
+    .able-RadarChart-grid { stroke: GrayText; }
+    .able-RadarChart-plot g { color: CanvasText !important; }
+  }
+}

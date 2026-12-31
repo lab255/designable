@@ -13,3 +13,4 @@ export * from './filter-bar/FilterBar';
 export * from './tree/Tree';
 export * from './data-grid/DataGrid';
 export * from './charts/Charts';
+export * from './charts/RadarChart';

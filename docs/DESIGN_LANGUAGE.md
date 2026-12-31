@@ -157,7 +157,7 @@ and semicolons in `darkSelector` raise `RangeError`.
 | Edges | `selected-edge` `danger-edge` `hover-edge`: transparent in standard contrast, 3:1 or better in high contrast. They outline something selected, invalid or hovered whose fill is too faint to show it. `--able-control-rim` is the same for a filled control. `outline-border` is the edge of an outlined button or choice card: `border` in standard contrast, `control-border` in high |
 | Deprecated | `on-fill-hover` `on-fill-pressed`. Use the `-hover` or `-pressed` token of the fill |
 | Agent | `agent` (fill), `on-agent`, `agent-text`, `agent-subtle`, `agent-edge` (always visible). The kit’s `agent` accepts a hex hue or `accent`. The web also provides `--able-agent-structure` (brackets in technical and machine) and `--able-agent-bracket` (arm length) for target marks. |
-| Charts | `chart-1` … `chart-6`: categorical series. `chart-1` is the accent; each is solved to 3:1 on every surface (4.5:1 in high contrast). Always pair with a shape, pattern or direct label |
+| Charts | `chart-1` … `chart-6`: categorical series. `chart-1` is the accent; each is solved to 3:1 on every surface (4.5:1 in high contrast). Always pair with a shape, pattern or direct label. The `hue` prop of `Avatar` and `IconTile` picks from the same six: for telling kinds of things apart, never for a state |
 
 `accent` is a **fill** (3:1 against the window). `accent-text` is the accent
 **as text** (4.5:1). Never use `accent` for text or `accent-text` for a fill.
