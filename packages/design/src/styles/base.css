@@ -134,6 +134,17 @@
   }
 
   /*
+   * No ring on a control that only gets the focus back: a dialog opened with
+   * the pointer and closed with Escape, for example. The browser takes the key
+   * for keyboard use. Able's overlays set the attribute on the control; an app
+   * with its own can set it there, or around it, until the next key.
+   */
+  [data-able-kit] :where(a, button, summary, [tabindex]):where(:not(input, textarea, select)):where([data-able-focus='quiet'], [data-able-focus='quiet'] *):focus-visible,
+  :where([data-able-tokens]) :where([class^='able-'], [class*=' able-']):where(a, button, summary, [tabindex]):where(:not(input, textarea, select)):where([data-able-focus='quiet'], [data-able-focus='quiet'] *):where(:focus-visible) {
+    outline: none;
+  }
+
+  /*
    * A checkbox, radio, switch, segment or slider keeps focus on a hidden input
    * a pixel tall. The browser scrolls only that pixel into view, so the control
    * drawn around it could stay below the fold: ask for a whole target's room.
@@ -168,4 +179,5 @@
     outline: var(--able-focus-width) solid var(--able-color-focus-ring);
     outline-offset: var(--able-focus-offset);
   }
+  .able-focusable:where([data-able-focus='quiet'], [data-able-focus='quiet'] *):focus-visible { outline: none; }
 }

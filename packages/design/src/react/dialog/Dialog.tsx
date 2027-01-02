@@ -14,6 +14,7 @@ import type { Strings } from '../messages/catalogue';
 import { useMessages } from '../messages/Messages';
 import { useKitScope } from '../provider/DesignProvider';
 import { useOverlayContainer } from '../provider/OverlayContainer';
+import { quietReturn } from '../quietReturn';
 import { cx } from '../shared';
 
 export { DialogTrigger } from 'react-aria-components';
@@ -63,7 +64,7 @@ export function DialogPanel({
   }, [anchor, edge]);
 
   return (
-    <ModalOverlay {...useKitScope()} {...useOverlayContainer()} dir={rest.dir} className="able-ModalOverlay" data-edge={edge}
+    <ModalOverlay ref={quietReturn} {...useKitScope()} {...useOverlayContainer()} dir={rest.dir} className="able-ModalOverlay" data-edge={edge}
       isOpen={isOpen} defaultOpen={defaultOpen} onOpenChange={onOpenChange}
       isDismissable={!alert && isDismissable} restoreFocus={restoreFocus}>
       <Modal ref={measureOrigin} className="able-Modal" data-edge={edge} data-dialog-size={size ?? (edge ? undefined : 'medium')}>
@@ -238,7 +239,8 @@ function DialogContent({ title, description, alert, actions = [], closeLabel, st
  * Focus starts at an autoFocus child, the first available field or a safe action.
  * When the dialog picks an editable, prefilled single-line text input, it selects the value.
  * Set autoFocus on the field to manage the selection yourself.
- * The body scrolls between the title and the actions. Escape returns focus.
+ * The body scrolls between the title and the actions. Escape returns focus,
+ * with a focus ring only if the trigger had one when the dialog opened.
  */
 export function Dialog(props: DialogProps) {
   return <DialogPanel {...props} />;

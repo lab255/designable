@@ -25,6 +25,7 @@ import { EmptyState } from '../empty-state/EmptyState';
 import { Button } from '../button/Button';
 import { useKitScope } from '../provider/DesignProvider';
 import { useOverlayContainer } from '../provider/OverlayContainer';
+import { quietReturn } from '../quietReturn';
 import { cx } from '../shared';
 export interface Command {
   id: string;
@@ -231,6 +232,7 @@ export function CommandPalette({
         </div>
       )}
       <ModalOverlay
+        ref={quietReturn}
         {...useKitScope()}
         {...useOverlayContainer()}
         className="able-ModalOverlay"
