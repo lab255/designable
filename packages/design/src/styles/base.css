@@ -137,7 +137,8 @@
    * No ring on a control that only gets the focus back: a dialog opened with
    * the pointer and closed with Escape, for example. The browser takes the key
    * for keyboard use. Able's overlays set the attribute on the control; an app
-   * with its own can set it there, or around it, until the next key.
+   * with its own can set it there, or around it, until the next key or until the
+   * focus moves elsewhere.
    */
   [data-able-kit] :where(a, button, summary, [tabindex]):where(:not(input, textarea, select)):where([data-able-focus='quiet'], [data-able-focus='quiet'] *):focus-visible,
   :where([data-able-tokens]) :where([class^='able-'], [class*=' able-']):where(a, button, summary, [tabindex]):where(:not(input, textarea, select)):where([data-able-focus='quiet'], [data-able-focus='quiet'] *):where(:focus-visible) {

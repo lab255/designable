@@ -388,7 +388,7 @@ const kit = createKit({ layers: { overlay: 30, toast: 60 } });
 
 Apply the mark and key handler to each such portalled surface. Test by mouse and keyboard. The menu should appear above the dialog, its choices should work, and each Escape should dismiss one layer and restore its trigger.
 
-**Give the focus back without a ring.** Able's own overlays return the focus as it was: a trigger pressed with the pointer gets no focus ring when Escape closes them. A browser draws one in the same case, because it counts Escape as keyboard use. For a dialog of your own, set `data-able-focus="quiet"` on the trigger as you focus it, and remove it at the next key. It applies to links, buttons and anything with a `tabindex` that the stylesheet draws the ring for. Leave it off when the keyboard opened the dialog.
+**Give the focus back without a ring.** Able's own overlays return the focus as it was: a trigger pressed with the pointer gets no focus ring when Escape closes them. A browser draws one in the same case, because it counts Escape as keyboard use. For a dialog of your own, set `data-able-focus="quiet"` on the trigger as you focus it, and remove it at the next key or when the focus moves elsewhere, whichever comes first. It applies to links, buttons and anything with a `tabindex` that the stylesheet draws the ring for. Leave it off when the keyboard opened the dialog.
 
 ## Pin and upgrade
 
