@@ -59,6 +59,23 @@ export const Keyboard: Story = {
   },
 };
 
+/** Opened with the pointer and closed with Escape, the trigger has the focus and no ring. */
+export const PointerThenEscape: Story = {
+  ...Default,
+  tags: ['!autodocs'],
+  play: async ({ canvasElement, globals }) => {
+    if (globals.kits === 'all') return;
+    const trigger = within(canvasElement).getByRole('button', { name: 'Rename project' });
+    await userEvent.click(trigger);
+    const dialog = await within(document.body).findByRole('dialog', { name: 'Rename project' });
+    await waitFor(() => expect(within(dialog).getByRole('textbox')).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await expect(trigger).not.toHaveAttribute('data-focus-visible');
+    await expect(getComputedStyle(trigger).outlineWidth).toBe('0px');
+  },
+};
+
 /** Open at keyboard focus for inspecting the floating surface in one kit. */
 export const Open: Story = {
   ...Default,

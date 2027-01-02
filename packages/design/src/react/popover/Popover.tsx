@@ -5,6 +5,7 @@ import {
   composeRenderProps, DialogTrigger, Popover as AriaPopover, PopoverContext,
   useSlottedContext, type DialogTriggerProps,
 } from 'react-aria-components';
+import { quietReturn } from '../quietReturn';
 import { useMergedRef } from '../useMergedRef';
 import { rx } from '../shared';
 import { useKitScope } from '../provider/DesignProvider';
@@ -59,7 +60,14 @@ export function Popover({ className, style, ref, ...rest }: PopoverProps) {
     };
   }, [portal, submenu, rest.restoreFocus, trigger]);
   const merged = useMergedRef(restore, ref);
-  return <AriaPopover {...useKitScope()} {...(submenu ? {} : container)} {...rest} ref={portal ? merged : ref} className={rx('able-Popover', className)}
+  // The arrow that closes a submenu moves the focus, so the ring stays. A triggerRef
+  // of one's own can be an anchor without focus, such as both parts of a SplitButton.
+  const opener = context?.triggerRef ?? rest.triggerRef;
+  const quiet = useCallback(
+    (node: HTMLDivElement | null) => submenu ? undefined : quietReturn(node, opener?.current),
+    [submenu, opener],
+  );
+  return <AriaPopover {...useKitScope()} {...(submenu ? {} : container)} {...rest} ref={useMergedRef(quiet, portal ? merged : ref)} className={rx('able-Popover', className)}
     // React Aria puts a z-index of its own inline, where a stylesheet cannot reach it.
     style={composeRenderProps(style, own => ({ zIndex: 'var(--able-layer-overlay)', ...own }))} />;
 }
