@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Unt
 
 ## [Unreleased]
 
+## [0.5.2] - 2027-01-02
+
 - Changed: the docs and examples use Able Type 0.4.1, which fixes small figures, the italic j and accents. Letter widths and line heights are the same as in 0.4.0.
 - Fixed: a dialog, sheet, popover, menu or command palette opened with the pointer and closed with Escape no longer leaves a focus ring on its trigger. The focus goes back as it was, so a trigger reached with the keyboard keeps its ring. An app with its own dialog can set `data-able-focus="quiet"` on the control that gets the focus back; see `docs/ADOPTION.md`.
 
